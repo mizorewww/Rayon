@@ -15,8 +15,6 @@ public enum PreferencesBackup {
     public static let fileExtension = "rayonsettings"
     static let preferencesFile = "preferences.plist"
     static let terminalFile = "terminal-settings.json"
-    /// What backups from before the JSON held: the terminal's config.ghostty.
-    static let configFile = "config.ghostty"
 
     /// The keys a backup carries: all but what never leaves the device.
     static let keys: Set<String> = Set(AppSettings.all.filter { $0.scope != .deviceLocal }.map(\.key))
@@ -53,20 +51,12 @@ public enum PreferencesBackup {
         guard let data = files[preferencesFile],
               let values = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
         else { throw BackupError.damaged(String(localized: "it has no settings", bundle: .module)) }
-        if let file = files[terminalFile] {
-            guard let values = try? JSONDecoder().decode([String: [String]].self, from: file) else {
-                throw BackupError.damaged(String(localized: "its terminal settings cannot be read", bundle: .module))
-            }
-            try terminal.load(values)
-        } else if let file = files[configFile] {
-            guard let text = String(data: file, encoding: .utf8) else {
-                throw BackupError.damaged(String(localized: "its terminal settings cannot be read", bundle: .module))
-            }
-            try terminal.load(ghosttyConfig: text)
-        } else {
-            // Older backups kept other keys, and the terminal among them.
-            throw BackupError.damaged(String(localized: "it is from an older version of Rayon", bundle: .module))
+        guard let file = files[terminalFile],
+              let terminalValues = try? JSONDecoder().decode([String: [String]].self, from: file)
+        else {
+            throw BackupError.damaged(String(localized: "its terminal settings cannot be read", bundle: .module))
         }
+        try terminal.load(terminalValues)
         var count = 0
         for key in keys {
             let value = values[key] as? Data

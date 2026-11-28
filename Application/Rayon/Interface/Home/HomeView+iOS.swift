@@ -68,8 +68,6 @@
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
         @State private var command = ""
         @State private var suggestion: String?
-        /// Data pasted for the hidden importer, waiting for its key.
-        @State private var importData: Data?
 
         var parsed: SSHCommandReader? {
             SSHCommandReader(quickConnect: command)
@@ -114,7 +112,6 @@
                         }
                         .disabled(!canConnect)
                         .opacity(canConnect ? 1 : 0.35)
-                        .simultaneousGesture(LongPressGesture().onEnded { _ in importFromPasteboard() })
                         .accessibilityLabel("Connect")
                     }
                     .padding(.leading, RX.Space.s4)
@@ -198,23 +195,6 @@
                 for: command,
                 in: store.recentRecord.lazy.map(\.equivalentSSHCommand)
             )
-        }
-
-        /// Hidden importer kept from the original app: long-press Connect with the
-        /// exported data, then again with its key, on the pasteboard.
-        func importFromPasteboard() {
-            guard let paste = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-            if let data = importData {
-                importData = nil
-                do {
-                    let result = try store.importPasted(data, key: paste)
-                    Indicator.success("Data imported", message: "\(result.summary)")
-                } catch {
-                    Indicator.error(String(localized: "Could not import: \(error.localizedDescription)"))
-                }
-            } else if let data = Data(base64Encoded: paste) {
-                importData = data
-            }
         }
     }
 

@@ -1,9 +1,8 @@
 import Foundation
 
-/// Ghostty's config syntax, read into Rayon's settings: the config.ghostty
-/// earlier releases kept, the one in a backup made by them, and Ghostty's
-/// own for "Import from Ghostty…". Only the options in the catalog, the
-/// ones Rayon's terminal uses, are kept.
+/// Ghostty's config syntax, read into Rayon's settings for
+/// "Import from Ghostty…". Only the options in the catalog, the ones Rayon's
+/// terminal uses, are kept.
 enum GhosttyConfigImport {
     /// The catalog options `text` sets, each key's values in order, and the
     /// other keys it names.

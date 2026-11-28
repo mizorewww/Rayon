@@ -56,38 +56,16 @@ public final class TerminalSettings {
 
     public static var defaultFileURL: URL { folder.appending(path: "terminal-settings.json") }
 
-    /// Where releases before 2026.12 kept the settings, as Ghostty config text.
-    public static var configFileURL: URL { folder.appending(path: "config.ghostty") }
-
-    /// Reads the settings at `fileURL`. Before there are any, the settings in
-    /// `importing` (an earlier release's config.ghostty) move there, and
-    /// that file is kept beside them as config.ghostty.imported, with what
-    /// the settings have no place for: comments and options Rayon's terminal
-    /// does not use, which Settings reports once.
-    public init(fileURL: URL = defaultFileURL, importing configFile: URL? = configFileURL) {
+    /// Reads the settings at `fileURL`.
+    public init(fileURL: URL = defaultFileURL) {
         self.fileURL = fileURL
         var initial: [String: [String]] = [:]
-        var report: GhosttyImport?
         if let data = try? Data(contentsOf: fileURL), let stored = try? JSONDecoder().decode(Stored.self, from: data) {
             initial = stored.values
             modified = stored.modified
-        } else if let configFile, let data = try? Data(contentsOf: configFile) {
-            let parsed = GhosttyConfigImport.parse(String(decoding: data, as: UTF8.self))
-            initial = parsed.values
-            // The file's time, so sync weighs these settings by when they were made.
-            modified = (try? configFile.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            if (try? Self.write(Stored(values: initial, modified: modified ?? Date()), to: fileURL)) != nil {
-                let kept = configFile.appendingPathExtension("imported")
-                try? FileManager.default.removeItem(at: kept)
-                try? FileManager.default.moveItem(at: configFile, to: kept)
-                if !parsed.skipped.isEmpty {
-                    report = GhosttyImport(earlierRelease: true, imported: parsed.values.count, skipped: parsed.skipped)
-                }
-            }
         }
         config = initial
         applied = initial
-        lastImport = report
     }
 
     /// Reads the installed fonts and the themes off the main actor, so the
@@ -265,12 +243,6 @@ public final class TerminalSettings {
         try take(values.filter { SettingCatalog.shared.setting($0.key) != nil && !$0.value.isEmpty })
     }
 
-    /// Replaces every setting with those Ghostty config text sets (a backup
-    /// from an earlier release, say).
-    public func load(ghosttyConfig text: String) throws {
-        try take(GhosttyConfigImport.parse(text).values)
-    }
-
     /// Shows `next` and commits it, in place of any change not applied yet.
     /// What Settings shows is `next` before the change is announced, so a
     /// listener that changes the settings again builds on it. Undo forgets
@@ -291,11 +263,8 @@ public final class TerminalSettings {
         SettingUndoRun.shared.end()
     }
 
-    /// What the last "Import from Ghostty…", or the move of an earlier
-    /// release's config.ghostty, found, until it is shown.
+    /// What the last "Import from Ghostty…" found, until it is shown.
     struct GhosttyImport {
-        /// From an earlier release's config.ghostty, not Ghostty's own.
-        var earlierRelease = false
         /// No Ghostty configuration was found.
         var found = true
         var imported = 0
