@@ -43,12 +43,6 @@
             })
         }
 
-        /// Changes whenever a session opens or closes; drives the row animation.
-        private var sessionIDs: [UUID] {
-            terminals.sessionContexts.map(\.id) + transfers.transfers.map(\.id)
-                + monitors.sessions.map(\.id) + desktops.sessions.map(\.id)
-        }
-
         var body: some View {
             let metrics = SidebarMetrics.current
             ScrollView {
@@ -63,21 +57,20 @@
                     place(.portForward, "Port Forward", systemImage: "arrow.left.arrow.right", badge: store.portForwards.count)
                     place(.desktops, "Remote Desktop", systemImage: "display", badge: store.machines.filter(\.hasRemoteDesktop).count)
 
-                    if !sessionIDs.isEmpty {
+                    let owners = router.openOwners
+                    if !owners.isEmpty {
                         SidebarHeader("Sessions")
-                        ForEach(router.openOwners, id: \.self) { owner in
+                        ForEach(owners, id: \.self) { owner in
                             SidebarRow(isSelected: selection.wrappedValue == .owner(owner)) {
                                 selection.wrappedValue = .owner(owner)
                             } label: {
                                 OwnerSidebarRow(owner: owner)
                             }
-                            .transition(.opacity)
                         }
                     }
                 }
                 .padding(.horizontal, SidebarMetrics.inset)
             }
-            .animation(.easeInOut(duration: 0.25), value: sessionIDs)
             .environment(\.sidebarMetrics, metrics)
         }
 

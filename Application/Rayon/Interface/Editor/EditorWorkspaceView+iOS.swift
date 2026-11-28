@@ -123,13 +123,12 @@
                         }
                     }
                     .padding(.horizontal, RX.Space.s2)
-                    .animation(.spring(response: 0.3, dampingFraction: 0.85), value: workspace.documents.map(\.id))
                 }
                 .frame(height: 40)
                 .background(Color.rxSurface)
                 .onChange(of: workspace.selection) { selected in
                     guard let selected else { return }
-                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(selected) }
+                    withAnimation(.snappy(duration: 0.18)) { proxy.scrollTo(selected) }
                 }
             }
         }
@@ -241,7 +240,7 @@
 
         func dropEntered(info _: DropInfo) {
             guard let draggedID, draggedID != targetID else { return }
-            withAnimation(.rxQuick) {
+            withAnimation(.snappy(duration: 0.18)) {
                 workspace.moveDocument(fromID: draggedID, toID: targetID)
             }
         }
@@ -329,7 +328,6 @@
                 switch document.phase {
                 case .loading:
                     ProgressView("Opening \(document.name)…")
-                        .transition(.opacity)
                 case let .failed(message):
                     ContentUnavailableView {
                         Label("Can't open \(document.name)", systemImage: "doc.badge.ellipsis")
@@ -340,7 +338,6 @@
                             .buttonStyle(.borderedProminent)
                     }
                     .padding(RX.Space.s4)
-                    .transition(.opacity)
                 case .editing:
                     CodeEditor(
                         text: Binding(get: { document.text }, set: { document.text = $0 }),
@@ -350,11 +347,9 @@
                     ) { [caret = document.caret] in
                         caret.value = $0
                     }
-                    .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.easeOut(duration: 0.2), value: document.phase)
         }
     }
 

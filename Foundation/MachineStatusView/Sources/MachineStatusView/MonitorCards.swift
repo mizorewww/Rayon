@@ -304,7 +304,7 @@ public struct ThroughputCard: View {
         let isReceive = direction == .receive
         let samples = isReceive ? session.history.receive : session.history.transmit
         let current = Double(isReceive ? session.status.totalReceivePerSecond : session.status.totalTransmitPerSecond)
-        let peak = samples.max() ?? 0
+        let peak = samples.lazy.map(\.value).max() ?? 0
         let rate = RXFormat.rate(current)
         VStack(alignment: .leading, spacing: 0) {
             CardHead(isReceive ? .init("Receive", bundle: .module) : .init("Transmit", bundle: .module)) {
@@ -320,6 +320,7 @@ public struct ThroughputCard: View {
             Spacer(minLength: RX.Space.s2)
             Sparkline(
                 samples,
+                windowSize: MonitorHistory.capacity,
                 color: isReceive ? .rxSeries2 : .rxAccent,
                 fill: isReceive ? .rxSeries2Fill : .rxAccentFill
             )

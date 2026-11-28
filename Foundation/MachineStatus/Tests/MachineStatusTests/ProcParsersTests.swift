@@ -198,6 +198,8 @@ struct ProcParsersTests {
         let slimScript = ServerStatus.monitorScript(includeStatic: false)
         #expect(slimScript.hasPrefix("LC_ALL=C; export LC_ALL; "))
         #expect(ServerStatus.graphicsScript.hasPrefix("LC_ALL=C; export LC_ALL; "))
+        #expect(ServerStatus.monitorCommand(includeStatic: true).hasPrefix("/usr/bin/env LC_ALL=C LANG=C /bin/sh -c '"))
+        #expect(ServerStatus.graphicsCommand.hasPrefix("/usr/bin/env LC_ALL=C LANG=C /bin/sh -c '"))
         #expect(!slimScript.contains("os-release") && !slimScript.contains("hostname"))
     }
 

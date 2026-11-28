@@ -19,7 +19,6 @@
                 serversSection
                     .padding(RX.Space.s6)
                     .frame(maxWidth: .infinity)
-                    .animation(.easeInOut(duration: 0.25), value: store.machines.map(\.id))
             }
             .pageChrome()
             // No toolbar "+": the grid ends in the New Server tile (and the empty
@@ -47,10 +46,8 @@
                         columns: [GridItem(.adaptive(minimum: 310), spacing: RX.Space.s4)],
                         spacing: RX.Space.s4
                     ) {
-                        ForEach(Array(store.machines.enumerated()), id: \.element.id) { index, machine in
+                        ForEach(store.machines) { machine in
                             ServerTile(machine: machine.id)
-                                .rxRise(index)
-                                .transition(.scale(scale: 0.96).combined(with: .opacity))
                         }
                         NewServerTile()
                     }
@@ -117,16 +114,13 @@
                                     tileBar("CPU", percent: cpu, color: .rxAccent)
                                     tileBar("Memory", percent: memory, color: .rxSeries2)
                                 }
-                                .transition(.opacity)
                             } else {
                                 VStack(spacing: 6) {
                                     infoRow("Last used", RXFormat.relative(read.lastConnection))
                                     infoRow("Identity", identityName(read))
                                 }
-                                .transition(.opacity)
                             }
                         }
-                        .animation(.easeOut(duration: 0.25), value: state.cpu == nil)
                         Spacer(minLength: RX.Space.s3)
                         actions(for: read, offline: offline)
                     }
@@ -137,9 +131,6 @@
                     RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
                         .strokeBorder(Color.rxAccent.opacity(hovered ? 0.35 : 0), lineWidth: 1)
                 )
-                .shadow(color: .black.opacity(hovered ? 0.12 : 0), radius: 16, y: 8)
-                .scaleEffect(hovered ? 1.01 : 1)
-                .animation(.spring(response: 0.25, dampingFraction: 0.8), value: hovered)
                 .contentShape(RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous))
                 .onHover { hovered = $0 }
                 .onTapGesture { if !offline { connect() } }
@@ -264,7 +255,6 @@
                 VStack(spacing: RX.Space.s2) {
                     Image(systemName: "plus")
                         .font(.title2.weight(.medium))
-                        .scaleEffect(hovered ? 1.15 : 1)
                     Text("New Server")
                         .font(.rxBody)
                 }
@@ -284,7 +274,6 @@
             }
             .buttonStyle(.plain)
             .onHover { hovered = $0 }
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovered)
             .help("Add a server")
         }
     }

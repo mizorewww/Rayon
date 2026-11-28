@@ -34,7 +34,7 @@ extension ServerStatus {
     /// The parsers read decimal points and English labels; a server whose
     /// login sets a German or French locale would print decimal commas
     /// and translated headers. Every script runs in the C locale.
-    static let localeExport = "LC_ALL=C; export LC_ALL"
+    static let localeExport = "LC_ALL=C; export LC_ALL; LANG=C; export LANG"
 
     /// `nvidia-smi` stays a command of its own: it is slow, and its
     /// failure must not cost the other sections. A server without it says
@@ -42,17 +42,17 @@ extension ServerStatus {
     static let graphicsScript = localeExport + "; if command -v nvidia-smi >/dev/null 2>&1; then nvidia-smi --query-gpu=driver_version,uuid,name,memory.total,memory.used,memory.free,vbios_version,fan.speed,utilization.gpu,utilization.memory --format=csv,noheader,nounits 2>/dev/null; else echo \"\(noGraphicsMarker)\"; fi"
     static let noGraphicsMarker = "no nvidia-smi"
 
-    /// Hands `script` to `/bin/sh` whatever the login shell is. An exec
-    /// channel runs its command through the user's login shell, so POSIX
-    /// syntax sent bare fails under fish or csh; wrapped like this every
-    /// shell only sees a command name and one single-quoted word. Single
-    /// quotes inside the script are closed, escaped and reopened. csh
-    /// rejects a newline inside quotes, so the script must be one line.
-    /// RayonModule keeps its own copy (`RemoteShellCommand.posix`): it does
-    /// not depend on MachineStatus, and the two share no module.
+    /// Hands `script` to `/bin/sh` under `LC_ALL=C` whatever the login shell
+    /// is. An exec channel runs its command through the user's login shell,
+    /// so POSIX syntax sent bare fails under fish or csh; wrapped with
+    /// `/usr/bin/env` every shell only sees plain words and one single-quoted
+    /// script. Single quotes inside the script are closed, escaped and
+    /// reopened. csh rejects a newline inside quotes, so the script must be
+    /// one line. RayonModule keeps its own copy (`RemoteShellCommand.posix`):
+    /// it does not depend on MachineStatus, and the two share no module.
     static func posixShellCommand(_ script: String) -> String {
         assert(!script.contains("\n"), "csh cannot take a newline inside quotes")
-        return "/bin/sh -c '" + script.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        return "/usr/bin/env LC_ALL=C LANG=C /bin/sh -c '" + script.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     /// The monitor script, ready for any login shell.

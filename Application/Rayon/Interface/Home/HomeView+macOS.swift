@@ -105,8 +105,6 @@
                         }
                         .buttonStyle(.plain)
                         .disabled(!canConnect)
-                        .scaleEffect(canConnect ? 1 : 0.94)
-                        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: canConnect)
                         .help("Connect (↩)")
                         .accessibilityLabel("Connect")
                     }
@@ -120,7 +118,6 @@
                             .overlay(Capsule().strokeBorder(Color.rxAccent.opacity(focused ? 0.5 : 0), lineWidth: 1.5))
                             .shadow(color: .black.opacity(focused ? 0.12 : 0.06), radius: focused ? 14 : 10, y: 4)
                     )
-                    .animation(.easeOut(duration: 0.2), value: focused)
 
                     if let suggestion {
                         Button {
@@ -144,7 +141,6 @@
                         .buttonStyle(.plain)
                         .keyboardShortcut(.return, modifiers: .command)
                         .help("Connect with this recent command")
-                        .transition(.offset(y: -6).combined(with: .opacity))
                     }
                 }
                 .frame(maxWidth: 640)
@@ -152,19 +148,14 @@
                 Group {
                     if let parsed {
                         ParsedCommand(command: parsed)
-                            .transition(.opacity.combined(with: .offset(y: -6)))
                     } else if let savedServer {
                         SavedServerTarget(machine: savedServer)
-                            .transition(.opacity.combined(with: .offset(y: -6)))
                     } else if !"ssh ".hasPrefix(command.lowercased()) {
                         Text("Type user@host, user@host:port, a saved server's name or a full ssh command.")
                             .font(.rxHelp)
                             .foregroundStyle(.rxInkSecondary)
-                            .transition(.opacity)
                     }
                 }
-                .animation(.easeOut(duration: 0.2), value: parsed)
-                .animation(.easeOut(duration: 0.2), value: savedServer?.id)
 
                 Toggle("Record Command", isOn: $remembersCommands)
                     .toggleStyle(.checkbox)
@@ -223,7 +214,6 @@
                 }
             }
             .frame(maxWidth: .infinity)
-            .animation(.easeOut(duration: 0.2), value: suggestion)
             // Focus is taken once the field is in the window, a turn after
             // it appears.
             .task { focused = true }

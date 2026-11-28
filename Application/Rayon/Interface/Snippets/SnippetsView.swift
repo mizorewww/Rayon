@@ -54,10 +54,8 @@ struct SnippetsView: View {
             ) {
                 ForEach(filtered) { snippet in
                     SnippetTile(snippet: snippet)
-                        .transition(.scale(scale: 0.96).combined(with: .opacity))
                 }
             }
-            .animation(.rxMove, value: filtered.map(\.id))
         }
     }
 
@@ -156,8 +154,10 @@ private struct SnippetTile: View {
             CodeBlock(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines), lineLimit: 4)
         }
         .rxCard()
-        .scaleEffect(hovered ? 1.01 : 1)
-        .animation(.easeOut(duration: 0.15), value: hovered)
+        .overlay(
+            RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
+                .strokeBorder(Color.rxAccent.opacity(hovered ? 0.3 : 0), lineWidth: 1)
+        )
         .contentShape(RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous))
         .onHover { hovered = $0 }
         #if os(macOS)

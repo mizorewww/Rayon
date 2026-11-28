@@ -90,7 +90,7 @@
                     .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
                     if showSnippets, canSplit {
                         TerminalSnippetPanel(context: focused) {
-                            withAnimation(.rxQuick) { showSnippets = false }
+                            withAnimation(.snappy(duration: 0.18)) { showSnippets = false }
                         }
                         .frame(width: 280)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -160,7 +160,7 @@
                         draggedTabID: $draggedTabID,
                         activeSnapZone: $activeSnapZone
                     ) { droppedID, zone in
-                        withAnimation(.rxQuick) {
+                        withAnimation(.snappy(duration: 0.18)) {
                             if let shown = terminals.applySnap(droppedID: droppedID, onto: focused, zone: zone) {
                                 focus(shown)
                             }
@@ -214,7 +214,7 @@
                         orientation: splitOrientation,
                         focus: { focus(pane.id) },
                         detach: {
-                            withAnimation(.rxQuick) {
+                            withAnimation(.snappy(duration: 0.18)) {
                                 terminals.ungroupSession(pane.id)
                             }
                         },
@@ -257,7 +257,7 @@
             }
             .frame(width: rect.width, height: rect.height)
             .position(x: rect.midX, y: rect.midY)
-            .animation(.rxQuick, value: zone)
+            .animation(.snappy(duration: 0.18), value: zone)
         }
 
         // MARK: - Find
@@ -288,7 +288,7 @@
                         .accessibilityLabel("Next Match")
                     }
                     Button {
-                        withAnimation(.rxQuick) { showSearch = false }
+                        withAnimation(.snappy(duration: 0.18)) { showSearch = false }
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.rxInkSecondary)
@@ -348,7 +348,7 @@
                     }
                 }
                 Button {
-                    withAnimation(.rxQuick) { showSearch.toggle() }
+                    withAnimation(.snappy(duration: 0.18)) { showSearch.toggle() }
                 } label: {
                     Label("Find in Terminal", systemImage: "magnifyingglass")
                 }
@@ -369,7 +369,7 @@
                     }
                     Section {
                         Button {
-                            withAnimation(.rxQuick) { showSnippets.toggle() }
+                            withAnimation(.snappy(duration: 0.18)) { showSnippets.toggle() }
                         } label: {
                             Label("Snippets", systemImage: "chevron.left.forwardslash.chevron.right")
                         }
@@ -435,7 +435,7 @@
         /// The Terminal menu's actions, for an iPad's hardware keyboard.
         private var commands: TerminalCommandActions {
             TerminalCommandActions(
-                find: { withAnimation(.rxQuick) { showSearch.toggle() } },
+                find: { withAnimation(.snappy(duration: 0.18)) { showSearch.toggle() } },
                 splitRight: canSplit ? { split(.horizontal) } : nil,
                 splitDown: canSplit ? { split(.vertical) } : nil,
                 tabCount: siblings.count,
@@ -471,14 +471,14 @@
             if let ungrouped = anchor.tabSiblings.first(where: {
                 !members.contains($0.id) && terminals.splitGroup(containing: $0.id) == nil
             }) {
-                withAnimation(.rxQuick) {
+                withAnimation(.snappy(duration: 0.18)) {
                     terminals.groupSessions(anchorID: anchor.id, newID: ungrouped.id, orientation: orientation)
                     focus(ungrouped.id)
                 }
                 return
             }
             TerminalManager.shared.openAnotherTab(like: anchor) { created in
-                withAnimation(.rxQuick) {
+                withAnimation(.snappy(duration: 0.18)) {
                     TerminalManager.shared.groupSessions(anchorID: anchor.id, newID: created.id, orientation: orientation)
                     focus(created.id)
                 }
@@ -550,7 +550,7 @@
                     Spacer()
                     if isLast {
                         Button {
-                            withAnimation(.rxQuick) {
+                            withAnimation(.snappy(duration: 0.18)) {
                                 TerminalManager.shared.setSplitOrientation(for: pane.id, orientation: orientation.next)
                             }
                         } label: {

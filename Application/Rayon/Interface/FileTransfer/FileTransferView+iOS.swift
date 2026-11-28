@@ -53,10 +53,6 @@
             .padding(.horizontal, RX.Space.s4)
             .padding(.bottom, RX.Space.s3)
             .background(RXBackdrop().ignoresSafeArea())
-            .animation(.interactiveSpring(), value: context.currentFileList)
-            .animation(.interactiveSpring(), value: context.currentHint)
-            .animation(.interactiveSpring(), value: context.currentProcessingFile)
-            .animation(.interactiveSpring(), value: context.processConnection)
             .navigationTitle(context.machine.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { actionsToolbar }
@@ -233,7 +229,7 @@
                 if context.connected, !context.currentFileList.isEmpty {
                     // "Cancel", like Photos: the page's own Done, beside it, closes Files.
                     Button(editMode.isEditing ? "Cancel" : "Select") {
-                        withAnimation {
+                        withAnimation(.snappy(duration: 0.18)) {
                             editMode = editMode.isEditing ? .inactive : .active
                             if !editMode.isEditing { browser.selection = [] }
                         }

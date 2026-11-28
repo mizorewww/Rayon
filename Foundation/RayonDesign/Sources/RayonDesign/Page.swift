@@ -74,8 +74,6 @@ public extension View {
         background(
             RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
                 .fill(selected ? Color.rxRowSelected : (hovered ? Color.rxRowHover : Color.clear))
-                .animation(.rxQuick, value: hovered)
-                .animation(.rxQuick, value: selected)
         )
     }
 }
