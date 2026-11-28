@@ -372,11 +372,11 @@
                         } label: {
                             Label("Snippets", systemImage: "chevron.left.forwardslash.chevron.right")
                         }
-                        Button { fontSize -= 1 } label: {
+                        Button { adjustFontSize(-1) } label: {
                             Label("Smaller Text", systemImage: "textformat.size.smaller")
                         }
                         .disabled(fontSize <= 4)
-                        Button { fontSize += 1 } label: {
+                        Button { adjustFontSize(1) } label: {
                             Label("Larger Text", systemImage: "textformat.size.larger")
                         }
                         .disabled(fontSize >= 30)
@@ -444,8 +444,16 @@
                 },
                 cycleTab: { cycleTab($0) },
                 newTab: { openAnotherTab() },
-                closeTab: { close(focused) }
+                closeTab: { close(focused) },
+                adjustFontSize: { adjustFontSize($0) }
             )
+        }
+
+        private func adjustFontSize(_ delta: Int) {
+            let next = min(30, max(4, fontSize + delta))
+            guard next != fontSize else { return }
+            fontSize = next
+            for pane in panes { pane.termInterface.setTerminalFontSize(with: next) }
         }
 
         private func openAnotherTab() {
@@ -503,9 +511,6 @@
                     .onAppear {
                         pane.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
                         pane.termInterface.setActive(true, focus: false)
-                    }
-                    .onChange(of: fontSize) { newValue in
-                        pane.termInterface.setTerminalFontSize(with: newValue)
                     }
                     .padding(compact ? 2 : 6)
             } else {

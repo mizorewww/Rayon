@@ -196,7 +196,7 @@ private struct GhosttyImportAlert: ViewModifier {
 
         public var body: some View {
             // Read so a terminal setting's change redraws what is enabled.
-            let _ = settings.config
+            let _ = settings.undoRevision.value
             let _ = stackChanges
             Button { settings.undoManager.undo() } label: { Label(String(localized: "Undo", bundle: .module), systemImage: "arrow.uturn.backward") }
                 .disabled(!settings.undoManager.canUndo)

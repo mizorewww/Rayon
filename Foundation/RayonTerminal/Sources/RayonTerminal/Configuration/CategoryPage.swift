@@ -40,7 +40,11 @@ struct CategoryPage: View {
                 SubpageLinks(category: category, open: open)
             }
             if !groups.contains(where: { $0.keys == ["keybind"] }) {
-                RestoreDefaults(keys: groups.flatMap(\.keys), resetsAll: subpage == nil && category.id == "advanced")
+                RestoreDefaults(
+                    groupIDs: groups.map(\.id),
+                    keys: groups.flatMap(\.keys),
+                    resetsAll: subpage == nil && category.id == "advanced"
+                )
             }
         }
         .settingsForm()
@@ -75,8 +79,7 @@ private struct SubpageLinks: View {
         if !subpages.isEmpty {
             Section {
                 ForEach(subpages) { subpage in
-                    let group = category.groups.first { $0.id == subpage.group }
-                    let modified = group?.keys.contains(where: settings.isSet) ?? false
+                    let modified = settings.isGroupModified(subpage.group)
                     #if os(macOS)
                         Button { open(subpage) } label: {
                             HStack {
@@ -114,6 +117,7 @@ private struct SubpageTitle: View {
 /// Puts the page's settings back to their defaults, after asking. On
 /// Advanced, also every terminal setting, and on the Mac Import from Ghostty.
 private struct RestoreDefaults: View {
+    let groupIDs: [String]
     let keys: [String]
     let resetsAll: Bool
     @State private var confirmingPage = false
@@ -156,7 +160,7 @@ private struct RestoreDefaults: View {
             Button(.init("Reset All Terminal Settings…", bundle: .module)) { confirmingAll = true }
         }
         Button(.init("Restore Defaults…", bundle: .module)) { confirmingPage = true }
-            .disabled(!keys.contains(where: settings.isSet))
+            .disabled(!groupIDs.contains(where: settings.isGroupModified))
     }
 }
 

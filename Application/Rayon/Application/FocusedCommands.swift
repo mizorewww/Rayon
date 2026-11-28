@@ -26,6 +26,7 @@ struct TerminalCommandActions {
     /// on iOS, the terminal page does.
     var newTab: (() -> Void)?
     var closeTab: (() -> Void)?
+    var adjustFontSize: ((Int) -> Void)?
 }
 
 /// The editor in front.
