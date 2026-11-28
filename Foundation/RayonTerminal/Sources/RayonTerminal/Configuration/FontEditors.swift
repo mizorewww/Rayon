@@ -9,8 +9,8 @@ private func family(for key: String, prefix: String) -> String {
     return settings.rawValues(own).first ?? settings.rawValues("font-family").first ?? ""
 }
 
-/// A button showing the chosen family in its own typeface; it opens the
-/// list of installed fonts.
+/// A button showing the chosen family; it opens the searchable list of
+/// installed fonts without instantiating hundreds of CoreText faces up front.
 struct FontPicker: View {
     @Binding var family: String
     let placeholder: String
@@ -20,7 +20,7 @@ struct FontPicker: View {
         Button { open = true } label: {
             HStack {
                 Text(family.isEmpty ? placeholder : family)
-                    .font(family.isEmpty ? .body : .custom(family, size: 13))
+                    .font(.body)
                     .foregroundStyle(family.isEmpty ? .secondary : .primary)
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(.secondary)
@@ -33,8 +33,8 @@ struct FontPicker: View {
     }
 }
 
-/// Installed families, each in its own typeface, searchable, monospaced
-/// ones only by default: a terminal needs fixed-width glyphs.
+/// Installed families rendered in fast system font (previewing only the active
+/// selection) so opening and scrolling the font picker never stalls CoreText.
 private struct FontFamilyList: View {
     @Binding var selection: String
     let placeholder: String
@@ -58,31 +58,44 @@ private struct FontFamilyList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField(String(localized: "Search fonts", bundle: .module), text: $search).textFieldStyle(.roundedBorder)
+            TextField(String(localized: "Search fonts", bundle: .module), text: $search)
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.leading)
             Toggle(.init("Monospaced fonts only", bundle: .module), isOn: $monospacedOnly)
+            if !selection.isEmpty {
+                Text(verbatim: "AaBbCc 0123 -> != \(selection)")
+                    .font(.custom(selection, size: 13))
+                    .lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 6))
+            }
             ScrollViewReader { proxy in
                 List {
-                    row(name: "", title: placeholder, font: .body)
+                    row(name: "", title: placeholder)
                     ForEach(families) { family in
-                        row(name: family.name, title: family.name, font: .custom(family.name, size: 14)).id(family.name)
+                        row(name: family.name, title: family.name).id(family.name)
                     }
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
                 .onAppear { if !selection.isEmpty { proxy.scrollTo(selection, anchor: .center) } }
             }
             if families.isEmpty { Text("No installed font matches.", bundle: .module).foregroundStyle(.secondary) }
         }
         .padding()
+        .multilineTextAlignment(.leading)
         .frame(minWidth: 320, idealWidth: 340, minHeight: 420, idealHeight: 520)
     }
 
-    private func row(name: String, title: String, font: Font) -> some View {
+    private func row(name: String, title: String) -> some View {
         Button {
             selection = name
             done()
         } label: {
             HStack {
-                Text(title).font(font).lineLimit(1)
+                Text(title).font(.body).lineLimit(1)
                 Spacer()
                 if selection == name { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
             }
@@ -188,6 +201,8 @@ struct FontFeatureEditor: View {
     var body: some View {
         let family = settings.rawValues("font-family").first ?? ""
         let entries = settings.rawValues("font-feature")
+        let parsedEntries = entries.map { (raw: $0, parsed: Self.parse($0)) }
+        let stateByTag = Dictionary(parsedEntries.map { ($0.parsed.tag, $0.parsed.on) }, uniquingKeysWith: { _, latest in latest })
         let features = FontLibrary.features(of: family)
         let known = Set(features.map(\.tag))
         let groups = features.map(\.group).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -198,9 +213,9 @@ struct FontFeatureEditor: View {
                     Text(group).font(.caption).foregroundStyle(.secondary)
                     RXFlowLayout {
                         ForEach(features.filter { $0.group == group }) { feature in
-                            let on = entries.last { Self.parse($0).tag == feature.tag }.map { Self.parse($0).on } ?? feature.defaultOn
+                            let on = stateByTag[feature.tag] ?? feature.defaultOn
                             Toggle(feature.name, isOn: Binding(get: { on }, set: { now in
-                                var next = entries.filter { Self.parse($0).tag != feature.tag }
+                                var next = parsedEntries.filter { $0.parsed.tag != feature.tag }.map(\.raw)
                                 if now != feature.defaultOn { next.append(now ? feature.tag : "-" + feature.tag) }
                                 settings.set("font-feature", next)
                             }))
@@ -210,7 +225,7 @@ struct FontFeatureEditor: View {
                     }
                 }
             }
-            let others = entries.filter { !known.contains(Self.parse($0).tag) }
+            let others = parsedEntries.filter { !known.contains($0.parsed.tag) }.map(\.raw)
             if !others.isEmpty {
                 Text("Other", bundle: .module).font(.caption).foregroundStyle(.secondary)
                 RXFlowLayout {

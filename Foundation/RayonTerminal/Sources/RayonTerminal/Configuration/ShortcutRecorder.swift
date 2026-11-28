@@ -44,15 +44,19 @@ struct ShortcutRecorder: View {
         }
         .buttonStyle(.plain)
         .help(hint)
-        .background(KeyRecorder(
-            active: isRecording,
-            record: { step in
-                isRecording = false
-                record(step)
-            },
-            cancel: { isRecording = false },
-            clear: clear.map { clear in { isRecording = false; clear() } }
-        ))
+        .background {
+            if isRecording {
+                KeyRecorder(
+                    active: true,
+                    record: { step in
+                        isRecording = false
+                        record(step)
+                    },
+                    cancel: { isRecording = false },
+                    clear: clear.map { clear in { isRecording = false; clear() } }
+                )
+            }
+        }
         .onDisappear { isRecording = false }
     }
 

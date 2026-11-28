@@ -289,4 +289,28 @@ enum SettingsLayout {
     static func localized(_ key: String, _ options: [Setting.Option]) -> [Setting.Option] {
         options.map { Setting.Option(value: $0.value, name: optionName(key, value: $0.value, fallback: $0.name)) }
     }
+
+    /// Pre-indexed lowercase search text for every catalog setting so search
+    /// queries perform fast substring checks without per-keystroke allocations.
+    static let searchBlobByKey: [String: String] = {
+        var blobs: [String: String] = [:]
+        for category in categories {
+            for group in category.groups {
+                for key in group.keys {
+                    guard let setting = SettingCatalog.shared.setting(key) else { continue }
+                    let options = (setting.widget?.options ?? []).map { optionName(key, value: $0.value, fallback: $0.name) }
+                    blobs[key] = ([
+                        setting.key,
+                        setting.name,
+                        setting.plainDescription,
+                        title(setting),
+                        summary(setting),
+                        category.title,
+                        group.title,
+                    ] + options).joined(separator: " ").lowercased()
+                }
+            }
+        }
+        return blobs
+    }()
 }
