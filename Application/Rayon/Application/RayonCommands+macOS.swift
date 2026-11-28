@@ -107,6 +107,7 @@
             Button("Send Ctrl+Alt+Delete") { session.sendKeys(RemoteDesktopSpecialKeys.ctrlAltDelete) }
                 .disabled(!connected || session.viewOnly)
             Button("Paste Clipboard to Remote") {
+                session.syncLocalClipboardIfChanged()
                 if let text = NSPasteboard.general.string(forType: .string), !text.isEmpty {
                     session.pushClipboard(text)
                 }
@@ -114,9 +115,13 @@
             .keyboardShortcut("v", modifiers: [.command, .shift])
             .disabled(!connected)
             Button("Copy Remote Clipboard") {
-                Pasteboard.copy(session.remoteClipboard)
+                session.syncLocalClipboardIfChanged()
+                let text = session.remoteClipboard.isEmpty
+                    ? (NSPasteboard.general.string(forType: .string) ?? "")
+                    : session.remoteClipboard
+                if !text.isEmpty { Pasteboard.copy(text) }
             }
-            .disabled(session.remoteClipboard.isEmpty)
+            .disabled(!connected && session.remoteClipboard.isEmpty)
             Divider()
             Toggle("View Only", isOn: $session.viewOnly)
             Button("Refresh Screen") { session.refresh() }

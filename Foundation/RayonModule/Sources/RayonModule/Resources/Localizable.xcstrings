@@ -1490,6 +1490,40 @@
         }
       }
     },
+    "All Displays": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las pantallas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les écrans"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのディスプレイ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有显示器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有顯示器"
+          }
+        }
+      }
+    },
     "Alt+F4": {
       "localizations": {
         "es": {
@@ -1724,40 +1758,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在認證"
-          }
-        }
-      }
-    },
-    "Authenticating…": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autenticando…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Authentification…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "認証中…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在认证…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在認證…"
           }
         }
       }
@@ -2476,40 +2476,6 @@
         }
       }
     },
-    "Connecting…": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conectando…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connexion…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "接続中…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在连接…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在連線…"
-          }
-        }
-      }
-    },
     "Connection Closed": {
       "localizations": {
         "es": {
@@ -2660,36 +2626,36 @@
         }
       }
     },
-    "Could not answer the VNC authentication challenge.": {
+    "Could not bind a local loopback port for the SSH tunnel.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido responder al desafío de autenticación VNC."
+            "value": "No se ha podido enlazar un puerto local de bucle invertido para el túnel SSH."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de répondre au défi d’authentification VNC."
+            "value": "Impossible d’associer un port de bouclage local pour le tunnel SSH."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VNC 認証のチャレンジに応答できませんでした。"
+            "value": "SSHトンネル用のローカルループバックポートをバインドできませんでした。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法响应 VNC 认证质询。"
+            "value": "无法为 SSH 隧道绑定本地回环端口。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法回應 VNC 認證質詢。"
+            "value": "無法為 SSH 通道綁定本機迴路連接埠。"
           }
         }
       }
@@ -2724,80 +2690,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法連線"
-          }
-        }
-      }
-    },
-    "Could not connect to %@:%u (%@)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not connect to %1$@:%2$u (%3$@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se ha podido conectar a %1$@:%2$u (%3$@)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de se connecter à %1$@:%2$u (%3$@)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@:%2$u に接続できませんでした（%3$@）"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法连接到 %@:%u（%@）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法連線到 %@:%u（%@）"
-          }
-        }
-      }
-    },
-    "Could not encrypt the Apple authentication credentials.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se han podido cifrar las credenciales de autenticación de Apple."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de chiffrer les identifiants d’authentification Apple."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple 認証の資格情報を暗号化できませんでした。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法加密 Apple 认证凭据。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法加密 Apple 認證憑證。"
           }
         }
       }
@@ -5322,40 +5214,6 @@
         }
       }
     },
-    "Invalid VNC port %u": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puerto VNC no válido %u"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Port VNC non valide %u"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無効な VNC ポート %u"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无效的 VNC 端口 %u"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無效的 VNC 埠 %u"
-          }
-        }
-      }
-    },
     "Join": {
       "localizations": {
         "es": {
@@ -6110,74 +5968,6 @@
         }
       }
     },
-    "Negotiating the framebuffer": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Negociando el framebuffer"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Négociation du framebuffer"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フレームバッファをネゴシエート中"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在协商帧缓冲区"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在協商幀緩衝區"
-          }
-        }
-      }
-    },
-    "Negotiating…": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Negociando…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Négociation…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ネゴシエート中…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在协商…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在協商…"
-          }
-        }
-      }
-    },
     "New Folder": {
       "localizations": {
         "es": {
@@ -6756,36 +6546,42 @@
         }
       }
     },
-    "Opening SSH tunnel…": {
+    "Opening SSH tunnel to %@:%u": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening SSH tunnel to %1$@:%2$u"
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abriendo túnel SSH…"
+            "value": "Abriendo túnel SSH a %1$@:%2$u"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouverture du tunnel SSH…"
+            "value": "Ouverture du tunnel SSH vers %1$@:%2$u"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH トンネルを開いています…"
+            "value": "%1$@:%2$u へのSSHトンネルを開いています"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在打开 SSH 隧道…"
+            "value": "正在打开前往 %1$@:%2$u 的 SSH 隧道"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在開啟 SSH 隧道…"
+            "value": "正在開啟前往 %1$@:%2$u 的 SSH 通道"
           }
         }
       }
@@ -6820,40 +6616,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在開啟連線"
-          }
-        }
-      }
-    },
-    "Opening the SSH tunnel": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abriendo el túnel SSH"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouverture du tunnel SSH"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SSH トンネルを開いています"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在打开 SSH 隧道"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在開啟 SSH 隧道"
           }
         }
       }
@@ -7744,40 +7506,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新授權此裝置"
-          }
-        }
-      }
-    },
-    "Reaching %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accediendo a %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connexion à %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ に接続中"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在访问 %@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在訪問 %@"
           }
         }
       }
@@ -10154,6 +9882,40 @@
         }
       }
     },
+    "The Mac rejected the user name or password.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac ha rechazado el nombre de usuario o la contraseña."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac a refusé le nom d’utilisateur ou le mot de passe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macがユーザー名またはパスワードを拒否しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 拒绝了该用户名或密码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 拒絕了該使用者名稱或密碼。"
+          }
+        }
+      }
+    },
     "The SSH server would not forward to VNC port %lld (%@).": {
       "localizations": {
         "en": {
@@ -10326,6 +10088,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "VNC 伺服器要求提供密碼。請在伺服器或其備用身份上設定密碼。"
+          }
+        }
+      }
+    },
+    "The VNC server asks for credentials.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor VNC solicita credenciales."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur VNC demande des identifiants."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VNCサーバーが認証情報を求めています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VNC 服务器需要登录凭据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VNC 伺服器需要登入憑證。"
           }
         }
       }
@@ -10954,40 +10750,6 @@
         }
       }
     },
-    "The server is not speaking RFB.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor no habla RFB."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur ne parle pas RFB."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバが RFB を使用していません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器未使用 RFB 协议。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器未使用 RFB 協議。"
-          }
-        }
-      }
-    },
     "The server no longer exists": {
       "localizations": {
         "es": {
@@ -11018,278 +10780,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "伺服器已不存在"
-          }
-        }
-      }
-    },
-    "The server offers no supported security type (%@).": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor no ofrece ningún tipo de seguridad compatible (%@)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur ne propose aucun type de sécurité pris en charge (%@)."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバが対応しているセキュリティタイプを提示しません（%@）。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器未提供支持的安全类型（%@）。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器未提供支援的安全型別（%@）。"
-          }
-        }
-      }
-    },
-    "The server refused the connection.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor ha rechazado la conexión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur a refusé la connexion."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバが接続を拒否しました。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器拒绝了连接。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器拒絕了連線。"
-          }
-        }
-      }
-    },
-    "The server sent a malformed init message.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor ha enviado un mensaje de inicio con formato incorrecto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur a envoyé un message d’initialisation mal formé."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバから不正な形式の初期化メッセージが送られました。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器发送了格式错误的初始化消息。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器傳送了格式錯誤的初始化訊息。"
-          }
-        }
-      }
-    },
-    "The server sent a malformed rectangle.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor ha enviado un rectángulo con formato incorrecto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur a envoyé un rectangle mal formé."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバから不正な形式の矩形が送られました。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器发送了格式错误的矩形数据。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器傳送了格式錯誤的矩形資料。"
-          }
-        }
-      }
-    },
-    "The server sent an unknown message type %u.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor ha enviado un tipo de mensaje desconocido %u."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur a envoyé un type de message inconnu %u."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバから不明なメッセージタイプ %u が送られました。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器发送了未知的消息类型 %u。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器傳送了未知的訊息型別 %u。"
-          }
-        }
-      }
-    },
-    "The server sent an unusable Apple authentication key length (%lld).": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor ha enviado una longitud de clave de autenticación de Apple no utilizable (%lld)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur a envoyé une longueur de clé d’authentification Apple inutilisable (%lld)."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバから使用できない Apple 認証の鍵長が送られました（%lld）。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器发送的 Apple 认证密钥长度不可用（%lld）。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器傳送的 Apple 認證金鑰長度不可用（%lld）。"
-          }
-        }
-      }
-    },
-    "The server sent data this client cannot read (%@).": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor ha enviado datos que este cliente no puede leer (%@)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur a envoyé des données que ce client ne peut pas lire (%@)."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバからこのクライアントが読み取れないデータが送られました（%@）。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器发送了此客户端无法读取的数据（%@）。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器傳送了此客戶端無法讀取的資料（%@）。"
-          }
-        }
-      }
-    },
-    "The server sent unusable Apple authentication key parameters.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor ha enviado parámetros de clave de autenticación de Apple no utilizables."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur a envoyé des paramètres de clé d’authentification Apple inutilisables."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サーバから使用できない Apple 認証の鍵パラメータが送られました。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务器发送的 Apple 认证密钥参数不可用。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "伺服器傳送的 Apple 認證金鑰參數不可用。"
           }
         }
       }

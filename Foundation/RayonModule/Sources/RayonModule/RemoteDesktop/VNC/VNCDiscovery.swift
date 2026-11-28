@@ -8,7 +8,6 @@
 //  address DHCP hands out.
 //
 
-import dnssd
 import Foundation
 import Network
 
@@ -44,12 +43,14 @@ public struct VNCDiscoveredHost: Identifiable, Equatable, Sendable {
 }
 
 /// Browses `_rfb._tcp` while something shows the result: an `NWBrowser`
-/// lists the services, and each is resolved to its host name and port
-/// with `DNSServiceResolve` (Network.framework resolves to addresses only).
-/// Start and stop from the main actor; every callback lands there.
+/// lists the services, and each is resolved to its `.local` host name and
+/// port with `NetService` without raw C callback pointer juggling.
 @MainActor
 public final class VNCDiscovery: ObservableObject {
     public static let shared = VNCDiscovery()
+
+    /// `kDNSServiceErr_PolicyDenied` (-65570) from `NWError.dns`.
+    private static let policyDeniedErrorCode: Int32 = -65570
 
     @Published public private(set) var hosts: [VNCDiscoveredHost] = []
     /// Why browsing stopped, e.g. local network access was refused.
@@ -59,8 +60,8 @@ public final class VNCDiscovery: ObservableObject {
     @Published public private(set) var isSearching = false
 
     private var browser: NWBrowser?
-    /// Services being resolved or resolved, by service name.
-    private var resolutions: [String: Resolution] = [:]
+    private var resolutions: [String: BonjourResolution] = [:]
+    private var searchTask: Task<Void, Never>?
     private var watchers = 0
 
     /// Starts browsing for the first watcher.
@@ -78,8 +79,10 @@ public final class VNCDiscovery: ObservableObject {
         browser.start(queue: .main)
         self.browser = browser
         isSearching = true
-        Task { [weak self] in
+        searchTask?.cancel()
+        searchTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
             self?.isSearching = false
         }
     }
@@ -88,6 +91,9 @@ public final class VNCDiscovery: ObservableObject {
     public func stop() {
         watchers = max(0, watchers - 1)
         guard watchers == 0 else { return }
+        searchTask?.cancel()
+        searchTask = nil
+        isSearching = false
         browser?.cancel()
         browser = nil
         resolutions.values.forEach { $0.cancel() }
@@ -96,10 +102,7 @@ public final class VNCDiscovery: ObservableObject {
     }
 
     private func browserChanged(_ state: NWBrowser.State) {
-        // PolicyDenied: no local network access, or the service type is
-        // not declared in NSBonjourServices. Other waits (no network yet)
-        // resolve themselves.
-        let denied = NWError.dns(DNSServiceErrorType(kDNSServiceErr_PolicyDenied))
+        let denied = NWError.dns(Self.policyDeniedErrorCode)
         switch state {
         case .waiting(denied), .failed(denied):
             failure = String(localized: "Rayon may not look on the local network. Allow it in System Settings › Privacy & Security › Local Network.", bundle: .module)
@@ -113,27 +116,25 @@ public final class VNCDiscovery: ObservableObject {
     }
 
     private func resultsChanged(_ results: Set<NWBrowser.Result>) {
-        var services: [String: NWBrowser.Result] = [:]
+        var services: [String: (type: String, domain: String)] = [:]
         for result in results {
-            if case let .service(name, _, _, _) = result.endpoint { services[name] = result }
+            if case let .service(name, type, domain, _) = result.endpoint {
+                services[name] = (type, domain)
+            }
         }
-        for name in resolutions.keys where services[name] == nil {
+        for name in Array(resolutions.keys) where services[name] == nil {
             resolutions.removeValue(forKey: name)?.cancel()
             hosts.removeAll { $0.name == name }
         }
-        for (name, result) in services where resolutions[name] == nil {
-            guard case let .service(_, type, domain, interface) = result.endpoint else { continue }
-            resolutions[name] = Resolution(
-                name: name, type: type, domain: domain,
-                interfaceIndex: interface.map { UInt32($0.index) } ?? 0
-            ) { [weak self] hostName, port in
+        for (name, service) in services where resolutions[name] == nil {
+            resolutions[name] = BonjourResolution(name: name, type: service.type, domain: service.domain) { [weak self] hostName, port in
                 self?.resolved(name: name, hostName: hostName, port: port)
             }
         }
     }
 
     private func resolved(name: String, hostName: String, port: Int) {
-        guard port > 0 else { return }
+        guard port > 0, !hostName.isEmpty else { return }
         let host = VNCDiscoveredHost(
             name: name,
             hostName: hostName.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
@@ -145,37 +146,31 @@ public final class VNCDiscovery: ObservableObject {
     }
 }
 
-/// One `DNSServiceResolve`, answering on the main queue until cancelled.
+/// Resolves one Bonjour service to its target hostname and port on the main run loop.
 @MainActor
-private final class Resolution {
-    typealias Handler = @MainActor (_ hostName: String, _ port: Int) -> Void
+private final class BonjourResolution: NSObject, @preconcurrency NetServiceDelegate {
+    private let service: NetService
+    private var onResolve: ((String, Int) -> Void)?
 
-    private var reference: DNSServiceRef?
-    private let handler: Handler
-
-    init(name: String, type: String, domain: String, interfaceIndex: UInt32, handler: @escaping Handler) {
-        self.handler = handler
-        let context = Unmanaged.passUnretained(self).toOpaque()
-        let status = DNSServiceResolve(&reference, 0, interfaceIndex, name, type, domain, { _, _, _, error, _, hostTarget, port, _, _, context in
-            guard error == kDNSServiceErr_NoError, let hostTarget, let context else { return }
-            let hostName = String(cString: hostTarget)
-            MainActor.assumeIsolated {
-                let resolution = Unmanaged<Resolution>.fromOpaque(context).takeUnretainedValue()
-                resolution.handler(hostName, Int(UInt16(bigEndian: port)))
-            }
-        }, context)
-        guard status == kDNSServiceErr_NoError, let reference else {
-            self.reference = nil
-            return
-        }
-        DNSServiceSetDispatchQueue(reference, .main)
+    init(name: String, type: String, domain: String, onResolve: @escaping @MainActor (String, Int) -> Void) {
+        let normalizedType = type.hasSuffix(".") ? type : type + "."
+        let normalizedDomain = domain.isEmpty ? "local." : (domain.hasSuffix(".") ? domain : domain + ".")
+        self.service = NetService(domain: normalizedDomain, type: normalizedType, name: name)
+        self.onResolve = onResolve
+        super.init()
+        service.delegate = self
+        service.schedule(in: .main, forMode: .common)
+        service.resolve(withTimeout: 10)
     }
 
-    /// Stops resolving. Call before releasing: the callback holds `self`
-    /// unretained, and deallocating the reference on the callback queue
-    /// guarantees no further callback.
+    func netServiceDidResolveAddress(_ sender: NetService) {
+        guard let hostName = sender.hostName, sender.port > 0 else { return }
+        onResolve?(hostName, sender.port)
+    }
+
     func cancel() {
-        if let reference { DNSServiceRefDeallocate(reference) }
-        reference = nil
+        onResolve = nil
+        service.delegate = nil
+        service.stop()
     }
 }

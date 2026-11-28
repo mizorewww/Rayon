@@ -20,7 +20,6 @@ let package = Package(
     dependencies: [
         .package(name: "RayonSSH", path: "../RayonSSH"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.81.0"),
-        .package(url: "https://github.com/attaswift/BigInt.git", from: "5.7.0"),
         .package(url: "https://github.com/Lakr233/wcdb.xcframework", from: "2.1.26102501"),
         .package(url: "https://github.com/marksands/BetterCodable", from: "0.4.0"),
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.1.0"),
@@ -33,6 +32,7 @@ let package = Package(
         .package(name: "RayonEditor", path: "../RayonEditor"),
         .package(name: "RayonTerminal", path: "../RayonTerminal"),
         .package(url: "https://github.com/mizorewww/UURemoteKit.git", from: "0.4.0"),
+        .package(url: "https://github.com/royalapplications/royalvnc.git", revision: "090b96eddeee183e9fec293c5cd881d302a4349d"),
     ],
     targets: [
         .target(
@@ -40,7 +40,6 @@ let package = Package(
             dependencies: [
                 "RayonSSH",
                 .product(name: "NIOCore", package: "swift-nio"),
-                .product(name: "BigInt", package: "BigInt"),
                 .product(name: "WCDBSwift", package: "wcdb.xcframework"),
                 .product(name: "BetterCodable", package: "BetterCodable"),
                 .product(name: "OrderedCollections", package: "swift-collections"),
@@ -53,6 +52,7 @@ let package = Package(
                 "RayonEditor",
                 "RayonTerminal",
                 "UURemoteKit",
+                .product(name: "RoyalVNCKit", package: "royalvnc"),
                 "RayonPTY",
             ],
             resources: [.process("Resources")]
@@ -64,7 +64,6 @@ let package = Package(
                 "RayonModule",
                 "RayonSSH",
                 "RayonPTY",
-                .product(name: "BigInt", package: "BigInt"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "ConfigurableKit", package: "ConfigurableKit"),
             ]

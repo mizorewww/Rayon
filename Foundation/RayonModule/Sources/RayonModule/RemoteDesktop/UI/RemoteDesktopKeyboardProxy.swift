@@ -93,7 +93,7 @@
             if canvas?.hasStickyModifiers == true { return true }
             if !key.modifierFlags.isDisjoint(with: [.control, .alternate, .command]) { return true }
             guard let scalar = key.characters.unicodeScalars.first, scalar.value >= 0x20, scalar.value != 0x7F else { return true }
-            return VNCKeySyms.keySym(forCharacter: key.characters) == nil
+            return RemoteDesktopKeymap.keySym(forCharacter: key.characters) == nil
         }
 
         /// A key sent to the host is still a key to the text system, which
