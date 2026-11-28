@@ -242,10 +242,3 @@ enum Indicator {
         }
     #endif
 }
-
-/// Answers RayonModule's host-key questions with Indicator.
-final class HostKeyTrustPrompt: HostKeyTrustHandler {
-    @MainActor func confirm(_ question: HostKeyQuestion) async -> HostKeyAnswer {
-        await Indicator.confirm(question)
-    }
-}

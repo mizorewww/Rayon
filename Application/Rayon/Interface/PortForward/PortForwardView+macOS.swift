@@ -217,6 +217,7 @@
         let onClose: () -> Void
 
         @EnvironmentObject var store: RayonStore
+        @State private var draftID = UUID()
         @State private var orientation: RDPortForward.ForwardOrientation = .listenLocal
         @State private var bindPort = ""
         @State private var machine: RDMachine.ID?
@@ -224,13 +225,22 @@
         @State private var targetPort = ""
 
         var draft: RDPortForward {
-            var result = forward.flatMap { store.portForward($0) } ?? RDPortForward()
-            result.forwardOrientation = orientation
-            result.bindPort = Int(bindPort) ?? 0
-            result.usingMachine = machine
-            result.targetHost = targetHost.trimmingCharacters(in: .whitespaces)
-            result.targetPort = Int(targetPort) ?? 0
-            return result
+            if var existing = forward.flatMap({ store.portForward($0) }) {
+                existing.forwardOrientation = orientation
+                existing.bindPort = Int(bindPort) ?? 0
+                existing.usingMachine = machine
+                existing.targetHost = targetHost.trimmingCharacters(in: .whitespaces)
+                existing.targetPort = Int(targetPort) ?? 0
+                return existing
+            }
+            return RDPortForward(
+                id: draftID,
+                forwardOrientation: orientation,
+                bindPort: Int(bindPort) ?? 0,
+                targetHost: targetHost.trimmingCharacters(in: .whitespaces),
+                targetPort: Int(targetPort) ?? 0,
+                usingMachine: machine
+            )
         }
 
         var body: some View {

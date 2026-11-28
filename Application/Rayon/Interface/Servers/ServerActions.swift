@@ -90,59 +90,60 @@ struct ServerContextMenu: View {
     /// False where the tools already sit beside the menu (a tile's ⋯ button).
     var includesTools = true
 
-    var body: some View {
-        let read = RayonStore.shared.machine(machine) ?? RDMachine()
-        Section {
-            if includesTools {
-                ForEach(ServerTool.available(for: read)) { tool in
-                    Button(tool.openTitle, systemImage: tool.systemImage) { tool.show(machine) }
-                }
-            }
-            #if os(macOS)
-                if includesTools, read.hasRemoteDesktop {
-                    Button("View Desktop Only", systemImage: "eye") {
-                        AppRouter.shared.openDesktop(machine: machine, viewOnly: true)
+    @ViewBuilder var body: some View {
+        if let read = RayonStore.shared.machine(machine) {
+            Section {
+                if includesTools {
+                    ForEach(ServerTool.available(for: read)) { tool in
+                        Button(tool.openTitle, systemImage: tool.systemImage) { tool.show(machine) }
                     }
                 }
-                Button("New Terminal", systemImage: "plus.rectangle") {
-                    AppRouter.shared.openTerminal(machine: machine)
-                }
-                Button("Show in Menu Bar", systemImage: "menubar.rectangle") {
-                    AppRouter.shared.showInMenuBar(machine: machine)
-                }
-            #else
-                if read.remoteDesktopProtocol == .uuRemote, UULocalBridge.officialAppInstalled {
-                    Button("UU Remote (PiP)", systemImage: "pip") {
-                        UULocalBridge.openControlInOfficialApp(for: read)
+                #if os(macOS)
+                    if includesTools, read.hasRemoteDesktop {
+                        Button("View Desktop Only", systemImage: "eye") {
+                            AppRouter.shared.openDesktop(machine: machine, viewOnly: true)
+                        }
+                    }
+                    Button("New Terminal", systemImage: "plus.rectangle") {
+                        AppRouter.shared.openTerminal(machine: machine)
+                    }
+                    Button("Show in Menu Bar", systemImage: "menubar.rectangle") {
+                        AppRouter.shared.showInMenuBar(machine: machine)
+                    }
+                #else
+                    if read.remoteDesktopProtocol == .uuRemote, UULocalBridge.officialAppInstalled {
+                        Button("UU Remote (PiP)", systemImage: "pip") {
+                            UULocalBridge.openControlInOfficialApp(for: read)
+                        }
+                    }
+                #endif
+            }
+            Section {
+                Button("Edit…", systemImage: "pencil") { ServerActions.edit(machine) }
+                MoveToFolderMenu(machines: [machine])
+                Button("Duplicate", systemImage: "plus.square.on.square") { ServerActions.duplicate(machine) }
+            }
+            Section {
+                if read.isUURemoteDevice {
+                    // Its address is the device id; no ssh command reaches it.
+                    Button("Copy Device ID", systemImage: "doc.on.doc") { Pasteboard.copy(read.uuDeviceID) }
+                } else {
+                    Button("Copy Address", systemImage: "doc.on.doc") { ServerActions.copyAddress(machine) }
+                    Button("Copy SSH Command", systemImage: "chevron.left.forwardslash.chevron.right") {
+                        ServerActions.copyCommand(machine)
                     }
                 }
-            #endif
-        }
-        Section {
-            Button("Edit…", systemImage: "pencil") { ServerActions.edit(machine) }
-            MoveToFolderMenu(machines: [machine])
-            Button("Duplicate", systemImage: "plus.square.on.square") { ServerActions.duplicate(machine) }
-        }
-        Section {
-            if read.isUURemoteDevice {
-                // Its address is the device id; no ssh command reaches it.
-                Button("Copy Device ID", systemImage: "doc.on.doc") { Pasteboard.copy(read.uuDeviceID) }
-            } else {
-                Button("Copy Address", systemImage: "doc.on.doc") { ServerActions.copyAddress(machine) }
-                Button("Copy SSH Command", systemImage: "chevron.left.forwardslash.chevron.right") {
-                    ServerActions.copyCommand(machine)
+                Button("Forget Host Key…", systemImage: "key.slash") { ServerActions.forgetHostKey(machine) }
+                if read.hasGhosttyTerminfo {
+                    Button("Check Terminfo Again", systemImage: "arrow.triangle.2.circlepath") {
+                        ServerActions.reinstallTerminfo(machine)
+                    }
+                    .help("On the next terminal, check that the server still has Ghostty's terminfo, and install it if not")
                 }
             }
-            Button("Forget Host Key…", systemImage: "key.slash") { ServerActions.forgetHostKey(machine) }
-            if read.hasGhosttyTerminfo {
-                Button("Check Terminfo Again", systemImage: "arrow.triangle.2.circlepath") {
-                    ServerActions.reinstallTerminfo(machine)
-                }
-                .help("On the next terminal, check that the server still has Ghostty's terminfo, and install it if not")
+            Section {
+                Button("Delete…", systemImage: "trash", role: .destructive) { ServerActions.delete([machine]) }
             }
-        }
-        Section {
-            Button("Delete…", systemImage: "trash", role: .destructive) { ServerActions.delete([machine]) }
         }
     }
 }

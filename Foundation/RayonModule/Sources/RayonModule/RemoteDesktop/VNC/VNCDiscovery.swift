@@ -30,7 +30,7 @@ public struct VNCDiscoveredHost: Identifiable, Equatable, Sendable {
     public func matches(_ machine: RDMachine) -> Bool {
         guard machine.remoteDesktopProtocol == .vnc, !hostName.isEmpty else { return false }
         let address = machine.remoteAddress.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
-        return address == hostName.lowercased() && (Int(machine.vncPort) ?? 5900) == port
+        return address == hostName.lowercased() && Int(machine.vncPortNumber) == port
     }
 
     /// A VNC server for this host. A Mac asks for an account (Apple

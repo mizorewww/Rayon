@@ -89,67 +89,55 @@ public enum HostKeyAnswer: Sendable {
     case unanswered
 }
 
-public protocol HostKeyTrustHandler: AnyObject, Sendable {
-    /// Shows the question and answers whether the key is to be trusted.
-    /// Called on the main actor.
-    @MainActor func confirm(_ question: HostKeyQuestion) async -> HostKeyAnswer
-}
-
+@MainActor
 public enum HostKeyTrust {
+    public typealias Prompt = @MainActor @Sendable (HostKeyQuestion) async -> HostKeyAnswer
+
     private struct Asked: Hashable {
         let host: String
         let port: Int
         let key: SSHHostKey
     }
 
-    private struct State {
-        var handler: HostKeyTrustHandler?
-        /// Questions on screen: whoever asks the same meanwhile waits for
-        /// that answer instead of raising a second prompt.
-        var pending: [Asked: Task<HostKeyAnswer, Never>] = [:]
-        /// Keys the person turned down, not asked about again by what
-        /// reconnects on its own while the app runs: the monitor and
-        /// forwards would otherwise raise the prompt every few seconds.
-        var declined: Set<Asked> = []
-    }
-
-    private static let state = OSAllocatedUnfairLock(initialState: State())
-
     /// Registered once at app launch.
-    public static var handler: HostKeyTrustHandler? {
-        get { state.withLock { $0.handler } }
-        set { state.withLock { $0.handler = newValue } }
-    }
+    public static var prompt: Prompt?
 
-    /// Asks the registered handler whether to trust the key; false when
+    /// Questions on screen: whoever asks the same meanwhile waits for
+    /// that answer instead of raising a second prompt.
+    private static var pending: [Asked: Task<HostKeyAnswer, Never>] = [:]
+
+    /// Keys the person turned down, not asked about again by what
+    /// reconnects on its own while the app runs: the monitor and
+    /// forwards would otherwise raise the prompt every few seconds.
+    private static var declined: Set<Asked> = []
+
+    /// Asks the registered prompt whether to trust the key; false when
     /// there is none, or, for a `background` reconnect, when the person
     /// already turned this key down. Asked by the person's own action, the
     /// question is put again.
     static func confirm(_ question: HostKeyQuestion, background: Bool) async -> Bool {
         let asked = Asked(host: question.host, port: question.port, key: question.offered)
-        let task = state.withLock { state -> Task<HostKeyAnswer, Never>? in
-            guard let handler = state.handler, !(background && state.declined.contains(asked)) else { return nil }
-            if let pending = state.pending[asked] { return pending }
-            let task = Task { await handler.confirm(question) }
-            state.pending[asked] = task
-            return task
+        guard let prompt, !(background && declined.contains(asked)) else { return false }
+        let task: Task<HostKeyAnswer, Never>
+        if let existing = pending[asked] {
+            task = existing
+        } else {
+            task = Task { await prompt(question) }
+            pending[asked] = task
         }
-        guard let task else { return false }
         let answer = await task.value
-        state.withLock { state in
-            state.pending[asked] = nil
-            switch answer {
-            case .trusted: state.declined.remove(asked)
-            case .declined: state.declined.insert(asked)
-            case .unanswered: break
-            }
+        pending[asked] = nil
+        switch answer {
+        case .trusted: declined.remove(asked)
+        case .declined: declined.insert(asked)
+        case .unanswered: break
         }
         return answer == .trusted
     }
 
     /// The keys of the address turned down so far are asked about again.
     static func forgetDeclined(host: String, port: Int) {
-        state.withLock { $0.declined = $0.declined.filter { $0.host != host || $0.port != port } }
+        declined = declined.filter { $0.host != host || $0.port != port }
     }
 }
 

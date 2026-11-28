@@ -2,34 +2,21 @@
 //  TerminalContext.swift
 //  RayonModule
 //
-//  Shared SSH terminal session context, previously duplicated between the
-//  macOS and iOS apps. The renderer stays in the apps and is injected as a
-//  TerminalSessionSurface; interface presentation goes through
-//  TerminalInterface.
+//  Shared SSH, local and UU Remote terminal session context across macOS and iOS.
 //
 
 import Foundation
 import NIOCore
 import os
 import RayonSSH
+import RayonTerminal
 import SwiftUI
 import Logger
-
-/// The terminal renderer a session drives, implemented in the apps over
-/// RayonTerminalView so RayonModule never links the renderer.
-/// `write` takes output from any thread; the callbacks run on the main actor.
-public protocol TerminalSessionSurface: AnyObject, Sendable {
-    func write(_ string: String)
-    func setupBellChain(_ callback: @escaping @MainActor () -> Void)
-    func setupBufferChain(_ callback: @escaping @MainActor (String) -> Void)
-    func setupTitleChain(_ callback: @escaping @MainActor (String) -> Void)
-    func setupSizeChain(_ callback: @escaping @MainActor (CGSize) -> Void)
-}
 
 /// The session's state lives on the main actor, like the interface showing
 /// it; the shell's input and output stream past it on their own.
 @MainActor
-open class TerminalContext: ObservableObject, Identifiable, Equatable {
+public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     public nonisolated let id = UUID()
 
     public var navigationTitle: String {
@@ -79,8 +66,8 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
     /// On a UU Remote device: the host's session this tab shows.
     public var uuSessionID: UInt32?
 
-    /// The renderer this session writes output to and takes input from.
-    public nonisolated let surface: TerminalSessionSurface
+    /// The Ghostty terminal view this session writes output to and takes input from.
+    public nonisolated let termInterface = RayonTerminalView()
 
     // MARK: - SHELL CONTEXT
 
@@ -146,33 +133,32 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     // MARK: SHELL CONTEXT -
 
-    public init(machine: RDMachine, surface: TerminalSessionSurface, resuming uuSession: UInt32? = nil) {
+    public init(machine: RDMachine, resuming uuSession: UInt32? = nil, startImmediately: Bool = true) {
         self.machine = machine
         command = nil
         remoteType = .machine
         title = machine.name
         uuSessionID = uuSession
-        self.surface = surface
-        // After init returns, as the subclass sets the renderer up first.
-        Task { self.processBootstrap() }
+        termInterface.setTerminalFontSize(with: AppSettings.terminalFontSize.value)
+        if startImmediately { Task { self.processBootstrap() } }
     }
 
-    public init(command: SSHCommandReader, surface: TerminalSessionSurface) {
+    public init(command: SSHCommandReader) {
         machine = command.machine
         self.command = command
         title = command.command
         remoteType = .command
-        self.surface = surface
+        termInterface.setTerminalFontSize(with: AppSettings.terminalFontSize.value)
         Task { self.processBootstrap() }
     }
 
-    public init(localShell surface: TerminalSessionSurface) {
+    public init(localShell: Bool = true) {
         machine = RDMachine(name: String(localized: "Local Terminal", bundle: .module))
         command = nil
         title = String(localized: "Local Terminal", bundle: .module)
         remoteType = .local
-        self.surface = surface
-        Task { self.processBootstrap() }
+        termInterface.setTerminalFontSize(with: AppSettings.terminalFontSize.value)
+        if localShell { Task { self.processBootstrap() } }
     }
 
     public nonisolated static func == (lhs: TerminalContext, rhs: TerminalContext) -> Bool {
@@ -181,9 +167,9 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     public nonisolated func putInformation(_ str: String) {
         if str.isEmpty {
-            surface.write("\r\n")
+            termInterface.write("\r\n")
         } else {
-            surface.write("\r\n" + str + "\r\n")
+            termInterface.write("\r\n" + str + "\r\n")
         }
     }
 
@@ -191,7 +177,7 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
         if firstConnect {
             firstConnect = false
             if AppSettings.showsSessionOnConnect.value {
-                TerminalInterface.uiHandler.autoOpenInterface(self)
+                TerminalManager.shared.onAutoOpen?(self)
             }
         }
 
@@ -203,13 +189,13 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
         }
         continueDecision = true
 
-        surface.setupBufferChain { [weak self] buffer in
+        termInterface.setupBufferChain { [weak self] buffer in
             self?.insertBuffer(buffer)
         }
-        surface.setupTitleChain { [weak self] str in
+        termInterface.setupTitleChain { [weak self] str in
             self?.title = str
         }
-        surface.setupSizeChain { [weak self] size in
+        termInterface.setupSizeChain { [weak self] size in
             self?.terminalSize = size
         }
 
@@ -280,7 +266,7 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
                     defer { carried.removeFirst(complete) }
                     return String(decoding: carried[..<complete], as: UTF8.self)
                 }
-                if !text.isEmpty { self?.surface.write(text) }
+                if !text.isEmpty { self?.termInterface.write(text) }
             }
         } catch {
             if continueDecision {
@@ -345,7 +331,7 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
     }
 
     public func processShutdown(exitFromShell: Bool = false) {
-        surface.write(Self.modeReset)
+        termInterface.write(Self.modeReset)
         discardPendingInput()
         if exitFromShell {
             putInformation("")
@@ -353,5 +339,10 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
         }
         continueDecision = false
         endSSH()
+    }
+
+    public func shutdown() {
+        processShutdown()
+        destroyedSession = true
     }
 }

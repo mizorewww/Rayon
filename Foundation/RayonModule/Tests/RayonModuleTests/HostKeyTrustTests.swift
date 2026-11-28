@@ -12,8 +12,9 @@ import os
 import RayonSSH
 import XCTest
 
+@MainActor
 final class HostKeyTrustTests: XCTestCase {
-    private final class Asker: HostKeyTrustHandler {
+    private final class Asker: Sendable {
         let answer: HostKeyAnswer
         let asked = OSAllocatedUnfairLock(initialState: 0)
         init(answer: HostKeyAnswer) { self.answer = answer }
@@ -24,10 +25,10 @@ final class HostKeyTrustTests: XCTestCase {
         }
     }
 
-    private var saved: HostKeyTrustHandler?
+    private var saved: HostKeyTrust.Prompt?
 
-    override func setUp() { saved = HostKeyTrust.handler }
-    override func tearDown() { HostKeyTrust.handler = saved }
+    override func setUp() { saved = HostKeyTrust.prompt }
+    override func tearDown() { HostKeyTrust.prompt = saved }
 
     private static func question(_ host: String, key: UInt8 = 1) -> HostKeyQuestion {
         HostKeyQuestion(host: host, port: 22, offered: SSHHostKey(type: "ssh-ed25519", key: Data([key])), saved: nil)
@@ -35,7 +36,7 @@ final class HostKeyTrustTests: XCTestCase {
 
     func testOneQuestionAtATime() async {
         let asker = Asker(answer: .trusted)
-        HostKeyTrust.handler = asker
+        HostKeyTrust.prompt = { await asker.confirm($0) }
         let host = "concurrent-\(UUID())"
         async let first = HostKeyTrust.confirm(Self.question(host), background: false)
         async let second = HostKeyTrust.confirm(Self.question(host), background: true)
@@ -46,7 +47,7 @@ final class HostKeyTrustTests: XCTestCase {
 
     func testADeclinedKeyIsNotAskedAboutAgainInTheBackground() async {
         let asker = Asker(answer: .declined)
-        HostKeyTrust.handler = asker
+        HostKeyTrust.prompt = { await asker.confirm($0) }
         let host = "declined-\(UUID())"
         for _ in 0 ..< 3 {
             let trusted = await HostKeyTrust.confirm(Self.question(host), background: true)
@@ -68,7 +69,7 @@ final class HostKeyTrustTests: XCTestCase {
     /// never turned down.
     func testAnUnansweredQuestionIsAskedAgain() async {
         let asker = Asker(answer: .unanswered)
-        HostKeyTrust.handler = asker
+        HostKeyTrust.prompt = { await asker.confirm($0) }
         let host = "unanswered-\(UUID())"
         for _ in 0 ..< 2 {
             let trusted = await HostKeyTrust.confirm(Self.question(host), background: true)

@@ -111,63 +111,64 @@
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @ObservedObject var monitors = MonitorCenter.shared
 
-        var body: some View {
-            let read = (store.machine(machine) ?? RDMachine())
-            Button {
-                ServerActions.openTerminal(machine)
-            } label: {
-                HStack(spacing: RX.Space.s3) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        RedactableText(read.name, redacted: redaction == .all)
-                            .foregroundStyle(.rxInk)
-                            .lineLimit(1)
-                        if read.isUURemoteDevice {
-                            Text("UU Remote")
+        @ViewBuilder var body: some View {
+            if let read = store.machine(machine) {
+                Button {
+                    ServerActions.openTerminal(machine)
+                } label: {
+                    HStack(spacing: RX.Space.s3) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            RedactableText(read.name, redacted: redaction == .all)
+                                .foregroundStyle(.rxInk)
+                                .lineLimit(1)
+                            if read.isUURemoteDevice {
+                                Text("UU Remote")
+                                    .font(.footnote)
+                                    .foregroundStyle(.rxInkSecondary)
+                            } else {
+                                RedactableText(read.displayAddress, redacted: redaction != .none)
+                                    .font(.rxCode)
+                                    .foregroundStyle(.rxInkSecondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                        }
+                        Spacer()
+                        if let session = monitors.session(for: machine) {
+                            ServerRowState(session: session)
+                        } else {
+                            Text(RXFormat.relative(read.lastConnection))
                                 .font(.footnote)
                                 .foregroundStyle(.rxInkSecondary)
-                        } else {
-                            RedactableText(read.displayAddress, redacted: redaction != .none)
-                                .font(.rxCode)
-                                .foregroundStyle(.rxInkSecondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
                         }
+                        Menu {
+                            ServerContextMenu(machine: machine)
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                                .font(.system(size: 20))
+                                .foregroundStyle(.rxInkSecondary)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Actions")
                     }
-                    Spacer()
-                    if let session = monitors.session(for: machine) {
-                        ServerRowState(session: session)
-                    } else {
-                        Text(RXFormat.relative(read.lastConnection))
-                            .font(.footnote)
-                            .foregroundStyle(.rxInkSecondary)
-                    }
-                    Menu {
-                        ServerContextMenu(machine: machine)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .contextMenu { ServerContextMenu(machine: machine) }
+                .swipeActions {
+                    Button(role: .destructive) {
+                        ServerActions.delete([machine])
                     } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .font(.system(size: 20))
-                            .foregroundStyle(.rxInkSecondary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                        Label("Delete", systemImage: "trash")
                     }
-                    .accessibilityLabel("Actions")
+                    Button {
+                        ServerActions.edit(machine)
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    .tint(.rxAccent)
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .contextMenu { ServerContextMenu(machine: machine) }
-            .swipeActions {
-                Button(role: .destructive) {
-                    ServerActions.delete([machine])
-                } label: {
-                    Label("Delete", systemImage: "trash")
-                }
-                Button {
-                    ServerActions.edit(machine)
-                } label: {
-                    Label("Edit", systemImage: "pencil")
-                }
-                .tint(.rxAccent)
             }
         }
     }

@@ -156,12 +156,12 @@
     /// local shell.
     struct SplitWithServerSheet: View {
         enum Choice: Hashable {
-            case tab(TerminalManager.Context.ID)
+            case tab(TerminalContext.ID)
             case server(RDMachine.ID)
             case local
         }
 
-        let current: TerminalManager.Context
+        let current: TerminalContext
         /// nil when cancelled.
         let onComplete: (Choice?) -> Void
 
@@ -172,7 +172,7 @@
         @State private var selection: Choice?
         @State private var searchText = ""
 
-        private var openTabs: [TerminalManager.Context] {
+        private var openTabs: [TerminalContext] {
             let all = terminals.splitCandidates(for: current)
             guard !searchText.isEmpty else { return all }
             let key = searchText.lowercased()

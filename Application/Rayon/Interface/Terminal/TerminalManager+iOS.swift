@@ -10,7 +10,7 @@
     extension TerminalManager {
         func begin(for machineId: RDMachine.ID, force: Bool = false) {
             if !force {
-                for terminal in terminals where terminal.machine.id == machineId {
+                for terminal in sessionContexts where terminal.machine.id == machineId {
                     Indicator.confirm(
                         message: "Another terminal for this machine is already running",
                         skippable: true
@@ -32,7 +32,7 @@
 
         func begin(for command: SSHCommandReader, force: Bool = false) {
             if !force {
-                for terminal in terminals where terminal.command == command {
+                for terminal in sessionContexts where terminal.command == command {
                     Indicator.confirm(
                         message: "Another terminal for this command is already running",
                         skippable: true
@@ -53,7 +53,7 @@
         func createSession(
             withMachineObject machine: RDMachine,
             askingToResume: Bool,
-            completion: @escaping (Context) -> Void = { _ in }
+            completion: @escaping (TerminalContext) -> Void = { _ in }
         ) {
             guard askingToResume, machine.isUURemoteDevice else {
                 createSession(withMachineObject: machine, resuming: nil, completion: completion)
@@ -73,7 +73,7 @@
 
         /// One more tab like `context`: the same server (asking to resume on a
         /// UU Remote device) or the same Quick Connect command.
-        func openAnotherTab(like context: Context, completion: @escaping (Context) -> Void = { _ in }) {
+        func openAnotherTab(like context: TerminalContext, completion: @escaping (TerminalContext) -> Void = { _ in }) {
             switch context.remoteType {
             case .machine:
                 guard let machine = RayonStore.shared.machine(context.machine.id) else {
@@ -94,7 +94,7 @@
 
     extension TerminalSessionActions {
         @MainActor
-        static func close(_ context: TerminalManager.Context, then: @escaping @MainActor () -> Void = {}) {
+        static func close(_ context: TerminalContext, then: @escaping @MainActor () -> Void = {}) {
             confirmClose(context) {
                 TerminalManager.shared.closeSession(withContextID: context.id)
                 then()

@@ -98,7 +98,7 @@ final class UUTerminalLink {
         switch frame.kind {
         case .stdout, .error:
             let text = decoder.decode(frame.payload)
-            if !text.isEmpty { context.surface.write(text) }
+            if !text.isEmpty { context.termInterface.write(text) }
         case .openResponse:
             if let refusal = frame.openFailure {
                 context.putInformation("[!] \(String(localized: "The device refused the terminal: \(refusal.message) (\(refusal.code))", bundle: .module))")

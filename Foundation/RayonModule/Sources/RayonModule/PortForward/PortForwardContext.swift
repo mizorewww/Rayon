@@ -36,16 +36,8 @@ public class PortForwardContext: ObservableObject, Identifiable {
         case terminated = "terminated"
     }
 
-    /// Views observe the backend's per-forward record fed by the handler
-    /// below, not this directly.
-    @Published public private(set) var lifecycle: Lifecycle = .awaitingConnect
-
     /// Lifecycle sink for the owning backend.
     public var lifecycleHandler: ((Lifecycle) -> Void)?
-
-    /// Called once after the lifecycle exits, so the backend can drop the
-    /// context and the switch goes back off.
-    public var terminationHandler: ((PortForwardContext) -> Void)?
 
     /// Backoff before reconnecting after a round ends on its own.
     public var reconnectDelay: TimeInterval = 3
@@ -58,7 +50,6 @@ public class PortForwardContext: ObservableObject, Identifiable {
     }
 
     func putLifecycle(_ state: Lifecycle) {
-        lifecycle = state
         lifecycleHandler?(state)
     }
 
@@ -87,7 +78,6 @@ public class PortForwardContext: ObservableObject, Identifiable {
             try? await Task.sleep(for: .seconds(reconnectDelay))
         }
         putLifecycle(.terminated)
-        terminationHandler?(self)
     }
 
     /// One connection running the forward until it drops or is cancelled.

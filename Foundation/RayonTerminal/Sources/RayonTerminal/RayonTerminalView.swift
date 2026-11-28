@@ -105,33 +105,6 @@ public struct RayonTerminalView: Sendable {
     }
 #endif
 
-/// Bridges the shared terminal session core to `RayonTerminalView`.
-public final class TerminalSurfaceBridge: Sendable {
-    public let termInterface = RayonTerminalView()
-
-    public init() {}
-
-    public func write(_ string: String) {
-        termInterface.write(string)
-    }
-
-    public func setupBellChain(_ callback: @escaping @MainActor () -> Void) {
-        termInterface.setupBellChain(callback: callback)
-    }
-
-    public func setupBufferChain(_ callback: @escaping @MainActor (String) -> Void) {
-        termInterface.setupBufferChain(callback: callback)
-    }
-
-    public func setupTitleChain(_ callback: @escaping @MainActor (String) -> Void) {
-        termInterface.setupTitleChain(callback: callback)
-    }
-
-    public func setupSizeChain(_ callback: @escaping @MainActor (CGSize) -> Void) {
-        termInterface.setupSizeChain(callback: callback)
-    }
-}
-
 /// Only the immutable/thread-safe transport objects cross queues. AppKit storage
 /// and all Ghostty view operations are explicitly main-actor isolated.
 final class RayonTerminalSession: Sendable {

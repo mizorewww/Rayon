@@ -266,22 +266,4 @@
         }
     }
 
-    /// Bridges RayonModule's shared file-transfer core to the Mac app's UI.
-    /// RayonModule calls it on the main thread.
-    @MainActor
-    final class MacFileTransferUIHandler: @preconcurrency FileTransferUIHandler {
-        func presentError(_ message: String) {
-            Indicator.error(message)
-        }
-
-        func requiresConfirmation(_ message: String, completion: @escaping (Bool) -> Void) {
-            Indicator.confirm(message: "\(message)", confirmation: completion)
-        }
-
-        func autoOpenInterface(_ context: FileTransferContext) {
-            if AppRouter.shared.route == .editor(context.id) { return }
-            AppRouter.shared.route = .transfer(context.id)
-        }
-    }
-
 #endif

@@ -74,7 +74,6 @@ public final class EditorDocument: ObservableObject, Identifiable {
         phase = .loading
         Task {
             do {
-                try await waitForConnection()
                 let loaded = try await context.readText(at: path)
                 savedText = loaded
                 text = loaded
@@ -103,19 +102,9 @@ public final class EditorDocument: ObservableObject, Identifiable {
                 if let onError {
                     onError(message)
                 } else {
-                    FileTransferInterface.uiHandler.presentError(message)
+                    FileTransferManager.shared.onError(message)
                 }
             }
-        }
-    }
-
-    private func waitForConnection() async throws {
-        let changes = context.$connected
-            .combineLatest(context.$processConnection)
-            .timeout(.seconds(30), scheduler: DispatchQueue.main)
-            .values
-        for await (connected, connecting) in changes where connected || !connecting || context.destroyedSession {
-            break
         }
     }
 }

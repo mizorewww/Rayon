@@ -2,12 +2,11 @@
 //  FileTransferManager.swift
 //  RayonModule
 //
-//  Shared transfer session registry, previously duplicated between the
-//  macOS and iOS apps. Confirmation/error presentation goes through
-//  FileTransferInterface.
+//  Shared transfer session registry across macOS and iOS.
 //
 
 import Foundation
+import Logger
 import SwiftUI
 
 /// The registry and its transfers are main-thread state, like the
@@ -20,10 +19,21 @@ public class FileTransferManager: ObservableObject {
 
     @Published public var transfers: [FileTransferContext] = []
 
+    public var onError: (String) -> Void = { message in
+        Logger.network.errorFile("file transfer: \(private: message)")
+    }
+
+    public var onConfirm: (String, @escaping (Bool) -> Void) -> Void = { _, completion in
+        completion(true)
+    }
+
+    public var onAutoOpen: ((FileTransferContext) -> Void)?
+    public var onDownloadCompleted: (() -> Void)?
+
     public func begin(for machineId: RDMachine.ID, force: Bool = false) {
         if !force {
             for transfer in transfers where transfer.machine.id == machineId {
-                FileTransferInterface.uiHandler.requiresConfirmation(
+                onConfirm(
                     String(localized: "Another file transfer for this machine is already running", bundle: .module)
                 ) { confirmed in
                     guard confirmed else {
@@ -35,10 +45,10 @@ public class FileTransferManager: ObservableObject {
             }
         }
         guard let machine = RayonStore.shared.machine(machineId) else {
-            FileTransferInterface.uiHandler.presentError(String(localized: "Unknown Bad Data", bundle: .module))
+            onError(String(localized: "Unknown Bad Data", bundle: .module))
             return
         }
-        let object = FileTransferContext(machine: machine, identity: RayonStore.shared.associatedIdentity(for: machine))
+        let object = FileTransferContext(machine: machine)
         transfers.append(object)
         Telemetry.record(.feature(.sftpBrowsed))
     }
@@ -46,7 +56,6 @@ public class FileTransferManager: ObservableObject {
     public func end(for contextId: UUID) {
         guard let index = transfers.firstIndex(where: { $0.id == contextId }) else { return }
         let sftp = transfers.remove(at: index)
-        sftp.processShutdown()
-        sftp.destroyedSession = true
+        sftp.shutdown()
     }
 }

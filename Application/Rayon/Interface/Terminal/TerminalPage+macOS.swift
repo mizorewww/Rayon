@@ -12,12 +12,12 @@
     import UniformTypeIdentifiers
 
     struct TerminalPage: View {
-        @ObservedObject var context: TerminalManager.Context
+        @ObservedObject var context: TerminalContext
         @ObservedObject var terminals = TerminalManager.shared
         @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
 
-        @State private var draggedTabID: TerminalManager.Context.ID?
+        @State private var draggedTabID: TerminalContext.ID?
         @State private var activeSnapZone: TerminalSnapZone?
         @State private var surfaceGeoSize: CGSize = .init(width: 800, height: 500)
         @State private var showSearch = false
@@ -29,15 +29,15 @@
             terminals.splitGroup(containing: context.id)
         }
 
-        private var visiblePanes: [TerminalManager.Context] { visiblePanes(for: context) }
+        private var visiblePanes: [TerminalContext] { visiblePanes(for: context) }
 
-        private func visiblePanes(for focused: TerminalManager.Context) -> [TerminalManager.Context] {
+        private func visiblePanes(for focused: TerminalContext) -> [TerminalContext] {
             terminals.visiblePanes(for: focused)
         }
 
         /// The tab the router shows now. `onChange` actions can run with the
         /// previous body's `context`, which would hide the tab just opened.
-        private var routedContext: TerminalManager.Context {
+        private var routedContext: TerminalContext {
             if case let .terminal(id) = AppRouter.shared.route,
                let routed = terminals.sessionContexts.first(where: { $0.id == id })
             {
@@ -279,7 +279,7 @@
         /// to resume on a UU Remote device, and joins it to `anchorID`'s split.
         private static func openAndJoin(
             machine machineID: RDMachine.ID,
-            anchorID: TerminalManager.Context.ID,
+            anchorID: TerminalContext.ID,
             orientation: TerminalManager.SplitOrientation?
         ) {
             guard let machine = RayonStore.shared.machine(machineID) else { return }
@@ -307,8 +307,8 @@
         /// Shows `newID` in the split with `anchorID`, in front, laid out as
         /// `orientation`, or as a tab from another server joins (nil).
         private static func join(
-            _ newID: TerminalManager.Context.ID,
-            anchorID: TerminalManager.Context.ID,
+            _ newID: TerminalContext.ID,
+            anchorID: TerminalContext.ID,
             orientation: TerminalManager.SplitOrientation?
         ) {
             let manager = TerminalManager.shared
@@ -319,7 +319,7 @@
             }
         }
 
-        private func applySnapDrop(droppedID: TerminalManager.Context.ID, zone: TerminalSnapZone) {
+        private func applySnapDrop(droppedID: TerminalContext.ID, zone: TerminalSnapZone) {
             withAnimation(.rxQuick) {
                 if let shown = terminals.applySnap(droppedID: droppedID, onto: context, zone: zone) {
                     AppRouter.shared.route = .terminal(shown)
@@ -383,7 +383,7 @@
             }
         }
 
-        @ViewBuilder private func paneSurface(for pane: TerminalManager.Context, showHeader: Bool, totalPanes: Int, index: Int) -> some View {
+        @ViewBuilder private func paneSurface(for pane: TerminalContext, showHeader: Bool, totalPanes: Int, index: Int) -> some View {
             let isFocused = pane.id == context.id
             let spansServers = showHeader && terminals.splitSpansServers(context)
             VStack(spacing: 0) {
@@ -475,7 +475,7 @@
 
         /// What a pane's header calls it: its title, with the server first
         /// when the split shows more than one server.
-        private static func paneTitle(_ pane: TerminalManager.Context, namingServer: Bool) -> String {
+        private static func paneTitle(_ pane: TerminalContext, namingServer: Bool) -> String {
             let title = pane.navigationSubtitle
             guard namingServer else { return title.isEmpty ? pane.displayName : title }
             return title.isEmpty || title == pane.displayName ? pane.displayName : "\(pane.displayName) · \(title)"
@@ -542,14 +542,14 @@
 
         /// The find bar searches the pane in focus: the pane left drops its
         /// highlights and the pane focused takes the query.
-        private func moveSearch(from previous: TerminalManager.Context) {
+        private func moveSearch(from previous: TerminalContext) {
             let current = routedContext
             guard showSearch, previous.id != current.id else { return }
             previous.termInterface.endSearch()
             current.termInterface.search(searchQuery)
         }
 
-        private func disconnectedBanner(for target: TerminalManager.Context) -> some View {
+        private func disconnectedBanner(for target: TerminalContext) -> some View {
             HStack(spacing: RX.Space.s2) {
                 Image(systemName: "bolt.slash")
                     .font(.system(size: 12, weight: .semibold))
@@ -571,11 +571,11 @@
     }
 
     struct SessionTabs: View {
-        @ObservedObject var current: TerminalManager.Context
-        @Binding var draggedTabID: TerminalManager.Context.ID?
+        @ObservedObject var current: TerminalContext
+        @Binding var draggedTabID: TerminalContext.ID?
         @ObservedObject var terminals = TerminalManager.shared
 
-        private var siblings: [TerminalManager.Context] { current.tabSiblings }
+        private var siblings: [TerminalContext] { current.tabSiblings }
 
         /// Clusters adjacent tabs that belong to the same `SplitGroup` into one
         /// visual pill container so it's immediately clear which tabs are split together.
@@ -630,7 +630,7 @@
         @ViewBuilder
         private func groupedClusterView(
             group: TerminalManager.SplitGroup,
-            items: [(index: Int, context: TerminalManager.Context)],
+            items: [(index: Int, context: TerminalContext)],
             totalCount: Int
         ) -> some View {
             let isActiveGroup = items.contains { $0.context.id == current.id }
@@ -677,7 +677,7 @@
         }
 
         @ViewBuilder
-        private func tabItemView(index: Int, context: TerminalManager.Context, totalCount: Int, inSplitGroup: Bool) -> some View {
+        private func tabItemView(index: Int, context: TerminalContext, totalCount: Int, inSplitGroup: Bool) -> some View {
             let isVisibleInSplit = terminals.splitGroup(containing: current.id)?.memberIDs.contains(context.id) == true
             SessionTab(
                 context: context,
@@ -719,9 +719,9 @@
 
     private struct TerminalCanvasSnapDropDelegate: DropDelegate {
         let containerSize: CGSize
-        @Binding var draggedTabID: TerminalManager.Context.ID?
+        @Binding var draggedTabID: TerminalContext.ID?
         @Binding var activeSnapZone: TerminalSnapZone?
-        let onPerformSnap: (TerminalManager.Context.ID, TerminalSnapZone) -> Void
+        let onPerformSnap: (TerminalContext.ID, TerminalSnapZone) -> Void
 
         func validateDrop(info _: DropInfo) -> Bool {
             draggedTabID != nil
@@ -768,8 +768,8 @@
     }
 
     private struct SessionTabDropDelegate: DropDelegate {
-        let targetID: TerminalManager.Context.ID
-        @Binding var draggedID: TerminalManager.Context.ID?
+        let targetID: TerminalContext.ID
+        @Binding var draggedID: TerminalContext.ID?
 
         func dropEntered(info _: DropInfo) {
             guard let draggedID, draggedID != targetID else { return }
@@ -789,7 +789,7 @@
     }
 
     private struct TerminalSnippetDrawer: View {
-        @ObservedObject var context: TerminalManager.Context
+        @ObservedObject var context: TerminalContext
         let onClose: () -> Void
 
         @EnvironmentObject var store: RayonStore
@@ -887,7 +887,7 @@
     private struct SessionTab: View {
         private static let closeGlyphSize: CGFloat = 9
 
-        @ObservedObject var context: TerminalManager.Context
+        @ObservedObject var context: TerminalContext
         let selected: Bool
         var visibleInSplit = false
         var inSplitGroup = false
@@ -979,7 +979,7 @@
     }
 
     private struct TerminalStatusBar: View {
-        @ObservedObject var context: TerminalManager.Context
+        @ObservedObject var context: TerminalContext
         @ObservedObject var monitors = MonitorCenter.shared
         @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
@@ -1017,7 +1017,7 @@
         /// Closes the tab; the server's last tab is replaced by a new
         /// terminal to it.
         @MainActor
-        static func closeTab(_ context: TerminalManager.Context) {
+        static func closeTab(_ context: TerminalContext) {
             let manager = TerminalManager.shared
             let keepsSession = context.machine.isUURemoteDevice
             let replace = context.tabSiblings.count == 1 && !keepsSession
@@ -1040,12 +1040,12 @@
         }
 
         @MainActor
-        private static func openReplacement(for context: TerminalManager.Context) -> TerminalManager.Context? {
+        private static func openReplacement(for context: TerminalContext) -> TerminalContext? {
             let manager = TerminalManager.shared
             switch context.remoteType {
             case .machine:
                 guard let machine = RayonStore.shared.machine(context.machine.id) else { return nil }
-                var created: TerminalManager.Context?
+                var created: TerminalContext?
                 manager.createSession(withMachineObject: machine, force: true) { created = $0 }
                 return created
             case .command:
@@ -1056,7 +1056,7 @@
         }
 
         @MainActor
-        static func close(_ context: TerminalManager.Context) {
+        static func close(_ context: TerminalContext) {
             let manager = TerminalManager.shared
             confirmClose(context) {
                 showNeighbour(of: context)
@@ -1065,7 +1065,7 @@
         }
 
         @MainActor
-        private static func showNeighbour(of context: TerminalManager.Context) {
+        private static func showNeighbour(of context: TerminalContext) {
             guard AppRouter.shared.route == .terminal(context.id) else { return }
             let panes = TerminalManager.shared.visiblePanes(for: context)
             if let index = panes.firstIndex(where: { $0.id == context.id }), panes.count > 1 {

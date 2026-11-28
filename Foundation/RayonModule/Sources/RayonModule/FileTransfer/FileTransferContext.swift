@@ -2,9 +2,7 @@
 //  FileTransferContext.swift
 //  RayonModule
 //
-//  Shared SFTP session context, previously duplicated between the
-//  macOS and iOS apps. Platform-specific UI is delegated through
-//  FileTransferInterface.
+//  Shared SFTP session context across macOS and iOS.
 //
 
 import os
@@ -26,7 +24,6 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     @Published public var navigationSubtitle: String = ""
 
     public let machine: RDMachine
-    public let identity: RDIdentity?
     public var firstConnect: Bool = true
     public var destroyedSession: Bool = false {
         didSet {
@@ -123,9 +120,8 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
 
     // MARK: SHELL CONTEXT -
 
-    public init(machine: RDMachine, identity: RDIdentity? = nil) {
+    public init(machine: RDMachine) {
         self.machine = machine
-        self.identity = identity
         currentDir = machine.fileTransferLoginPath
         processBootstrap()
     }
@@ -142,7 +138,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         if firstConnect {
             firstConnect = false
             if AppSettings.showsSessionOnConnect.value {
-                FileTransferInterface.uiHandler.autoOpenInterface(self)
+                FileTransferManager.shared.onAutoOpen?(self)
             }
         }
         enqueue(needsSession: false) { _ in
@@ -196,6 +192,11 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         isProgressRunning = false
         connectionPhase = .closed
         disconnect()
+    }
+
+    public func shutdown() {
+        processShutdown()
+        destroyedSession = true
     }
 
     private func disconnect() {
@@ -254,7 +255,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
 
     private func report(_ error: Error, _ fallback: String) {
         let message = Self.describe(error, fallback)
-        FileTransferInterface.uiHandler.presentError(message)
+        FileTransferManager.shared.onError(message)
         Logger.network.errorFile("sftp session \(id): \(error) \(private: message)")
     }
 
@@ -446,7 +447,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
                     try await sftp?.download(item.path, to: destination) { [weak self] in self?.reportProgress($0) }
                 }
                 putInformation(String(localized: "Download Completed", bundle: .module))
-                FileTransferInterface.uiHandler.downloadCompleted()
+                FileTransferManager.shared.onDownloadCompleted?()
             } catch {
                 report(error, String(localized: "Download failed", bundle: .module))
             }

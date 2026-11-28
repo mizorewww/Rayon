@@ -35,11 +35,12 @@ public final class PortForwardBackend: ObservableObject {
             info: portFwd,
             machine: machine
         )
+        let contextID = context.id
         context.lifecycleHandler = { [weak self] state in
             self?.putStatus(for: pid, with: state)
-        }
-        context.terminationHandler = { [weak self] context in
-            self?.endLifecycle(for: context)
+            if state == .terminated {
+                self?.container.removeAll { $0.id == contextID }
+            }
         }
         container.append(context)
         context.begin()
@@ -49,10 +50,6 @@ public final class PortForwardBackend: ObservableObject {
 
     public func putStatus(for pid: RDPortForward.ID, with state: PortForwardContext.Lifecycle) {
         lastStatus[pid] = state
-    }
-
-    private func endLifecycle(for context: PortForwardContext) {
-        container.removeAll { $0.id == context.id }
     }
 
     public func sessionExists(withPortForwardID pid: RDPortForward.ID) -> Bool {

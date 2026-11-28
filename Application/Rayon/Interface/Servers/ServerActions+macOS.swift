@@ -92,22 +92,21 @@
         let machine: RDMachine.ID
         let current: ServerTool
 
-        private var tools: [ServerTool] {
-            ServerTool.available(for: (RayonStore.shared.machine(machine) ?? RDMachine()))
-        }
-
-        var body: some View {
-            Picker("View", selection: Binding(get: { current }, set: { $0.show(machine) })) {
-                ForEach(tools) { tool in
-                    Text(tool.title)
-                        .help(tool.help(for: (RayonStore.shared.machine(machine) ?? RDMachine())))
-                        .tag(tool)
+        @ViewBuilder var body: some View {
+            if let read = RayonStore.shared.machine(machine) {
+                let tools = ServerTool.available(for: read)
+                Picker("View", selection: Binding(get: { current }, set: { $0.show(machine) })) {
+                    ForEach(tools) { tool in
+                        Text(tool.title)
+                            .help(tool.help(for: read))
+                            .tag(tool)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help("Switch between this server's terminal, files, editor and monitor")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .help("Switch between this server's terminal, files, editor and monitor")
         }
     }
 

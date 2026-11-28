@@ -93,7 +93,7 @@ public final class KnownHosts: Sendable {
 
 public extension RDMachine {
     /// The next host key this server presents is asked about again.
-    func forgetHostKey(in hosts: KnownHosts = .shared) {
+    @MainActor func forgetHostKey(in hosts: KnownHosts = .shared) {
         hosts.forget(host: remoteAddress, port: sshPort)
         HostKeyTrust.forgetDeclined(host: remoteAddress, port: sshPort)
     }

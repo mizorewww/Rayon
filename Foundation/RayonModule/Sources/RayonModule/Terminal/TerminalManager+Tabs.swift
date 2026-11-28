@@ -72,20 +72,20 @@ public extension TerminalManager {
     struct TabCluster: Identifiable {
         public let id: String
         public let group: SplitGroup?
-        public let items: [(index: Int, context: Context)]
+        public let items: [(index: Int, context: TerminalContext)]
     }
 
     /// The tab strip of `context`: tabs that belong to the same `SplitGroup`
     /// and sit next to each other form one cluster (one pill), so it is clear
     /// which tabs are split together.
-    func tabClusters(for context: Context) -> [TabCluster] {
+    func tabClusters(for context: TerminalContext) -> [TabCluster] {
         let list = context.tabSiblings
         var result: [TabCluster] = []
         var i = 0
         while i < list.count {
             let ctx = list[i]
             if let group = splitGroup(containing: ctx.id) {
-                var groupedItems: [(index: Int, context: Context)] = [(i, ctx)]
+                var groupedItems: [(index: Int, context: TerminalContext)] = [(i, ctx)]
                 var j = i + 1
                 while j < list.count, splitGroup(containing: list[j].id)?.id == group.id {
                     groupedItems.append((j, list[j]))
@@ -105,7 +105,7 @@ public extension TerminalManager {
 
     /// The panes shown with `focused` in front: its split group's tabs in
     /// order, which may be on other servers, or the tab alone.
-    func visiblePanes(for focused: Context) -> [Context] {
+    func visiblePanes(for focused: TerminalContext) -> [TerminalContext] {
         let ids = splitGroups.visiblePaneIDs(focusedID: focused.id, openIDs: sessionContexts.map(\.id))
         guard ids.count >= 2 else { return [focused] }
         return ids.compactMap { id in sessionContexts.first { $0.id == id } }
@@ -113,13 +113,13 @@ public extension TerminalManager {
 
     /// Whether the split `focused` is in shows tabs of more than one
     /// server, Quick Connect command or the local shell.
-    func splitSpansServers(_ focused: Context) -> Bool {
+    func splitSpansServers(_ focused: TerminalContext) -> Bool {
         Set(visiblePanes(for: focused).map(\.tabGroupKey)).count > 1
     }
 
     /// The open tabs that could join the split `focused` is in: every tab
     /// not already shown in it, other servers' first.
-    func splitCandidates(for focused: Context) -> [Context] {
+    func splitCandidates(for focused: TerminalContext) -> [TerminalContext] {
         let shown = Set(visiblePanes(for: focused).map(\.id))
         let others = sessionContexts.filter { !shown.contains($0.id) }
         return others.filter { $0.tabGroupKey != focused.tabGroupKey }
@@ -129,7 +129,7 @@ public extension TerminalManager {
     /// The layout a split takes when a tab picked from another server joins
     /// it beside `anchorID`: a grid once it has three panes or more, else
     /// what it has.
-    func layoutForJoining(_ anchorID: Context.ID) -> SplitOrientation {
+    func layoutForJoining(_ anchorID: TerminalContext.ID) -> SplitOrientation {
         let group = splitGroup(containing: anchorID)
         let count = (group?.memberIDs.count ?? 1) + 1
         return count >= 3 ? .grid : (group?.orientation ?? .horizontal)
@@ -138,7 +138,7 @@ public extension TerminalManager {
     /// Drops the tab `droppedID` on the terminal showing `anchor`, in
     /// `zone`. Returns the tab to show in front, nil when nothing changed.
     @discardableResult
-    func applySnap(droppedID: Context.ID, onto anchor: Context, zone: TerminalSnapZone) -> Context.ID? {
+    func applySnap(droppedID: TerminalContext.ID, onto anchor: TerminalContext, zone: TerminalSnapZone) -> TerminalContext.ID? {
         guard let dropped = anchor.tabSiblings.first(where: { $0.id == droppedID }) else { return nil }
         switch zone {
         case .center:
@@ -169,10 +169,10 @@ public extension TerminalManager {
     }
 }
 
-public extension TerminalManager.Context {
+public extension TerminalContext {
     /// The tabs shown together with this one: the same server, the same
     /// Quick Connect command, or the local shell.
-    @MainActor var tabSiblings: [TerminalManager.Context] {
+    @MainActor var tabSiblings: [TerminalContext] {
         let all = TerminalManager.shared.sessionContexts
         switch remoteType {
         case .machine:
