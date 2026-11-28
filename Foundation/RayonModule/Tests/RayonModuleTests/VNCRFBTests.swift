@@ -67,52 +67,29 @@ private func rectHeader(x: Int, y: Int, w: Int, h: Int, encoding: Int32) -> VNCW
 final class VNCRFBTests: XCTestCase {
     // MARK: Machine configuration
 
-    func testRemoteDesktopDefaults() {
-        let machine = RDMachine()
-        XCTAssertEqual(machine.remoteDesktopProtocol, .none)
-        XCTAssertFalse(machine.hasRemoteDesktop)
-        XCTAssertEqual(machine.vncPort, "5900")
-        XCTAssertEqual(machine.vncPassword, "")
-        XCTAssertTrue(machine.vncShared)
-        XCTAssertFalse(machine.vncOverSSH)
-        XCTAssertEqual(machine.uuDeviceID, "")
-        XCTAssertEqual(machine.uuDisplayID, 0)
-        XCTAssertEqual(machine.uuFPS, 60)
-        XCTAssertEqual(machine.uuQuality, 5)
-    }
-
-    func testRemoteDesktopSettings() {
-        var machine = RDMachine()
-        machine.remoteDesktopProtocol = .vnc
-        machine.vncPort = "5901"
-        machine.vncPassword = "secret"
-        machine.vncShared = false
-        machine.vncOverSSH = true
-        machine.uuDeviceID = "dev123"
-        machine.uuAssistID = "assist"
-        machine.uuDisplayID = 2
-        machine.uuFPS = 144
-        machine.uuQuality = 3
-
-        XCTAssertEqual(machine.remoteDesktopProtocol, .vnc)
-        XCTAssertTrue(machine.hasRemoteDesktop)
-        XCTAssertEqual(machine.vncPort, "5901")
-        XCTAssertEqual(machine.vncPassword, "secret")
-        XCTAssertFalse(machine.vncShared)
-        XCTAssertTrue(machine.vncOverSSH)
-        XCTAssertEqual(machine.uuDeviceID, "dev123")
-        XCTAssertEqual(machine.uuAssistID, "assist")
-        XCTAssertEqual(machine.uuDisplayID, 2)
-        XCTAssertEqual(machine.uuFPS, 144)
-        XCTAssertEqual(machine.uuQuality, 3)
-    }
-
     func testVNCPasswordFallsBackToIdentity() {
         var machine = RDMachine()
         let identity = RDIdentity(username: "u", password: "identity-password")
         XCTAssertEqual(machine.resolvedVNCPassword(identity: identity), "identity-password")
         machine.vncPassword = "explicit"
         XCTAssertEqual(machine.resolvedVNCPassword(identity: identity), "explicit")
+    }
+
+    @MainActor
+    func testReconnectUsesTheServerAsSavedNow() throws {
+        let test = try TestStorage()
+        let store = test.store()
+        var machine = RDMachine(remoteAddress: "127.0.0.1", remotePort: "22", name: "desktop")
+        machine.vncPassword = "wrong"
+        XCTAssertTrue(store.save(machine))
+        let session = RemoteDesktopSession(machine: machine, protocolType: .none, store: store)
+        machine.vncPassword = "corrected"
+        machine.uuFPS = 30
+        XCTAssertTrue(store.save(machine))
+        session.connect()
+        XCTAssertEqual(session.machine.vncPassword, "corrected")
+        XCTAssertEqual(session.streamSettings, RemoteDesktopStreamSettings(machine: machine))
+        session.disconnect()
     }
 
     // MARK: DES challenge

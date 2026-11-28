@@ -93,4 +93,18 @@ final class HostKeyTrustTests: XCTestCase {
         }
         XCTAssertEqual(tapped, .trusted)
     }
+
+    func testQuestionWarningDistinguishesLegacyEd25519UpgradeFromKeyChange() {
+        let ed1 = SSHHostKey(type: "ssh-ed25519", key: Data([1]))
+        let ed2 = SSHHostKey(type: "ssh-ed25519", key: Data([2]))
+        let ecdsa = SSHHostKey(type: "ecdsa-sha2-nistp256", key: Data([3]))
+        let rsa = SSHHostKey(type: "ssh-rsa", key: Data([4]))
+
+        XCTAssertFalse(HostKeyQuestion(host: "h", port: 22, offered: ed1, saved: nil).isWarning)
+        XCTAssertFalse(HostKeyQuestion(host: "h", port: 22, offered: ed1, saved: ecdsa, savedByLegacyRelease: true).isWarning)
+        XCTAssertFalse(HostKeyQuestion(host: "h", port: 22, offered: ed1, saved: rsa, savedByLegacyRelease: true).isWarning)
+        XCTAssertTrue(HostKeyQuestion(host: "h", port: 22, offered: ed1, saved: ecdsa).isWarning)
+        XCTAssertTrue(HostKeyQuestion(host: "h", port: 22, offered: ecdsa, saved: ed1, savedByLegacyRelease: true).isWarning)
+        XCTAssertTrue(HostKeyQuestion(host: "h", port: 22, offered: ed2, saved: ed1).isWarning)
+    }
 }

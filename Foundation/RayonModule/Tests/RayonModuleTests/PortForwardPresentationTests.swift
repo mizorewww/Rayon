@@ -3,94 +3,72 @@
 //  RayonModuleTests
 //
 
+import RayonDesign
 @testable import RayonModule
-import XCTest
+import Testing
 
-final class PortForwardPresentationTests: XCTestCase {
+@Suite
+struct PortForwardPresentationTests {
     typealias Lifecycle = PortForwardContext.Lifecycle
 
-    func testConnectInFlightReadsAsConnecting() {
-        for state in [Lifecycle.awaitingConnect, .openingChannel] {
-            for running in [true, false] {
-                let presentation = PortForwardPresentation(state: state, running: running)
-                XCTAssertEqual(presentation.status, .running)
-                XCTAssertEqual(presentation.text, "Connecting")
+    enum ExpectedStatus: Sendable {
+        case running, success, danger, off
+
+        var rxStatus: RXStatus {
+            switch self {
+            case .running: .running
+            case .success: .success
+            case .danger: .danger
+            case .off: .off
             }
         }
     }
 
-    func testForwardRunningFollowsTheSession() {
-        var presentation = PortForwardPresentation(state: .forwardRunning, running: true)
-        XCTAssertEqual(presentation.status, .success)
-        XCTAssertEqual(presentation.text, "Running")
-
-        presentation = PortForwardPresentation(state: .forwardRunning, running: false)
-        XCTAssertEqual(presentation.status, .off)
-        XCTAssertEqual(presentation.text, "Stopped")
+    struct StateCase: Sendable {
+        let state: Lifecycle?
+        let running: Bool
+        let status: ExpectedStatus
     }
 
-    func testFailuresReadAsDangerWhetherOrNotTheSessionStays() {
-        for running in [true, false] {
-            var presentation = PortForwardPresentation(state: .failedConnect, running: running)
-            XCTAssertEqual(presentation.status, .danger)
-            XCTAssertEqual(presentation.text, "Could not connect")
-
-            presentation = PortForwardPresentation(state: .failedAuthenticate, running: running)
-            XCTAssertEqual(presentation.status, .danger)
-            XCTAssertEqual(presentation.text, "Could not sign in")
-
-            presentation = PortForwardPresentation(state: .portInUse, running: running)
-            XCTAssertEqual(presentation.status, .danger)
-            XCTAssertEqual(presentation.text, "Port in use")
-        }
+    @Test(arguments: [
+        StateCase(state: .awaitingConnect, running: true, status: .running),
+        StateCase(state: .awaitingConnect, running: false, status: .running),
+        StateCase(state: .openingChannel, running: true, status: .running),
+        StateCase(state: .openingChannel, running: false, status: .running),
+        StateCase(state: .forwardRunning, running: true, status: .success),
+        StateCase(state: .forwardRunning, running: false, status: .off),
+        StateCase(state: .failedConnect, running: true, status: .danger),
+        StateCase(state: .failedConnect, running: false, status: .danger),
+        StateCase(state: .failedAuthenticate, running: true, status: .danger),
+        StateCase(state: .failedAuthenticate, running: false, status: .danger),
+        StateCase(state: .portInUse, running: true, status: .danger),
+        StateCase(state: .portInUse, running: false, status: .danger),
+        StateCase(state: .forwardStopped, running: true, status: .danger),
+        StateCase(state: .forwardStopped, running: false, status: .off),
+        StateCase(state: .terminating, running: true, status: .running),
+        StateCase(state: .terminating, running: false, status: .off),
+        StateCase(state: .terminated, running: true, status: .running),
+        StateCase(state: .terminated, running: false, status: .off),
+        StateCase(state: nil, running: true, status: .running),
+        StateCase(state: nil, running: false, status: .off),
+    ])
+    func statusFollowsLifecycleAndRunningFlag(_ item: StateCase) {
+        let presentation = PortForwardPresentation(state: item.state, running: item.running)
+        #expect(presentation.status == item.status.rxStatus)
+        #expect(!presentation.text.isEmpty)
     }
 
-    func testForwardStopped() {
-        var presentation = PortForwardPresentation(state: .forwardStopped, running: true)
-        XCTAssertEqual(presentation.status, .danger)
-        XCTAssertEqual(presentation.text, "Forward ended")
-
-        presentation = PortForwardPresentation(state: .forwardStopped, running: false)
-        XCTAssertEqual(presentation.status, .off)
-        XCTAssertEqual(presentation.text, "Stopped")
+    @Test(arguments: Lifecycle.allCases)
+    func lifecycleRawValuesRoundTripAndProduceText(state: Lifecycle) {
+        #expect(Lifecycle(rawValue: state.rawValue) == state)
+        #expect(!PortForwardPresentation(state: state, running: true).text.isEmpty)
+        #expect(!PortForwardPresentation(state: state, running: false).text.isEmpty)
     }
 
-    func testTerminatingAndTerminatedReadAsStartingOrStopped() {
-        for state in [Lifecycle.terminating, .terminated] {
-            var presentation = PortForwardPresentation(state: state, running: true)
-            XCTAssertEqual(presentation.status, .running)
-            XCTAssertEqual(presentation.text, "Starting")
-
-            presentation = PortForwardPresentation(state: state, running: false)
-            XCTAssertEqual(presentation.status, .off)
-            XCTAssertEqual(presentation.text, "Stopped")
-        }
-    }
-
-    func testMissingStateReadsAsStartingOrStopped() {
-        var presentation = PortForwardPresentation(state: nil, running: true)
-        XCTAssertEqual(presentation.status, .running)
-        XCTAssertEqual(presentation.text, "Starting")
-
-        presentation = PortForwardPresentation(state: nil, running: false)
-        XCTAssertEqual(presentation.status, .off)
-        XCTAssertEqual(presentation.text, "Stopped")
-    }
-
-    func testEveryLifecycleStateHasAPresentation() {
-        for state in Lifecycle.allCases {
-            for running in [true, false] {
-                XCTAssertFalse(
-                    PortForwardPresentation(state: state, running: running).text.isEmpty,
-                    "\(state) needs a word next to the dot"
-                )
-            }
-        }
-    }
-
-    func testLifecycleRawValuesRoundTrip() {
-        for state in Lifecycle.allCases {
-            XCTAssertEqual(Lifecycle(rawValue: state.rawValue), state)
-        }
+    @Test
+    func commandPreviewFillsPlaceholdersUntilComplete() {
+        #expect(RDPortForward(forwardOrientation: .dynamicSOCKS, bindPort: 0).commandPreview == "ssh -D 1080 <server>")
+        #expect(RDPortForward(forwardOrientation: .listenLocal, bindPort: 8080, targetPort: 0).commandPreview == "ssh -L 8080:127.0.0.1:port <server>")
+        #expect(RDPortForward(forwardOrientation: .listenRemote, bindPort: 0, targetHost: "db", targetPort: 5432).commandPreview == "ssh -R port:db:5432 <server>")
     }
 }

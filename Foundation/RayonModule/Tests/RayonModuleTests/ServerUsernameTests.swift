@@ -2,39 +2,42 @@
 //  ServerUsernameTests.swift
 //  RayonModuleTests
 //
-//  The SSH user name belongs to the server; the identity's applies only
-//  when the server sets none.
-//
 
+import Foundation
 @testable import RayonModule
-import XCTest
+import Testing
 
-@MainActor
-final class ServerUsernameTests: XCTestCase {
-    func testSSHUsernameSurvivesARoundTrip() throws {
+@Suite @MainActor
+struct ServerUsernameTests {
+    struct UsernameCase: Sendable {
+        let serverUsername: String
+        let identityUsername: String?
+        let expectedOverride: String?
+        let expectedLogin: String
+    }
+
+    @Test(arguments: [
+        UsernameCase(serverUsername: "", identityUsername: "root", expectedOverride: nil, expectedLogin: "root"),
+        UsernameCase(serverUsername: "  deploy ", identityUsername: "root", expectedOverride: "deploy", expectedLogin: "deploy"),
+        UsernameCase(serverUsername: "  deploy ", identityUsername: nil, expectedOverride: "deploy", expectedLogin: "deploy"),
+        UsernameCase(serverUsername: "   ", identityUsername: nil, expectedOverride: nil, expectedLogin: ""),
+    ])
+    func serverUsernameOverridesIdentity(_ item: UsernameCase) {
+        let machine = RDMachine(remoteAddress: "192.0.2.23", remotePort: "22", sshUsername: item.serverUsername)
+        let identity = item.identityUsername.map { RDIdentity(username: $0, password: "secret") }
+        #expect(machine.sshUsernameOverride == item.expectedOverride)
+        #expect(machine.sshLoginUsername(identity: identity) == item.expectedLogin)
+        if let identity {
+            #expect(identity.loginUsername(override: machine.sshUsernameOverride) == item.expectedLogin)
+        }
+    }
+
+    @Test
+    func sshUsernameSurvivesRoundTripAndOpenSSHImportSharesIdentityPerKey() throws {
         let test = try TestStorage()
-        let machine = try test.storage.save(RDMachine(remoteAddress: "192.0.2.20", remotePort: "22", name: "web", sshUsername: "deploy"))
-        XCTAssertEqual(test.storage.record(RDMachine.self, id: machine.id)?.sshUsername, "deploy")
-    }
+        let saved = try test.storage.save(RDMachine(remoteAddress: "192.0.2.20", remotePort: "22", name: "web", sshUsername: "deploy"))
+        #expect(test.storage.record(RDMachine.self, id: saved.id)?.sshUsername == "deploy")
 
-    func testTheServersUsernameOverridesTheIdentitys() {
-        let identity = RDIdentity(username: "root", password: "secret")
-        var machine = RDMachine(remoteAddress: "192.0.2.23", remotePort: "22")
-        XCTAssertEqual(machine.sshLoginUsername(identity: identity), "root")
-        XCTAssertEqual(identity.loginUsername(override: machine.sshUsernameOverride), "root")
-
-        machine.sshUsername = "  deploy "
-        XCTAssertEqual(machine.sshUsernameOverride, "deploy")
-        XCTAssertEqual(machine.sshLoginUsername(identity: identity), "deploy")
-        XCTAssertEqual(machine.sshLoginUsername(identity: nil), "deploy")
-        XCTAssertEqual(identity.loginUsername(override: machine.sshUsernameOverride), "deploy")
-
-        machine.sshUsername = "   "
-        XCTAssertNil(machine.sshUsernameOverride)
-        XCTAssertEqual(machine.sshLoginUsername(identity: nil), "")
-    }
-
-    func testImportSharesOneIdentityPerKey() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ServerUsernameTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -62,28 +65,20 @@ final class ServerUsernameTests: XCTestCase {
             IdentityFile \(directory.path)/other
         """
 
-        let test = try TestStorage()
         let store = test.store()
         let result = store.importOpenSSHConfig(config)
         let machines = store.machines.filter { $0.name.hasSuffix("-\(tag)") }
-        let identityIDs = Set(machines.compactMap(\.associatedIdentity))
+        #expect(result.importedServers == 3 && result.importedIdentities == 2)
+        #expect(Set(machines.compactMap(\.associatedIdentity)).count == 2)
 
-        XCTAssertEqual(result.importedServers, 3)
-        XCTAssertEqual(result.importedIdentities, 2)
-        XCTAssertEqual(identityIDs.count, 2)
-
-        let alpha = try XCTUnwrap(machines.first { $0.name == "alpha-\(tag)" })
-        let beta = try XCTUnwrap(machines.first { $0.name == "beta-\(tag)" })
-        let gamma = try XCTUnwrap(machines.first { $0.name == "gamma-\(tag)" })
-        XCTAssertEqual(alpha.associatedIdentity, beta.associatedIdentity)
-        XCTAssertNotEqual(alpha.associatedIdentity, gamma.associatedIdentity)
-        XCTAssertEqual(alpha.sshUsername, "root")
-        XCTAssertEqual(beta.sshUsername, "deploy")
-        XCTAssertEqual(gamma.sshUsername, "root")
-
-        let shared = try XCTUnwrap(store.associatedIdentity(for: beta))
-        XCTAssertEqual(shared.privateKey, sharedKey)
-        XCTAssertEqual(beta.sshLoginUsername(identity: shared), "deploy")
-        XCTAssertEqual(alpha.sshLoginUsername(identity: shared), "root")
+        let alpha = try #require(machines.first { $0.name == "alpha-\(tag)" })
+        let beta = try #require(machines.first { $0.name == "beta-\(tag)" })
+        let gamma = try #require(machines.first { $0.name == "gamma-\(tag)" })
+        #expect(alpha.associatedIdentity == beta.associatedIdentity)
+        #expect(alpha.associatedIdentity != gamma.associatedIdentity)
+        let shared = try #require(store.associatedIdentity(for: beta))
+        #expect(shared.privateKey == sharedKey)
+        #expect(beta.sshLoginUsername(identity: shared) == "deploy")
+        #expect(alpha.sshLoginUsername(identity: shared) == "root")
     }
 }

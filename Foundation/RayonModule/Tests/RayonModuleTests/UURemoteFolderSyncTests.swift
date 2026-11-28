@@ -145,4 +145,20 @@ final class UURemoteFolderSyncTests: XCTestCase {
         let other = try TestStorage()
         XCTAssertEqual(UURemoteFolderSync.makeFolder(userID: "42", store: other.store()).id, folder.id)
     }
+
+    func testAdapterTargetsStreamSettingsAndBridgeURLs() {
+        var machine = RDMachine(remoteAddress: "address-id", name: "pc")
+        XCTAssertEqual(machine.uuTarget, UURemoteTarget(deviceID: "address-id"))
+        machine.uuDeviceID = "device-id"
+        machine.uuAssistID = "share"
+        machine.uuAssistCode = "1234"
+        XCTAssertEqual(machine.uuTarget, UURemoteTarget(deviceID: "device-id", assistID: "share", assistCode: "1234"))
+
+        let settings = RemoteDesktopStreamSettings(fps: 120, quality: 3, trueColor: true)
+        XCTAssertEqual(RemoteDesktopStreamSettings(UUStreamSettings(settings)), settings)
+
+        let authURL = UULocalBridge.authorizeURL(callback: "rayon://uuremote-authorize", nonce: "abc")
+        XCTAssertEqual(authURL?.scheme, "uuremote")
+        XCTAssertEqual(UULocalBridge.controlURL(anonymousDeviceID: "anon", windowType: 1)?.host, "external")
+    }
 }
