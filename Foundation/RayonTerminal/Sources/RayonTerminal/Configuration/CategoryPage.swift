@@ -211,9 +211,8 @@ struct SearchResults: View {
 
     /// Whether a shortcut in use answers `query` by its keys or its action.
     static func shortcutsMatch(_ query: String) -> Bool {
-        TerminalSettings.shared.shortcuts.contains { raw in
-            let binding = Keybinding(raw)
-            return KeybindingNames.applies(binding) && KeybindingNames.contains(KeybindingNames.searchText(binding, raw: raw), every: query)
+        TerminalSettings.shared.parsedShortcuts.contains { entry in
+            entry.applies && KeybindingNames.contains(entry.searchText, every: query)
         }
     }
 

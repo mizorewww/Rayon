@@ -60,7 +60,9 @@
         /// through every view that watches the router.
         let settingsNavigation = ConfigNavigation(
             UserDefaults.standard.string(forKey: AppRouter.settingsSelectionKey) ?? SettingsCategory.general
-        )
+        ) {
+            UserDefaults.standard.set($0, forKey: AppRouter.settingsSelectionKey)
+        }
         var settingsSelection: String {
             get { settingsNavigation.selection }
             set { settingsNavigation.go(newValue) }
@@ -74,10 +76,6 @@
         private var cancellables = Set<AnyCancellable>()
 
         private init() {
-            settingsNavigation.$selection
-                .dropFirst()
-                .sink { UserDefaults.standard.set($0, forKey: AppRouter.settingsSelectionKey) }
-                .store(in: &cancellables)
             // When a session closes, leave its page.
             leaveWhenSessionEnds(TerminalManager.shared.$sessionContexts) {
                 if case let .terminal(id) = $0 { return id }

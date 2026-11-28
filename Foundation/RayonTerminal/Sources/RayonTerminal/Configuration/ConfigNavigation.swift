@@ -1,15 +1,18 @@
-import SwiftUI
+import Observation
 
-/// Which category Settings shows, and the ones it showed before. The app can
-/// hold one to open Settings at a category.
-@MainActor
-public final class ConfigNavigation: ObservableObject {
-    @Published public private(set) var selection: String
-    @Published private var history: [String]
-    @Published private var index = 0
+/// Which category Settings shows, and the ones it showed before. Uses Swift
+/// Observation so navigating fires a single targeted update instead of three
+/// separate `@Published` `objectWillChange` broadcasts.
+@MainActor @Observable
+public final class ConfigNavigation {
+    @ObservationIgnored public var onSelect: ((String) -> Void)?
+    public private(set) var selection: String
+    private var history: [String]
+    private var index = 0
 
-    public init(_ selection: String = "general") {
+    public init(_ selection: String = "general", onSelect: ((String) -> Void)? = nil) {
         self.selection = selection
+        self.onSelect = onSelect
         history = [selection]
     }
 
@@ -18,6 +21,7 @@ public final class ConfigNavigation: ObservableObject {
         history = Array(history.prefix(index + 1)) + [id]
         index = history.count - 1
         selection = id
+        onSelect?(id)
     }
 
     public var canGoBack: Bool {
@@ -33,5 +37,6 @@ public final class ConfigNavigation: ObservableObject {
         guard history.indices.contains(next) else { return }
         index = next
         selection = history[next]
+        onSelect?(selection)
     }
 }

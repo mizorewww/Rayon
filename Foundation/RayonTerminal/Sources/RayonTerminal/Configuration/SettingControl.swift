@@ -98,7 +98,7 @@ struct SettingRow: View {
         if case .shortcuts = kind {
             // The list itself is the Keyboard page; a search result points there.
             LabeledContent {
-                let count = settings.shortcuts.filter { KeybindingNames.applies(Keybinding($0)) }.count
+                let count = settings.parsedShortcuts.filter(\.applies).count
                 Text("\(count) shortcuts", bundle: .module)
                     .foregroundStyle(.secondary)
             } label: {

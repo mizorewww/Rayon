@@ -1,3 +1,5 @@
+import GhosttyTerminal
+import SwiftUI
 import XCTest
 @testable import RayonTerminal
 
@@ -106,10 +108,31 @@ final class ConfigurationTests: XCTestCase {
         }
     }
 
-    func testGhosttyConfigTextKeepsOnlyCatalogOptions() {
+    func testGhosttyConfigTextKeepsOnlyCatalogOptions() throws {
         let parsed = GhosttyConfigImport.parse("# font-size = 1\nfont-size = 12\n\nbroken line\nunknown-future = x\nwindow-decoration = none\nkeybind = a=ignore\nkeybind = b=ignore\nbackground = #111111\nbackground =\n")
         XCTAssertEqual(parsed.values, ["font-size": ["12"], "keybind": ["a=ignore", "b=ignore"]])
         XCTAssertEqual(parsed.skipped, ["unknown-future", "window-decoration"])
+
+        let folder = FileManager.default.temporaryDirectory.appending(path: "RayonGhosttyImport-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try "background = #203040\n".write(to: folder.appending(path: "included.conf"), atomically: true, encoding: .utf8)
+        let mainURL = folder.appending(path: "config")
+        try "config-file = included.conf\nconfig-file = ?missing.conf\nfont-size = 15\n".write(to: mainURL, atomically: true, encoding: .utf8)
+        let fromFiles = try XCTUnwrap(GhosttyConfigImport.loadFiles([mainURL]))
+        XCTAssertEqual(fromFiles.values["background"], ["#203040"])
+        XCTAssertEqual(fromFiles.values["font-size"], ["15"])
+    }
+
+    func testGhosttyColorResolutionAndTerminalKeyTranslation() {
+        XCTAssertEqual(Color(configHex: "#12abef").configHex(), "#12abef")
+        XCTAssertEqual(Color(configHex: "rebeccapurple").configHex(), "#663399")
+        XCTAssertEqual(TerminalKey.canonicalConfigName(for: "ArrowUp"), "arrow_up")
+        XCTAssertEqual(TerminalKey.canonicalConfigName(for: "KeyK"), "key_k")
+        XCTAssertEqual(TerminalKey.canonicalConfigName(for: "NumpadAdd"), "numpad_add")
+        XCTAssertEqual(PlatformKeyTranslation.ghosttyKeyString(terminalKey: PlatformKeyTranslation.appKitKeys[0x50], unshiftedText: nil), "f19")
+        XCTAssertEqual(PlatformKeyTranslation.ghosttyKeyString(terminalKey: PlatformKeyTranslation.appKitKeys[0x45], unshiftedText: "+"), "numpad_add")
+        XCTAssertEqual(PlatformKeyTranslation.ghosttyKeyString(terminalKey: PlatformKeyTranslation.appKitKeys[0x5D], unshiftedText: nil), "intl_yen")
     }
 
     func testShortcutsReadAsKeyCaps() {
