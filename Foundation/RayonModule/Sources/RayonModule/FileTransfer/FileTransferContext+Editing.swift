@@ -2,9 +2,8 @@
 //  FileTransferContext+Editing.swift
 //  RayonModule
 //
-//  Reading a remote file as text and writing it back, for the editor. Both go
-//  through the session's SFTP connection and a private temporary folder that is
-//  removed afterwards.
+//  Reading a remote file as text and writing it back in memory for the editor
+//  over the session's SFTP connection.
 //
 
 import Foundation
@@ -21,8 +20,8 @@ public enum RemoteTextFileError: LocalizedError, Equatable {
         case .notConnected:
             return String(localized: "Not connected to the server.", bundle: .module)
         case let .tooLarge(bytes, limit):
-            let formatter = ByteCountFormatter()
-            return String(localized: "This file is \(formatter.string(fromByteCount: bytes)); files up to \(formatter.string(fromByteCount: limit)) open in the editor. Download it instead.", bundle: .module)
+            let style = ByteCountFormatStyle(style: .file)
+            return String(localized: "This file is \(style.format(bytes)); files up to \(style.format(limit)) open in the editor. Download it instead.", bundle: .module)
         case .notText:
             return String(localized: "This file isn't UTF-8 text, so it can't be edited here. Download it instead.", bundle: .module)
         case let .transfer(message):
@@ -41,7 +40,7 @@ public extension FileTransferContext {
         !file.isFolder && ((file.linkTarget ?? file.fstat).size ?? 0) <= editableSizeLimit
     }
 
-    /// Reads a remote file as UTF-8 text, after the operations queued before.
+    /// Reads a remote file as UTF-8 text in memory, after the operations queued before.
     func readText(at remotePath: String) async throws -> String {
         if !connected && !processConnection {
             processBootstrap()
@@ -54,23 +53,14 @@ public extension FileTransferContext {
             }
         }
         guard connected else { throw RemoteTextFileError.notConnected }
-        let folder = try Self.makeScratchFolder()
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let local = folder.appendingPathComponent(URL(fileURLWithPath: remotePath).lastPathComponent)
-        try await perform { sftp in
-            let size = try await sftp.entry(at: remotePath).size
-            if let size, size > Self.editableSizeLimit {
-                throw RemoteTextFileError.tooLarge(bytes: size, limit: Self.editableSizeLimit)
-            }
+        let data = try await perform { sftp in
             do {
-                try await sftp.download(remotePath, to: local) { _ in }
+                return try await sftp.readBytes(at: remotePath, maxBytes: Self.editableSizeLimit)
+            } catch let error as SFTPByteLimitExceeded {
+                throw RemoteTextFileError.tooLarge(bytes: error.bytes, limit: Self.editableSizeLimit)
             } catch {
                 throw RemoteTextFileError.transfer(Self.describe(error, String(localized: "Couldn't read \(remotePath)", bundle: .module)))
             }
-        }
-        let data = try Data(contentsOf: local)
-        guard Int64(data.count) <= Self.editableSizeLimit else {
-            throw RemoteTextFileError.tooLarge(bytes: Int64(data.count), limit: Self.editableSizeLimit)
         }
         guard !data.contains(0), let text = String(data: data, encoding: .utf8) else {
             throw RemoteTextFileError.notText
@@ -78,43 +68,30 @@ public extension FileTransferContext {
         return text
     }
 
-    /// Replaces a remote file's contents with `text` (UTF-8), after the
-    /// operations queued before.
+    /// Replaces a remote file's contents with `text` (UTF-8) directly in
+    /// memory, after the operations queued before.
     func writeText(_ text: String, to remotePath: String) async throws {
         guard connected else { throw RemoteTextFileError.notConnected }
-        let folder = try Self.makeScratchFolder()
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let remote = URL(fileURLWithPath: remotePath)
-        let local = folder.appendingPathComponent(remote.lastPathComponent)
-        try Data(text.utf8).write(to: local)
-        let directory = remote.deletingLastPathComponent().path
+        let data = Data(text.utf8)
         try await perform { sftp in
             do {
-                try await sftp.upload(local, toDirectory: directory) { _ in }
+                try await sftp.writeBytes(data, to: remotePath)
             } catch {
                 throw RemoteTextFileError.transfer(Self.describe(error, String(localized: "Couldn't save \(remotePath)", bundle: .module)))
             }
         }
     }
 
-    private static func makeScratchFolder() throws -> URL {
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("RayonEditor-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return folder
-    }
-
     /// Runs `work` in the session's queue and hands back how it ended.
-    private func perform(_ work: @escaping @Sendable (SFTPSession) async throws -> Void) async throws {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+    private func perform<T: Sendable>(_ work: @escaping @Sendable (SFTPSession) async throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
             enqueue(needsSession: false) { sftp in
                 guard let sftp, sftp.isActive else {
                     continuation.resume(throwing: RemoteTextFileError.notConnected)
                     return
                 }
                 do {
-                    try await work(sftp)
-                    continuation.resume()
+                    continuation.resume(returning: try await work(sftp))
                 } catch {
                     continuation.resume(throwing: error)
                 }
