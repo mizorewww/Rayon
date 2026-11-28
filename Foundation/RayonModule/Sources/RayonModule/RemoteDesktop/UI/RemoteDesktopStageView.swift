@@ -3,11 +3,12 @@
 //  RayonModule
 //
 //  The remote-desktop stage shared by the macOS session page and the iOS
-//  modal: the canvas, a floating control bar, and the status overlays for
+//  modal: the canvas, a control bar, and the status overlays for
 //  connecting / closed / failed phases.
 //
 
 import RayonDesign
+import RoyalVNCKit
 import SwiftUI
 
 #if canImport(UIKit)
@@ -31,52 +32,47 @@ public struct RemoteDesktopKeyStroke: Sendable {
         self.isDown = isDown
     }
 
-    /// The same key, going the other way.
     func with(isDown: Bool) -> RemoteDesktopKeyStroke {
         RemoteDesktopKeyStroke(keyCode: keyCode, keySym: keySym, characters: characters, isDown: isDown)
     }
 }
 
-/// Special-key sequences every target understands, encoded as Carbon
-/// keycodes (macOS targets) plus X11 KeySyms (VNC). Windows UU targets get
-/// the Carbon codes translated by the driver.
+/// Special-key sequences encoded as Carbon keycodes (macOS targets) plus
+/// RoyalVNCKit X11 KeySyms (VNC). Windows UU targets get the Carbon codes
+/// translated by the driver.
 public enum RemoteDesktopSpecialKeys {
-    public static let escape = RemoteDesktopKeyStroke(keyCode: 53, keySym: 0xFF1B, isDown: true)
-    public static let tab = RemoteDesktopKeyStroke(keyCode: 48, keySym: 0xFF09, isDown: true)
-    public static let backspace = RemoteDesktopKeyStroke(keyCode: 51, keySym: 0xFF08, isDown: true)
-    public static let `return` = RemoteDesktopKeyStroke(keyCode: 36, keySym: 0xFF0D, isDown: true)
-    public static let deleteForward = RemoteDesktopKeyStroke(keyCode: 117, keySym: 0xFFFF, isDown: true)
-    public static let insert = RemoteDesktopKeyStroke(keyCode: 114, keySym: 0xFF63, isDown: true)
-    public static let home = RemoteDesktopKeyStroke(keyCode: 115, keySym: 0xFF50, isDown: true)
-    public static let end = RemoteDesktopKeyStroke(keyCode: 119, keySym: 0xFF57, isDown: true)
-    public static let pageUp = RemoteDesktopKeyStroke(keyCode: 116, keySym: 0xFF55, isDown: true)
-    public static let pageDown = RemoteDesktopKeyStroke(keyCode: 121, keySym: 0xFF56, isDown: true)
-    public static let left = RemoteDesktopKeyStroke(keyCode: 123, keySym: 0xFF51, isDown: true)
-    public static let up = RemoteDesktopKeyStroke(keyCode: 126, keySym: 0xFF52, isDown: true)
-    public static let right = RemoteDesktopKeyStroke(keyCode: 124, keySym: 0xFF53, isDown: true)
-    public static let down = RemoteDesktopKeyStroke(keyCode: 125, keySym: 0xFF54, isDown: true)
+    public static let escape = RemoteDesktopKeyStroke(keyCode: 53, keySym: VNCKeyCode.escape.rawValue, isDown: true)
+    public static let tab = RemoteDesktopKeyStroke(keyCode: 48, keySym: VNCKeyCode.tab.rawValue, isDown: true)
+    public static let backspace = RemoteDesktopKeyStroke(keyCode: 51, keySym: VNCKeyCode.delete.rawValue, isDown: true)
+    public static let `return` = RemoteDesktopKeyStroke(keyCode: 36, keySym: VNCKeyCode.return.rawValue, isDown: true)
+    public static let deleteForward = RemoteDesktopKeyStroke(keyCode: 117, keySym: VNCKeyCode.forwardDelete.rawValue, isDown: true)
+    public static let insert = RemoteDesktopKeyStroke(keyCode: 114, keySym: VNCKeyCode.insert.rawValue, isDown: true)
+    public static let home = RemoteDesktopKeyStroke(keyCode: 115, keySym: VNCKeyCode.home.rawValue, isDown: true)
+    public static let end = RemoteDesktopKeyStroke(keyCode: 119, keySym: VNCKeyCode.end.rawValue, isDown: true)
+    public static let pageUp = RemoteDesktopKeyStroke(keyCode: 116, keySym: VNCKeyCode.pageUp.rawValue, isDown: true)
+    public static let pageDown = RemoteDesktopKeyStroke(keyCode: 121, keySym: VNCKeyCode.pageDown.rawValue, isDown: true)
+    public static let left = RemoteDesktopKeyStroke(keyCode: 123, keySym: VNCKeyCode.leftArrow.rawValue, isDown: true)
+    public static let up = RemoteDesktopKeyStroke(keyCode: 126, keySym: VNCKeyCode.upArrow.rawValue, isDown: true)
+    public static let right = RemoteDesktopKeyStroke(keyCode: 124, keySym: VNCKeyCode.rightArrow.rawValue, isDown: true)
+    public static let down = RemoteDesktopKeyStroke(keyCode: 125, keySym: VNCKeyCode.downArrow.rawValue, isDown: true)
 
-    public static let control = RemoteDesktopKeyStroke(keyCode: 59, keySym: 0xFFE3, isDown: true)
-    public static let shift = RemoteDesktopKeyStroke(keyCode: 56, keySym: 0xFFE1, isDown: true)
-    public static let alt = RemoteDesktopKeyStroke(keyCode: 58, keySym: 0xFFE9, isDown: true)
-    public static let `super` = RemoteDesktopKeyStroke(keyCode: 55, keySym: 0xFFEB, isDown: true)
+    public static let control = RemoteDesktopKeyStroke(keyCode: 59, keySym: VNCKeyCode.control.rawValue, isDown: true)
+    public static let shift = RemoteDesktopKeyStroke(keyCode: 56, keySym: VNCKeyCode.shift.rawValue, isDown: true)
+    public static let alt = RemoteDesktopKeyStroke(keyCode: 58, keySym: VNCKeyCode.option.rawValue, isDown: true)
+    public static let `super` = RemoteDesktopKeyStroke(keyCode: 55, keySym: VNCKeyCode.command.rawValue, isDown: true)
 
-    /// F1...F12 — Carbon keycodes 122, 120, 99, 118, 96-100, 101, 109, 103, 111.
     public static func functionKey(_ n: Int) -> RemoteDesktopKeyStroke {
         let codes: [UInt16] = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111]
         guard n >= 1, n <= 12 else {
             return RemoteDesktopKeyStroke(keyCode: 0, keySym: nil, isDown: true)
         }
-        return RemoteDesktopKeyStroke(keyCode: codes[n - 1], keySym: 0xFFBE + UInt32(n - 1), isDown: true)
+        return RemoteDesktopKeyStroke(keyCode: codes[n - 1], keySym: VNCKeyCode.f1.rawValue + UInt32(n - 1), isDown: true)
     }
 
-    /// Ctrl+Alt+Del: the Windows secure attention sequence.
     public static var ctrlAltDelete: [RemoteDesktopKeyStroke] {
         combo([control, alt], deleteForward)
     }
 
-    /// The combinations the system keeps for itself on an iPad or that need
-    /// three fingers on the bar, for the iOS keyboard bar's menu.
     static var combinations: [(title: String, strokes: [RemoteDesktopKeyStroke])] {
         [
             (String(localized: "Ctrl+Alt+Del", bundle: .module), ctrlAltDelete),
@@ -84,50 +80,32 @@ public enum RemoteDesktopSpecialKeys {
             (String(localized: "Alt+Tab", bundle: .module), combo([alt], tab)),
             (String(localized: "Alt+F4", bundle: .module), combo([alt], functionKey(4))),
             (String(localized: "Cmd+Tab", bundle: .module), combo([`super`], tab)),
-            (String(localized: "Cmd+Space", bundle: .module), combo([`super`], RemoteDesktopKeyStroke(keyCode: 49, keySym: 0x20, characters: " ", isDown: true))),
+            (String(localized: "Cmd+Space", bundle: .module), combo([`super`], RemoteDesktopKeyStroke(keyCode: 49, keySym: VNCKeyCode.space.rawValue, characters: " ", isDown: true))),
         ]
     }
 
-    /// Expands a key into a down+up pair.
     public static func click(_ key: RemoteDesktopKeyStroke) -> [RemoteDesktopKeyStroke] {
-        [
-            key,
-            RemoteDesktopKeyStroke(keyCode: key.keyCode, keySym: key.keySym, characters: key.characters, isDown: false),
-        ]
+        [key, key.with(isDown: false)]
     }
 
-    /// Expands a held-modifier combo into the full down/click/up sequence.
-    public static func combo(
-        _ modifiers: [RemoteDesktopKeyStroke],
-        _ key: RemoteDesktopKeyStroke
-    ) -> [RemoteDesktopKeyStroke] {
-        modifiers
-            + click(key)
-            + modifiers.reversed().map {
-                RemoteDesktopKeyStroke(keyCode: $0.keyCode, keySym: $0.keySym, isDown: false)
-            }
+    public static func combo(_ modifiers: [RemoteDesktopKeyStroke], _ key: RemoteDesktopKeyStroke) -> [RemoteDesktopKeyStroke] {
+        modifiers + click(key) + modifiers.reversed().map { $0.with(isDown: false) }
     }
 }
 
-/// The stage: a remote canvas plus a floating control bar. Used inside
-/// `RemoteDesktopPage` on macOS and the presentation queue on iOS.
+/// The stage: a remote canvas plus a top control bar.
 public struct RemoteDesktopStageView: View {
     @ObservedObject public var session: RemoteDesktopSession
-    /// Optional host-provided close action; rendered as the last control.
     public var onClose: (() -> Void)?
 
     @State private var keyboardRequests = 0
     @State private var showsTextInput = false
     @State private var textDraft = ""
     @State private var toast: String?
-    /// The touch gestures were explained for this session.
+    @State private var toastTask: Task<Void, Never>?
     @State private var gestureHintShown = false
-    /// Asked once: the bar is drawn again for every frame, and each ask is
-    /// a trip to the system.
     @State private var officialAppInstalled = false
-    /// How fingers drive the pointer, kept on this device for every desktop.
     @AppSetting(AppSettings.remoteDesktopTouchMode) private var touchMode
-    /// The screen's size in pixels: what a virtual display is made at.
     @State private var stagePixels = CGSize(width: 1920, height: 1080)
     @Environment(\.displayScale) private var displayScale
 
@@ -136,7 +114,6 @@ public struct RemoteDesktopStageView: View {
         self.onClose = onClose
     }
 
-    /// The bar above the screen, never over it; the screen takes the rest.
     public var body: some View {
         VStack(spacing: 0) {
             controlBar
@@ -154,14 +131,16 @@ public struct RemoteDesktopStageView: View {
         .onChange(of: session.notice) { notice in
             if let notice { flash(notice.text, for: 4) }
         }
+        .onDisappear {
+            toastTask?.cancel()
+            toastTask = nil
+        }
         #if os(iOS)
             .onAppear {
                 if session.protocolType == .uuRemote { officialAppInstalled = UULocalBridge.officialAppInstalled }
             }
         #endif
         .overlay(alignment: .bottom) {
-            // The stage is black in both appearances: white on a dark
-            // capsule, never a material that follows Light mode.
             if let toast {
                 Text(toast)
                     .font(.rxCaption)
@@ -178,8 +157,6 @@ public struct RemoteDesktopStageView: View {
             }
         }
         #if os(iOS) && !targetEnvironment(macCatalyst)
-            // Once a session: a UU host going locked and back is no new
-            // connection.
             .onChange(of: session.phase == .connected) { connected in
                 guard connected, !gestureHintShown else { return }
                 gestureHintShown = true
@@ -269,10 +246,6 @@ public struct RemoteDesktopStageView: View {
 
     // MARK: - Control bar
 
-    /// On a touch screen the bar is taller, every control is a finger-sized
-    /// target named under its symbol, and what does not fit scrolls
-    /// sideways; More and Close stay at the end. On the Mac Connect and
-    /// Close do.
     #if os(iOS) && !targetEnvironment(macCatalyst)
         static let barHeight: CGFloat = 56
         static let controlFont = Font.system(size: 17)
@@ -280,6 +253,10 @@ public struct RemoteDesktopStageView: View {
         static let barHeight: CGFloat = 34
         static let controlFont = Font.system(size: 13)
     #endif
+
+    private var hasDisplayMenu: Bool {
+        session.displays.count > 1 || session.canAddDisplays
+    }
 
     private var controlBar: some View {
         HStack(spacing: 4) {
@@ -290,8 +267,6 @@ public struct RemoteDesktopStageView: View {
                     HStack(spacing: 2) { touchControls }
                         .padding(.trailing, 12)
                 }
-                // Controls past the edge fade out rather than end cut off:
-                // the row scrolls.
                 .mask(
                     HStack(spacing: 0) {
                         Color.black
@@ -302,9 +277,9 @@ public struct RemoteDesktopStageView: View {
                 Divider().frame(height: 28)
                 moreMenu
             #else
-                controls
+                desktopControls
                 Spacer(minLength: 8)
-                connectButton
+                connectAction(stageStyled: true)
             #endif
             if let onClose {
                 Button { onClose() } label: {
@@ -324,18 +299,15 @@ public struct RemoteDesktopStageView: View {
     }
 
     #if os(iOS) && !targetEnvironment(macCatalyst)
-        /// What the bar's state is, in two short lines: the phase (or the
-        /// desktop's name) and the frame rate and round trip.
         private var touchStatus: some View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
-                    StatusDot(status)
-                    Text(phaseTitle)
+                    StatusDot(session.phaseStatus)
+                    Text(barTitle)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color.rxInk)
                         .lineLimit(1)
                 }
-                // View only must show: input going nowhere looks broken.
                 if session.viewOnly {
                     Label(.init("View only", bundle: .module), systemImage: "eye")
                         .font(.system(size: 10, weight: .semibold))
@@ -352,50 +324,27 @@ public struct RemoteDesktopStageView: View {
             .accessibilityElement(children: .combine)
         }
 
-        /// The controls a finger needs at hand, each named under its symbol.
         @ViewBuilder private var touchControls: some View {
-            Button { keyboardRequests += 1 } label: {
-                Label(.init("Keyboard", bundle: .module), systemImage: "keyboard").stageControl()
-            }
+            keyboardButton(title: .init("Keyboard", bundle: .module))
             specialKeysMenu
             touchModeMenu
-            Button { showsTextInput = true } label: {
-                Label(.init("Type", bundle: .module), systemImage: "textformat").stageControl()
-            }
-            .popover(isPresented: $showsTextInput) { textInputPopover }
+            typeTextButton(title: .init("Type", bundle: .module))
             clipboardMenu
         }
 
-        /// Everything used now and then, by name.
         private var moreMenu: some View {
             Menu {
-                if session.phase.isTerminal || session.phase == .idle {
-                    Button { session.connect() } label: { Label(.init("Connect", bundle: .module), systemImage: "play.circle") }
-                } else {
-                    Button { session.disconnect() } label: { Label(.init("Disconnect", bundle: .module), systemImage: "stop.circle") }
-                }
-                Button { session.refresh() } label: { Label(.init("Refresh Screen", bundle: .module), systemImage: "arrow.clockwise") }
+                connectAction(stageStyled: false)
+                refreshAction(stageStyled: false)
                 Toggle(isOn: $session.viewOnly) {
                     Label(.init("View Only", bundle: .module), systemImage: "eye")
                 }
-                if session.displays.count > 1 || session.canAddDisplays {
-                    Menu {
-                        displayChoices
-                    } label: {
-                        Label(.init("Display", bundle: .module), systemImage: "rectangle.on.rectangle")
-                    }
+                if hasDisplayMenu {
+                    Menu { displayChoices } label: { Label(.init("Display", bundle: .module), systemImage: "rectangle.on.rectangle") }
                 }
                 if session.protocolType == .uuRemote {
-                    Menu {
-                        qualityChoices
-                    } label: {
-                        Label(.init("Quality", bundle: .module), systemImage: "slider.horizontal.3")
-                    }
-                    Menu {
-                        officialAppChoices
-                    } label: {
-                        Label(.init("UU Remote App", bundle: .module), systemImage: "pip")
-                    }
+                    Menu { qualityChoices } label: { Label(.init("Quality", bundle: .module), systemImage: "slider.horizontal.3") }
+                    Menu { officialAppChoices } label: { Label(.init("UU Remote App", bundle: .module), systemImage: "pip") }
                 }
                 Section {
                     Button { showGestureHint(force: true) } label: { Label(.init("Touch Gestures", bundle: .module), systemImage: "hand.tap") }
@@ -405,8 +354,6 @@ public struct RemoteDesktopStageView: View {
             }
         }
 
-        /// How fingers work, the first few times a desktop connects, or
-        /// when asked for.
         private func showGestureHint(force: Bool = false) {
             let shown = AppSettings.remoteDesktopGestureHintsShown.value
             guard force || shown < 3 else { return }
@@ -419,137 +366,165 @@ public struct RemoteDesktopStageView: View {
         }
     #endif
 
-    @ViewBuilder private var controls: some View {
-        statusPill
-        Divider().frame(height: 16)
-        Text(metricsText)
-            .font(.rxCaption)
-            .foregroundStyle(Color.rxInkSecondary)
-            .lineLimit(1)
-        Divider().frame(height: 16)
-        if session.displays.count > 1 || session.canAddDisplays { displayMenu }
-        if session.protocolType == .uuRemote { qualityMenu }
-        viewOnlyButton
-        specialKeysMenu
-        Button { showsTextInput = true } label: {
-            Label(.init("Type Text", bundle: .module), systemImage: "textformat").stageControl()
-        }
-        .popover(isPresented: $showsTextInput) { textInputPopover }
-        #if !targetEnvironment(macCatalyst)
-            // A Mac has a keyboard; a touch screen shows one on request.
-            Button { keyboardRequests += 1 } label: {
-                Label(.init("Software Keyboard", bundle: .module), systemImage: "keyboard").stageControl()
-            }
-            .help(.init("Toggle the software keyboard", bundle: .module))
-        #endif
-        #if os(iOS) && !targetEnvironment(macCatalyst)
-            touchModeMenu
-        #endif
-        clipboardMenu
-        Button { session.refresh() } label: {
-            Label(.init("Refresh Screen", bundle: .module), systemImage: "arrow.clockwise").stageControl()
-        }
-        .help(.init("Ask the host for a full refresh", bundle: .module))
-        #if !targetEnvironment(macCatalyst)
-            if session.protocolType == .uuRemote { officialAppMenu }
-        #endif
-    }
-
-    private var statusPill: some View {
+    @ViewBuilder private var desktopControls: some View {
         HStack(spacing: 6) {
-            StatusDot(status)
-            Text(phaseTitle)
+            StatusDot(session.phaseStatus)
+            Text(barTitle)
                 .font(.rxCaption)
                 .foregroundStyle(Color.rxInkSecondary)
+                .lineLimit(1)
         }
+        Divider().frame(height: 16)
+        if !metricsText.isEmpty {
+            Text(metricsText)
+                .font(.rxCaption)
+                .foregroundStyle(Color.rxInkSecondary)
+                .lineLimit(1)
+            Divider().frame(height: 16)
+        }
+        if hasDisplayMenu {
+            Menu { displayChoices } label: {
+                Label(.init("Display", bundle: .module), systemImage: "rectangle.on.rectangle").stageControl()
+            }
+            .help(.init("Switch display", bundle: .module))
+        }
+        if session.protocolType == .uuRemote {
+            Menu { qualityChoices } label: {
+                Label(.init("Quality", bundle: .module), systemImage: "slider.horizontal.3").stageControl()
+            }
+            .help(.init("Frame rate and image quality", bundle: .module))
+        }
+        viewOnlyButton
+        specialKeysMenu
+        typeTextButton(title: .init("Type Text", bundle: .module))
+        #if !targetEnvironment(macCatalyst)
+            keyboardButton(title: .init("Software Keyboard", bundle: .module))
+                .help(.init("Toggle the software keyboard", bundle: .module))
+        #endif
+        clipboardMenu
+        refreshAction(stageStyled: true)
+            .help(.init("Ask the host for a full refresh", bundle: .module))
+        #if !targetEnvironment(macCatalyst)
+            if session.protocolType == .uuRemote {
+                Menu { officialAppChoices } label: {
+                    Label(.init("Official App", bundle: .module), systemImage: "pip").stageControl()
+                }
+                .help(.init("Hand off to the official UU Remote app", bundle: .module))
+            }
+        #endif
     }
 
-    private var status: RXStatus {
-        switch session.phase {
-        case .connected: .success
-        case .idle: .off
-        case .connecting, .authenticating: .running
-        case .closed: .warning
-        case .failed: .danger
+    /// Shows the remote desktop's name once connected, or the server's name
+    /// while `statusOverlay` in the center of the stage already shows the phase.
+    private var barTitle: String {
+        if session.phase == .connected {
+            return session.desktopName.isEmpty ? String(localized: "Connected", bundle: .module) : session.desktopName
         }
-    }
-
-    private var phaseTitle: String {
-        switch session.phase {
-        case .idle: String(localized: "Idle", bundle: .module)
-        case .connecting: String(localized: "Connecting", bundle: .module)
-        case .authenticating: String(localized: "Authenticating", bundle: .module)
-        case .connected: session.desktopName.isEmpty ? String(localized: "Connected", bundle: .module) : session.desktopName
-        case .closed: String(localized: "Closed", bundle: .module)
-        case .failed: String(localized: "Failed", bundle: .module)
-        }
+        return session.machine.name.isEmpty ? session.machine.remoteAddress : session.machine.name
     }
 
     private var metricsText: String {
+        guard session.phase == .connected else { return "" }
         var parts: [String] = []
         if session.fps > 0 { parts.append(String(localized: "\(session.fps) fps", bundle: .module)) }
         if let rtt = session.rttMs { parts.append(String(localized: "\(rtt) ms", bundle: .module)) }
-        if let network = session.network, session.phase == .connected {
+        if let network = session.network {
             if let bits = network.bitsPerSecond { parts.append(Self.rate(bits)) }
             if let loss = network.lossPercent, loss >= 0.5 { parts.append(String(format: String(localized: "%.0f%% loss", bundle: .module), loss)) }
             if network.relayed { parts.append(String(localized: "relay", bundle: .module)) }
         }
-        if !session.statusHint.isEmpty, session.phase != .connected {
-            parts.append(session.statusHint)
-        }
         return parts.joined(separator: " · ")
     }
 
-    private var displayMenu: some View {
-        Menu {
-            displayChoices
-        } label: {
-            Label(.init("Display", bundle: .module), systemImage: "rectangle.on.rectangle").stageControl()
+    // MARK: - Shared Control Builders
+
+    private func keyboardButton(title: LocalizedStringResource) -> some View {
+        Button { keyboardRequests += 1 } label: {
+            Label(title, systemImage: "keyboard").stageControl()
         }
-        .help(.init("Switch display", bundle: .module))
+    }
+
+    private func typeTextButton(title: LocalizedStringResource) -> some View {
+        Button { showsTextInput = true } label: {
+            Label(title, systemImage: "textformat").stageControl()
+        }
+        .popover(isPresented: $showsTextInput) { textInputPopover }
+    }
+
+    @ViewBuilder
+    private func refreshAction(stageStyled: Bool) -> some View {
+        Button { session.refresh() } label: {
+            if stageStyled {
+                Label(.init("Refresh Screen", bundle: .module), systemImage: "arrow.clockwise").stageControl()
+            } else {
+                Label(.init("Refresh Screen", bundle: .module), systemImage: "arrow.clockwise")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func connectAction(stageStyled: Bool) -> some View {
+        if session.phase.isTerminal || session.phase == .idle {
+            Button { session.connect() } label: {
+                if stageStyled {
+                    Label(.init("Connect", bundle: .module), systemImage: "play.circle").stageControl()
+                } else {
+                    Label(.init("Connect", bundle: .module), systemImage: "play.circle")
+                }
+            }
+            .help(.init("Connect", bundle: .module))
+        } else {
+            Button { session.disconnect() } label: {
+                if stageStyled {
+                    Label(.init("Disconnect", bundle: .module), systemImage: "stop.circle").stageControl()
+                } else {
+                    Label(.init("Disconnect", bundle: .module), systemImage: "stop.circle")
+                }
+            }
+            .help(.init("Disconnect", bundle: .module))
+        }
     }
 
     @ViewBuilder private var displayChoices: some View {
+        Section {
+            ForEach(session.displays) { display in
+                Button {
+                    session.switchDisplay(display.id)
+                } label: {
+                    let title = display.name.isEmpty ? String(localized: "Display \(display.id)", bundle: .module) : display.name
+                    if display.id == session.selectedDisplayID {
+                        Label(title, systemImage: "checkmark")
+                    } else {
+                        Text(title)
+                    }
+                }
+            }
+        }
+        if session.displays.count > 1 {
+            Button { session.nextDisplay() } label: {
+                Label(.init("Next Display", bundle: .module), systemImage: "arrow.right.square")
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+        }
+        if session.canAddDisplays {
             Section {
-                ForEach(session.displays) { display in
-                    Button {
-                        session.switchDisplay(display.id)
+                Button {
+                    session.addVirtualDisplay(width: Int(stagePixels.width), height: Int(stagePixels.height))
+                } label: {
+                    Label(.init("Add Virtual Display", bundle: .module), systemImage: "plus.rectangle.on.rectangle")
+                }
+                ForEach(session.displays.filter(\.isVirtual)) { display in
+                    Button(role: .destructive) {
+                        session.removeVirtualDisplay(display.id)
                     } label: {
-                        let title = display.name.isEmpty ? String(localized: "Display \(display.id)", bundle: .module) : display.name
-                        if display.id == session.selectedDisplayID {
-                            Label(title, systemImage: "checkmark")
-                        } else {
-                            Text(title)
-                        }
+                        Label(.init("Remove \(display.name)", bundle: .module), systemImage: "minus.rectangle")
                     }
+                    .disabled(session.displays.count < 2)
                 }
             }
-            if session.displays.count > 1 {
-                Button { session.nextDisplay() } label: {
-                    Label(.init("Next Display", bundle: .module), systemImage: "arrow.right.square")
-                }
-                .keyboardShortcut("n", modifiers: [.command, .option])
-            }
-            if session.canAddDisplays {
-                Section {
-                    Button {
-                        session.addVirtualDisplay(width: Int(stagePixels.width), height: Int(stagePixels.height))
-                    } label: {
-                        Label(.init("Add Virtual Display", bundle: .module), systemImage: "plus.rectangle.on.rectangle")
-                    }
-                    ForEach(session.displays.filter(\.isVirtual)) { display in
-                        Button(role: .destructive) {
-                            session.removeVirtualDisplay(display.id)
-                        } label: {
-                            Label(.init("Remove \(display.name)", bundle: .module), systemImage: "minus.rectangle")
-                        }
-                        .disabled(session.displays.count < 2)
-                    }
-                }
-            }
+        }
     }
 
-    /// A virtual display is made the size of the stage, in even pixels.
     private func measure(_ size: CGSize) {
         let scale = max(displayScale, 1)
         let width = (Int(size.width * scale) / 2) * 2
@@ -558,53 +533,39 @@ public struct RemoteDesktopStageView: View {
         stagePixels = CGSize(width: width, height: height)
     }
 
-    /// "850 Kbps", "11.9 Mbps".
     private static func rate(_ bits: Int) -> String {
         bits >= 1_000_000
             ? String(format: String(localized: "%.1f Mbps", bundle: .module), Double(bits) / 1_000_000)
             : String(localized: "\(max(bits / 1000, 0)) Kbps", bundle: .module)
     }
 
-    private var qualityMenu: some View {
-        Menu {
-            qualityChoices
-        } label: {
-            Label(.init("Quality", bundle: .module), systemImage: "slider.horizontal.3").stageControl()
-        }
-        .help(.init("Frame rate and image quality", bundle: .module))
-    }
-
-    /// The official viewer's 画质 choices, as pickers: each shows its
-    /// choice checked, and choosing one keeps the others.
     @ViewBuilder private var qualityChoices: some View {
-            Section(.init("Frame Rate", bundle: .module)) {
-                Picker(.init("Frame Rate", bundle: .module), selection: streamBinding(\.fps)) {
-                    ForEach(RemoteDesktopStreamSettings.frameRates, id: \.self) { fps in
-                        Text("\(fps) fps", bundle: .module).tag(fps)
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            }
-            Section(.init("Quality", bundle: .module)) {
-                Picker(.init("Quality", bundle: .module), selection: streamBinding(\.quality)) {
-                    ForEach(RemoteDesktopStreamSettings.qualities, id: \.value) { preset in
-                        Text(preset.title).tag(preset.value)
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                Toggle(.init("True Colour (4:4:4)", bundle: .module), isOn: streamBinding(\.trueColor))
-            }
-            // Locked, the host is still connected and takes the settings.
-            if session.phase != .connected, session.phase != .authenticating {
-                Section {
-                    Text("Applies when connected", bundle: .module)
+        Section(.init("Frame Rate", bundle: .module)) {
+            Picker(.init("Frame Rate", bundle: .module), selection: streamBinding(\.fps)) {
+                ForEach(RemoteDesktopStreamSettings.frameRates, id: \.self) { fps in
+                    Text("\(fps) fps", bundle: .module).tag(fps)
                 }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        }
+        Section(.init("Quality", bundle: .module)) {
+            Picker(.init("Quality", bundle: .module), selection: streamBinding(\.quality)) {
+                ForEach(RemoteDesktopStreamSettings.qualities, id: \.value) { preset in
+                    Text(preset.title).tag(preset.value)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            Toggle(.init("True Colour (4:4:4)", bundle: .module), isOn: streamBinding(\.trueColor))
+        }
+        if session.phase != .connected, session.phase != .authenticating {
+            Section {
+                Text("Applies when connected", bundle: .module)
+            }
+        }
     }
 
-    /// One field of the session's stream settings, the rest kept.
     private func streamBinding<Value>(_ field: WritableKeyPath<RemoteDesktopStreamSettings, Value>) -> Binding<Value> {
         Binding(
             get: { session.streamSettings[keyPath: field] },
@@ -666,9 +627,6 @@ public struct RemoteDesktopStageView: View {
     }
 
     #if os(iOS) && !targetEnvironment(macCatalyst)
-        /// Trackpad (the pointer moves as far as the finger) or direct touch
-        /// (the pointer goes under it). A pencil, mouse or trackpad always
-        /// points where it is.
         private var touchModeMenu: some View {
             Menu {
                 Section {
@@ -704,6 +662,7 @@ public struct RemoteDesktopStageView: View {
     private var clipboardMenu: some View {
         Menu {
             Button {
+                session.syncLocalClipboardIfChanged()
                 let text = RemoteDesktopClipboard.read() ?? ""
                 guard !text.isEmpty else {
                     flash(String(localized: "Pasteboard is empty", bundle: .module))
@@ -715,7 +674,8 @@ public struct RemoteDesktopStageView: View {
                 Label(.init("Push local clipboard", bundle: .module), systemImage: "doc.on.clipboard")
             }
             Button {
-                let text = session.remoteClipboard
+                session.syncLocalClipboardIfChanged()
+                let text = session.remoteClipboard.isEmpty ? (RemoteDesktopClipboard.read() ?? "") : session.remoteClipboard
                 guard !text.isEmpty else {
                     flash(String(localized: "Remote clipboard is empty", bundle: .module))
                     return
@@ -731,19 +691,8 @@ public struct RemoteDesktopStageView: View {
         .help(.init("The clipboard syncs itself while connected; these push and pull by hand", bundle: .module))
     }
 
-    private var officialAppMenu: some View {
-        Menu {
-            officialAppChoices
-        } label: {
-            Label(.init("Official App", bundle: .module), systemImage: "pip").stageControl()
-        }
-        .help(.init("Hand off to the official UU Remote app", bundle: .module))
-    }
-
     @ViewBuilder private var officialAppChoices: some View {
-            #if os(macOS)
-            // Mac Catalyst cannot exec uuyc-cli; the official app is opened
-            // through its URL scheme or the CLI when it exists.
+        #if os(macOS)
             if UULocalBridge.cliInstalled || UULocalBridge.officialAppInstalled {
                 Button(.init("Open in UU Remote app", bundle: .module)) {
                     UULocalBridge.openControlInOfficialApp(for: session.machine)
@@ -756,7 +705,7 @@ public struct RemoteDesktopStageView: View {
             } else {
                 Text("UURemote.app is not installed", bundle: .module)
             }
-            #else
+        #else
             if officialAppInstalled {
                 Button(.init("Open in UU Remote app (PiP)", bundle: .module)) {
                     UULocalBridge.openControlInOfficialApp(for: session.machine)
@@ -767,23 +716,7 @@ public struct RemoteDesktopStageView: View {
             } else {
                 Text("UURemote app is not installed", bundle: .module)
             }
-            #endif
-    }
-
-    private var connectButton: some View {
-        Group {
-            if session.phase.isTerminal || session.phase == .idle {
-                Button { session.connect() } label: {
-                    Label(.init("Connect", bundle: .module), systemImage: "play.circle").stageControl()
-                }
-                .help(.init("Connect", bundle: .module))
-            } else {
-                Button { session.disconnect() } label: {
-                    Label(.init("Disconnect", bundle: .module), systemImage: "stop.circle").stageControl()
-                }
-                .help(.init("Disconnect", bundle: .module))
-            }
-        }
+        #endif
     }
 
     private var textInputPopover: some View {
@@ -811,19 +744,17 @@ public struct RemoteDesktopStageView: View {
     }
 
     private func flash(_ message: String, for seconds: Double = 2) {
+        toastTask?.cancel()
         withAnimation { toast = message }
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-            withAnimation {
-                if toast == message { toast = nil }
-            }
+        toastTask = Task {
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            withAnimation { toast = nil }
         }
     }
 }
 
 private extension Label {
-    /// A control of the stage's bar. On the Mac only its symbol, named by its
-    /// tooltip; a touch screen has no tooltips, so there its name is written
-    /// under the symbol, in a target at least 44 points high.
     func stageControl() -> some View {
         #if os(iOS) && !targetEnvironment(macCatalyst)
             labelStyle(StageControlLabelStyle())
@@ -834,7 +765,6 @@ private extension Label {
 }
 
 #if os(iOS) && !targetEnvironment(macCatalyst)
-    /// Symbol over its name.
     private struct StageControlLabelStyle: LabelStyle {
         func makeBody(configuration: Configuration) -> some View {
             VStack(spacing: 3) {

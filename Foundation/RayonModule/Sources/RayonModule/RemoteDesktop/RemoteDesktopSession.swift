@@ -83,8 +83,8 @@ public final class RemoteDesktopSession: ObservableObject, Identifiable {
     /// The pasteboard's change count the sync last saw, so a copy made
     /// before the connection is never pushed.
     private var pasteboardChangeCount = 0
-    /// The local clipboard monitor; runs while the session is connected.
-    private var clipboardWatch: Task<Void, Never>?
+    /// Event-driven clipboard observers active while the session is connected.
+    private var clipboardObservers: [NSObjectProtocol] = []
 
     /// Whether a pointer is currently held, tracked here so the view can
     /// render pressed-state affordances without asking the driver.
@@ -113,6 +113,7 @@ public final class RemoteDesktopSession: ObservableObject, Identifiable {
 
     private var driver: RemoteDesktopDriver?
     private var fpsWindowStart = Date()
+    private var deliveredFrames = 0
     /// Frames and cursors from the driver's threads wait here, the latest
     /// of each, for one trip to the main actor at a time: a main thread
     /// that falls behind skips frames instead of queueing them.
@@ -224,45 +225,64 @@ public final class RemoteDesktopSession: ObservableObject, Identifiable {
     public func pushClipboard(_ text: String) {
         guard phase == .connected else { return }
         syncedClipboardText = text
+        pasteboardChangeCount = RemoteDesktopClipboard.changeCount
         driver?.sendClipboard(text)
     }
 
     // MARK: - Clipboard sharing
 
-    /// Watches the local clipboard while connected: a copy here is a copy on
-    /// the host. Polling is a macOS-only affair — on iOS reading another
-    /// app's pasteboard raises the paste consent every time, so there the
-    /// clipboard menu's explicit push is the way, while a host copy still
-    /// lands on its own (writes need no consent).
-    private func startClipboardWatch() {
-        #if canImport(AppKit) && !targetEnvironment(macCatalyst)
-            guard clipboardWatch == nil else { return }
-            pasteboardChangeCount = RemoteDesktopClipboard.changeCount
-            syncedClipboardText = nil
-            clipboardWatch = Task { @MainActor [weak self] in
-                while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 700_000_000)
-                    guard let self else { return }
-                    if self.phase.isTerminal { break }
-                    guard self.phase == .connected else { continue }
-                    let count = RemoteDesktopClipboard.changeCount
-                    guard count != self.pasteboardChangeCount else { continue }
-                    self.pasteboardChangeCount = count
-                    // A copy with no text (an image, a file) leaves the
-                    // shared clipboard as it is rather than emptying it.
-                    guard let text = RemoteDesktopClipboard.read(), !text.isEmpty else { continue }
-                    guard text != self.syncedClipboardText else { continue }
-                    self.syncedClipboardText = text
-                    self.driver?.sendClipboard(text)
-                }
-                self?.clipboardWatch = nil
-            }
+    /// Syncs the local pasteboard to the host if `changeCount` changed since
+    /// the last check. Triggered by pasteboard / app-activation / window-key
+    /// notifications and before explicit clipboard actions (zero timers).
+    public func syncLocalClipboardIfChanged() {
+        guard phase == .connected else { return }
+        let count = RemoteDesktopClipboard.changeCount
+        guard count != pasteboardChangeCount else { return }
+        pasteboardChangeCount = count
+        #if canImport(UIKit)
+            guard UIPasteboard.general.hasStrings else { return }
         #endif
+        guard let text = RemoteDesktopClipboard.read(), !text.isEmpty else { return }
+        remoteClipboard = text
+        guard text != syncedClipboardText else { return }
+        syncedClipboardText = text
+        driver?.sendClipboard(text)
+    }
+
+    private func startClipboardWatch() {
+        guard clipboardObservers.isEmpty else { return }
+        pasteboardChangeCount = RemoteDesktopClipboard.changeCount
+        syncedClipboardText = nil
+        let center = NotificationCenter.default
+        let names: [Notification.Name]
+        #if canImport(UIKit)
+            names = [
+                UIPasteboard.changedNotification,
+                UIApplication.didBecomeActiveNotification,
+            ]
+        #elseif canImport(AppKit)
+            names = [
+                NSApplication.didBecomeActiveNotification,
+                NSWindow.didBecomeKeyNotification,
+            ]
+        #else
+            names = []
+        #endif
+        clipboardObservers = names.map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.syncLocalClipboardIfChanged()
+                }
+            }
+        }
     }
 
     private func stopClipboardWatch() {
-        clipboardWatch?.cancel()
-        clipboardWatch = nil
+        let center = NotificationCenter.default
+        for observer in clipboardObservers {
+            center.removeObserver(observer)
+        }
+        clipboardObservers.removeAll()
     }
 
     public func switchDisplay(_ displayID: Int) {
@@ -375,14 +395,18 @@ public final class RemoteDesktopSession: ObservableObject, Identifiable {
             for observer in frameObservers where observer.owner != nil { observer.cursor(cursor) }
         }
         guard let frame = mail.frame else { return }
-        if let picture = frame.picture { framePicture = picture }
+        if let picture = frame.picture {
+            framePicture = picture
+            deliveredFrames += 1
+        }
         if framebufferSize != frame.size { framebufferSize = frame.size }
         if let name = frame.desktopName, name != desktopName { desktopName = name }
         for observer in frameObservers where observer.owner != nil { observer.frame(framePicture, frame.size) }
         let now = Date()
         if now.timeIntervalSince(fpsWindowStart) >= 1 {
-            let counted = mailbox.takeFrameCount()
-            let rate = Int((Double(counted) / now.timeIntervalSince(fpsWindowStart)).rounded())
+            _ = mailbox.takeFrameCount()
+            let rate = Int((Double(deliveredFrames) / now.timeIntervalSince(fpsWindowStart)).rounded())
+            deliveredFrames = 0
             if rate != fps { fps = rate }
             fpsWindowStart = now
         }

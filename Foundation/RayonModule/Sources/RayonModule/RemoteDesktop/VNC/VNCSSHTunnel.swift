@@ -2,87 +2,110 @@
 //  VNCSSHTunnel.swift
 //  RayonModule
 //
-//  `vncOverSSH`: a direct-tcpip channel — what `ssh -L` opens per
-//  connection — to the VNC port on the server's loopback, on the server's
-//  pooled SSH connection. There is no local listening port at all: nothing
-//  to race for, and no other local process can dial into the tunnel.
+//  `vncOverSSH`: binds `127.0.0.1:0` via `SSHForwardListener.local` and
+//  forwards connections over the server's pooled SSH connection to
+//  `127.0.0.1:targetPort` on the remote host.
 //
 
 import Foundation
-import NIOCore
-import os
 import RayonSSH
+import Synchronization
 
 final class VNCSSHTunnel: Sendable {
+    private struct State {
+        var opening: Task<UInt16, Error>?
+        var forwarding: Task<Void, Never>?
+        var listener: SSHForwardListener?
+        var stopped = false
+    }
+
     private let machine: RDMachine
     private let targetPort: UInt16
-    private let opening = OSAllocatedUnfairLock<Task<VNCTransport, Error>?>(initialState: nil)
+    private let state = Mutex(State())
 
     init(machine: RDMachine, targetPort: UInt16) {
         self.machine = machine
         self.targetPort = targetPort
     }
 
-    /// Leases the server's connection and opens the channel to the VNC port.
-    func open() async throws -> VNCTransport {
+    /// Leases the server's SSH connection, binds a local ephemeral loopback
+    /// port, starts forwarding to `127.0.0.1:targetPort` on the server, and
+    /// returns the bound local port.
+    func open() async throws -> UInt16 {
         let machine = machine
-        let port = Int(targetPort)
-        let task = Task { () throws -> VNCTransport in
+        let targetPort = Int(targetPort)
+        let task = Task<UInt16, Error> { [self] in
             let lease: SSHLease
             do {
                 lease = try await SSHConnectionPool.shared.lease(for: machine)
             } catch {
                 throw RemoteDesktopFailure(error.localizedDescription)
             }
-            try Task.checkCancellation()
             do {
-                let stream = try await lease.connection.openByteStream(host: "127.0.0.1", port: port)
-                return SSHChannelTransport(stream: stream, lease: lease)
+                try Task.checkCancellation()
+                let listener = try await SSHForwardListener.local(
+                    port: 0,
+                    targetHost: "127.0.0.1",
+                    targetPort: targetPort
+                )
+                guard let bound = listener.localPort, let localPort = UInt16(exactly: bound) else {
+                    await listener.close()
+                    lease.release()
+                    throw RemoteDesktopFailure(String(localized: "Could not bind a local loopback port for the SSH tunnel.", bundle: .module))
+                }
+                let forwardTask = Task {
+                    defer { lease.release() }
+                    try? await lease.connection.runForward(listener)
+                }
+                let active = state.withLock { state -> Bool in
+                    guard !state.stopped else { return false }
+                    state.listener = listener
+                    state.forwarding = forwardTask
+                    return true
+                }
+                guard active else {
+                    forwardTask.cancel()
+                    await listener.close()
+                    throw CancellationError()
+                }
+                return localPort
+            } catch let failure as RemoteDesktopFailure {
+                throw failure
+            } catch is CancellationError {
+                lease.release()
+                throw CancellationError()
             } catch {
                 lease.release()
-                throw RemoteDesktopFailure(String(localized: "The SSH server would not forward to VNC port \(port) (\(error.localizedDescription)).", bundle: .module))
+                throw RemoteDesktopFailure(String(localized: "The SSH server would not forward to VNC port \(targetPort) (\(error.localizedDescription)).", bundle: .module))
             }
         }
-        opening.withLock { $0 = task }
+        let cancelled = state.withLock { state -> Bool in
+            if state.stopped { return true }
+            state.opening = task
+            return false
+        }
+        if cancelled {
+            task.cancel()
+            throw CancellationError()
+        }
         return try await task.value
     }
 
-    /// Stops an `open` that is still under way; an opened transport is
-    /// closed by its client.
+    /// Cancels an opening or active SSH forward tunnel and releases its port.
     func stop() {
-        opening.withLock { $0 }?.cancel()
-    }
-}
-
-/// The VNC client's transport over the channel, holding the connection's
-/// lease while it is open.
-final class SSHChannelTransport: VNCTransport {
-    private let stream: SSHByteStream
-    private let lease: SSHLease
-
-    init(stream: SSHByteStream, lease: SSHLease) {
-        self.stream = stream
-        self.lease = lease
-    }
-
-    deinit {
-        stream.close()
-    }
-
-    func receive(maximumLength: Int) async throws -> Data {
-        do {
-            return try await Data(stream.receive(maximumLength: maximumLength).readableBytesView)
-        } catch SSHError.disconnected {
-            throw VNCStreamError.endOfStream
+        let (opening, forwarding, listener) = state.withLock { state in
+            state.stopped = true
+            defer {
+                state.opening = nil
+                state.forwarding = nil
+                state.listener = nil
+            }
+            return (state.opening, state.forwarding, state.listener)
         }
-    }
-
-    func send(_ data: Data) {
-        stream.send(ByteBuffer(bytes: data))
-    }
-
-    func close() {
-        stream.close()
-        lease.release()
+        opening?.cancel()
+        forwarding?.cancel()
+        if let listener {
+            Task { await listener.close() }
+        }
     }
 }

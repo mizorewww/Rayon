@@ -5,12 +5,75 @@
 //  The interactive remote-desktop canvas shared by both apps. Draws the
 //  session's frames aspect-fit, overlays the remote cursor when the host
 //  draws its own pointer, and turns pointer, wheel and keyboard events
-//  into `RemoteDesktopSession` input calls. UIKit and AppKit backends
-//  share the same public surface so the SwiftUI stage view stays one
-//  implementation.
+//  into `RemoteDesktopSession` input calls.
 //
 
+import RoyalVNCKit
 import SwiftUI
+
+/// Shared aspect-fit, cursor scaling, normalized coordinate mapping, and
+/// scroll-wheel tick accumulation across UIKit and AppKit canvases.
+enum RemoteDesktopCanvasGeometry {
+    static let scrollTickPoints: CGFloat = 28
+
+    static func aspectFitRect(framebuffer: CGSize, in bounds: CGRect) -> CGRect {
+        guard framebuffer.width > 0, framebuffer.height > 0, bounds.width > 0, bounds.height > 0 else {
+            return bounds
+        }
+        let scale = min(bounds.width / framebuffer.width, bounds.height / framebuffer.height)
+        let size = CGSize(width: framebuffer.width * scale, height: framebuffer.height * scale)
+        return CGRect(
+            x: bounds.midX - size.width / 2,
+            y: bounds.midY - size.height / 2,
+            width: size.width,
+            height: size.height
+        )
+    }
+
+    static func cursorFrame(position: CGPoint, pixelSize: CGSize, framebuffer: CGSize, in displayRect: CGRect) -> CGRect {
+        let w = framebuffer.width > 0 ? pixelSize.width * displayRect.width / framebuffer.width : pixelSize.width
+        let h = framebuffer.height > 0 ? pixelSize.height * displayRect.height / framebuffer.height : pixelSize.height
+        return CGRect(
+            x: displayRect.minX + position.x * displayRect.width,
+            y: displayRect.minY + position.y * displayRect.height,
+            width: w,
+            height: h
+        )
+    }
+
+    /// Maps a view point to normalized framebuffer coordinates (`0...1`),
+    /// allowing a 5% letterbox slop at the edges.
+    static func normalizedPoint(location: CGPoint, in displayRect: CGRect, framebuffer: CGSize) -> CGPoint? {
+        guard displayRect.width > 0, displayRect.height > 0, framebuffer.width > 0 else { return nil }
+        let nx = (location.x - displayRect.minX) / displayRect.width
+        let ny = (location.y - displayRect.minY) / displayRect.height
+        guard nx >= -0.05, nx <= 1.05, ny >= -0.05, ny <= 1.05 else { return nil }
+        return CGPoint(x: min(max(nx, 0), 1), y: min(max(ny, 0), 1))
+    }
+
+    struct ScrollAccumulator {
+        private var x: CGFloat = 0
+        private var y: CGFloat = 0
+
+        mutating func reset() {
+            x = 0
+            y = 0
+        }
+
+        mutating func accumulate(dx: CGFloat, dy: CGFloat) -> (dx: Double, dy: Double)? {
+            x += dx
+            y += dy
+            let tick = RemoteDesktopCanvasGeometry.scrollTickPoints
+            var ticksX: Double = 0
+            var ticksY: Double = 0
+            while x >= tick { ticksX += 1; x -= tick }
+            while x <= -tick { ticksX -= 1; x += tick }
+            while y >= tick { ticksY += 1; y -= tick }
+            while y <= -tick { ticksY -= 1; y += tick }
+            return (ticksX != 0 || ticksY != 0) ? (ticksX, ticksY) : nil
+        }
+    }
+}
 
 #if canImport(UIKit)
 import UIKit
@@ -34,8 +97,6 @@ public struct RemoteDesktopCanvas: UIViewRepresentable {
         let view = RemoteDesktopCanvasView()
         view.session = session
         view.touchMode = touchMode
-        // A canvas made again (the page came back) does not bring up the
-        // keyboard for requests an earlier one already answered.
         view.syncKeyboardRequests(keyboardRequests)
         view.follow(session)
         return view
@@ -52,18 +113,9 @@ public struct RemoteDesktopCanvas: UIViewRepresentable {
     }
 }
 
-/// Draws the remote framebuffer and captures local input. iPadOS
-/// trackpads/mice and Mac Catalyst report through `UIHoverGestureRecognizer`
-/// and the press recognizers, wheel/trackpad scrolls through
-/// `UIPanGestureRecognizer` scroll types, and hardware keys through
-/// `presses*`; all of them point where they are. On a touch screen, fingers
-/// go through `RemoteDesktopTouchGestures` (a trackpad by default, or
-/// direct touch), and the software keyboard comes up only when asked for.
+/// Draws the remote framebuffer and captures local input on iOS / iPadOS.
 public final class RemoteDesktopCanvasView: UIView {
-    /// The session receiving input; set by the representable.
     public var session: RemoteDesktopSession?
-    /// How fingers drive the pointer; a gesture under way is let go of when
-    /// it changes.
     public var touchMode: RemoteDesktopTouchMode = .trackpad {
         didSet {
             guard touchMode != oldValue else { return }
@@ -72,28 +124,21 @@ public final class RemoteDesktopCanvasView: UIView {
         }
     }
 
-    /// Fingers work as on Moonlight on an iPad or iPhone; Mac Catalyst has
-    /// no touch screen and keeps its pointer model.
     #if os(iOS) && !targetEnvironment(macCatalyst)
         static let usesTouchGestures = true
     #else
         static let usesTouchGestures = false
     #endif
 
-    /// Shows the pictures: each IOSurface goes on screen as it is.
     private let frameView = RemoteDesktopFrameView()
     private let cursorView = UIImageView()
-    /// The pointer drawn here on a touch screen when the host draws none:
-    /// a finger moving it like a trackpad must see where it is.
     private let localPointerView = UIImageView(image: RemoteDesktopCanvasView.arrow)
     private var framebufferSize: CGSize = .zero
+    private var lastCursorCGImage: CGImage?
     private var cursorPosition = CGPoint.zero
     private var cursorPixelSize = CGSize.zero
     private var appliedKeyboardRequests = 0
-    private var scrollAccumX: CGFloat = 0
-    private var scrollAccumY: CGFloat = 0
-    /// Where the pointer is, normalized: where a pencil, mouse or finger put
-    /// it, and where a trackpad finger moves it from.
+    private var scrollAccumulator = RemoteDesktopCanvasGeometry.ScrollAccumulator()
     private var lastNormalized = CGPoint(x: 0.5, y: 0.5) {
         didSet { if Self.usesTouchGestures, lastNormalized != oldValue { setNeedsLayout() } }
     }
@@ -101,19 +146,10 @@ public final class RemoteDesktopCanvasView: UIView {
     private var secondaryPress: UITapGestureRecognizer!
     private var tertiaryPress: UITapGestureRecognizer!
     private var gestures = RemoteDesktopTouchGestures()
-    /// The picture's pinch zoom.
     private var viewport = RemoteDesktopViewport()
-    /// The text input the software keyboard comes up for, and the input
-    /// methods compose in. The canvas takes hardware keys itself and is no
-    /// text input, so focusing it never shows a keyboard.
     private let keyboardProxy = RemoteDesktopKeyboardProxy()
-    /// The held hardware key being repeated.
     private var keyRepeat: (press: UIPress, task: Task<Void, Never>)?
-    /// Hardware keys down now, by HID usage.
     private var heldUsages: Set<Int> = []
-    /// Keys a press or a key command sent this run-loop turn (whichever
-    /// came first claims the key), and the presses that came after their
-    /// command.
     private var keysFromPresses: Set<Int> = []
     private var keysFromCommands: Set<Int> = []
     private var pressesFromCommands: Set<UIPress> = []
@@ -151,14 +187,10 @@ public final class RemoteDesktopCanvasView: UIView {
         let hover = UIHoverGestureRecognizer(target: self, action: #selector(hoverMoved(_:)))
         addGestureRecognizer(hover)
 
-        // A zero-duration long press gives real down/drag/up for the
-        // primary button on both touch and indirect-pointer input.
         primaryPress = UILongPressGestureRecognizer(target: self, action: #selector(pressRecognized(_:)))
         primaryPress.minimumPressDuration = 0
         primaryPress.allowableMovement = .greatestFiniteMagnitude
         if Self.usesTouchGestures {
-            // Fingers are the touch handlers'; a pencil and a mouse or
-            // trackpad button press where they are.
             primaryPress.allowedTouchTypes = [
                 NSNumber(value: UITouch.TouchType.indirectPointer.rawValue),
                 NSNumber(value: UITouch.TouchType.pencil.rawValue),
@@ -166,20 +198,14 @@ public final class RemoteDesktopCanvasView: UIView {
         }
         addGestureRecognizer(primaryPress)
 
-        // `buttonMaskRequired` only exists on UITapGestureRecognizer, so
-        // right/middle buttons are sent as clicks; secondary-button drags
-        // are not reachable through UIKit on Catalyst.
         secondaryPress = UITapGestureRecognizer(target: self, action: #selector(clickRecognized(_:)))
         secondaryPress.buttonMaskRequired = .secondary
         addGestureRecognizer(secondaryPress)
 
         tertiaryPress = UITapGestureRecognizer(target: self, action: #selector(clickRecognized(_:)))
-        // UIEventButtonMask tops out at .secondary; button 3 is the middle click.
         tertiaryPress.buttonMaskRequired = .button(3)
         addGestureRecognizer(tertiaryPress)
 
-        // Scroll wheels and trackpad scrolls arrive as zero-touch pans on
-        // both iPadOS and Mac Catalyst.
         let scroll = UIPanGestureRecognizer(target: self, action: #selector(scrollPanned(_:)))
         scroll.allowedScrollTypesMask = [.discrete, .continuous]
         scroll.minimumNumberOfTouches = 0
@@ -195,8 +221,6 @@ public final class RemoteDesktopCanvasView: UIView {
 
     // MARK: - Frames
 
-    /// Draws `session`'s frames and cursor as they come, straight from it:
-    /// SwiftUI is not asked to draw anything for a frame.
     func follow(_ session: RemoteDesktopSession) {
         if let previous = self.session, previous !== session { previous.stopObservingFrames(by: self) }
         self.session = session
@@ -212,8 +236,6 @@ public final class RemoteDesktopCanvasView: UIView {
     func applyFrame(_ picture: RemoteDesktopPicture?, framebufferSize: CGSize) {
         let first = frameView.picture == nil
         if let picture { frameView.show(picture) }
-        // A frame of the same size draws where the last one was; the first
-        // picture brings up the local pointer.
         guard framebufferSize != self.framebufferSize || frameView.frame.isEmpty || (first && picture != nil) else { return }
         self.framebufferSize = framebufferSize
         setNeedsLayout()
@@ -222,11 +244,16 @@ public final class RemoteDesktopCanvasView: UIView {
     func applyCursor(_ cursor: RemoteCursorInfo?) {
         let wasHidden = cursorView.isHidden
         if let cursor, cursor.visible, let image = cursor.image {
-            cursorView.image = UIImage(cgImage: image)
+            if image !== lastCursorCGImage {
+                lastCursorCGImage = image
+                cursorView.image = UIImage(cgImage: image)
+            }
             cursorView.isHidden = false
             cursorPosition = CGPoint(x: cursor.x, y: cursor.y)
             cursorPixelSize = CGSize(width: max(CGFloat(cursor.width), 1), height: max(CGFloat(cursor.height), 1))
         } else {
+            lastCursorCGImage = nil
+            cursorView.image = nil
             cursorView.isHidden = true
         }
         #if os(iOS) && !targetEnvironment(macCatalyst)
@@ -235,57 +262,37 @@ public final class RemoteDesktopCanvasView: UIView {
         setNeedsLayout()
     }
 
-    /// The local pointer: an arrow whose tip, the hotspot, is at the
-    /// image's top-left, white with a dark edge to show on any picture.
+    /// Vector SF Symbol pointer image with contrast shadow for touch trackpad mode.
     static let arrow: UIImage = {
-        let points: [CGPoint] = [
-            .init(x: 0, y: 0), .init(x: 0, y: 17), .init(x: 4.2, y: 13.2), .init(x: 7, y: 19.5),
-            .init(x: 9.6, y: 18.4), .init(x: 6.9, y: 12.3), .init(x: 12.5, y: 12.3),
-        ]
-        let inset: CGFloat = 1.5
+        let config = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+        guard let symbol = UIImage(systemName: "cursorarrow", withConfiguration: config) else {
+            return UIImage()
+        }
+        let pad: CGFloat = 2
+        let size = CGSize(width: symbol.size.width + pad * 2, height: symbol.size.height + pad * 2)
         let format = UIGraphicsImageRendererFormat.preferred()
         format.opaque = false
-        return UIGraphicsImageRenderer(size: CGSize(width: 12.5 + inset * 2, height: 19.5 + inset * 2), format: format).image { context in
-            let path = UIBezierPath()
-            path.move(to: points[0].applying(.init(translationX: inset, y: inset)))
-            for point in points.dropFirst() { path.addLine(to: point.applying(.init(translationX: inset, y: inset))) }
-            path.close()
-            path.lineJoinStyle = .round
-            path.lineWidth = 1.5
-            context.cgContext.setShadow(offset: CGSize(width: 0, height: 1), blur: 2, color: UIColor.black.withAlphaComponent(0.35).cgColor)
-            UIColor.black.setStroke()
-            path.stroke()
-            context.cgContext.setShadow(offset: .zero, blur: 0)
-            UIColor.white.setFill()
-            path.fill()
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            context.cgContext.setShadow(
+                offset: CGSize(width: 0, height: 1),
+                blur: 2,
+                color: UIColor.black.withAlphaComponent(0.65).cgColor
+            )
+            symbol.withTintColor(.white, renderingMode: .alwaysOriginal)
+                .draw(at: CGPoint(x: pad, y: pad))
         }
     }()
 
-    /// The arrow's tip within its image.
-    private static let arrowTip = CGPoint(x: 1.5, y: 1.5)
+    private static let arrowTip = CGPoint(x: 4, y: 3)
 
-    /// Whether a pointer is drawn on the picture, the host's or ours.
     private var drawsPointer: Bool {
         !cursorView.isHidden || !localPointerView.isHidden
     }
 
-    /// The rect the framebuffer aspect-fits into, in view coordinates.
     var imageRect: CGRect {
-        let fb = framebufferSize
-        guard fb.width > 0, fb.height > 0, bounds.width > 0, bounds.height > 0 else {
-            return bounds
-        }
-        let scale = min(bounds.width / fb.width, bounds.height / fb.height)
-        let size = CGSize(width: fb.width * scale, height: fb.height * scale)
-        return CGRect(
-            x: bounds.midX - size.width / 2,
-            y: bounds.midY - size.height / 2,
-            width: size.width,
-            height: size.height
-        )
+        RemoteDesktopCanvasGeometry.aspectFitRect(framebuffer: framebufferSize, in: bounds)
     }
 
-    /// Where the framebuffer is drawn: `imageRect`, pinch-zoomed.
     var displayRect: CGRect {
         viewport.rect(fitting: imageRect, in: bounds)
     }
@@ -294,8 +301,6 @@ public final class RemoteDesktopCanvasView: UIView {
         super.layoutSubviews()
         let rect = displayRect
         frameView.frame = rect
-        // Ours only on a touch screen, with a picture, and while the host
-        // draws no pointer of its own.
         let showsLocal = Self.usesTouchGestures && cursorView.isHidden && framebufferSize.width > 0 && frameView.picture != nil
         if localPointerView.isHidden == showsLocal {
             localPointerView.isHidden = !showsLocal
@@ -313,33 +318,20 @@ public final class RemoteDesktopCanvasView: UIView {
             )
         }
         if !cursorView.isHidden {
-            let fb = framebufferSize
-            let w = fb.width > 0 ? cursorPixelSize.width * rect.width / fb.width : cursorPixelSize.width
-            let h = fb.height > 0 ? cursorPixelSize.height * rect.height / fb.height : cursorPixelSize.height
-            cursorView.frame = CGRect(
-                x: rect.minX + cursorPosition.x * rect.width,
-                y: rect.minY + cursorPosition.y * rect.height,
-                width: w,
-                height: h
+            cursorView.frame = RemoteDesktopCanvasGeometry.cursorFrame(
+                position: cursorPosition,
+                pixelSize: cursorPixelSize,
+                framebuffer: framebufferSize,
+                in: rect
             )
         }
     }
 
-    // MARK: - Coordinate mapping
-
-    /// A view point -> normalized framebuffer coordinates (0...1), clamped
-    /// so presses near the letterbox edge still land inside the remote
-    /// display. Returns nil while there is no framebuffer.
-    private func normalizedPoint(_ location: CGPoint) -> CGPoint? {
-        let rect = displayRect
-        guard rect.width > 0, rect.height > 0, framebufferSize.width > 0 else { return nil }
-        let nx = (location.x - rect.minX) / rect.width
-        let ny = (location.y - rect.minY) / rect.height
-        guard nx >= -0.05, nx <= 1.05, ny >= -0.05, ny <= 1.05 else { return nil }
-        return CGPoint(x: min(max(nx, 0), 1), y: min(max(ny, 0), 1))
-    }
-
     // MARK: - Pointer input
+
+    private func normalizedPoint(_ location: CGPoint) -> CGPoint? {
+        RemoteDesktopCanvasGeometry.normalizedPoint(location: location, in: displayRect, framebuffer: framebufferSize)
+    }
 
     @objc private func hoverMoved(_ recognizer: UIHoverGestureRecognizer) {
         guard let point = normalizedPoint(recognizer.location(in: self)) else { return }
@@ -369,7 +361,6 @@ public final class RemoteDesktopCanvasView: UIView {
         }
     }
 
-    /// Secondary/tertiary buttons: taps send down+up so context menus work.
     @objc private func clickRecognized(_ recognizer: UITapGestureRecognizer) {
         let button: MouseButton = recognizer === tertiaryPress ? .middle : .right
         guard let point = normalizedPoint(recognizer.location(in: self)) else { return }
@@ -382,34 +373,18 @@ public final class RemoteDesktopCanvasView: UIView {
         let translation = recognizer.translation(in: self)
         recognizer.setTranslation(.zero, in: self)
         if recognizer.state == .began {
-            scrollAccumX = 0
-            scrollAccumY = 0
+            scrollAccumulator.reset()
         }
         scroll(by: CGVector(dx: translation.x, dy: translation.y), at: point)
     }
 
-    /// Turns a scroll of `delta` view points into wheel ticks at `point`.
-    /// `delta.dy` follows the finger/wheel direction: positive under natural
-    /// scrolling means content pulled down = scroll up, which matches the
-    /// driver's "positive y = scroll up" contract.
     private func scroll(by delta: CGVector, at point: CGPoint) {
-        scrollAccumX += delta.dx
-        scrollAccumY += delta.dy
-        var dx: Double = 0
-        var dy: Double = 0
-        let tickPx: CGFloat = 28
-        while scrollAccumX >= tickPx { dx += 1; scrollAccumX -= tickPx }
-        while scrollAccumX <= -tickPx { dx -= 1; scrollAccumX += tickPx }
-        while scrollAccumY >= tickPx { dy += 1; scrollAccumY -= tickPx }
-        while scrollAccumY <= -tickPx { dy -= 1; scrollAccumY += tickPx }
-        guard dx != 0 || dy != 0 else { return }
-        session?.scrolled(deltaX: dx, deltaY: dy, normalizedX: point.x, normalizedY: point.y)
+        guard let ticks = scrollAccumulator.accumulate(dx: delta.dx, dy: delta.dy) else { return }
+        session?.scrolled(deltaX: ticks.dx, deltaY: ticks.dy, normalizedX: point.x, normalizedY: point.y)
     }
 
     // MARK: - Touch input
 
-    /// The fingers among `touches`, by a stable id, where they are now. A
-    /// pencil and an indirect pointer are the recognizers'.
     private func fingers(_ touches: Set<UITouch>) -> [Int: CGPoint] {
         guard Self.usesTouchGestures else { return [:] }
         var fingers: [Int: CGPoint] = [:]
@@ -448,7 +423,6 @@ public final class RemoteDesktopCanvasView: UIView {
         perform(gestures.cancelled())
     }
 
-    /// Carries out what the touch gestures asked for.
     private func perform(_ actions: [RemoteDesktopTouchAction]) {
         for action in actions {
             switch action {
@@ -460,13 +434,11 @@ public final class RemoteDesktopCanvasView: UIView {
                     y: min(max(lastNormalized.y + delta.dy / rect.height, 0), 1)
                 )
                 session?.pointerMoved(normalizedX: lastNormalized.x, normalizedY: lastNormalized.y)
-                // Zoomed in, the picture follows the pointer.
                 if viewport.zoom > 1 {
                     viewport.reveal(lastNormalized, margin: 48, base: imageRect, bounds: bounds)
                     setNeedsLayout()
                 }
             case let .placePointer(at: location):
-                // The finger may be on the letterbox: the nearest edge.
                 let rect = displayRect
                 guard rect.width > 0, rect.height > 0, framebufferSize.width > 0 else { continue }
                 lastNormalized = CGPoint(
@@ -498,11 +470,8 @@ public final class RemoteDesktopCanvasView: UIView {
     public override var canBecomeFirstResponder: Bool { true }
 
     #if os(iOS) && !targetEnvironment(macCatalyst)
-        /// Three fingers are the desktop's: no undo or copy and paste bar.
         public override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
-        /// Shown, the canvas takes hardware keys at once; it is no text
-        /// input, so no software keyboard comes with it.
         public override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil else { return stopKeyRepeat() }
@@ -510,16 +479,10 @@ public final class RemoteDesktopCanvasView: UIView {
         }
     #endif
 
-    /// Takes hardware keys, unless the software keyboard is up: its proxy
-    /// has them then.
     private func takeKeyFocus() {
         guard !isFirstResponder, !keyboardProxy.isFirstResponder else { return }
         _ = becomeFirstResponder()
     }
-
-    // Presses the keyboard proxy passed on come up the responder chain
-    // here: the proxy already sent what is the host's, the rest is the
-    // text system's.
 
     public override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let unhandled = keyboardProxy.isFirstResponder ? presses : presses.filter { !hardwareKey($0, isDown: true) }
@@ -531,23 +494,15 @@ public final class RemoteDesktopCanvasView: UIView {
         if !unhandled.isEmpty { super.pressesEnded(unhandled, with: event) }
     }
 
-    /// A press the system took back (the app went away, a gesture won)
-    /// still lets go of its key on the host.
     public override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let unhandled = keyboardProxy.isFirstResponder ? presses : presses.filter { !hardwareKey($0, isDown: false) }
         if !unhandled.isEmpty { super.pressesCancelled(unhandled, with: event) }
     }
 
-    /// Sends a hardware key down or up as the key it is, so the host sees
-    /// it held, with its modifiers, as from a keyboard of its own; a key
-    /// outside the keymap can still type its text. False for a press that
-    /// is no key.
     func hardwareKey(_ press: UIPress, isDown: Bool) -> Bool {
         guard let key = press.key else { return false }
         let usage = Int(key.keyCode.rawValue)
         let isModifier = usage == 0x39 || (0xE0 ... 0xE7).contains(usage)
-        // A press its key command already sent: neither its down nor its up
-        // goes again.
         if isDown, keysFromCommands.contains(usage) {
             pressesFromCommands.insert(press)
             return true
@@ -560,12 +515,12 @@ public final class RemoteDesktopCanvasView: UIView {
         } else {
             heldUsages.remove(usage)
         }
-        // Only the last key repeats, as on every desktop; a modifier going
-        // down leaves the repeat alone.
         if isDown, !isModifier { stopKeyRepeat() }
         if !isDown, press === keyRepeat?.press { stopKeyRepeat() }
         guard let stroke = RemoteDesktopKeymap.stroke(hidUsage: usage, typing: Self.keySymText(key), isDown: isDown) else {
-            if isDown, VNCKeySyms.keySym(forCharacter: key.characters) != nil { session?.typeText(key.characters) }
+            if isDown, RemoteDesktopKeymap.keySym(forCharacter: key.characters) != nil {
+                session?.typeText(key.characters)
+            }
             return true
         }
         session?.sendKeys([stroke])
@@ -574,12 +529,6 @@ public final class RemoteDesktopCanvasView: UIView {
         return true
     }
 
-    /// Keys iPadOS keeps for itself (Tab and the arrows move focus, Escape
-    /// dismisses, Home and End scroll, Backspace goes back) unless a key
-    /// command claims them first; such a command may come instead of the
-    /// press or with it, depending on the iPadOS version. While the
-    /// software keyboard is up, Backspace and Return are the input
-    /// method's.
     public override var keyCommands: [UIKeyCommand]? {
         if keyboardProxy.markedTextRange != nil { return nil }
         let typing = keyboardProxy.isFirstResponder
@@ -609,8 +558,6 @@ public final class RemoteDesktopCanvasView: UIView {
         (UIKeyCommand.inputRightArrow, 0x4F, false),
     ]
 
-    /// A claimed key, unless its press already went down: sent as a click,
-    /// and its press, if one follows this turn, sends nothing more.
     @objc private func systemKeyCommand(_ command: UIKeyCommand) {
         guard let usage = Self.systemKeys.first(where: { $0.input == command.input })?.usage,
               !heldUsages.contains(usage), !keysFromPresses.contains(usage),
@@ -621,10 +568,6 @@ public final class RemoteDesktopCanvasView: UIView {
         sendKey(stroke)
     }
 
-    /// The text a key's KeySym names: what it types with Shift but without
-    /// Ctrl, Option or Command. UIKit's `charactersIgnoringModifiers` drops
-    /// Shift too, and a VNC server types the KeySym it gets exactly, letting
-    /// go of a held Shift to make Shift+A an a.
     private static func keySymText(_ key: UIKey) -> String {
         guard key.modifierFlags.isDisjoint(with: [.control, .alternate, .command]) else {
             let text = key.charactersIgnoringModifiers
@@ -633,11 +576,6 @@ public final class RemoteDesktopCanvasView: UIView {
         return key.characters
     }
 
-    /// UIKit reports a held key once; the repeat is the text system's,
-    /// which these keys never reach. The host repeats a key whose down
-    /// comes again (RFB leaves the repeat to the client), so a held key
-    /// sends its down again, at AppKit's default rate: iPadOS shows no
-    /// app the user's own.
     private func startKeyRepeat(_ press: UIPress, _ stroke: RemoteDesktopKeyStroke) {
         let task = Task { @MainActor [weak self] in
             do {
@@ -658,20 +596,16 @@ public final class RemoteDesktopCanvasView: UIView {
 
     // MARK: - Software keyboard
 
-    /// Toggles the software keyboard when the request counter changes.
     func applyKeyboardRequest(_ requests: Int) {
         guard requests != appliedKeyboardRequests else { return }
         appliedKeyboardRequests = requests
         toggleKeyboard()
     }
 
-    /// Takes `requests` as answered, without touching the keyboard.
     func syncKeyboardRequests(_ requests: Int) {
         appliedKeyboardRequests = requests
     }
 
-    /// Brings the software keyboard up (its proxy takes focus), or puts it
-    /// away and takes hardware keys again.
     func toggleKeyboard() {
         if keyboardProxy.isFirstResponder {
             hideKeyboard()
@@ -680,20 +614,16 @@ public final class RemoteDesktopCanvasView: UIView {
         }
     }
 
-    /// Puts the software keyboard away; the bar's modifiers let go with it.
     func hideKeyboard() {
         releaseModifiers()
         _ = keyboardProxy.resignFirstResponder()
         _ = becomeFirstResponder()
     }
 
-    /// The keys a touch keyboard lacks, over it.
     lazy var keyboardAccessory = RemoteDesktopKeyboardBar(canvas: self)
 
     // MARK: - Sticky modifiers
 
-    /// The bar's modifiers are down on the host while they show active, so
-    /// a click or a key from anywhere takes them along.
     private var stickyModifiers = RemoteDesktopStickyModifiers()
 
     var hasStickyModifiers: Bool { !stickyModifiers.active.isEmpty }
@@ -709,7 +639,6 @@ public final class RemoteDesktopCanvasView: UIView {
         keyboardAccessory.refresh()
     }
 
-    /// A key was sent: the modifiers held for it let go.
     private func releaseArmedModifiers() {
         let released = stickyModifiers.consume()
         guard !released.isEmpty else { return }
@@ -724,7 +653,6 @@ public final class RemoteDesktopCanvasView: UIView {
         keyboardAccessory.refresh()
     }
 
-    /// A key from the bar, pressed and let go under the bar's modifiers.
     func sendKey(_ key: RemoteDesktopKeyStroke) {
         sendKeys(RemoteDesktopSpecialKeys.click(key))
     }
@@ -736,16 +664,11 @@ public final class RemoteDesktopCanvasView: UIView {
 
     // MARK: - Typed text
 
-    /// Text from the software keyboard. Under a modifier of the bar it is
-    /// a combination, so each character goes as the key that types it.
     func insertTyped(_ text: String) {
         guard hasStickyModifiers || text == "\n" || text == "\r" else {
             session?.typeText(text)
             return
         }
-        // Under the bar's Shift a letter is a capital, whatever the touch
-        // keyboard's own Shift: a VNC server types the KeySym it gets
-        // exactly, letting go of Shift for a small one.
         let shifted = stickyModifiers[.shift] != .inactive
         var strokes: [RemoteDesktopKeyStroke] = []
         for character in shifted ? text.uppercased() : text {
@@ -768,9 +691,6 @@ public final class RemoteDesktopCanvasView: UIView {
 
 #if os(iOS) && !targetEnvironment(macCatalyst)
     extension RemoteDesktopCanvasView: UIPointerInteractionDelegate {
-        /// A pointer is drawn over the picture (the host's, or ours): the
-        /// iPad's own would be a second one. The host's drawn off the view
-        /// shows nothing, so the iPad's stays then.
         public func pointerInteraction(_: UIPointerInteraction, styleFor _: UIPointerRegion) -> UIPointerStyle? {
             guard drawsPointer else { return nil }
             if !cursorView.isHidden, !bounds.intersects(cursorView.frame) { return nil }
@@ -786,7 +706,6 @@ import AppKit
 public struct RemoteDesktopCanvas: NSViewRepresentable {
     @ObservedObject public var session: RemoteDesktopSession
     public var keyboardRequests: Int
-    /// A Mac has no touch screen: kept for the shared stage only.
     public var touchMode: RemoteDesktopTouchMode
 
     public init(session: RemoteDesktopSession, keyboardRequests: Int = 0, touchMode: RemoteDesktopTouchMode = .trackpad) {
@@ -810,20 +729,17 @@ public struct RemoteDesktopCanvas: NSViewRepresentable {
     }
 }
 
-/// AppKit backend: `mouseMoved` via a tracking area, button events from
-/// the responder chain, `scrollWheel` deltas, and `keyDown`/`flagsChanged`
-/// which already report Carbon virtual keycodes.
+/// AppKit backend for the remote-desktop canvas.
 public final class RemoteDesktopCanvasNSView: NSView {
     public var session: RemoteDesktopSession?
 
-    /// Shows the pictures: each IOSurface goes on screen as it is.
     private let frameView = RemoteDesktopFrameView()
     private let cursorView = NSImageView()
     private var framebufferSize: CGSize = .zero
+    private var lastCursorCGImage: CGImage?
     private var cursorPosition = CGPoint.zero
     private var cursorPixelSize = CGSize.zero
-    private var scrollAccumX: CGFloat = 0
-    private var scrollAccumY: CGFloat = 0
+    private var scrollAccumulator = RemoteDesktopCanvasGeometry.ScrollAccumulator()
     private var lastNormalized = CGPoint(x: 0.5, y: 0.5)
 
     override init(frame frameRect: NSRect) {
@@ -849,7 +765,6 @@ public final class RemoteDesktopCanvasNSView: NSView {
     public override var acceptsFirstResponder: Bool { true }
     public override var isFlipped: Bool { true }
 
-    /// Draws `session`'s frames and cursor as they come, straight from it.
     func follow(_ session: RemoteDesktopSession) {
         if let previous = self.session, previous !== session { previous.stopObservingFrames(by: self) }
         self.session = session
@@ -871,56 +786,42 @@ public final class RemoteDesktopCanvasNSView: NSView {
 
     func applyCursor(_ cursor: RemoteCursorInfo?) {
         if let cursor, cursor.visible, let image = cursor.image {
-            cursorView.image = NSImage(cgImage: image, size: .zero)
+            if image !== lastCursorCGImage {
+                lastCursorCGImage = image
+                cursorView.image = NSImage(cgImage: image, size: .zero)
+            }
             cursorView.isHidden = false
             cursorPosition = CGPoint(x: cursor.x, y: cursor.y)
             cursorPixelSize = CGSize(width: max(CGFloat(cursor.width), 1), height: max(CGFloat(cursor.height), 1))
         } else {
+            lastCursorCGImage = nil
+            cursorView.image = nil
             cursorView.isHidden = true
         }
         needsLayout = true
     }
 
     var imageRect: CGRect {
-        let fb = framebufferSize
-        guard fb.width > 0, fb.height > 0, bounds.width > 0, bounds.height > 0 else {
-            return bounds
-        }
-        let scale = min(bounds.width / fb.width, bounds.height / fb.height)
-        let size = CGSize(width: fb.width * scale, height: fb.height * scale)
-        return CGRect(
-            x: bounds.midX - size.width / 2,
-            y: bounds.midY - size.height / 2,
-            width: size.width,
-            height: size.height
-        )
+        RemoteDesktopCanvasGeometry.aspectFitRect(framebuffer: framebufferSize, in: bounds)
     }
 
     public override func layout() {
         super.layout()
-        frameView.frame = imageRect
+        let rect = imageRect
+        frameView.frame = rect
         if !cursorView.isHidden {
-            let rect = imageRect
-            let fb = framebufferSize
-            let w = fb.width > 0 ? cursorPixelSize.width * rect.width / fb.width : cursorPixelSize.width
-            let h = fb.height > 0 ? cursorPixelSize.height * rect.height / fb.height : cursorPixelSize.height
-            cursorView.frame = CGRect(
-                x: rect.minX + cursorPosition.x * rect.width,
-                y: rect.minY + cursorPosition.y * rect.height,
-                width: w,
-                height: h
+            cursorView.frame = RemoteDesktopCanvasGeometry.cursorFrame(
+                position: cursorPosition,
+                pixelSize: cursorPixelSize,
+                framebuffer: framebufferSize,
+                in: rect
             )
         }
     }
 
     private func normalizedPoint(_ event: NSEvent) -> CGPoint? {
         let location = convert(event.locationInWindow, from: nil)
-        let rect = imageRect
-        guard rect.width > 0, rect.height > 0, framebufferSize.width > 0 else { return nil }
-        let nx = (location.x - rect.minX) / rect.width
-        let ny = (location.y - rect.minY) / rect.height
-        guard nx >= -0.05, nx <= 1.05, ny >= -0.05, ny <= 1.05 else { return nil }
-        return CGPoint(x: min(max(nx, 0), 1), y: min(max(ny, 0), 1))
+        return RemoteDesktopCanvasGeometry.normalizedPoint(location: location, in: imageRect, framebuffer: framebufferSize)
     }
 
     public override func mouseMoved(with event: NSEvent) {
@@ -957,19 +858,12 @@ public final class RemoteDesktopCanvasNSView: NSView {
 
     public override func scrollWheel(with event: NSEvent) {
         guard let point = normalizedPoint(event) else { return }
-        // `deltaY > 0` is scroll up in NSEvent, matching the driver
-        // contract; precise trackpad deltas accumulate into wheel ticks.
-        let scale: CGFloat = event.hasPreciseScrollingDeltas ? 28 : 1
-        scrollAccumX += event.scrollingDeltaX * scale
-        scrollAccumY += event.scrollingDeltaY * scale
-        var dx: Double = 0
-        var dy: Double = 0
-        while scrollAccumX >= 28 { dx += 1; scrollAccumX -= 28 }
-        while scrollAccumX <= -28 { dx -= 1; scrollAccumX += 28 }
-        while scrollAccumY >= 28 { dy += 1; scrollAccumY -= 28 }
-        while scrollAccumY <= -28 { dy -= 1; scrollAccumY += 28 }
-        guard dx != 0 || dy != 0 else { return }
-        session?.scrolled(deltaX: dx, deltaY: dy, normalizedX: point.x, normalizedY: point.y)
+        let scale: CGFloat = event.hasPreciseScrollingDeltas ? RemoteDesktopCanvasGeometry.scrollTickPoints : 1
+        guard let ticks = scrollAccumulator.accumulate(
+            dx: event.scrollingDeltaX * scale,
+            dy: event.scrollingDeltaY * scale
+        ) else { return }
+        session?.scrolled(deltaX: ticks.dx, deltaY: ticks.dy, normalizedX: point.x, normalizedY: point.y)
     }
 
     public override func keyDown(with event: NSEvent) {
@@ -980,7 +874,6 @@ public final class RemoteDesktopCanvasNSView: NSView {
         forward(event, isDown: false)
     }
 
-    /// Modifier transitions come through `flagsChanged`, not `keyDown`.
     public override func flagsChanged(with event: NSEvent) {
         let keyCode = event.keyCode
         let down: Bool = switch keyCode {
@@ -992,7 +885,7 @@ public final class RemoteDesktopCanvasNSView: NSView {
         default: false
         }
         let characters = event.characters ?? ""
-        let keySym = VNCKeySyms.keySym(forKeyCode: keyCode, characters: characters)
+        let keySym = RemoteDesktopKeymap.keySym(forKeyCode: keyCode, characters: characters)
         session?.keyPressed(keyCode: keyCode, keySym: keySym, characters: characters, isDown: down)
     }
 
@@ -1006,12 +899,10 @@ public final class RemoteDesktopCanvasNSView: NSView {
             if isDown { session.typeText(characters) }
             return
         }
-        let keySym = VNCKeySyms.keySym(forKeyCode: event.keyCode, characters: event.charactersIgnoringModifiers ?? "")
+        let keySym = RemoteDesktopKeymap.keySym(forKeyCode: event.keyCode, characters: event.charactersIgnoringModifiers ?? "")
         session.keyPressed(keyCode: event.keyCode, keySym: keySym, characters: characters, isDown: isDown)
     }
 
-    /// Text input from the IME path (NSView is a text-input client through
-    /// `NSTextInputClient` defaults; plain `keyDown` covers ASCII).
     public override func insertText(_ insertString: Any) {
         if let string = insertString as? String {
             session?.typeText(string)
@@ -1021,14 +912,11 @@ public final class RemoteDesktopCanvasNSView: NSView {
     public override func doCommand(by selector: Selector) {
         switch selector {
         case #selector(NSResponder.deleteBackward(_:)):
-            session?.keyPressed(keyCode: 51, keySym: 0xFF08, characters: "\u{7F}", isDown: true)
-            session?.keyPressed(keyCode: 51, keySym: 0xFF08, characters: "\u{7F}", isDown: false)
+            session?.sendKeys(RemoteDesktopSpecialKeys.click(RemoteDesktopSpecialKeys.backspace))
         case #selector(NSResponder.deleteForward(_:)):
-            session?.keyPressed(keyCode: 117, keySym: 0xFFFF, characters: "", isDown: true)
-            session?.keyPressed(keyCode: 117, keySym: 0xFFFF, characters: "", isDown: false)
+            session?.sendKeys(RemoteDesktopSpecialKeys.click(RemoteDesktopSpecialKeys.deleteForward))
         case #selector(NSResponder.insertNewline(_:)):
-            session?.keyPressed(keyCode: 36, keySym: 0xFF0D, characters: "\r", isDown: true)
-            session?.keyPressed(keyCode: 36, keySym: 0xFF0D, characters: "\r", isDown: false)
+            session?.sendKeys(RemoteDesktopSpecialKeys.click(RemoteDesktopSpecialKeys.return))
         default:
             super.doCommand(by: selector)
         }

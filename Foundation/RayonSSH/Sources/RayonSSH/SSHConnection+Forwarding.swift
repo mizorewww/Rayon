@@ -63,6 +63,14 @@ public struct SSHForwardListener: Sendable {
         return SSHForwardListener(kind: .dynamic(clients), waiting: waiting)
     }
 
+    /// The local loopback port bound by this listener.
+    public var localPort: Int? {
+        switch kind {
+        case let .local(clients, _, _): clients.channel.localAddress?.port
+        case let .dynamic(clients): clients.channel.localAddress?.port
+        }
+    }
+
     /// Stops listening, for a listener no forward will run on, and closes
     /// the connections it took meanwhile.
     public func close() async {
