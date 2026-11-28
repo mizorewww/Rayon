@@ -32,7 +32,7 @@
         var body: some View {
             Group {
                 if context.destroyedSession {
-                    EmptyStateView("Connection closed", systemImage: "bolt.horizontal")
+                    ContentUnavailableView("Connection closed", systemImage: "bolt.horizontal")
                 } else {
                     VStack(spacing: RX.Space.s3) {
                         mainView
@@ -106,13 +106,15 @@
                 if context.isProgressRunning || context.processConnection {
                     progressView
                 } else if !context.connected {
-                    EmptyStateView(
-                        "Connection closed",
-                        systemImage: "bolt.horizontal",
-                        message: context.connectionPhase == .closed ? nil : "\(context.currentHint)",
-                        actionTitle: "Reconnect"
-                    ) {
-                        context.processBootstrap()
+                    ContentUnavailableView {
+                        Label("Connection closed", systemImage: "bolt.horizontal")
+                    } description: {
+                        if context.connectionPhase != .closed {
+                            Text(context.currentHint)
+                        }
+                    } actions: {
+                        Button("Reconnect") { context.processBootstrap() }
+                            .buttonStyle(.borderedProminent)
                     }
                     .rxCard()
                 } else {
@@ -139,7 +141,7 @@
         var fileListView: some View {
             Group {
                 if context.currentFileList.isEmpty {
-                    EmptyStateView("Empty folder", systemImage: "folder")
+                    ContentUnavailableView("Empty folder", systemImage: "folder")
                 } else {
                     List(selection: $browser.selection) {
                         Section {
@@ -178,7 +180,8 @@
                 .tint(.rxDanger)
                 .disabled(chosen.isEmpty)
             }
-            .buttonStyle(.rx(size: .small))
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             .frame(maxWidth: .infinity)
         }
 
@@ -191,23 +194,27 @@
                         Label("Back", systemImage: "chevron.left")
                             .labelStyle(.iconOnly)
                     }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .disabled(!context.connected || !context.canGoBack)
                     Button { context.goForward() } label: {
                         Label("Forward", systemImage: "chevron.right")
                             .labelStyle(.iconOnly)
                     }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .disabled(!context.connected || !context.canGoForward)
                     Button { browser.goUp() } label: {
                         Label("Up", systemImage: "arrow.up")
                     }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .disabled(!context.connected || !browser.canGoUp)
                     Button { browser.ask(.goTo) } label: {
                         Label("Go to…", systemImage: "arrow.right")
                     }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .disabled(!context.connected)
                     Divider().frame(height: 20)
                     FolderBreadcrumb(url: context.currentUrl) { path in
@@ -361,7 +368,7 @@
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Text(detail)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.caption2.monospaced())
                             .foregroundStyle(.rxInkSecondary)
                             .lineLimit(1)
                     }

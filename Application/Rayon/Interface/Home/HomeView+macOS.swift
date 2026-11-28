@@ -26,7 +26,7 @@
                             .padding(.top, RX.Space.s6)
                         Spacer(minLength: RX.Space.s6)
                         Text(RXAppVersion.text)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.system(.callout, design: .rounded, weight: .semibold))
                             .foregroundStyle(.rxInkTertiary)
                             .textSelection(.enabled)
                     }
@@ -82,12 +82,12 @@
                 VStack(spacing: RX.Space.s2) {
                     HStack(spacing: RX.Space.s3) {
                         Image(systemName: "terminal")
-                            .font(.system(size: 22, weight: .regular))
+                            .font(.title)
                             .foregroundStyle(.rxInkSecondary)
                             .accessibilityHidden(true)
                         TextField("user@host:22", text: $command)
                             .textFieldStyle(.plain)
-                            .font(.system(size: 22, weight: .regular, design: .monospaced))
+                            .font(.title.monospaced())
                             .disableAutocorrection(true)
                             .focused($focused)
                             .onSubmit(connect)
@@ -98,7 +98,7 @@
                             .accessibilityLabel("Quick Connect")
                         Button(action: connect) {
                             Image(systemName: "arrow.right")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.title3.weight(.semibold))
                                 .foregroundStyle(canConnect ? Color.white : Color.rxInkTertiary)
                                 .frame(width: 40, height: 40)
                                 .background(Circle().fill(canConnect ? Color.rxAccent : Color.primary.opacity(0.08)))
@@ -192,9 +192,9 @@
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "laptopcomputer")
-                            .font(.system(size: 12))
+                            .font(.callout)
                         Text("Open Local Terminal")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.callout.weight(.medium))
                         KeyHint("⌥⌘T")
                     }
                     .foregroundStyle(.rxInk)
@@ -291,7 +291,7 @@
         var body: some View {
             HStack(spacing: 5) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(tint)
                 Text(title)
                     .textCase(.uppercase)
@@ -299,7 +299,7 @@
                     .tracking(rxCapsTracking)
                     .foregroundStyle(.rxInkSecondary)
                 Text(value)
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .font(.rxCode.weight(.medium))
                     .foregroundStyle(.rxInk)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -335,9 +335,9 @@
             Button(action: connect) {
                 HStack(spacing: 6) {
                     Image(systemName: isCommand ? "terminal" : "server.rack")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                     RedactableText(title, redacted: !isCommand && redaction == .all)
-                        .font(.system(size: 12, design: isCommand ? .monospaced : .default))
+                        .font(isCommand ? .rxCode : .callout)
                         .lineLimit(1)
                 }
                 .foregroundStyle(.rxInk)

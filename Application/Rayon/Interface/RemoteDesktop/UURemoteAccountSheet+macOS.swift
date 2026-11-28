@@ -24,7 +24,7 @@
             } footer: {
                 Spacer()
                 Button("Done") { close?() }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .keyboardShortcut(.defaultAction)
             }
             .frame(width: 560)

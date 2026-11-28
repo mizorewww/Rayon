@@ -401,13 +401,14 @@
                             .fill(isFocused ? Color.rxAccent : Color.rxInkTertiary.opacity(0.4))
                             .frame(width: 7, height: 7)
                         Text("Pane \(index + 1) · \(Self.paneTitle(pane, namingServer: spansServers))")
-                            .font(.system(size: 11, weight: isFocused ? .semibold : .medium))
+                            .font(.subheadline.weight(isFocused ? .semibold : .medium))
                             .foregroundStyle(isFocused ? Color.rxInk : Color.rxInkSecondary)
                             .lineLimit(1)
                         Spacer()
                         if pane.closed {
                             Button("Reconnect") { pane.reconnect() }
-                                .buttonStyle(.rx(size: .small))
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
                         }
                         if index == totalPanes - 1 {
                             Button {
@@ -416,7 +417,7 @@
                                 }
                             } label: {
                                 Image(systemName: splitOrientation.next.systemImage)
-                                    .font(.system(size: 11))
+                                    .font(.subheadline)
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(.rxInkSecondary)
@@ -431,7 +432,7 @@
                             }
                         } label: {
                             Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.caption2.weight(.semibold))
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.rxInkSecondary)
@@ -440,7 +441,7 @@
                             TerminalSessionActions.close(pane)
                         } label: {
                             Image(systemName: "xmark")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.caption2.weight(.bold))
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.rxInkSecondary)
@@ -557,7 +558,7 @@
         private func disconnectedBanner(for target: TerminalContext) -> some View {
             HStack(spacing: RX.Space.s2) {
                 Image(systemName: "bolt.slash")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(.rxWarning)
                 Text("Connection closed")
                     .foregroundStyle(.rxInk)
@@ -565,7 +566,8 @@
                 Button("Reconnect") {
                     target.reconnect()
                 }
-                .buttonStyle(.rx(.primary, size: .small))
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
             }
             .font(.rxBody)
             .padding(.horizontal, RX.Space.s3)
@@ -832,7 +834,8 @@
                             Button("Open Snippets") {
                                 AppRouter.shared.route = .snippets
                             }
-                            .buttonStyle(.rx(size: .small))
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -851,13 +854,15 @@
                                         Button("Insert") {
                                             context.insertBuffer(snippet.code)
                                         }
-                                        .buttonStyle(.rx(size: .small))
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.small)
                                         .disabled(context.closed)
                                         Button("Run") {
                                             let code = snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n"
                                             context.insertBuffer(code)
                                         }
-                                        .buttonStyle(.rx(.primary, size: .small))
+                                        .buttonStyle(.borderedProminent)
+                                        .controlSize(.small)
                                         .disabled(context.closed)
                                     }
                                     Text(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -998,7 +1003,7 @@
                     LiveFigures(session: session)
                 }
             }
-            .font(.system(size: 11).monospacedDigit())
+            .font(.subheadline.monospacedDigit())
             .foregroundStyle(.rxInkSecondary)
             .padding(.horizontal, RX.Space.s1)
             .frame(height: 32)

@@ -234,11 +234,11 @@
                 }
             } footer: {
                 Button("Cancel") { onComplete(nil, nil) }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Export…") { onComplete(includeSecrets, includeSecrets ? password : nil) }
-                    .buttonStyle(.rxPrimary)
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!ready)
             }
@@ -272,11 +272,11 @@
                 }
             } footer: {
                 Button("Cancel") { onComplete(nil) }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Import") { onComplete(password) }
-                    .buttonStyle(.rxPrimary)
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(password.isEmpty)
             }

@@ -232,20 +232,17 @@ enum ProcParsers {
 
     // MARK: - df -Pk
 
-    /// Formats a 1024-block count the way `df -h` would ("935M", "98G",
-    /// "1.8T"), so the model keeps serving display-ready strings.
+    private static let kilobyteStyle = ByteCountFormatStyle(
+        style: .memory,
+        allowedUnits: [.kb, .mb, .gb, .tb, .pb],
+        spellsOutZero: false,
+        includesActualByteCount: false
+    )
+
+    /// Formats a 1024-block count using `ByteCountFormatStyle`, so the model
+    /// keeps serving display-ready strings.
     static func formatKilobytes(_ kilobytes: Int) -> String {
-        let units = ["K", "M", "G", "T", "P"]
-        var value = Double(kilobytes)
-        var index = 0
-        while value >= 1024, index < units.count - 1 {
-            value /= 1024
-            index += 1
-        }
-        if index == 0 || value >= 10 {
-            return "\(Int(value.rounded()))\(units[index])"
-        }
-        return String(format: "%.1f%@", value, units[index])
+        kilobyteStyle.format(Int64(max(0, kilobytes)) * 1024)
     }
 
     /// Parses `df -Pk` output (POSIX: one line per filesystem, sizes in

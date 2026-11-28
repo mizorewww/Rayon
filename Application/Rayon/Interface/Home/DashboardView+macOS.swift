@@ -28,13 +28,13 @@
 
         @ViewBuilder var serversSection: some View {
             if store.machines.isEmpty {
-                EmptyStateView(
-                    "Save a server to reach it in one click",
-                    systemImage: "server.rack",
-                    message: "Saved servers keep their address, port and identity, and open a terminal, files or a monitor.",
-                    actionTitle: "New Server"
-                ) {
-                    ServerActions.create()
+                ContentUnavailableView {
+                    Label("Save a server to reach it in one click", systemImage: "server.rack")
+                } description: {
+                    Text("Saved servers keep their address, port and identity, and open a terminal, files or a monitor.")
+                } actions: {
+                    Button("New Server") { ServerActions.create() }
+                        .buttonStyle(.borderedProminent)
                 }
                 .frame(maxWidth: 640)
                 .rxCard()
@@ -159,7 +159,8 @@
                 Button(action: connect) {
                     Label(ServerTool.terminal.title, systemImage: ServerTool.terminal.systemImage)
                 }
-                .buttonStyle(.rx(.primary, size: .small))
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
                 .help(offline ? "The device is offline in UU Remote" : ServerTool.terminal.help(for: read))
                 .disabled(offline)
                 // What the server can show (a UU device: its desktop); past two,
@@ -182,10 +183,17 @@
             Button {
                 tool.show(machine)
             } label: {
-                Label(tool.title, systemImage: tool.systemImage)
+                if iconOnly {
+                    Label(tool.title, systemImage: tool.systemImage)
+                        .labelStyle(.iconOnly)
+                } else {
+                    Label(tool.title, systemImage: tool.systemImage)
+                }
             }
-            .buttonStyle(.rx(size: .small, iconOnly: iconOnly))
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             .help(offline ? "The device is offline in UU Remote" : tool.help(for: read))
+            .accessibilityLabel(tool.title)
             .disabled(offline)
         }
 
@@ -224,7 +232,7 @@
                 CapsLabel(title)
                 Spacer()
                 Text(value)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.rxInkSecondary)
                     .lineLimit(1)
             }
@@ -237,7 +245,7 @@
                     .frame(width: 56, alignment: .leading)
                 UsageBar(fraction: percent / 100, color: color)
                 Text("\(RXFormat.percent(percent))%")
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .font(.callout.weight(.semibold).monospacedDigit())
                     .contentTransition(.numericText())
                     .frame(width: 36, alignment: .trailing)
             }
@@ -255,7 +263,7 @@
             } label: {
                 VStack(spacing: RX.Space.s2) {
                     Image(systemName: "plus")
-                        .font(.system(size: 18, weight: .medium))
+                        .font(.title2.weight(.medium))
                         .scaleEffect(hovered ? 1.15 : 1)
                     Text("New Server")
                         .font(.rxBody)

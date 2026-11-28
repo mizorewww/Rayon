@@ -27,7 +27,7 @@
                 } else {
                     ForEach(Array(filteredLines.enumerated()), id: \.offset) { _, line in
                         Text(line)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.caption2.monospaced())
                             .foregroundStyle(.rxInk)
                             .textSelection(.enabled)
                             .contextMenu {

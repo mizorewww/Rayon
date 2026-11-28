@@ -318,7 +318,7 @@
         private func disconnectedBanner(for target: TerminalContext) -> some View {
             HStack(spacing: RX.Space.s2) {
                 Image(systemName: "bolt.slash")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.rxWarning)
                 Text("Connection closed")
                     .foregroundStyle(.rxInk)
@@ -326,7 +326,8 @@
                 Button("Reconnect") {
                     target.reconnect()
                 }
-                .buttonStyle(.rx(.primary, size: .small))
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
             }
             .font(.subheadline)
             .padding(.horizontal, RX.Space.s3)
@@ -514,10 +515,10 @@
                     }
                     .padding(compact ? 2 : 6)
             } else {
-                EmptyStateView(
+                ContentUnavailableView(
                     "Terminal moved to another window",
                     systemImage: "macwindow",
-                    message: "This session is open in another window."
+                    description: Text("This session is open in another window.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -543,7 +544,7 @@
                         .fill(isFocused ? Color.rxAccent : Color.rxInkTertiary.opacity(0.4))
                         .frame(width: 7, height: 7)
                     Text("Pane \(index + 1) · \(pane.navigationSubtitle.isEmpty ? pane.displayName : pane.navigationSubtitle)")
-                        .font(.system(size: 12, weight: isFocused ? .semibold : .medium))
+                        .font(.caption.weight(isFocused ? .semibold : .medium))
                         .foregroundStyle(isFocused ? Color.rxInk : Color.rxInkSecondary)
                         .lineLimit(1)
                     Spacer()
@@ -563,11 +564,11 @@
                     .accessibilityLabel("Detach from split group (keep tab open)")
                     Button(action: close) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.caption2.weight(.bold))
                     }
                     .accessibilityLabel("Close this terminal pane")
                 }
-                .font(.system(size: 13))
+                .font(.footnote)
                 .buttonStyle(.plain)
                 .foregroundStyle(.rxInkSecondary)
                 .padding(.horizontal, RX.Space.s3)
@@ -600,7 +601,7 @@
                     LiveFigures(session: session)
                 }
             }
-            .font(.system(size: 11).monospacedDigit())
+            .font(.caption2.monospacedDigit())
             .foregroundStyle(.rxInkSecondary)
             .padding(.horizontal, RX.Space.s1)
             .frame(height: 28)

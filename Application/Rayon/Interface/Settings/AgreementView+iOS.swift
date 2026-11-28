@@ -39,7 +39,7 @@
                             Text("I Agree")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.rxPrimary)
+                        .buttonStyle(.borderedProminent)
                         Spacer()
                     }
                 }

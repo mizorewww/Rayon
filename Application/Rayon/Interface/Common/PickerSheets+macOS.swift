@@ -46,21 +46,21 @@
                             )
                     )
             } footer: {
-                Button("End Session…") {
+                Button("End Session…", role: .destructive) {
                     ending = list.sessions.first { $0.id == list.selection }
                 }
-                .buttonStyle(.rxDanger)
+                .buttonStyle(.bordered)
                 .disabled(list.selection == nil)
                 Spacer()
                 Button("Cancel") { onComplete(nil) }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .keyboardShortcut(.cancelAction)
                 Button("New Session") { onComplete(.new) }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                 Button("Resume") {
                     if let selection = list.selection { onComplete(.resume(selection)) }
                 }
-                .buttonStyle(.rxPrimary)
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(list.selection == nil)
             }
@@ -90,13 +90,13 @@
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case let .failed(reason):
-                EmptyStateView(
-                    "Sessions could not be listed",
-                    systemImage: "exclamationmark.triangle",
-                    message: "\(reason)",
-                    actionTitle: "Try Again"
-                ) {
-                    Task { await load() }
+                ContentUnavailableView {
+                    Label("Sessions could not be listed", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(reason)
+                } actions: {
+                    Button("Try Again") { Task { await load() } }
+                        .buttonStyle(.borderedProminent)
                 }
             case .loaded:
                 ScrollView {
@@ -117,7 +117,7 @@
             } label: {
                 HStack(spacing: RX.Space.s3) {
                     Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                        .font(.system(size: 15))
+                        .font(.title3)
                         .foregroundStyle(isSelected ? Color.rxAccent : Color.rxControlBorder)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(session.name)
@@ -247,10 +247,10 @@
             } footer: {
                 Spacer()
                 Button("Cancel") { onComplete(nil) }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .keyboardShortcut(.cancelAction)
                 Button("Split") { onComplete(selection) }
-                    .buttonStyle(.rxPrimary)
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(selection == nil)
             }
@@ -289,7 +289,7 @@
             } label: {
                 HStack(spacing: RX.Space.s3) {
                     Image(systemName: systemImage)
-                        .font(.system(size: 13))
+                        .font(.body)
                         .frame(width: 18)
                         .foregroundStyle(isSelected ? Color.rxAccent : Color.rxInkSecondary)
                     VStack(alignment: .leading, spacing: 1) {

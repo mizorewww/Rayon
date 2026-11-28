@@ -205,12 +205,12 @@
         var body: some View {
             Group {
                 if terminals.sessionContexts.isEmpty, monitors.sessions.isEmpty, transfers.transfers.isEmpty, desktops.sessions.isEmpty, editors.workspaces.isEmpty {
-                    EmptyStateView(
+                    ContentUnavailableView(
                         "No sessions",
                         systemImage: "terminal",
-                        message: "Terminals, files, monitors and desktops you open show here, one row per server."
+                        description: Text("Terminals, files, monitors and desktops you open show here, one row per server.")
                     )
-                    .frame(maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(RXBackdrop().ignoresSafeArea())
                 } else {
                     List {

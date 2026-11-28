@@ -94,7 +94,7 @@
             VStack(alignment: .leading, spacing: RX.Space.s1) {
                 CapsLabel(label)
                 RedactableText(value, redacted: redacted)
-                    .font(mono ? .system(size: 14, weight: .medium, design: .monospaced) : .rxMetricMD)
+                    .font(mono ? .rxCode.weight(.medium) : .rxMetricMD)
                     .foregroundStyle(.rxInk)
                     .lineLimit(1)
             }

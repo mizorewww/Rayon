@@ -37,14 +37,15 @@
                 PageTitle("Identities")
             } content: {
                 if store.identities.isEmpty {
-                    EmptyStateView(
-                        "No identities yet",
-                        systemImage: "person",
-                        message: "A username with a password or key.",
-                        actionTitle: "New Identity"
-                    ) {
-                        create()
+                    ContentUnavailableView {
+                        Label("No identities yet", systemImage: "person")
+                    } description: {
+                        Text("A username with a password or key.")
+                    } actions: {
+                        Button("New Identity") { create() }
+                            .buttonStyle(.borderedProminent)
                     }
+                    .frame(maxWidth: .infinity)
                     .rxCard()
                 } else {
                     table

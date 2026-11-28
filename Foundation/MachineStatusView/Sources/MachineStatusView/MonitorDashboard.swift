@@ -93,23 +93,31 @@ public struct MonitorPlaceholder: View {
         Group {
             switch session.phase {
             case let .failed(message):
-                EmptyStateView(
-                    .init("Can't connect", bundle: .module),
-                    systemImage: "exclamationmark.triangle",
-                    message: "\(message)",
-                    actionTitle: retry == nil ? nil : .init("Try Again", bundle: .module),
-                    action: retry
-                )
+                ContentUnavailableView {
+                    Label(.init("Can't connect", bundle: .module), systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message)
+                } actions: {
+                    if let retry {
+                        Button(String(localized: "Try Again", bundle: .module), action: retry)
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
             case .unavailable:
-                EmptyStateView(
-                    .init("Status isn't available", bundle: .module),
-                    systemImage: "waveform.path.ecg",
-                    message: .init("This server doesn't run the status script; it needs a POSIX shell.", bundle: .module),
-                    actionTitle: retry == nil ? nil : .init("Try Again", bundle: .module),
-                    action: retry
-                )
+                ContentUnavailableView {
+                    Label(.init("Status isn't available", bundle: .module), systemImage: "waveform.path.ecg")
+                } description: {
+                    Text("This server doesn't run the status script; it needs a POSIX shell.", bundle: .module)
+                } actions: {
+                    if let retry {
+                        Button(String(localized: "Try Again", bundle: .module), action: retry)
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
             case .closed:
-                EmptyStateView(.init("Monitor closed", bundle: .module), systemImage: "waveform.path.ecg")
+                ContentUnavailableView {
+                    Label(.init("Monitor closed", bundle: .module), systemImage: "waveform.path.ecg")
+                }
             default:
                 VStack(spacing: RX.Space.s3) {
                     ProgressView()

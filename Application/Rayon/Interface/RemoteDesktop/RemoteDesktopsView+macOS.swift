@@ -59,14 +59,15 @@
 
         @ViewBuilder private var serversCard: some View {
             if store.machines.allSatisfy({ !$0.hasRemoteDesktop }) {
-                EmptyStateView(
-                    "No remote desktops",
-                    systemImage: "display",
-                    message: "Choose VNC or UU Remote under Remote Desktop when you edit a server.",
-                    actionTitle: "New Server"
-                ) {
-                    ServerActions.create()
+                ContentUnavailableView {
+                    Label("No remote desktops", systemImage: "display")
+                } description: {
+                    Text("Choose VNC or UU Remote under Remote Desktop when you edit a server.")
+                } actions: {
+                    Button("New Server") { ServerActions.create() }
+                        .buttonStyle(.borderedProminent)
                 }
+                .frame(maxWidth: .infinity)
                 .rxCard()
             } else if servers.isEmpty {
                 ContentUnavailableView.search(text: searchText)
@@ -127,7 +128,7 @@
                     .padding(.horizontal, RX.Space.s3)
                 HStack(spacing: RX.Space.s3) {
                     Image(systemName: account.isLoggedIn ? "person.crop.circle.fill" : "person.crop.circle")
-                        .font(.system(size: 22))
+                        .font(.title)
                         .foregroundStyle(account.isLoggedIn ? Color.rxAccent : Color.rxInkSecondary)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(account.isLoggedIn ? (account.nickname.isEmpty ? "Signed in" : "\(account.nickname)") : "Not signed in")
@@ -148,10 +149,10 @@
                     Spacer()
                     if account.isLoggedIn {
                         Button("Show in Servers") { AppRouter.shared.route = .servers }
-                            .buttonStyle(.rx(.plain))
+                            .buttonStyle(.borderless)
                     }
                     Button(account.isLoggedIn ? "Account…" : "Sign In…") { FolderActions.linkUURemote() }
-                        .buttonStyle(.rx)
+                        .buttonStyle(.bordered)
                 }
                 .padding(.horizontal, RX.Space.s3)
                 .padding(.vertical, RX.Space.s2)
@@ -175,7 +176,7 @@
             let saved = store.machines.first(where: host.matches)
             HStack(spacing: RX.Space.s3) {
                 Image(systemName: "macbook.and.iphone")
-                    .font(.system(size: 15))
+                    .font(.title3)
                     .foregroundStyle(.rxAccent)
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
@@ -194,11 +195,13 @@
                         .font(.rxHelp)
                         .foregroundStyle(.rxInkSecondary)
                     Button("Connect") { AppRouter.shared.openDesktop(machine: saved.id) }
-                        .buttonStyle(.rx(size: .small))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                 } else {
                     // A Mac asks for an account: the editor is where it goes.
                     Button("Add…") { ServerActions.create(from: host.makeMachine()) }
-                        .buttonStyle(.rx(size: .small))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                         .help("Save as a VNC server and enter the Mac's user name and password")
                 }
             }
@@ -223,7 +226,7 @@
         var body: some View {
             HStack(spacing: RX.Space.s3) {
                 Image(systemName: machine.remoteDesktopProtocol == .uuRemote ? "globe.asia.australia" : "display")
-                    .font(.system(size: 15))
+                    .font(.title3)
                     .foregroundStyle(.rxAccent)
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
@@ -242,13 +245,16 @@
                     SessionPhaseLabel(session: session)
                 }
                 Button("Edit") { ServerActions.edit(machine.id) }
-                    .buttonStyle(.rx(.plain, size: .small))
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
                 if let session {
                     Button("Close") { RemoteDesktopManager.shared.end(session.id) }
-                        .buttonStyle(.rx(.plain, size: .small))
+                        .buttonStyle(.borderless)
+                        .controlSize(.small)
                 }
                 Button(session == nil ? "Connect" : "Show") { AppRouter.shared.openDesktop(machine: machine.id) }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     // A UU device the account lists as offline has no desktop to show.
                     .disabled(session == nil && uuDevice?.isOnline == false)
             }

@@ -63,13 +63,13 @@
                 }
             } content: {
                 if store.machines.isEmpty, store.folders.isEmpty {
-                    EmptyStateView(
-                        "No servers yet",
-                        systemImage: "server.rack",
-                        actionTitle: "New Server"
-                    ) {
-                        ServerActions.create()
+                    ContentUnavailableView {
+                        Label("No servers yet", systemImage: "server.rack")
+                    } actions: {
+                        Button("New Server") { ServerActions.create() }
+                            .buttonStyle(.borderedProminent)
                     }
+                    .frame(maxWidth: .infinity)
                     .rxCard()
                 } else {
                     let groups = store.serverGroups(matching: searchText, sortedBy: sortOrder)
@@ -150,7 +150,8 @@
                     .font(.rxBody)
                     .foregroundStyle(.rxInkSecondary)
                 Button("Show") { redaction = .none }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
             }
             .padding(.horizontal, 12)
             .frame(height: RX.controlHeight)
@@ -288,7 +289,8 @@
         var body: some View {
             HStack(spacing: RX.Space.s1) {
                 Button(ServerTool.terminal.title) { ServerTool.terminal.show(machine.id) }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .help(ServerTool.terminal.help(for: machine))
                 let others: [ServerTool] = machine.hasRemoteDesktop ? [.files, .monitor, .desktop] : [.files, .monitor]
                 ForEach(others) { tool in
@@ -296,7 +298,8 @@
                         Label(tool.title, systemImage: tool.systemImage)
                             .labelStyle(TitleOrIcon(iconOnly: iconOnly))
                     }
-                    .buttonStyle(.rx(.plain, size: .small, iconOnly: iconOnly))
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
                     .help(tool.help(for: machine))
                     .accessibilityLabel(tool.title)
                 }

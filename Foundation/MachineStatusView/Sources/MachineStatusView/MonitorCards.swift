@@ -267,11 +267,11 @@ struct UsageListRow<Bar: View>: View {
                     .truncationMode(.middle)
                 Spacer(minLength: RX.Space.s2)
                 Text(value)
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .font(.rxHelp.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.rxInk)
                 if !detail.isEmpty {
                     Text(verbatim: "· \(detail)")
-                        .font(.system(size: 12).monospacedDigit())
+                        .font(.rxHelp.monospacedDigit())
                         .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)
                 }
@@ -462,7 +462,7 @@ struct ProcessRow: View {
 
     func value(_ text: String, emphasized: Bool) -> some View {
         Text(text)
-            .font(.system(size: 12, weight: emphasized ? .semibold : .regular).monospacedDigit())
+            .font((emphasized ? Font.rxHelp.weight(.semibold) : Font.rxHelp).monospacedDigit())
             .foregroundStyle(emphasized ? Color.rxInk : Color.rxInkSecondary)
             .lineLimit(1)
     }
@@ -510,7 +510,7 @@ struct GPURow: View {
                     .lineLimit(1)
                 Spacer(minLength: RX.Space.s2)
                 Text("Fan \(unit.fan_speed)", bundle: .module)
-                    .font(.system(size: 12).monospacedDigit())
+                    .font(.rxHelp.monospacedDigit())
                     .foregroundStyle(.rxInkSecondary)
                     .lineLimit(1)
             }
@@ -528,7 +528,7 @@ struct GPURow: View {
                 .frame(width: 40, alignment: .leading)
             UsageBar(fraction: percent / 100, color: color, thresholds: true)
             Text(verbatim: "\(RXFormat.percent(percent))%")
-                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                .font(.rxHelp.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.rxInk)
                 .frame(width: 40, alignment: .trailing)
         }

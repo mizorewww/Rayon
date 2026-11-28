@@ -80,13 +80,13 @@
         @ViewBuilder private var serversSection: some View {
             Section {
                 if store.machines.allSatisfy({ !$0.hasRemoteDesktop }) {
-                    EmptyStateView(
-                        "No remote desktops",
-                        systemImage: "display",
-                        message: "Choose VNC or UU Remote under Remote Desktop when you edit a server.",
-                        actionTitle: "New Server"
-                    ) {
-                        openNewServer = true
+                    ContentUnavailableView {
+                        Label("No remote desktops", systemImage: "display")
+                    } description: {
+                        Text("Choose VNC or UU Remote under Remote Desktop when you edit a server.")
+                    } actions: {
+                        Button("New Server") { openNewServer = true }
+                            .buttonStyle(.borderedProminent)
                     }
                     .rxListRow()
                 } else if servers.isEmpty {
@@ -149,7 +149,7 @@
                 } label: {
                     HStack(spacing: RX.Space.s3) {
                         Image(systemName: account.isLoggedIn ? "person.crop.circle.fill" : "person.crop.circle")
-                            .font(.system(size: 26))
+                            .font(.title)
                             .foregroundStyle(account.isLoggedIn ? Color.rxAccent : Color.rxInkSecondary)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(account.isLoggedIn ? (account.nickname.isEmpty ? "Signed in" : "\(account.nickname)") : "Not signed in")
@@ -212,7 +212,8 @@
                 Spacer()
                 if let saved {
                     Button("Connect") { ServerActions.openDesktop(saved.id) }
-                        .buttonStyle(.rx(size: .small))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                 } else {
                     // A Mac asks for an account: the editor is where it goes.
                     Button("Add…") {
@@ -220,7 +221,8 @@
                         store.save(machine)
                         edit(machine.id)
                     }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .accessibilityHint("Save as a VNC server and enter the Mac's user name and password")
                 }
             }
@@ -262,7 +264,8 @@
                 }
                 Spacer()
                 Button(session == nil ? "Connect" : "Show") { ServerActions.openDesktop(machine.id) }
-                    .buttonStyle(.rx(size: .small))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     // A UU device the account lists as offline has no desktop to show.
                     .disabled(session == nil && uuDevice?.isOnline == false)
             }

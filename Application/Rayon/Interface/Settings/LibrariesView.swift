@@ -162,7 +162,7 @@ private struct LibraryLicenseView: View {
 
     /// Small enough on the Mac that an 80-column license keeps its lines.
     #if os(macOS)
-        private static let textFont = Font.system(size: 11, design: .monospaced)
+        private static let textFont = Font.subheadline.monospaced()
     #else
         private static let textFont = Font.footnote.monospaced()
     #endif

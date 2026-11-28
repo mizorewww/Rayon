@@ -31,7 +31,7 @@ public struct MetricView: View {
                 .animation(.easeOut(duration: 0.3), value: value)
             if !unit.isEmpty {
                 Text(unit)
-                    .font(size == .xl ? .rxUnit : .system(size: 12, weight: .medium))
+                    .font(size == .xl ? .rxUnit : .rxHelp.weight(.medium))
                     .foregroundStyle(.rxInk)
             }
         }
@@ -130,7 +130,7 @@ public struct FactsRow: View {
                 VStack(alignment: .leading, spacing: RX.Space.s1) {
                     CapsLabel(fact.label)
                     RedactableText(fact.value, redacted: fact.redacted)
-                        .font(fact.monospaced ? .system(size: 13, weight: .medium, design: .monospaced) : .rxMetricMD)
+                        .font(fact.monospaced ? .rxCode.weight(.medium) : .rxMetricMD)
                         .foregroundStyle(.rxInk)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -144,41 +144,49 @@ public struct FactsRow: View {
 }
 
 public enum RXFormat {
+    private static let byteStyle = ByteCountFormatStyle(
+        style: .memory,
+        allowedUnits: .all,
+        spellsOutZero: false,
+        includesActualByteCount: false
+    )
+
     /// `23 %` style percentages: integers.
     public static func percent(_ value: Double) -> String {
         guard value.isFinite else { return "0" }
-        return String(Int(value.rounded()))
+        return Int(value.rounded()).formatted(.number.grouping(.never))
     }
 
     /// One decimal for rates and sizes.
     public static func oneDecimal(_ value: Double) -> String {
         guard value.isFinite else { return "0" }
-        return String(format: "%.1f", value)
+        return value.formatted(.number.precision(.fractionLength(1)).grouping(.never))
     }
 
-    /// Splits a byte count into a number and a unit (`1.4`, `MB`) using 1024-base (KiB/MiB/GiB scale).
+    /// Splits a byte count into a number and a unit (`1.4`, `MB`) using `ByteCountFormatStyle`.
     public static func bytes(_ bytes: Double) -> (value: String, unit: String) {
-        let units = ["B", "KB", "MB", "GB", "TB", "PB"]
-        var value = max(0, bytes.isFinite ? bytes : 0)
-        var index = 0
-        while value >= 1024, index < units.count - 1 {
-            value /= 1024
-            index += 1
+        let count = Int64(max(0, bytes.isFinite ? bytes : 0).rounded())
+        let attributed = byteStyle.attributed.format(count)
+        var number = ""
+        var unit = ""
+        for run in attributed.runs {
+            if run.byteCount == .value {
+                number += String(attributed[run.range].characters)
+            } else if case .unit = run.byteCount {
+                unit += String(attributed[run.range].characters)
+            }
         }
-        if index == 0 || value >= 100 {
-            return (String(Int(value.rounded())), units[index])
-        }
-        return (String(format: "%.1f", value), units[index])
+        return (number.isEmpty ? byteStyle.format(count) : number, unit)
     }
 
     public static func bytesString(_ value: Double) -> String {
-        let pair = bytes(value)
-        return "\(pair.value) \(pair.unit)"
+        let count = Int64(max(0, value.isFinite ? value : 0).rounded())
+        return byteStyle.format(count)
     }
 
     public static func rate(_ bytesPerSecond: Double) -> (value: String, unit: String) {
         let pair = bytes(bytesPerSecond)
-        return (pair.value, pair.unit + "/s")
+        return (pair.value, pair.unit.isEmpty ? "/s" : "\(pair.unit)/s")
     }
 
     public static func rateString(_ bytesPerSecond: Double) -> String {
@@ -186,18 +194,12 @@ public enum RXFormat {
         return "\(pair.value) \(pair.unit)"
     }
 
-    private static let durationFormatter: DateComponentsFormatter = {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.day, .hour, .minute]
-        formatter.unitsStyle = .abbreviated
-        formatter.maximumUnitCount = 2
-        return formatter
-    }()
-
-    /// "41 days, 3 h" style uptime.
+    /// "41 days, 3 hr" style uptime.
     public static func duration(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds > 0 else { return "—" }
-        return durationFormatter.string(from: seconds) ?? "—"
+        return Duration.seconds(seconds).formatted(
+            .units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 2)
+        )
     }
 
     /// "2 min ago", "Yesterday" style relative dates; "Never" before 1971.

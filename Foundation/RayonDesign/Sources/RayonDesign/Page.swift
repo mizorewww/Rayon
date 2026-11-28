@@ -2,7 +2,7 @@
 //  Page.swift
 //  RayonDesign
 //
-//  Page headers, empty states, code surfaces, tables, sheets and the progress HUD.
+//  Page headers, code surfaces, tables, sheets and the progress HUD.
 //
 
 import SwiftUI
@@ -35,58 +35,6 @@ public struct PageTitle: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-// MARK: - Empty state
-
-/// What a list shows when empty: icon, heading, one sentence, the one fixing action.
-public struct EmptyStateView: View {
-    let systemImage: String
-    let title: LocalizedStringResource
-    let message: LocalizedStringResource?
-    let actionTitle: LocalizedStringResource?
-    let action: (() -> Void)?
-
-    public init(
-        _ title: LocalizedStringResource,
-        systemImage: String,
-        message: LocalizedStringResource? = nil,
-        actionTitle: LocalizedStringResource? = nil,
-        action: (() -> Void)? = nil
-    ) {
-        self.title = title
-        self.systemImage = systemImage
-        self.message = message
-        self.actionTitle = actionTitle
-        self.action = action
-    }
-
-    public var body: some View {
-        VStack(spacing: RX.Space.s3) {
-            Image(systemName: systemImage)
-                .font(.system(size: 28, weight: .regular))
-                .foregroundStyle(.rxInkSecondary)
-                .frame(height: 36)
-                .rxPop()
-            Text(title)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.rxInk)
-            if let message {
-                Text(message)
-                    .font(.rxBody)
-                    .foregroundStyle(.rxInkSecondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 320)
-            }
-            if let actionTitle, let action {
-                Button(String(localized: actionTitle), action: action)
-                    .buttonStyle(.rxPrimary)
-                    .padding(.top, RX.Space.s1)
-            }
-        }
-        .padding(RX.Space.s6)
-        .frame(maxWidth: .infinity)
     }
 }
 
@@ -203,7 +151,8 @@ public struct ProgressRowView: View {
                     .lineLimit(1)
                 if let cancel {
                     Button(String(localized: "Cancel", bundle: .module), action: cancel)
-                        .buttonStyle(.rx(size: .small))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                 }
             }
             if let fraction {

@@ -533,10 +533,15 @@ public struct RemoteDesktopStageView: View {
         stagePixels = CGSize(width: width, height: height)
     }
 
+    private static let bitrateStyle = ByteCountFormatStyle(
+        style: .decimal,
+        allowedUnits: [.kb, .mb, .gb],
+        spellsOutZero: false,
+        includesActualByteCount: false
+    )
+
     private static func rate(_ bits: Int) -> String {
-        bits >= 1_000_000
-            ? String(format: String(localized: "%.1f Mbps", bundle: .module), Double(bits) / 1_000_000)
-            : String(localized: "\(max(bits / 1000, 0)) Kbps", bundle: .module)
+        "\(bitrateStyle.format(Int64(max(bits, 0) / 8)))/s"
     }
 
     @ViewBuilder private var qualityChoices: some View {

@@ -50,7 +50,7 @@
                 Spacer()
                 if !finished {
                     Button("Stop") { context.stopAll() }
-                        .buttonStyle(.rx)
+                        .buttonStyle(.bordered)
                 }
                 Button("Done") {
                     if finished {
@@ -68,7 +68,7 @@
                         }
                     }
                 }
-                .buttonStyle(.rxPrimary)
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
             }
             .frame(width: 820)
@@ -93,7 +93,7 @@
                                 }
                                 Spacer()
                                 duration(state)
-                                    .font(.system(size: 12).monospacedDigit())
+                                    .font(.callout.monospacedDigit())
                                     .foregroundStyle(.rxInkSecondary)
                             }
                             .padding(.horizontal, RX.Space.s2)

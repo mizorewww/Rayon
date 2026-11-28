@@ -22,7 +22,7 @@ struct FolderBreadcrumb: View {
             ForEach(Array(shown.enumerated()), id: \.offset) { position, index in
                 if position > 0 {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(.rxInkTertiary)
                 }
                 if let index {
@@ -31,7 +31,7 @@ struct FolderBreadcrumb: View {
                         navigate(path(upTo: index))
                     } label: {
                         Text(components[index])
-                            .font(.system(size: 13, weight: isLast ? .semibold : .regular))
+                            .font(.rxBody.weight(isLast ? .semibold : .regular))
                             .foregroundStyle(isLast ? Color.rxInk : Color.rxInkSecondary)
                             .lineLimit(1)
                             .padding(.horizontal, 4)
