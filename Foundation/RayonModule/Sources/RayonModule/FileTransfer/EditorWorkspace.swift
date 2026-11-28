@@ -35,18 +35,22 @@ public final class EditorDocument: ObservableObject, Identifiable {
     @Published public private(set) var isEdited = false
     @Published public private(set) var saving = false
     @Published public var language = EditorLanguage.plain
+    @Published public private(set) var indentation = EditorIndentation.spaces(4)
     public let caret = EditorCaretPosition()
 
     /// Not published: the editor view holds what is typed, and publishing every
     /// keystroke would redraw the page around it.
     public var text = "" {
         didSet {
-            let edited = text != savedText
-            if edited != isEdited { isEdited = edited }
+            guard !suppressDirtyTracking else { return }
+            updateEditedState()
         }
     }
 
     private var savedText = ""
+    private var savedUTF8Count = 0
+    private var suppressDirtyTracking = false
+    private var cleanCheckTask: Task<Void, Never>?
 
     public var name: String { (path as NSString).lastPathComponent }
     public var folder: String { (path as NSString).deletingLastPathComponent }
@@ -62,9 +66,7 @@ public final class EditorDocument: ObservableObject, Identifiable {
         public init(path: String, context: FileTransferContext, preview: String) {
             self.path = path
             self.context = context
-            savedText = preview
-            text = preview
-            language = EditorLanguage.detect(fileName: (path as NSString).lastPathComponent, firstLine: String(preview.prefix { $0 != "\n" }))
+            applyLoadedText(preview)
             phase = .editing
         }
     #endif
@@ -75,10 +77,7 @@ public final class EditorDocument: ObservableObject, Identifiable {
         Task {
             do {
                 let loaded = try await context.readText(at: path)
-                savedText = loaded
-                text = loaded
-                let firstLine = loaded.prefix { $0 != "\n" }
-                language = EditorLanguage.detect(fileName: name, firstLine: String(firstLine))
+                applyLoadedText(loaded)
                 phase = .editing
             } catch {
                 phase = .failed(error.localizedDescription)
@@ -86,7 +85,54 @@ public final class EditorDocument: ObservableObject, Identifiable {
         }
     }
 
+    private func applyLoadedText(_ loaded: String) {
+        cleanCheckTask?.cancel()
+        cleanCheckTask = nil
+        savedText = loaded
+        savedUTF8Count = loaded.utf8.count
+        suppressDirtyTracking = true
+        text = loaded
+        suppressDirtyTracking = false
+        if isEdited { isEdited = false }
+        let firstLine = loaded.prefix { $0 != "\n" }
+        language = EditorLanguage.detect(fileName: name, firstLine: String(firstLine))
+        indentation = EditorIndentation.detect(in: loaded)
+    }
+
+    private func updateEditedState() {
+        cleanCheckTask?.cancel()
+        cleanCheckTask = nil
+        // Different UTF-8 byte count is guaranteed O(1) on native Swift String
+        // and covers almost every keystroke without scanning the buffer.
+        if text.utf8.count != savedUTF8Count {
+            if !isEdited { isEdited = true }
+            return
+        }
+        if !isEdited {
+            let edited = text != savedText
+            if edited { isEdited = true }
+            return
+        }
+        if savedUTF8Count <= 65536 {
+            if text == savedText { isEdited = false }
+            return
+        }
+        cleanCheckTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled, let self else { return }
+            if self.text.utf8.count == self.savedUTF8Count, self.text == self.savedText, self.isEdited {
+                self.isEdited = false
+            }
+        }
+    }
+
     public func save(onError: (@MainActor (String) -> Void)? = nil) {
+        cleanCheckTask?.cancel()
+        cleanCheckTask = nil
+        if text.utf8.count == savedUTF8Count, text == savedText {
+            if isEdited { isEdited = false }
+            return
+        }
         guard phase == .editing, isEdited, !saving else { return }
         let snapshot = text
         saving = true
@@ -95,7 +141,8 @@ public final class EditorDocument: ObservableObject, Identifiable {
             do {
                 try await context.writeText(snapshot, to: path)
                 savedText = snapshot
-                isEdited = text != snapshot
+                savedUTF8Count = snapshot.utf8.count
+                updateEditedState()
                 if context.currentUrl.path == folder { context.loadCurrentFileList() }
             } catch {
                 let message = String(localized: "Couldn't save \(name). \(error.localizedDescription)", bundle: .module)

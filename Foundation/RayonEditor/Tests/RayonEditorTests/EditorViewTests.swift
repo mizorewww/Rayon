@@ -42,6 +42,13 @@ final class EditorViewTests: XCTestCase {
         controller.loadView()
         sync.show("echo hello-snippet; uname -s")
         XCTAssertEqual(controller.text, "echo hello-snippet; uname -s")
+
+        // Editor-originated updates recorded via `noteEditorDidChange` short-circuit
+        // without calling `setText` or re-reading `NSTextStorage`.
+        let typed = "echo edited\n"
+        sync.noteEditorDidChange(typed)
+        sync.show(typed)
+        XCTAssertEqual(controller.text, "echo hello-snippet; uname -s")
     }
 }
 #endif
