@@ -69,7 +69,7 @@ public extension RayonStore {
         let inside = machines(inFolder: id)
         deleteMachines(inside.filter(\.uuManaged).map(\.id))
         moveServers(inside.filter { !$0.uuManaged }.map(\.id), toFolder: nil)
-        remove(RDFolder.self, ids: [id], from: \.folders)
+        removeFolders([id])
     }
 
     /// Puts servers in a folder (nil is the default one).

@@ -39,17 +39,34 @@ extension RayonStorage {
 
     /// Takes a change off the queue once iCloud has it, unless the record
     /// changed again since what was sent.
-    func dequeue(table: String, id: UUID, sentModified: Date) {
-        let entries: [UploadQueueEntry] = (try? db.getObjects(
-            fromTable: UploadQueueEntry.tableName,
-            where: UploadQueueEntry.Properties.tableName == table && UploadQueueEntry.Properties.objectId == id.uuidString
-        )) ?? []
-        for entry in entries where entry.modified.millisecondsSince1970 <= sentModified.millisecondsSince1970 {
-            try? db.delete(
-                fromTable: UploadQueueEntry.tableName,
-                where: UploadQueueEntry.Properties.tableName == table && UploadQueueEntry.Properties.objectId == id.uuidString
-            )
+    func dequeue(table: String, id: UUID, sentModified: Date, handle: Handle? = nil) {
+        let condition = UploadQueueEntry.Properties.tableName == table && UploadQueueEntry.Properties.objectId == id.uuidString
+        let entries: [UploadQueueEntry] = if let handle {
+            (try? handle.getObjects(fromTable: UploadQueueEntry.tableName, where: condition)) ?? []
+        } else {
+            (try? db.getObjects(fromTable: UploadQueueEntry.tableName, where: condition)) ?? []
         }
+        for entry in entries where entry.modified.millisecondsSince1970 <= sentModified.millisecondsSince1970 {
+            if let handle {
+                try? handle.delete(fromTable: UploadQueueEntry.tableName, where: condition)
+            } else {
+                try? db.delete(fromTable: UploadQueueEntry.tableName, where: condition)
+            }
+        }
+    }
+
+    func recordSentRecords(_ saved: [(recordName: String, systemFields: Data, sentModified: Date?)]) {
+        guard !saved.isEmpty else { return }
+        try? db.run(transaction: { handle in
+            for item in saved {
+                self.setSystemFields(item.systemFields, for: item.recordName, handle: handle)
+                if let (table, id) = Self.parse(recordName: item.recordName),
+                   let sentModified = item.sentModified
+                {
+                    self.dequeue(table: table, id: id, sentModified: sentModified, handle: handle)
+                }
+            }
+        })
     }
 
     /// Queues every record again, for an account that has none of them.
@@ -76,7 +93,7 @@ extension RayonStorage {
               let type = Self.recordType(named: table)
         else { return nil }
         func read<T: StoredRecord>(_: T.Type) -> (any StoredRecord)? {
-            row(T.self, id: id).map(withSecrets)
+            row(T.self, id: id).map { withSecrets($0) }
         }
         return read(type)
     }
@@ -91,9 +108,16 @@ extension RayonStorage {
         return row?.systemFields
     }
 
-    func setSystemFields(_ data: Data?, for recordName: String) {
+    func setSystemFields(_ data: Data?, for recordName: String, handle: Handle? = nil) {
         if let data {
-            try? db.insertOrReplace([SyncMetadata(recordName: recordName, systemFields: data)], intoTable: SyncMetadata.tableName)
+            let entry = [SyncMetadata(recordName: recordName, systemFields: data)]
+            if let handle {
+                try? handle.insertOrReplace(entry, intoTable: SyncMetadata.tableName)
+            } else {
+                try? db.insertOrReplace(entry, intoTable: SyncMetadata.tableName)
+            }
+        } else if let handle {
+            try? handle.delete(fromTable: SyncMetadata.tableName, where: SyncMetadata.Properties.recordName == recordName)
         } else {
             try? db.delete(fromTable: SyncMetadata.tableName, where: SyncMetadata.Properties.recordName == recordName)
         }
@@ -117,18 +141,73 @@ extension RayonStorage {
         case tookRemote
     }
 
+    final class RemoteSyncTransaction {
+        fileprivate let storage: RayonStorage
+        fileprivate let handle: Handle
+        fileprivate var queuedChanges = false
+        fileprivate var removedSecretAccounts: [String] = []
+
+        fileprivate init(storage: RayonStorage, handle: Handle) {
+            self.storage = storage
+            self.handle = handle
+        }
+
+        @discardableResult
+        func mergeRemote<T: StoredRecord>(_ remote: T) throws -> MergeOutcome {
+            try storage.mergeRemoteInTransaction(remote, handle: handle, queuedChanges: &queuedChanges)
+        }
+
+        func setSystemFields(_ data: Data?, for recordName: String) {
+            storage.setSystemFields(data, for: recordName, handle: handle)
+        }
+
+        func removeForSync(table: String, id: UUID) {
+            guard let type = RayonStorage.recordType(named: table) else { return }
+            storage.removeForSyncInTransaction(type, table: table, id: id, handle: handle, removedSecretAccounts: &removedSecretAccounts)
+        }
+    }
+
+    /// Runs a batch of remote record merges and zone deletions inside a
+    /// single write lock and a single SQLite transaction.
+    func withSyncTransaction(_ body: (RemoteSyncTransaction) throws -> Void) throws {
+        try requireOpen()
+        var queuedChanges = false
+        var removedAccounts: [String] = []
+        try writes.withLock { _ in
+            try withoutActuallyEscaping(body) { body in
+                try db.run(transaction: { handle in
+                    let tx = RemoteSyncTransaction(storage: self, handle: handle)
+                    try body(tx)
+                    queuedChanges = tx.queuedChanges
+                    removedAccounts = tx.removedSecretAccounts
+                })
+            }
+        }
+        for account in removedAccounts {
+            try? secrets.remove(account)
+        }
+        if queuedChanges {
+            NotificationCenter.default.post(name: Self.didQueueChanges, object: self)
+        }
+    }
+
     /// Merges a record from another device: the later change wins, and a
     /// record taken from there keeps what belongs to this device.
     @discardableResult
     func mergeRemote<T: StoredRecord>(_ remote: T) throws -> MergeOutcome {
         // A save here in between would be overwritten, and its queued
         // upload taken off the queue.
-        try requireOpen()
-        return try writes.withLock { _ in try mergeRemoteLocked(remote) }
+        var outcome: MergeOutcome = .unchanged
+        try withSyncTransaction { tx in outcome = try tx.mergeRemote(remote) }
+        return outcome
     }
 
-    private func mergeRemoteLocked<T: StoredRecord>(_ remote: T) throws -> MergeOutcome {
-        let local = row(T.self, id: remote.id).map(withSecrets)
+    fileprivate func mergeRemoteInTransaction<T: StoredRecord>(
+        _ remote: T,
+        handle: Handle,
+        queuedChanges: inout Bool
+    ) throws -> MergeOutcome {
+        let local = row(T.self, id: remote.id, handle: handle).map { withSecrets($0, handle: handle) }
         switch RecordMerge.resolve(local: local, remote: remote) {
         case .same:
             // The same change, whose secrets this device could not read
@@ -136,30 +215,26 @@ extension RayonStorage {
             // the other device's fill them in.
             guard let local, local.secretsUnread, !remote.removed, remote.secrets != T.Secrets() else { return .unchanged }
             let present = try writeSecrets(of: remote)
-            try db.run(transaction: { handle in try self.notePresence(present, of: remote, handle: handle) })
+            try notePresence(present, of: remote, handle: handle)
             return .tookRemote
         case .keepLocal:
             guard let local else { return .unchanged }
-            try db.run(transaction: { handle in
-                try self.enqueueUpload(T.self, id: local.id, modified: local.modified, handle: handle)
-            })
-            NotificationCenter.default.post(name: Self.didQueueChanges, object: self)
+            try enqueueUpload(T.self, id: local.id, modified: local.modified, handle: handle)
+            queuedChanges = true
             return .keptLocal
         case let .takeRemote(record):
             var record = record
             record.secretsUnread = false
             if record.removed { record.secrets = .init() }
             let present = try writeSecrets(of: record)
-            try db.run(transaction: { handle in
-                try handle.insertOrReplace([record], intoTable: T.tableName)
-                try self.notePresence(present, of: record, handle: handle)
-                // What came from there need not go back.
-                try handle.delete(
-                    fromTable: UploadQueueEntry.tableName,
-                    where: UploadQueueEntry.Properties.tableName == T.tableName
-                        && UploadQueueEntry.Properties.objectId == record.id.uuidString
-                )
-            })
+            try handle.insertOrReplace([record], intoTable: T.tableName)
+            try notePresence(present, of: record, handle: handle)
+            // What came from there need not go back.
+            try handle.delete(
+                fromTable: UploadQueueEntry.tableName,
+                where: UploadQueueEntry.Properties.tableName == T.tableName
+                    && UploadQueueEntry.Properties.objectId == record.id.uuidString
+            )
             return .tookRemote
         }
     }
@@ -167,24 +242,30 @@ extension RayonStorage {
     /// A record gone from iCloud altogether (its zone reset, say): it goes
     /// here too, with its secrets and anything queued for it.
     func removeForSync(table: String, id: UUID) {
-        guard let type = Self.recordType(named: table) else { return }
-        writes.withLock { _ in removeForSyncLocked(type, table: table, id: id) }
+        try? withSyncTransaction { tx in tx.removeForSync(table: table, id: id) }
     }
 
-    private func removeForSyncLocked(_ type: any StoredRecord.Type, table: String, id: UUID) {
+    fileprivate func removeForSyncInTransaction(
+        _ type: any StoredRecord.Type,
+        table: String,
+        id: UUID,
+        handle: Handle,
+        removedSecretAccounts: inout [String]
+    ) {
         func remove<T: StoredRecord>(_: T.Type) {
-            try? db.run(transaction: { handle in
-                try handle.delete(fromTable: T.tableName, where: Column(named: "id") == id.uuidString)
-                try handle.delete(
-                    fromTable: UploadQueueEntry.tableName,
-                    where: UploadQueueEntry.Properties.tableName == T.tableName
-                        && UploadQueueEntry.Properties.objectId == id.uuidString
-                )
-                try handle.delete(fromTable: SecretPresence.tableName, where: SecretPresence.Properties.account == "\(T.tableName).\(id.uuidString)")
-            })
-            try? secrets.remove("\(T.tableName).\(id.uuidString)")
+            let account = "\(T.tableName).\(id.uuidString)"
+            try? handle.delete(fromTable: T.tableName, where: Column(named: "id") == id.uuidString)
+            try? handle.delete(
+                fromTable: UploadQueueEntry.tableName,
+                where: UploadQueueEntry.Properties.tableName == T.tableName
+                    && UploadQueueEntry.Properties.objectId == id.uuidString
+            )
+            try? handle.delete(fromTable: SecretPresence.tableName, where: SecretPresence.Properties.account == account)
+            if T.Secrets.self != NoSecrets.self {
+                removedSecretAccounts.append(account)
+            }
         }
         remove(type)
-        setSystemFields(nil, for: Self.recordName(table: table, id: id))
+        setSystemFields(nil, for: Self.recordName(table: table, id: id), handle: handle)
     }
 }

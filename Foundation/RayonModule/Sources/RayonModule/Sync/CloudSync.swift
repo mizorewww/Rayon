@@ -365,27 +365,61 @@ public actor CloudSync {
     /// is merged: with them, the version here would be sent over the one it
     /// failed to take. One that fails is merged again later.
     func receive(_ ck: CKRecord) -> Bool {
-        let name = ck.recordID.recordName
-        guard let (table, _) = RayonStorage.parse(recordName: name),
-              preferences.syncs(table: table)
-        else {
-            setFailedMerges(failedMerges.subtracting([name]))
-            return false
-        }
+        receiveBatch(modifications: [ck], deletions: [])
+    }
+
+    @discardableResult
+    func receiveBatch(modifications: [CKRecord], deletions: [CKRecord.ID]) -> Bool {
+        guard !modifications.isEmpty || !deletions.isEmpty else { return false }
+        var cleared: Set<String> = []
+        var failed: Set<String> = []
+        var changed = false
         do {
-            let record = try CloudRecordCoding.decode(ck)
-            func merge<T: StoredRecord>(_ record: T) throws -> Bool {
-                try storage.mergeRemote(record) == .tookRemote
+            try storage.withSyncTransaction { tx in
+                for ck in modifications {
+                    let name = ck.recordID.recordName
+                    guard let (table, _) = RayonStorage.parse(recordName: name),
+                          preferences.syncs(table: table)
+                    else {
+                        cleared.insert(name)
+                        continue
+                    }
+                    do {
+                        let record = try CloudRecordCoding.decode(ck)
+                        func merge<T: StoredRecord>(_ record: T) throws -> Bool {
+                            try tx.mergeRemote(record) == .tookRemote
+                        }
+                        let took = try merge(record)
+                        tx.setSystemFields(CloudRecordCoding.encode(systemFields: ck), for: name)
+                        cleared.insert(name)
+                        changed = took || changed
+                    } catch {
+                        Logger.syncEngine.errorFile("could not take \(public: name), retrying after the next fetch: \(error)")
+                        failed.insert(name)
+                    }
+                }
+                for recordID in deletions {
+                    let name = recordID.recordName
+                    guard let (table, id) = RayonStorage.parse(recordName: name),
+                          preferences.syncs(table: table)
+                    else { continue }
+                    tx.removeForSync(table: table, id: id)
+                    cleared.insert(name)
+                    changed = true
+                }
             }
-            let took = try merge(record)
-            storage.setSystemFields(CloudRecordCoding.encode(systemFields: ck), for: name)
-            setFailedMerges(failedMerges.subtracting([name]))
-            return took
         } catch {
-            Logger.syncEngine.errorFile("could not take \(public: name), retrying after the next fetch: \(error)")
-            setFailedMerges(failedMerges.union([name]))
-            return false
+            for ck in modifications {
+                let name = ck.recordID.recordName
+                if let (table, _) = RayonStorage.parse(recordName: name), preferences.syncs(table: table) {
+                    Logger.syncEngine.errorFile("could not take \(public: name), retrying after the next fetch: \(error)")
+                    failed.insert(name)
+                }
+            }
+            changed = false
         }
+        setFailedMerges(failedMerges.subtracting(cleared).union(failed))
+        return changed
     }
 
     /// Fetches the records that failed to merge and merges them again, in
@@ -404,17 +438,23 @@ public actor CloudSync {
                 Logger.syncEngine.errorFile("fetching records to merge again failed: \(error)")
                 break
             }
+            var fetched: [CKRecord] = []
+            var missing: Set<String> = []
             for (id, result) in results {
                 switch result {
                 case let .success(record):
-                    changed = receive(record) || changed
+                    fetched.append(record)
                 case let .failure(error as CKError) where error.code == .unknownItem:
                     // Deleted there since: the deletion comes with a fetch.
-                    setFailedMerges(failedMerges.subtracting([id.recordName]))
+                    missing.insert(id.recordName)
                 case .failure:
                     break
                 }
             }
+            if !missing.isEmpty {
+                setFailedMerges(failedMerges.subtracting(missing))
+            }
+            changed = receiveBatch(modifications: fetched, deletions: []) || changed
         }
         if changed { notifyMerged() }
     }
@@ -462,29 +502,22 @@ public actor CloudSync {
             Task { await retryFailedMerges { try await database.records(for: $0) } }
 
         case let .fetchedRecordZoneChanges(changes):
-            var changed = false
-            for modification in changes.modifications {
-                changed = receive(modification.record) || changed
-            }
-            for deletion in changes.deletions {
-                guard let (table, id) = RayonStorage.parse(recordName: deletion.recordID.recordName),
-                      preferences.syncs(table: table)
-                else { continue }
-                storage.removeForSync(table: table, id: id)
-                setFailedMerges(failedMerges.subtracting([deletion.recordID.recordName]))
-                changed = true
-            }
+            let changed = receiveBatch(
+                modifications: changes.modifications.map(\.record),
+                deletions: changes.deletions.map(\.recordID)
+            )
             if changed { notifyMerged() }
 
         case let .sentRecordZoneChanges(sent):
-            for record in sent.savedRecords {
-                storage.setSystemFields(CloudRecordCoding.encode(systemFields: record), for: record.recordID.recordName)
-                if let (table, id) = RayonStorage.parse(recordName: record.recordID.recordName),
-                   let modified = record[CloudRecordCoding.Field.modified] as? Int64
-                {
-                    storage.dequeue(table: table, id: id, sentModified: Date(timeIntervalSince1970: TimeInterval(modified) / 1000))
-                }
-            }
+            storage.recordSentRecords(sent.savedRecords.map { record in
+                let sentModified = (record[CloudRecordCoding.Field.modified] as? Int64)
+                    .map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
+                return (
+                    recordName: record.recordID.recordName,
+                    systemFields: CloudRecordCoding.encode(systemFields: record),
+                    sentModified: sentModified
+                )
+            })
             var retry: [CKSyncEngine.PendingRecordZoneChange] = []
             var zoneMissing = false
             var changed = false
