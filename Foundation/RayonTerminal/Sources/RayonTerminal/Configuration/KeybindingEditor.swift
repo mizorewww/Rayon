@@ -2,6 +2,15 @@ import SwiftUI
 
 // MARK: - List
 
+struct ParsedShortcut {
+    let index: Int
+    let raw: String
+    let binding: Keybinding
+    let applies: Bool
+    let searchText: String
+    let conflict: String?
+}
+
 extension TerminalSettings {
     /// The shortcuts in effect: after the last `keybind = clear`, the
     /// ones set; else Ghostty's defaults and then the ones set.
@@ -9,6 +18,48 @@ extension TerminalSettings {
         let own = rawValues("keybind")
         if let clear = own.lastIndex(of: "clear") { return Array(own[(clear + 1)...]) }
         return (SettingCatalog.shared.setting("keybind")?.defaultValue.values ?? []) + own
+    }
+
+    /// Parsed shortcut models cached against the current `keybind` slot so
+    /// view renders and search queries never re-parse unchanged bindings.
+    var parsedShortcuts: [ParsedShortcut] {
+        let entries = shortcuts
+        if cachedShortcutSource == entries {
+            return cachedParsedShortcuts
+        }
+        let parsed = entries.map(Keybinding.init)
+        let applies = parsed.map(KeybindingNames.applies)
+        let shownIndices = parsed.indices.filter { applies[$0] }
+        let byKeys = Dictionary(grouping: shownIndices.filter { parsed[$0].errors.isEmpty }) { parsed[$0].canonical }
+        let built = entries.indices.map { index -> ParsedShortcut in
+            let binding = parsed[index]
+            let isShown = applies[index]
+            let conflictText: String?
+            if isShown, let same = byKeys[binding.canonical], same.count > 1, same.contains(index) {
+                let names = { (indices: [Int]) in
+                    indices.map { "“\(KeybindingNames.summary(parsed[$0]))”" }.formatted(.list(type: .and))
+                }
+                let later = same.filter { $0 > index }
+                if !later.isEmpty {
+                    conflictText = String(localized: "\(names(later)) uses the same keys and is set later, so it wins.", bundle: .module)
+                } else {
+                    conflictText = String(localized: "Uses the same keys as \(names(same.filter { $0 < index })); this one is set later, so it wins.", bundle: .module)
+                }
+            } else {
+                conflictText = nil
+            }
+            return ParsedShortcut(
+                index: index,
+                raw: entries[index],
+                binding: binding,
+                applies: isShown,
+                searchText: isShown ? KeybindingNames.searchText(binding, raw: entries[index]) : "",
+                conflict: conflictText
+            )
+        }
+        cachedShortcutSource = entries
+        cachedParsedShortcuts = built
+        return built
     }
 
     /// Makes `list` the whole set of shortcuts.
@@ -85,33 +136,17 @@ struct KeybindingList: View {
     // MARK: Rows
 
     private func rows() -> (groups: [(title: String, rows: [Row])], hidden: Int) {
-        let entries = settings.shortcuts
-        let parsed = entries.map(Keybinding.init)
-        let shown = parsed.indices.filter { KeybindingNames.applies(parsed[$0]) }
-        // Ghostty drops a line it cannot read, so only valid ones override.
-        let byKeys = Dictionary(grouping: shown.filter { parsed[$0].errors.isEmpty }) { parsed[$0].canonical }
+        let allParsed = settings.parsedShortcuts
+        let shown = allParsed.filter(\.applies)
         var rows = shown
-            .filter { KeybindingNames.contains(KeybindingNames.searchText(parsed[$0], raw: entries[$0]), every: query) }
-            .map { Row(id: $0, binding: parsed[$0], raw: entries[$0], conflict: conflict(of: $0, among: byKeys[parsed[$0].canonical] ?? [], parsed)) }
+            .filter { query.isEmpty || KeybindingNames.contains($0.searchText, every: query) }
+            .map { Row(id: $0.index, binding: $0.binding, raw: $0.raw, conflict: $0.conflict) }
         if let draft { rows.append(Row(id: Self.draftID, binding: draft, raw: draft.rendered)) }
         let groups = (KeybindingNames.groups.map(\.title) + [KeybindingNames.otherGroup]).compactMap { title -> (title: String, rows: [Row])? in
             let members = rows.filter { KeybindingNames.group(of: $0.binding.action) == title }
             return members.isEmpty ? nil : (title, members)
         }
-        return (groups, parsed.count - shown.count)
-    }
-
-    /// Ghostty keeps the last of the lines with the same keys.
-    private func conflict(of index: Int, among same: [Int], _ parsed: [Keybinding]) -> String? {
-        guard same.count > 1, same.contains(index) else { return nil }
-        let names = { (indices: [Int]) in
-            indices.map { "“\(KeybindingNames.summary(parsed[$0]))”" }.formatted(.list(type: .and))
-        }
-        let later = same.filter { $0 > index }
-        if !later.isEmpty {
-            return String(localized: "\(names(later)) uses the same keys and is set later, so it wins.", bundle: .module)
-        }
-        return String(localized: "Uses the same keys as \(names(same.filter { $0 < index })); this one is set later, so it wins.", bundle: .module)
+        return (groups, allParsed.count - shown.count)
     }
 
     // MARK: Changes

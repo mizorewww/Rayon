@@ -1,21 +1,109 @@
 import Foundation
+import GhosttyTerminal
+
+extension TerminalKey {
+    /// Canonical snake_case key name used in Ghostty `keybind` triggers,
+    /// derived directly from `GhosttyTerminal.TerminalKey`.
+    var ghosttyConfigName: String {
+        Self.configNames[self] ?? String(describing: self).lowercased()
+    }
+
+    /// Resolves any Ghostty snake_case key or W3C `KeyboardEvent.code` name
+    /// (such as `"ArrowUp"`, `"KeyK"`, `"Digit4"`, `"NumpadAdd"`) to Ghostty's
+    /// canonical key name in $O(1)$ without per-step regular expressions.
+    static func canonicalConfigName(for raw: String) -> String? {
+        canonicalByAlias[raw.lowercased()]
+    }
+
+    /// True for keys that represent physical functional/navigation/keypad/F-keys
+    /// rather than layout-translated character keys.
+    var isNonCharacterShortcutKey: Bool {
+        switch self {
+        case .enter, .tab, .space, .backspace, .delete, .escape,
+             .home, .end, .help, .insert, .pageUp, .pageDown,
+             .arrowUp, .arrowDown, .arrowLeft, .arrowRight,
+             .numLock, .numpad0, .numpad1, .numpad2, .numpad3, .numpad4,
+             .numpad5, .numpad6, .numpad7, .numpad8, .numpad9,
+             .numpadAdd, .numpadBackspace, .numpadClear, .numpadClearEntry,
+             .numpadComma, .numpadDecimal, .numpadDivide, .numpadEnter,
+             .numpadEqual, .numpadMemoryAdd, .numpadMemoryClear, .numpadMemoryRecall,
+             .numpadMemoryStore, .numpadMemorySubtract, .numpadMultiply,
+             .numpadParenLeft, .numpadParenRight, .numpadSubtract, .numpadSeparator,
+             .numpadUp, .numpadDown, .numpadRight, .numpadLeft, .numpadBegin,
+             .numpadHome, .numpadEnd, .numpadInsert, .numpadDelete, .numpadPageUp, .numpadPageDown,
+             .f1, .f2, .f3, .f4, .f5, .f6, .f7, .f8, .f9, .f10, .f11, .f12,
+             .f13, .f14, .f15, .f16, .f17, .f18, .f19, .f20, .f21, .f22, .f23, .f24, .f25,
+             .printScreen, .scrollLock, .pause, .contextMenu, .convert, .kanaMode, .nonConvert:
+            true
+        default:
+            false
+        }
+    }
+
+    private static let configNames: [TerminalKey: String] = {
+        var map: [TerminalKey: String] = [:]
+        map.reserveCapacity(allCases.count)
+        for key in allCases {
+            map[key] = computeConfigName(for: key)
+        }
+        return map
+    }()
+
+    private static let canonicalByAlias: [String: String] = {
+        var aliases: [String: String] = ["unidentified": "unidentified"]
+        aliases.reserveCapacity(allCases.count * 3)
+        for key in allCases {
+            let canonical = computeConfigName(for: key)
+            let caseName = String(describing: key).lowercased()
+            aliases[canonical] = canonical
+            aliases[caseName] = canonical
+            if caseName.count == 1 {
+                aliases["key\(caseName)"] = canonical
+            }
+        }
+        return aliases
+    }()
+
+    private static func computeConfigName(for key: TerminalKey) -> String {
+        let raw = String(describing: key)
+        if raw.count == 1 { return "key_\(raw)" }
+        if raw.hasPrefix("f"), raw.dropFirst().allSatisfy(\.isNumber) { return raw }
+        var out = ""
+        out.reserveCapacity(raw.count + 4)
+        var previousWasLetter = false
+        for scalar in raw.unicodeScalars {
+            if CharacterSet.uppercaseLetters.contains(scalar) {
+                if !out.isEmpty { out.append("_") }
+                out.append(String(scalar).lowercased())
+                previousWasLetter = true
+            } else if CharacterSet.decimalDigits.contains(scalar) {
+                if previousWasLetter { out.append("_") }
+                out.append(Character(scalar))
+                previousWasLetter = false
+            } else {
+                out.append(Character(scalar))
+                previousWasLetter = CharacterSet.letters.contains(scalar)
+            }
+        }
+        return out
+    }
+}
 
 struct KeybindingCatalog: Decodable, Sendable {
-    /// In Ghostty's order, which the key pickers group by.
+    /// In Ghostty's order from `GhosttyTerminal.TerminalKey`, which the key pickers group by.
     let keys: [String]
     let actions: [KeybindingAction]
-    /// Every binding parses each step and its action, so both are looked up
-    /// rather than searched.
     let keySet: Set<String>
     let actionsByName: [String: KeybindingAction]
 
-    private enum CodingKeys: String, CodingKey { case keys, actions }
+    private enum CodingKeys: String, CodingKey { case actions }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        keys = try container.decode([String].self, forKey: .keys)
+        let derivedKeys = ["unidentified"] + TerminalKey.allCases.map(\.ghosttyConfigName)
+        keys = derivedKeys
         actions = try container.decode([KeybindingAction].self, forKey: .actions)
-        keySet = Set(keys)
+        keySet = Set(derivedKeys)
         actionsByName = Dictionary(actions.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -31,7 +119,7 @@ struct KeybindingAction: Decodable, Identifiable, Sendable {
     let allowEmpty: Bool?
     let min: Double?
 }
-struct Keybinding: Equatable {
+struct Keybinding: Equatable, Sendable {
     var prefixes: [String] = []
     var steps: [String] = ["super+k"]
     var action = "ignore"
@@ -77,30 +165,34 @@ struct Keybinding: Equatable {
         default: break
         }
     }
-    /// "KeyK"/"F1" style keys arrive camel-cased from some configs; the
-    /// catalog spells them snake_cased. Compiled once, used per step.
-    private static let lowerDigitToUpperRegex = try! NSRegularExpression(pattern: "([a-z0-9])([A-Z])")
-    private static let letterToDigitRegex = try! NSRegularExpression(pattern: "([a-zA-Z])([0-9])")
+
+    private static let modifierAliases = [
+        "cmd": "super", "command": "super", "control": "ctrl", "opt": "alt", "option": "alt",
+    ]
 
     static func splitStep(_ step: String) -> ([String], String) {
         var mods: [String] = []
         var key = step
         if step == "+" { return ([], "+") }
-        if step.hasSuffix("++") { key = "+"; mods = String(step.dropLast(2)).components(separatedBy: "+") }
-        else if let plus = step.lastIndex(of: "+") { mods = String(step[..<plus]).components(separatedBy: "+"); key = String(step[step.index(after: plus)...]) }
-        let aliases = ["cmd": "super", "command": "super", "control": "ctrl", "opt": "alt", "option": "alt"]
-        mods = mods.filter { !$0.isEmpty }.map { aliases[$0.lowercased()] ?? $0.lowercased() }
-        let lowered = key.lowercased()
-        if !KeybindingCatalog.shared.keySet.contains(lowered), key.unicodeScalars.count > 1, !lowered.hasPrefix("physical:") {
-            key = lowerDigitToUpperRegex.stringByReplacingMatches(
-                in: key, range: NSRange(key.startIndex..., in: key), withTemplate: "$1_$2"
-            )
-            key = letterToDigitRegex.stringByReplacingMatches(
-                in: key, range: NSRange(key.startIndex..., in: key), withTemplate: "$1_$2"
-            )
+        if step.hasSuffix("++") {
+            key = "+"
+            mods = String(step.dropLast(2)).components(separatedBy: "+")
+        } else if let plus = step.lastIndex(of: "+") {
+            mods = String(step[..<plus]).components(separatedBy: "+")
+            key = String(step[step.index(after: plus)...])
         }
-        return (mods, key.lowercased())
+        mods = mods.filter { !$0.isEmpty }.map { modifierAliases[$0.lowercased()] ?? $0.lowercased() }
+        let lowered = key.lowercased()
+        if lowered.hasPrefix("physical:") {
+            let rest = String(lowered.dropFirst("physical:".count))
+            return (mods, "physical:" + (TerminalKey.canonicalConfigName(for: rest) ?? rest))
+        }
+        if key.unicodeScalars.count > 1, let canonical = TerminalKey.canonicalConfigName(for: lowered) {
+            return (mods, canonical)
+        }
+        return (mods, lowered)
     }
+
     static func canonicalStep(_ text: String) -> String {
         let (mods, key) = splitStep(text)
         return (mods.sorted() + [key]).joined(separator: "+")

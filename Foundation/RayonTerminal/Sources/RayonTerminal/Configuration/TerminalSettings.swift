@@ -56,6 +56,8 @@ public final class TerminalSettings {
     @ObservationIgnored private var slots: [String: SettingSlot] = [:]
     @ObservationIgnored private var groupSlots: [String: GroupModifiedSlot] = [:]
     @ObservationIgnored private var groupModifiedCounts: [String: Int] = [:]
+    @ObservationIgnored var cachedShortcutSource: [String]?
+    @ObservationIgnored var cachedParsedShortcuts: [ParsedShortcut] = []
     @ObservationIgnored let undoRevision = UndoRevisionSlot()
     @ObservationIgnored private var directoryVerified = false
 
@@ -394,13 +396,11 @@ public final class TerminalSettings {
         /// these, as one change Undo takes back. Options Rayon's terminal
         /// does not use are skipped and reported.
         func importFromGhostty() {
-            let texts = GhosttyConfigImport.ghosttyFiles.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
-            guard !texts.isEmpty else {
+            guard let parsed = GhosttyConfigImport.loadFiles(GhosttyConfigImport.ghosttyFiles) else {
                 lastImport = GhosttyImport(found: false)
                 return
             }
-            let parsed = GhosttyConfigImport.parse(texts.joined(separator: "\n"))
-            replace(with: config.merging(parsed.values) { $1 }, name: String(localized: "Import from Ghostty", bundle: .module))
+            replace(with: configStorage.merging(parsed.values) { $1 }, name: String(localized: "Import from Ghostty", bundle: .module))
             lastImport = GhosttyImport(imported: parsed.values.count, skipped: parsed.skipped)
         }
     #endif

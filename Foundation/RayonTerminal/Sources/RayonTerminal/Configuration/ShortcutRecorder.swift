@@ -1,3 +1,4 @@
+import GhosttyTerminal
 import SwiftUI
 #if os(macOS)
     import AppKit
@@ -78,7 +79,7 @@ struct ShortcutCaps: View {
 
 /// What a recorder does with a key press: plain Esc cancels, plain Delete
 /// clears when the recorder can, anything else is the new step.
-private enum RecordedPress {
+enum RecordedPress: Equatable {
     case step(String)
     case cancel
     case clear
@@ -86,37 +87,140 @@ private enum RecordedPress {
     case ignore
 
     init(mods: [String], key: String?, canClear: Bool) {
-        guard let key else { self = .ignore; return }
+        guard let key, !key.isEmpty else { self = .ignore; return }
         if mods.isEmpty, key == "escape" { self = .cancel; return }
         if mods.isEmpty, canClear, key == "backspace" || key == "delete" { self = .clear; return }
         self = .step((mods.sorted() + [key]).joined(separator: "+"))
     }
 }
 
+/// Translates platform hardware keycodes (macOS virtual keycodes & USB HID usages)
+/// into `GhosttyTerminal.TerminalKey` cases, supporting all Ghostty function keys
+/// (F1–F24), numeric keypad keys, navigation keys, and ISO/JIS international keys.
+enum PlatformKeyTranslation {
+    static let appKitKeys: [UInt16: TerminalKey] = [
+        0x00: .a, 0x01: .s, 0x02: .d, 0x03: .f, 0x04: .h, 0x05: .g, 0x06: .z, 0x07: .x,
+        0x08: .c, 0x09: .v, 0x0A: .intlBackslash, 0x0B: .b, 0x0C: .q, 0x0D: .w, 0x0E: .e, 0x0F: .r,
+        0x10: .y, 0x11: .t, 0x12: .digit1, 0x13: .digit2, 0x14: .digit3, 0x15: .digit4,
+        0x16: .digit6, 0x17: .digit5, 0x18: .equal, 0x19: .digit9, 0x1A: .digit7, 0x1B: .minus,
+        0x1C: .digit8, 0x1D: .digit0, 0x1E: .bracketRight, 0x1F: .o, 0x20: .u, 0x21: .bracketLeft,
+        0x22: .i, 0x23: .p, 0x24: .enter, 0x25: .l, 0x26: .j, 0x27: .quote, 0x28: .k,
+        0x29: .semicolon, 0x2A: .backslash, 0x2B: .comma, 0x2C: .slash, 0x2D: .n, 0x2E: .m,
+        0x2F: .period, 0x30: .tab, 0x31: .space, 0x32: .backquote, 0x33: .backspace, 0x35: .escape,
+        0x40: .f17, 0x41: .numpadDecimal, 0x43: .numpadMultiply, 0x45: .numpadAdd, 0x47: .numLock,
+        0x4B: .numpadDivide, 0x4C: .numpadEnter, 0x4E: .numpadSubtract, 0x4F: .f18, 0x50: .f19,
+        0x51: .numpadEqual, 0x52: .numpad0, 0x53: .numpad1, 0x54: .numpad2, 0x55: .numpad3,
+        0x56: .numpad4, 0x57: .numpad5, 0x58: .numpad6, 0x59: .numpad7, 0x5A: .f20,
+        0x5B: .numpad8, 0x5C: .numpad9, 0x5D: .intlYen, 0x5E: .intlRo, 0x5F: .numpadComma,
+        0x60: .f5, 0x61: .f6, 0x62: .f7, 0x63: .f3, 0x64: .f8, 0x65: .f9, 0x67: .f11,
+        0x68: .kanaMode, 0x69: .f13, 0x6A: .f16, 0x6B: .f14, 0x6D: .f10, 0x6E: .contextMenu,
+        0x6F: .f12, 0x71: .f15, 0x72: .insert, 0x73: .home, 0x74: .pageUp, 0x75: .delete,
+        0x76: .f4, 0x77: .end, 0x78: .f2, 0x79: .pageDown, 0x7A: .f1,
+        0x7B: .arrowLeft, 0x7C: .arrowRight, 0x7D: .arrowDown, 0x7E: .arrowUp,
+    ]
+
+    static let hidKeys: [UInt16: TerminalKey] = {
+        var map: [UInt16: TerminalKey] = [
+            0x28: .enter, 0x29: .escape, 0x2A: .backspace, 0x2B: .tab, 0x2C: .space,
+            0x2D: .minus, 0x2E: .equal, 0x2F: .bracketLeft, 0x30: .bracketRight, 0x31: .backslash,
+            0x33: .semicolon, 0x34: .quote, 0x35: .backquote, 0x36: .comma, 0x37: .period, 0x38: .slash,
+            0x46: .printScreen, 0x47: .scrollLock, 0x48: .pause, 0x49: .insert, 0x4A: .home,
+            0x4B: .pageUp, 0x4C: .delete, 0x4D: .end, 0x4E: .pageDown,
+            0x4F: .arrowRight, 0x50: .arrowLeft, 0x51: .arrowDown, 0x52: .arrowUp,
+            0x53: .numLock, 0x54: .numpadDivide, 0x55: .numpadMultiply, 0x56: .numpadSubtract,
+            0x57: .numpadAdd, 0x58: .numpadEnter, 0x63: .numpadDecimal, 0x64: .intlBackslash,
+            0x65: .contextMenu, 0x67: .numpadEqual, 0x75: .help, 0x85: .numpadComma,
+            0x87: .intlRo, 0x88: .kanaMode, 0x89: .intlYen,
+        ]
+        let letters: [TerminalKey] = [
+            .a, .b, .c, .d, .e, .f, .g, .h, .i, .j, .k, .l, .m,
+            .n, .o, .p, .q, .r, .s, .t, .u, .v, .w, .x, .y, .z,
+        ]
+        for (i, key) in letters.enumerated() { map[0x04 + UInt16(i)] = key }
+        let digits: [TerminalKey] = [.digit1, .digit2, .digit3, .digit4, .digit5, .digit6, .digit7, .digit8, .digit9, .digit0]
+        for (i, key) in digits.enumerated() { map[0x1E + UInt16(i)] = key }
+        let f1To12: [TerminalKey] = [.f1, .f2, .f3, .f4, .f5, .f6, .f7, .f8, .f9, .f10, .f11, .f12]
+        for (i, key) in f1To12.enumerated() { map[0x3A + UInt16(i)] = key }
+        let numpadDigits: [TerminalKey] = [.numpad1, .numpad2, .numpad3, .numpad4, .numpad5, .numpad6, .numpad7, .numpad8, .numpad9, .numpad0]
+        for (i, key) in numpadDigits.enumerated() { map[0x59 + UInt16(i)] = key }
+        let f13To24: [TerminalKey] = [.f13, .f14, .f15, .f16, .f17, .f18, .f19, .f20, .f21, .f22, .f23, .f24]
+        for (i, key) in f13To24.enumerated() { map[0x68 + UInt16(i)] = key }
+        return map
+    }()
+
+    /// Resolves a key press to Ghostty's canonical trigger key string, preferring
+    /// `TerminalKey.ghosttyConfigName` for functional/keypad/F-keys and the layout's
+    /// unshifted printable scalar for character keys.
+    static func ghosttyKeyString(terminalKey: TerminalKey?, unshiftedText: String?) -> String? {
+        if let terminalKey, terminalKey.isNonCharacterShortcutKey {
+            return terminalKey.ghosttyConfigName
+        }
+        if let unshiftedText {
+            let lowered = unshiftedText.lowercased()
+            if lowered.unicodeScalars.count == 1,
+               let scalar = lowered.unicodeScalars.first,
+               scalar.value > 0x20, scalar.value != 0x7F,
+               !(0xF700 ... 0xF8FF).contains(scalar.value)
+            {
+                return lowered
+            }
+        }
+        if let terminalKey {
+            if let unshifted = terminalKey.usLayoutCharacters?.unshifted {
+                return String(unshifted).lowercased()
+            }
+            return terminalKey.ghosttyConfigName
+        }
+        return nil
+    }
+}
+
 #if os(macOS)
-    /// Captures the next key press, with its modifiers, while `active`. A
-    /// local monitor sees the press before the menu bar, so ⌘ shortcuts the
-    /// app's menus use can be recorded too.
+    /// Captures the next key press with its modifiers while `active`. Uses a
+    /// first-responder view so clicking elsewhere cancels recording cleanly,
+    /// plus a scoped local event monitor only while `active` so menu-bar and
+    /// sheet key equivalents (`⌘,`, `⌘W`, `Esc`) are captured before dispatch.
     private struct KeyRecorder: NSViewRepresentable {
         let active: Bool
         let record: (String) -> Void
         let cancel: () -> Void
         let clear: (() -> Void)?
 
-        final class Coordinator {
+        final class RecorderView: NSView {
             var monitor: Any?
             var handle: ((RecordedPress) -> Void)?
+            var cancelled: (() -> Void)?
             var canClear = false
-            deinit { if let monitor { NSEvent.removeMonitor(monitor) } }
+            var armed = false
+
+            override var acceptsFirstResponder: Bool { true }
+
+            deinit { stopMonitoring() }
+
+            func stopMonitoring() {
+                if let monitor {
+                    NSEvent.removeMonitor(monitor)
+                    self.monitor = nil
+                }
+            }
+
+            override func resignFirstResponder() -> Bool {
+                let resigned = super.resignFirstResponder()
+                if resigned, armed {
+                    armed = false
+                    stopMonitoring()
+                    DispatchQueue.main.async { [weak self] in self?.cancelled?() }
+                }
+                return resigned
+            }
         }
 
-        func makeCoordinator() -> Coordinator { Coordinator() }
-        func makeNSView(context _: Context) -> NSView { NSView() }
+        func makeNSView(context _: Context) -> RecorderView { RecorderView() }
 
-        func updateNSView(_: NSView, context: Context) {
-            let coordinator = context.coordinator
-            coordinator.canClear = clear != nil
-            coordinator.handle = { press in
+        func updateNSView(_ view: RecorderView, context _: Context) {
+            view.canClear = clear != nil
+            view.cancelled = cancel
+            view.handle = { press in
                 switch press {
                 case let .step(step): record(step)
                 case .cancel: cancel()
@@ -124,29 +228,36 @@ private enum RecordedPress {
                 case .ignore: break
                 }
             }
-            if active, coordinator.monitor == nil {
-                coordinator.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak coordinator] event in
-                    guard let coordinator else { return event }
-                    let press = RecordedPress(mods: Self.mods(event.modifierFlags), key: Self.key(for: event), canClear: coordinator.canClear)
-                    if case .ignore = press { return nil }
-                    if let monitor = coordinator.monitor { NSEvent.removeMonitor(monitor) }
-                    coordinator.monitor = nil
-                    coordinator.handle?(press)
-                    return nil
+            view.armed = active
+            if active {
+                if view.window?.firstResponder !== view {
+                    DispatchQueue.main.async { [weak view] in
+                        guard let view, view.armed else { return }
+                        view.window?.makeFirstResponder(view)
+                    }
                 }
-            } else if !active, let monitor = coordinator.monitor {
-                NSEvent.removeMonitor(monitor)
-                coordinator.monitor = nil
+                if view.monitor == nil {
+                    view.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak view] event in
+                        guard let view, view.armed else { return event }
+                        let press = RecordedPress(
+                            mods: Self.mods(event.modifierFlags),
+                            key: Self.key(for: event),
+                            canClear: view.canClear
+                        )
+                        if case .ignore = press { return nil }
+                        view.armed = false
+                        view.stopMonitoring()
+                        view.handle?(press)
+                        return nil
+                    }
+                }
+            } else {
+                view.stopMonitoring()
+                if view.window?.firstResponder === view {
+                    view.window?.makeFirstResponder(nil)
+                }
             }
         }
-
-        private static let specialKeys: [UInt16: String] = [
-            36: "enter", 48: "tab", 49: "space", 51: "backspace", 53: "escape", 117: "delete",
-            115: "home", 119: "end", 116: "page_up", 121: "page_down",
-            123: "arrow_left", 124: "arrow_right", 125: "arrow_down", 126: "arrow_up",
-            122: "f1", 120: "f2", 99: "f3", 118: "f4", 96: "f5", 97: "f6", 98: "f7", 100: "f8",
-            101: "f9", 109: "f10", 103: "f11", 111: "f12",
-        ]
 
         private static func mods(_ flags: NSEvent.ModifierFlags) -> [String] {
             var mods: [String] = []
@@ -158,9 +269,11 @@ private enum RecordedPress {
         }
 
         private static func key(for event: NSEvent) -> String? {
-            if let special = specialKeys[event.keyCode] { return special }
-            guard let character = event.characters(byApplyingModifiers: [])?.lowercased(), character.unicodeScalars.count == 1 else { return nil }
-            return character
+            let terminalKey = PlatformKeyTranslation.appKitKeys[event.keyCode]
+            return PlatformKeyTranslation.ghosttyKeyString(
+                terminalKey: terminalKey,
+                unshiftedText: event.characters(byApplyingModifiers: [])
+            )
         }
     }
 #else
@@ -176,7 +289,6 @@ private enum RecordedPress {
             var handle: ((RecordedPress) -> Void)?
             var canClear = false
             var cancelled: (() -> Void)?
-            /// Mirrors `active` so a queued focus grab dies once recording ended.
             var armed = false
             override var canBecomeFirstResponder: Bool { true }
 
@@ -193,8 +305,6 @@ private enum RecordedPress {
 
             override func resignFirstResponder() -> Bool {
                 let resigned = super.resignFirstResponder()
-                // A tap into another field, or another recorder starting,
-                // ends this recording; the cancel checks it is still this one.
                 if resigned, armed { DispatchQueue.main.async { self.cancelled?() } }
                 return resigned
             }
@@ -221,26 +331,6 @@ private enum RecordedPress {
             }
         }
 
-        private static let specialKeys: [UIKeyboardHIDUsage: String] = [
-            .keyboardReturnOrEnter: "enter", .keyboardTab: "tab", .keyboardSpacebar: "space",
-            .keyboardDeleteOrBackspace: "backspace", .keyboardEscape: "escape", .keyboardDeleteForward: "delete",
-            .keyboardHome: "home", .keyboardEnd: "end", .keyboardPageUp: "page_up", .keyboardPageDown: "page_down",
-            .keyboardLeftArrow: "arrow_left", .keyboardRightArrow: "arrow_right",
-            .keyboardDownArrow: "arrow_down", .keyboardUpArrow: "arrow_up",
-            .keyboardF1: "f1", .keyboardF2: "f2", .keyboardF3: "f3", .keyboardF4: "f4", .keyboardF5: "f5",
-            .keyboardF6: "f6", .keyboardF7: "f7", .keyboardF8: "f8", .keyboardF9: "f9", .keyboardF10: "f10",
-            .keyboardF11: "f11", .keyboardF12: "f12",
-        ]
-
-        /// The unshifted character of the keys whose shifted one differs.
-        private static let unshifted: [UIKeyboardHIDUsage: String] = [
-            .keyboard1: "1", .keyboard2: "2", .keyboard3: "3", .keyboard4: "4", .keyboard5: "5",
-            .keyboard6: "6", .keyboard7: "7", .keyboard8: "8", .keyboard9: "9", .keyboard0: "0",
-            .keyboardHyphen: "-", .keyboardEqualSign: "=", .keyboardOpenBracket: "[", .keyboardCloseBracket: "]",
-            .keyboardBackslash: "\\", .keyboardSemicolon: ";", .keyboardQuote: "'", .keyboardGraveAccentAndTilde: "`",
-            .keyboardComma: ",", .keyboardPeriod: ".", .keyboardSlash: "/",
-        ]
-
         fileprivate static func mods(_ flags: UIKeyModifierFlags) -> [String] {
             var mods: [String] = []
             if flags.contains(.control) { mods.append("ctrl") }
@@ -251,10 +341,14 @@ private enum RecordedPress {
         }
 
         fileprivate static func key(for key: UIKey) -> String? {
-            if let special = specialKeys[key.keyCode] { return special }
-            if key.modifierFlags.contains(.shift) || key.modifierFlags.contains(.alternate), let plain = unshifted[key.keyCode] { return plain }
-            let character = key.charactersIgnoringModifiers.lowercased()
-            return character.unicodeScalars.count == 1 ? character : nil
+            let terminalKey = PlatformKeyTranslation.hidKeys[UInt16(key.keyCode.rawValue)]
+            let shifted = key.modifierFlags.contains(.shift) || key.modifierFlags.contains(.alternate)
+            let unshiftedText: String? = if shifted, let base = terminalKey?.usLayoutCharacters?.unshifted {
+                String(base)
+            } else {
+                key.charactersIgnoringModifiers
+            }
+            return PlatformKeyTranslation.ghosttyKeyString(terminalKey: terminalKey, unshiftedText: unshiftedText)
         }
     }
 #endif

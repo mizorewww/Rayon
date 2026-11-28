@@ -128,9 +128,13 @@ enum LengthValue {
 }
 
 extension Double {
+    private static let posixNumberFormat = FloatingPointFormatStyle<Double>(locale: Locale(identifier: "en_US_POSIX"))
+        .grouping(.never)
+        .precision(.fractionLength(0 ... 4))
+
     /// As a config value: no exponent, no grouping, a "." separator whatever
     /// the region, and no trailing zeros.
     var configText: String {
-        formatted(.number.locale(Locale(identifier: "en_US_POSIX")).grouping(.never).precision(.fractionLength(0 ... 4)))
+        formatted(Self.posixNumberFormat)
     }
 }

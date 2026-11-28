@@ -1,9 +1,5 @@
-#if os(macOS)
-    import AppKit
-#else
-    import UIKit
-#endif
 import BlossomColorPicker
+import GhosttyTerminal
 import SwiftUI
 
 /// A color setting: the BlossomColorPicker swatch, its hex value, and the
@@ -16,6 +12,7 @@ struct ColorControl: View {
     var presets: [Setting.Option] = []
     let title: String
     let set: (String) -> Void
+    @Environment(\.self) private var environment
 
     var body: some View {
         HStack(spacing: 8) {
@@ -34,7 +31,7 @@ struct ColorControl: View {
             // Taken when the picker closes: a value set while it is open would
             // make a new picker under the pointer.
             BlossomColorPicker(initialColor: Color(configHex: effective), onDismiss: { color in
-                let hex = color.configHex
+                let hex = color.configHex(in: environment)
                 if hex.lowercased() != effective.lowercased() { set(hex) }
             })
                 .frame(width: 22, height: 22)
@@ -50,42 +47,23 @@ struct ColorControl: View {
 }
 
 extension Color {
-    /// The basic CSS color names Ghostty also accepts.
-    private static let configNamedColors: [String: Color] = [
-        "black": Color(red: 0, green: 0, blue: 0), "silver": Color(red: 0.75, green: 0.75, blue: 0.75),
-        "gray": Color(red: 0.5, green: 0.5, blue: 0.5), "grey": Color(red: 0.5, green: 0.5, blue: 0.5),
-        "white": Color(red: 1, green: 1, blue: 1), "maroon": Color(red: 0.5, green: 0, blue: 0),
-        "red": Color(red: 1, green: 0, blue: 0), "purple": Color(red: 0.5, green: 0, blue: 0.5),
-        "fuchsia": Color(red: 1, green: 0, blue: 1), "green": Color(red: 0, green: 0.5, blue: 0),
-        "lime": Color(red: 0, green: 1, blue: 0), "olive": Color(red: 0.5, green: 0.5, blue: 0),
-        "yellow": Color(red: 1, green: 1, blue: 0), "navy": Color(red: 0, green: 0, blue: 0.5),
-        "blue": Color(red: 0, green: 0, blue: 1), "teal": Color(red: 0, green: 0.5, blue: 0.5),
-        "aqua": Color(red: 0, green: 1, blue: 1), "cyan": Color(red: 0, green: 1, blue: 1),
-        "magenta": Color(red: 1, green: 0, blue: 1), "orange": Color(red: 1, green: 0.65, blue: 0),
-        "pink": Color(red: 1, green: 0.75, blue: 0.8), "brown": Color(red: 0.65, green: 0.16, blue: 0.16),
-    ]
-
+    /// Resolves any Ghostty color literal (`#RRGGBB`, `#RGB`, or X11/CSS named color)
+    /// via `GhosttyTerminal.TerminalColor` and `ghostty_config_get`.
     init(configHex: String) {
-        let raw = configHex.replacingOccurrences(of: "#", with: "")
-        if raw.count == 6, let n = UInt64(raw, radix: 16) {
-            self.init(red: Double((n >> 16) & 255) / 255, green: Double((n >> 8) & 255) / 255, blue: Double(n & 255) / 255)
-        } else if let named = Self.configNamedColors[raw.lowercased()] {
-            self = named
+        if let terminalColor = GhosttyConfigRuntime.resolveColor(configHex) {
+            self.init(terminalColor)
         } else {
             self = .black
         }
     }
 
-    var configHex: String {
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-        #if os(macOS)
-            guard let color = NSColor(self).usingColorSpace(.sRGB) else { return "#000000" }
-            color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        #else
-            guard UIColor(self).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return "#000000" }
-        #endif
-        func byte(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
-        return String(format: "#%02x%02x%02x", byte(red), byte(green), byte(blue))
+    /// Formats the sRGB `#rrggbb` hex value using SwiftUI's native `Color.Resolved`.
+    func configHex(in environment: EnvironmentValues = EnvironmentValues()) -> String {
+        let resolved = resolve(in: environment)
+        func byte(_ value: Float) -> UInt8 {
+            UInt8((min(max(Double(value), 0), 1) * 255).rounded())
+        }
+        return String(format: "#%02x%02x%02x", byte(resolved.red), byte(resolved.green), byte(resolved.blue))
     }
 }
 

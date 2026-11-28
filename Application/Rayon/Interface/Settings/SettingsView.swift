@@ -15,7 +15,7 @@ import SwiftUI
 
 struct SettingsView: View {
     #if os(macOS)
-        @ObservedObject private var navigation = AppRouter.shared.settingsNavigation
+        private var navigation: ConfigNavigation { AppRouter.shared.settingsNavigation }
         @Environment(\.openWindow) private var openWindow
         /// What is pushed over the page: Libraries, then a library.
         @State private var pushed = NavigationPath()
