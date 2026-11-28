@@ -269,9 +269,10 @@ private struct SettingsSearchResults: View {
             .background(RXBackdrop().ignoresSafeArea())
         #endif
         .task(id: query) {
-            // The first query shows at once; later ones wait for a pause.
-            if found != nil {
-                try? await Task.sleep(for: .milliseconds(150))
+            // Debounce every non-empty query (including the 1st character) so
+            // single-letter typing never stalls mounting 60+ form rows synchronously.
+            if !query.isEmpty {
+                try? await Task.sleep(for: .milliseconds(80))
                 if Task.isCancelled { return }
             }
             found = Found(query)

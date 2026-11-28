@@ -34,6 +34,8 @@ struct Setting: Decodable, Identifiable, Sendable {
     let key: String
     let name: String
     let description: String
+    let plainDescription: String
+    let summary: String
     let note: String?
     let platform: [String]?
     let since: String?
@@ -45,6 +47,33 @@ struct Setting: Decodable, Identifiable, Sendable {
     enum CodingKeys: String, CodingKey {
         case key, name, description, note, platform, since, deprecated, repeatable, widget
         case defaultValue = "default"
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decode(String.self, forKey: .key)
+        name = try c.decode(String.self, forKey: .name)
+        let rawDescription = try c.decode(String.self, forKey: .description)
+        description = rawDescription
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        platform = try c.decodeIfPresent([String].self, forKey: .platform)
+        since = try c.decodeIfPresent(String.self, forKey: .since)
+        deprecated = try c.decodeIfPresent(SettingValue.self, forKey: .deprecated)
+        repeatable = try c.decodeIfPresent(Bool.self, forKey: .repeatable)
+        defaultValue = try c.decode(SettingValue.self, forKey: .defaultValue)
+        widget = try c.decodeIfPresent(Widget.self, forKey: .widget)
+
+        let stripped = rawDescription
+            .replacing(/<[^>]+>/, with: "")
+            .replacingOccurrences(of: "`", with: "")
+            .replacingOccurrences(of: "**", with: "")
+        plainDescription = stripped
+        let firstLine = stripped.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init) ?? stripped
+        if let range = firstLine.range(of: ". ") {
+            summary = String(firstLine[..<range.lowerBound]) + "."
+        } else {
+            summary = firstLine
+        }
     }
 
     struct Widget: Decodable, Sendable {
@@ -89,22 +118,6 @@ struct Setting: Decodable, Identifiable, Sendable {
         let label: String
         let defaultValue: Bool
         enum CodingKeys: String, CodingKey { case id, label; case defaultValue = "default" }
-    }
-
-    /// The documentation without markup, for help text and search.
-    var plainDescription: String {
-        description
-            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "`", with: "")
-            .replacingOccurrences(of: "**", with: "")
-    }
-
-    /// The first sentence of the documentation.
-    var summary: String {
-        let plain = plainDescription
-        let firstLine = plain.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init) ?? plain
-        if let range = firstLine.range(of: ". ") { return String(firstLine[..<range.lowerBound]) + "." }
-        return firstLine
     }
 
     static func documentationURL(_ key: String) -> URL {

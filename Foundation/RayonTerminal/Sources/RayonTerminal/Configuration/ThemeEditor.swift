@@ -196,34 +196,55 @@ private struct ThemeSwatch: View {
     }
 }
 
-/// The 16 palette colors, or all 256: each with its color control and reset.
+/// The 16 palette colors, or all 256: each with a lightweight swatch button,
+/// hex field, and reset. Extended colors 16–255 render inside a bounded
+/// scroll container so `LazyVGrid` stays genuinely lazy inside `Form(.grouped)`.
 struct PaletteEditor: View {
     private var settings: TerminalSettings { .shared }
     @Environment(\.colorScheme) private var scheme
     @State private var showsAll = false
 
+    private static let columns = [GridItem(.adaptive(minimum: 190), spacing: 8)]
+
     var body: some View {
         let overrides = settings.paletteOverrides
+        let isDark = scheme == .dark
         VStack(alignment: .leading, spacing: 8) {
             Toggle(.init("Show all 256 colors", bundle: .module), isOn: $showsAll)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 8)], alignment: .leading, spacing: 6) {
-                ForEach(0 ..< (showsAll ? 256 : 16), id: \.self) { index in
-                    HStack(spacing: 6) {
-                        Text("\(index)").monospacedDigit().foregroundStyle(.secondary).frame(width: 28, alignment: .trailing)
-                        ColorControl(
-                            effective: settings.effectivePalette(index, dark: scheme == .dark),
-                            value: overrides[index],
-                            title: String(localized: "Color \(index)", bundle: .module)
-                        ) { settings.setPalette(index, $0) }
-                        Button { settings.setPalette(index, nil) } label: {
-                            Label(.init("Reset Color \(index)", bundle: .module), systemImage: "arrow.counterclockwise")
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .disabled(overrides[index] == nil)
-                    }
+            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 6) {
+                ForEach(0 ..< 16, id: \.self) { index in
+                    paletteCell(index: index, override: overrides[index], isDark: isDark)
                 }
             }
+            if showsAll {
+                Divider()
+                ScrollView {
+                    LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 6) {
+                        ForEach(16 ..< 256, id: \.self) { index in
+                            paletteCell(index: index, override: overrides[index], isDark: isDark)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .frame(height: 320)
+            }
+        }
+    }
+
+    private func paletteCell(index: Int, override: String?, isDark: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text("\(index)").monospacedDigit().foregroundStyle(.secondary).frame(width: 28, alignment: .trailing)
+            ColorControl(
+                effective: settings.effectivePalette(index, dark: isDark),
+                value: override,
+                title: String(localized: "Color \(index)", bundle: .module)
+            ) { settings.setPalette(index, $0) }
+            Button { settings.setPalette(index, nil) } label: {
+                Label(.init("Reset Color \(index)", bundle: .module), systemImage: "arrow.counterclockwise")
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .disabled(override == nil)
         }
     }
 }

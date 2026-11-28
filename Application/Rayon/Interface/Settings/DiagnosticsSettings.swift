@@ -69,10 +69,7 @@ struct TelemetryReportsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var pending: [TelemetryReport] = []
     @State private var lastSent: TelemetryReport?
-
-    private var json: String {
-        Telemetry.json(pending + (lastSent.map { [$0] } ?? []))
-    }
+    @State private var json = "[]"
 
     private var lead: String {
         let waiting = lastSent == nil
@@ -128,8 +125,11 @@ struct TelemetryReportsSheet: View {
     }
 
     private func load() async {
-        pending = await Telemetry.shared.pendingReports()
-        lastSent = await Telemetry.shared.lastSentReport()
+        let loadedPending = await Telemetry.shared.pendingReports()
+        let loadedLastSent = await Telemetry.shared.lastSentReport()
+        pending = loadedPending
+        lastSent = loadedLastSent
+        json = Telemetry.json(loadedPending + (loadedLastSent.map { [$0] } ?? []))
     }
 }
 
@@ -140,8 +140,8 @@ struct PrivacyPolicySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     /// A heading, a list item or a paragraph of the policy.
-    struct Block: Identifiable {
-        enum Kind {
+    struct Block: Identifiable, Sendable {
+        enum Kind: Sendable {
             case heading(level: Int)
             case listItem
             case paragraph
@@ -152,9 +152,9 @@ struct PrivacyPolicySheet: View {
         let text: AttributedString
     }
 
-    @State private var blocks = Self.load()
+    @State private var blocks: [Block] = []
 
-    static func load() -> [Block] {
+    nonisolated static func load() -> [Block] {
         let language = Bundle.preferredLocalizations(from: ["en", "zh-Hans", "zh-Hant", "ja", "fr", "es"], forPreferences: Locale.preferredLanguages).first ?? "en"
         guard let url = Bundle.main.url(forResource: "PrivacyPolicy-\(language)", withExtension: "md", subdirectory: "Privacy"),
               let markdown = try? String(contentsOf: url, encoding: .utf8),
@@ -220,6 +220,11 @@ struct PrivacyPolicySheet: View {
         #if os(macOS)
         .frame(width: 600)
         #endif
+        .task {
+            if blocks.isEmpty {
+                blocks = await Task.detached(priority: .userInitiated) { Self.load() }.value
+            }
+        }
     }
 }
 

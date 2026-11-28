@@ -77,10 +77,15 @@ struct KeybindingList: View {
     /// The Mac's Keyboard page: a table with +, − and Restore Defaults
     /// beneath it. Otherwise form sections, for a form around them.
     var table = false
+    /// Keys restored when clicking Restore Defaults (defaults to `["keybind"]`,
+    /// or all Keyboard category keys on macOS).
+    var resetKeys: [String] = ["keybind"]
     private var settings: TerminalSettings { .shared }
     @State private var editing: Editing?
     /// The row whose recorder is listening; one at a time.
     @State private var recording: Int?
+    /// The row whose action popover is currently open; mounted lazily on click.
+    @State private var pickingActionRowID: Int?
     /// A shortcut being added: its action is chosen, its keys are being
     /// recorded. It is saved once they are, and dropped if recording stops.
     @State private var draft: Keybinding?
@@ -120,7 +125,7 @@ struct KeybindingList: View {
     private func presenting(_ content: some View) -> some View {
         content
             .confirmationDialog(Text("Restore the default shortcuts?", bundle: .module), isPresented: $confirmReset) {
-                Button(.init("Restore", bundle: .module), role: .destructive) { settings.reset("keybind") }
+                Button(.init("Restore", bundle: .module), role: .destructive) { settings.reset(resetKeys) }
             }
             .sheet(item: $editing) { item in
                 KeybindingBuilder(raw: item.raw) { raw in
@@ -208,21 +213,38 @@ struct KeybindingList: View {
         })
     }
 
-    /// The friendly name of what the shortcut does, as a menu of the others.
-    /// A name too long for the Action column (in Spanish, at the window's
-    /// narrowest) is cut short to the column's width, with all of it in the
-    /// tooltip, rather than running into the Shortcut column.
+    /// Lightweight button showing the shortcut's action title that lazily mounts
+    /// an action picker popover only for the clicked row (replacing 38-item nested
+    /// `Menu`s + `IdealWidthUpToProposal` double-measurement per visible row).
     private func actionMenu(_ row: Row) -> some View {
         let summary = KeybindingNames.summary(row.binding)
-        return IdealWidthUpToProposal {
-            Menu {
-                actionChoices(for: row)
-            } label: {
-                Text(summary)
+        let isPicking = Binding(
+            get: { pickingActionRowID == row.id },
+            set: { open in
+                if open { pickingActionRowID = row.id } else if pickingActionRowID == row.id { pickingActionRowID = nil }
             }
-            .menuIndicator(.visible)
+        )
+        return Button {
+            pickingActionRowID = row.id
+        } label: {
+            HStack(spacing: 4) {
+                Text(summary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .help(summary + "\n" + row.raw)
+        .popover(isPresented: isPicking, arrowEdge: .bottom) {
+            ActionPickerPopover(selectedAction: row.binding.action, selectedArgument: row.binding.argument) { action, argument in
+                pickingActionRowID = nil
+                choose(action, argument: argument, for: row)
+            }
+        }
     }
 
     @ViewBuilder private func actionChoices(for row: Row?) -> some View {
@@ -306,7 +328,7 @@ struct KeybindingList: View {
                     .fixedSize()
                 Spacer()
                 Button(.init("Restore Defaults…", bundle: .module)) { confirmReset = true }
-                    .disabled(!settings.isSet("keybind"))
+                    .disabled(!resetKeys.contains(where: settings.isSet))
             }
             .buttonStyle(.borderless)
         } footer: {
@@ -372,7 +394,7 @@ struct KeybindingList: View {
                     }
                     Spacer()
                     Button(.init("Restore Defaults…", bundle: .module)) { confirmReset = true }
-                        .disabled(!settings.isSet("keybind"))
+                        .disabled(!resetKeys.contains(where: settings.isSet))
                         .fixedSize()
                 }
                 .padding(8)
@@ -574,16 +596,55 @@ struct KeybindingBuilder: View {
     }
 }
 
-/// Its view at its ideal width, or narrower when that is all there is: a
-/// menu otherwise takes whatever width it is offered.
-private struct IdealWidthUpToProposal: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout Void) -> CGSize {
-        guard let subview = subviews.first else { return .zero }
-        let ideal = subview.sizeThatFits(.unspecified).width
-        return subview.sizeThatFits(ProposedViewSize(width: min(ideal, proposal.width ?? ideal), height: proposal.height))
+/// Lazy popover listing all terminal keybinding actions and line-editing sequences.
+private struct ActionPickerPopover: View {
+    let selectedAction: String
+    let selectedArgument: String?
+    let select: (String, String?) -> Void
+
+    var body: some View {
+        List {
+            ForEach(KeybindingNames.groups, id: \.title) { group in
+                Section(group.title) {
+                    ForEach(group.actions, id: \.self) { action in
+                        actionRow(
+                            title: KeybindingNames.action(action),
+                            isSelected: selectedAction == action && (selectedArgument ?? "").isEmpty
+                        ) {
+                            select(action, nil)
+                        }
+                    }
+                }
+            }
+            Section(KeybindingNames.lineEditing) {
+                ForEach(KeybindingNames.lineEditingSequences, id: \.title) { sequence in
+                    actionRow(
+                        title: sequence.title,
+                        isSelected: selectedAction == sequence.action && selectedArgument == sequence.argument
+                    ) {
+                        select(sequence.action, sequence.argument)
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .frame(minWidth: 260, idealWidth: 280, minHeight: 320, idealHeight: 380)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout Void) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    private func actionRow(title: String, isSelected: Bool, choose: @escaping () -> Void) -> some View {
+        Button(action: choose) {
+            HStack {
+                Text(title)
+                    .lineLimit(1)
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

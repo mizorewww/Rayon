@@ -25,22 +25,26 @@
             }
         }
 
-        var text: String {
-            guard let url = Bundle.main.url(forResource: rawValue, withExtension: nil),
-                  let string = try? String(contentsOf: url, encoding: .utf8)
-            else { return String(localized: "The text could not be loaded.") }
-            return string
+        func loadText() async -> String {
+            let name = rawValue
+            return await Task.detached(priority: .userInitiated) {
+                guard let url = Bundle.main.url(forResource: name, withExtension: nil),
+                      let string = try? String(contentsOf: url, encoding: .utf8)
+                else { return String(localized: "The text could not be loaded.") }
+                return string
+            }.value
         }
     }
 
     struct LicenseSheet: View {
         let document: AboutDocument
         let close: () -> Void
+        @State private var text = ""
 
         var body: some View {
             SheetScaffold(document.title) {
                 ScrollView {
-                    Text(document.text)
+                    Text(text)
                         .font(.system(size: 12))
                         .foregroundStyle(.rxInkSecondary)
                         .textSelection(.enabled)
@@ -60,6 +64,9 @@
                     .keyboardShortcut(.defaultAction)
             }
             .frame(width: 600)
+            .task(id: document) {
+                text = await document.loadText()
+            }
         }
     }
 
@@ -67,12 +74,13 @@
     struct AgreementSheet: View {
         @Environment(\.dismiss) private var dismiss
         @State private var agreed = false
+        @State private var text = ""
 
         var body: some View {
             SheetScaffold("Welcome to Rayon") {
                 VStack(alignment: .leading, spacing: RX.Space.s3) {
                     ScrollView {
-                        Text(AboutDocument.agreement.text)
+                        Text(text)
                             .font(.system(size: 12))
                             .foregroundStyle(.rxInkSecondary)
                             .textSelection(.enabled)
@@ -103,6 +111,11 @@
             }
             .frame(width: 560)
             .interactiveDismissDisabled()
+            .task {
+                if text.isEmpty {
+                    text = await AboutDocument.agreement.loadText()
+                }
+            }
         }
     }
 #endif

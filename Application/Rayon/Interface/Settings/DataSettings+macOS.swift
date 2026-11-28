@@ -22,7 +22,6 @@
             }
         }
 
-        @ObservedObject private var store = RayonStore.shared
         @State private var statusMessage: String?
         @State private var importingBackup = false
         @State private var locked: LockedBackup?
@@ -122,7 +121,7 @@
             guard let url = savePanel("Export Rayon Backup", name: "Rayon.\(DataBackup.fileExtension)") else { return }
             Task {
                 do {
-                    try await store.exportBackup(to: url, includeSecrets: includeSecrets, password: password)
+                    try await RayonStore.shared.exportBackup(to: url, includeSecrets: includeSecrets, password: password)
                     statusMessage = String(localized: "Exported backup to \(url.lastPathComponent).")
                 } catch {
                     Indicator.error(String(localized: "Could not export backup: \(error.localizedDescription)"))
@@ -146,7 +145,7 @@
                 do {
                     let contents = try await DataBackup.load(url, password: password)
                     url.stopAccessingSecurityScopedResource()
-                    let result = store.restore(contents)
+                    let result = RayonStore.shared.restore(contents)
                     statusMessage = String(localized: "Imported \(result.summary)")
                 } catch BackupError.wrongPassword {
                     locked = LockedBackup(url: url, retry: true)
@@ -195,7 +194,7 @@
                     Indicator.error(String(localized: "Could not read \(url.lastPathComponent) as UTF-8 text."))
                     return
                 }
-                let result = store.importOpenSSHConfig(text, baseDirectory: url.deletingLastPathComponent())
+                let result = RayonStore.shared.importOpenSSHConfig(text, baseDirectory: url.deletingLastPathComponent())
                 statusMessage = String(localized: "Imported \(result.importedServers) servers and \(result.importedIdentities) identities from \(url.lastPathComponent).")
             }
         }
