@@ -64,10 +64,6 @@
             }
         #endif
 
-        func item(withKey key: String) -> MenubarStatusItem? {
-            statusItem.first { $0.key == key }
-        }
-
         func remove(menubarItem: MenubarStatusItem.ID) {
             statusItem.removeAll { $0.id == menubarItem }
             persist()

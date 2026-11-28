@@ -40,21 +40,14 @@ public struct MetricView: View {
     }
 }
 
-/// Caption above a medium metric, used in a card's sub-metric row and page headers.
-public struct LabeledMetric: View {
+/// Caption above a medium metric, used in a card's sub-metric row.
+private struct LabeledMetric: View {
     let label: LocalizedStringResource
     let value: String
     let unit: String
     let swatch: Color?
 
-    public init(_ label: LocalizedStringResource, value: String, unit: String = "", swatch: Color? = nil) {
-        self.label = label
-        self.value = value
-        self.unit = unit
-        self.swatch = swatch
-    }
-
-    public var body: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: RX.Space.s1) {
             HStack(spacing: 6) {
                 if let swatch {
@@ -101,7 +94,7 @@ public struct SubMetricRow: View {
                     Hairline(vertical: true)
                         .padding(.horizontal, RX.Space.s3)
                 }
-                LabeledMetric(item.label, value: item.value, unit: item.unit, swatch: item.swatch)
+                LabeledMetric(label: item.label, value: item.value, unit: item.unit, swatch: item.swatch)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

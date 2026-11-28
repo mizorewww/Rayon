@@ -103,19 +103,6 @@ public extension TerminalManager {
         return result
     }
 
-    /// Every terminal as tab groups: one per server, Quick Connect command
-    /// or the local shell, in the order each group's first tab opened.
-    var tabGroups: [[Context]] {
-        var order: [String] = []
-        var groups: [String: [Context]] = [:]
-        for context in sessionContexts {
-            let key = context.tabGroupKey
-            if groups[key] == nil { order.append(key) }
-            groups[key, default: []].append(context)
-        }
-        return order.compactMap { groups[$0] }
-    }
-
     /// The panes shown with `focused` in front: its split group's tabs in
     /// order, which may be on other servers, or the tab alone.
     func visiblePanes(for focused: Context) -> [Context] {

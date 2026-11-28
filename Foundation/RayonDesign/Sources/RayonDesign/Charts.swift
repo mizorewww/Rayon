@@ -10,7 +10,7 @@ import Charts
 import SwiftUI
 
 /// Usage color for disks and VRAM: `warning` at 75%, `danger` at 90%.
-public func rxUsageColor(_ percent: Double, base: Color = .rxAccent) -> Color {
+func rxUsageColor(_ percent: Double, base: Color = .rxAccent) -> Color {
     if percent >= 90 { return .rxDanger }
     if percent >= 75 { return .rxWarning }
     return base

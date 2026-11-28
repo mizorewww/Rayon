@@ -63,11 +63,6 @@ public struct RDPortForward: StoredRecord {
         case removed
     }
 
-    public var forwardReversed: Bool {
-        get { forwardOrientation == .listenRemote }
-        set { forwardOrientation = newValue ? .listenRemote : .listenLocal }
-    }
-
     /// Whether everything its kind of forward needs is filled in: a port to
     /// listen on and a server, and for a local or remote forward where it
     /// leads. A dynamic (SOCKS) forward has no target.

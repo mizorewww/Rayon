@@ -13,6 +13,9 @@ public extension Animation {
     static let rxQuick = Animation.easeOut(duration: 0.12)
     /// A selection sliding to its new place, rows making room.
     static let rxMove = Animation.spring(response: 0.3, dampingFraction: 0.86)
+}
+
+extension Animation {
     /// Content arriving.
     static let rxArrive = Animation.easeOut(duration: 0.28)
 }
@@ -56,7 +59,9 @@ public extension View {
     func rxRise(_ index: Int = 0) -> some View {
         modifier(RXRise(index: index))
     }
+}
 
+extension View {
     /// Pops in with a small spring.
     func rxPop() -> some View {
         modifier(RXPop())

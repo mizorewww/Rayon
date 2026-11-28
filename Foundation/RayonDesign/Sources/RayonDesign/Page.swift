@@ -120,50 +120,6 @@ public struct CodeBlock: View {
 
 // MARK: - Tables
 
-/// A column caption in a table header.
-public struct TableHeaderLabel: View {
-    let text: LocalizedStringResource
-    let alignment: Alignment
-
-    public init(_ text: LocalizedStringResource, alignment: Alignment = .leading) {
-        self.text = text
-        self.alignment = alignment
-    }
-
-    public var body: some View {
-        CapsLabel(text)
-            .frame(maxWidth: .infinity, alignment: alignment)
-    }
-}
-
-/// A group row inside a table.
-public struct TableGroupRow: View {
-    let title: LocalizedStringResource
-    let trailing: String?
-
-    public init(_ title: LocalizedStringResource, trailing: String? = nil) {
-        self.title = title
-        self.trailing = trailing
-    }
-
-    public var body: some View {
-        HStack {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.rxInkSecondary)
-            Spacer()
-            if let trailing {
-                Text(trailing)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.rxInkSecondary)
-            }
-        }
-        .padding(.horizontal, RX.Space.s3)
-        .padding(.top, RX.Space.s3)
-        .padding(.bottom, 6)
-    }
-}
-
 public extension View {
     /// Row chrome: `row-selected` with rounded ends, `row-hover` on hover.
     func rxRowBackground(selected: Bool, hovered: Bool = false) -> some View {
@@ -257,27 +213,6 @@ public struct ProgressRowView: View {
                     .progressViewStyle(.linear)
                     .tint(.rxAccent)
             }
-        }
-    }
-}
-
-// MARK: - Layout helpers
-
-private struct WidthKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
-}
-
-public extension View {
-    /// Writes the view's width into a binding, for tables that drop columns when narrow.
-    func readWidth(_ width: Binding<CGFloat>) -> some View {
-        background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: WidthKey.self, value: proxy.size.width)
-            }
-        )
-        .onPreferenceChange(WidthKey.self) { value in
-            if abs(width.wrappedValue - value) > 0.5 { width.wrappedValue = value }
         }
     }
 }

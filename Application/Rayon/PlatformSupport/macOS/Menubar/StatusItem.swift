@@ -16,7 +16,6 @@
     @MainActor
     final class MenubarStatusItem: NSObject, Identifiable, NSPopoverDelegate {
         nonisolated let id: UUID = .init()
-        nonisolated var key: String { id.uuidString }
 
         let machine: RDMachine
         let session: MonitorSession
@@ -62,10 +61,6 @@
             }
 
             observeSession()
-        }
-
-        deinit {
-            debugPrint("\(self) \(#function)")
         }
 
         @objc private func statusButtonClicked() {

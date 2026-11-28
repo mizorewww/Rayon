@@ -20,8 +20,6 @@ public enum GhosttyTerminfo {
     /// What almost every system knows.
     public static let fallbackType = "xterm-256color"
 
-    static let cacheKey = "terminal.terminfo"
-
     /// The entry, as `infocmp -x xterm-ghostty` prints it for the compiled
     /// one libghostty-spm ships with the renderer.
     static let source = #"""

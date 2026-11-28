@@ -21,17 +21,6 @@ public enum UULocalBridge {
     /// Path of the official UU Remote command-line client on macOS.
     public static let uuCLIPath = "/Applications/UURemote.app/Contents/Helpers/uuyc-cli"
 
-    /// Builds a `uuremote://` URL the official iOS/Android app understands.
-    /// Supported since v4.42.0; iOS opens UU directly, Android lands on an
-    /// intermediate page first.
-    public static func makeURL(action: String, deviceID: String, extra: [String: String] = [:]) -> URL? {
-        var components = URLComponents(string: "uuremote://external/\(action)")
-        var items = extra.map { URLQueryItem(name: $0.key, value: $0.value) }
-        items.append(URLQueryItem(name: "device_id", value: deviceID))
-        components?.queryItems = items
-        return components?.url
-    }
-
     /// `uuremote://external/device/authorize?callback=…&nonce=…` — asks the
     /// mobile app to authorize this device so it can be controlled. The
     /// app picks the device and calls back with `anonymous_device_id`.
@@ -160,8 +149,8 @@ public enum UULocalBridge {
         #endif
     }
 
-    /// Runs `uuyc-cli <subcommand> <args>` and returns its JSON output.
-    public static func runCLI(_ arguments: [String], timeout: TimeInterval = 15) throws -> Data {
+    /// Runs `uuyc-cli <subcommand> <args>` and returns its output.
+    public static func runCLI(_ arguments: [String]) throws -> Data {
         #if os(macOS) && !targetEnvironment(macCatalyst)
             guard cliInstalled else {
                 throw CocoaError(.fileNoSuchFile, userInfo: [NSLocalizedDescriptionKey: String(localized: "uuyc-cli not installed", bundle: .module)])
@@ -184,26 +173,9 @@ public enum UULocalBridge {
         #endif
     }
 
-    /// `uuyc-cli status` → `[String: Any]`.
-    public static func cliStatus() throws -> [String: Any] {
-        let data = try runCLI(["status"])
-        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
-    }
-
-    /// `uuyc-cli device list` → device descriptors.
-    public static func cliDeviceList() throws -> [[String: Any]] {
-        let data = try runCLI(["device", "list"])
-        return (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
-    }
-
     /// `uuyc-cli device connect <device_id>` → opens the official remote-control window.
     public static func cliConnect(deviceID: String) throws {
         _ = try runCLI(["device", "connect", deviceID])
-    }
-
-    /// `uuyc-cli assist start <connect_id>` → asks to control an assisted device.
-    public static func cliAssistStart(connectID: String) throws {
-        _ = try runCLI(["assist", "start", connectID])
     }
 
     /// `uuyc-cli term <device_id>` → opens a terminal session.

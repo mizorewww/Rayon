@@ -41,7 +41,6 @@ public struct SFTPEntry: Sendable, Hashable {
     private var fileType: UInt32? { permissions.map { $0 & 0o170000 } }
     public var isDirectory: Bool { fileType == 0o040000 }
     public var isLink: Bool { fileType == 0o120000 }
-    public var isRegularFile: Bool { fileType == 0o100000 }
 
     /// "drwxr-xr-x", as `ls -l` prints the mode.
     public var permissionDescription: String {

@@ -6,15 +6,8 @@
 //
 
 #if os(iOS)
-    import SwiftUI
-
-    extension View {
-        func expended() -> some View {
-            frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
     import RayonModule
+    import SwiftUI
 
     /// Shared modal wrapper: a NavigationStack hosting the content with a
     /// trailing close button. Replaces the per-context DefaultPresent copies.
@@ -35,25 +28,4 @@
             .rxSolidBars()
         }
     }
-
-    @MainActor func createPreview(creation: () -> AnyView) -> some View {
-        Group {
-            NavigationStack {
-                creation()
-                    .environmentObject(RayonStore.shared)
-            }
-            .previewDevice(PreviewDevice(rawValue: "iPod touch (7th generation)"))
-            NavigationStack {
-                NavigationLink {
-                    creation()
-                        .environmentObject(RayonStore.shared)
-                } label: {
-                    Label("Preview Layout", systemImage: "arrow.right")
-                }
-            }
-            .previewDevice(PreviewDevice(rawValue: "iPad mini (6th generation)"))
-            .previewInterfaceOrientation(.landscapeLeft)
-        }
-    }
-
 #endif

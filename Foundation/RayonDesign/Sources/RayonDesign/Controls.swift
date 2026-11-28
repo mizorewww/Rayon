@@ -133,7 +133,6 @@ public extension ButtonStyle where Self == RXButtonStyle {
     /// The one primary action of a view.
     static var rxPrimary: RXButtonStyle { RXButtonStyle(.primary) }
     static var rxDanger: RXButtonStyle { RXButtonStyle(.danger) }
-    static var rxPlain: RXButtonStyle { RXButtonStyle(.plain) }
 
     static func rx(_ kind: RXButtonStyle.Kind = .bordered, size: RXButtonStyle.Size = .regular, iconOnly: Bool = false) -> RXButtonStyle {
         RXButtonStyle(kind, size: size, iconOnly: iconOnly)
@@ -174,20 +173,6 @@ public struct RXIconButton: View {
 
 // MARK: - Text fields
 
-public extension View {
-    /// The field chrome used by text fields, pop-ups and editors.
-    func rxFieldBackground() -> some View {
-        background(
-            RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                .fill(Color.primary.opacity(0.06))
-                .overlay(
-                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-                )
-        )
-    }
-}
-
 /// Caption label above a field, optional help or error underneath.
 public struct RXField<Content: View>: View {
     let label: LocalizedStringResource
@@ -214,41 +199,6 @@ public struct RXField<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// A read-only value drawn like a field.
-public struct RXValueField: View {
-    let text: String
-    let placeholder: LocalizedStringResource?
-    let monospaced: Bool
-
-    public init(_ text: String, placeholder: LocalizedStringResource? = nil, monospaced: Bool = false) {
-        self.text = text
-        self.placeholder = placeholder
-        self.monospaced = monospaced
-    }
-
-    public var body: some View {
-        Group {
-            if text.isEmpty, let placeholder {
-                Text(placeholder)
-            } else {
-                Text(verbatim: text)
-            }
-        }
-            .font(monospaced ? .rxCode : .rxBody)
-            .foregroundStyle(text.isEmpty ? Color.rxInkSecondary : Color.rxInk)
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .frame(height: RX.controlHeight)
-            .background(
-                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                    .fill(Color.primary.opacity(0.04))
-            )
-            .textSelection(.enabled)
     }
 }
 

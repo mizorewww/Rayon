@@ -28,20 +28,6 @@ public extension RayonStore {
         SSHCommandReader.quickConnectAlias(input).flatMap { machine(matchingAlias: $0) }
     }
 
-    func findSimilarMachine(
-        withAddr: String,
-        withPort: String,
-        withUsername: String?
-    ) -> RDMachine.ID? {
-        guard !withAddr.isEmpty, !withPort.isEmpty else { return nil }
-        return machines.first { machine in
-            guard machine.remoteAddress == withAddr, machine.remotePort == withPort else { return false }
-            guard let withUsername else { return true }
-            guard let identity = associatedIdentity(for: machine) else { return false }
-            return machine.sshLoginUsername(identity: identity) == withUsername
-        }?.id
-    }
-
     /// Parses an OpenSSH `~/.ssh/config` text and imports any non-wildcard `Host` entries
     /// (along with referenced `IdentityFile` keys and `ProxyJump` links).
     /// `keyDirectory` is where to look for a key, by its file name, when its

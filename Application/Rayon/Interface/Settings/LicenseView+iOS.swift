@@ -53,10 +53,4 @@
         }
     }
 
-    struct LicenseView_Previews: PreviewProvider {
-        static var previews: some View {
-            LicenseView()
-        }
-    }
-
 #endif
