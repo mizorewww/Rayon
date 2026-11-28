@@ -169,7 +169,7 @@
         @State private var terminalView = RayonTerminalView()
 
         private func flushPending() {
-            let incoming = context.requestBuffer(for: terminalId, machine: machine)
+            let incoming = context.requestBufferData(for: terminalId, machine: machine)
             if !incoming.isEmpty {
                 terminalView.write(incoming)
             }

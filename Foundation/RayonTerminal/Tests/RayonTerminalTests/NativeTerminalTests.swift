@@ -193,9 +193,15 @@ final class NativeTerminalTests: XCTestCase {
         defer { window.close() }
         try await Task.sleep(for: .milliseconds(200))
         terminal.write("\u{1B}[31m中文 👻\u{1B}[0m\r\n\u{1B}]2;Rayon Ghostty Test\u{07}\u{07}")
+        // Multi-byte UTF-8 scalars split across raw byte packets must reassemble in Ghostty without replacement characters.
+        let splitUTF8 = Array("split-中-👻-end\r\n".utf8)
+        for byte in splitUTF8 {
+            terminal.write(Data([byte]))
+        }
         XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
         XCTAssertTrue(terminal.session.backend.readViewportText()?.contains("before attach") == true)
         XCTAssertTrue(terminal.session.backend.readViewportText()?.contains("中文 👻") == true)
+        XCTAssertTrue(terminal.session.backend.readViewportText()?.contains("split-中-👻-end") == true)
         XCTAssertTrue(native.sendKey(.enter))
         await fulfillment(of: [title, bell, input], timeout: 5)
         XCTAssertEqual(native.fontSize, 16)

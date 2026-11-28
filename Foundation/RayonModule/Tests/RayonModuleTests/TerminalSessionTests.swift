@@ -19,14 +19,21 @@ struct TerminalSessionTests {
     }
 
     @Test
-    func utf8BoundaryHoldsIncompleteTrailingScalar() {
-        let bytes = Array("hi中文👻".utf8)
-        for cut in 0 ... bytes.count {
-            let prefix = Array(bytes.prefix(cut))
-            let end = TerminalContext.completeUTF8Prefix(prefix)
-            let decoded = String(decoding: prefix[..<end], as: UTF8.self)
-            #expect(!decoded.contains("\u{FFFD}"))
-        }
+    func batchSnippetOutputNormalizesNewlinesAndTrimsToLimitWithoutSplittingBytes() {
+        let id = UUID()
+        var output = BatchSnippetExecContext.Output(limit: 16)
+
+        let first = output.append("a\nb\r".utf8, normalizingNewlines: true, for: id)
+        let second = output.append("\nc".utf8, normalizingNewlines: true, for: id)
+        #expect(first && second)
+        #expect(String(decoding: output.received[id] ?? Data(), as: UTF8.self) == "a\r\nb\r\nc")
+
+        let chunk = Array("0123456789abcdefghij".utf8)
+        let third = output.append(chunk, normalizingNewlines: false, for: id)
+        #expect(third)
+        #expect(output.received[id]?.count == 16)
+        #expect(String(decoding: output.received[id] ?? Data(), as: UTF8.self) == "456789abcdefghij")
+        #expect(output.droppedByteCount[id] == 11)
     }
 
     @Test @MainActor

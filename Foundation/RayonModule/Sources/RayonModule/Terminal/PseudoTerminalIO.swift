@@ -46,15 +46,26 @@
             }
             sources.notify(queue: queue) { Darwin.close(descriptor) }
 
+            enum ReadStep {
+                case chunk(Data)
+                case wouldBlock
+                case eof
+            }
+            let readBuffer = OSAllocatedUnfairLock(initialState: [UInt8](repeating: 0, count: 65536))
             reader.setEventHandler { [reader] in
-                var buffer = [UInt8](repeating: 0, count: 65536)
                 while true {
-                    let count = Darwin.read(descriptor, &buffer, buffer.count)
-                    if count > 0 {
-                        output(Data(buffer[0 ..< count]))
-                    } else if count < 0, errno == EAGAIN || errno == EINTR {
+                    let step: ReadStep = readBuffer.withLock { buffer in
+                        let count = Darwin.read(descriptor, &buffer, buffer.count)
+                        if count > 0 { return .chunk(Data(buffer[0 ..< count])) }
+                        if count < 0, errno == EAGAIN || errno == EINTR { return .wouldBlock }
+                        return .eof
+                    }
+                    switch step {
+                    case let .chunk(data):
+                        output(data)
+                    case .wouldBlock:
                         return
-                    } else {
+                    case .eof:
                         reader.cancel()
                         ended()
                         return

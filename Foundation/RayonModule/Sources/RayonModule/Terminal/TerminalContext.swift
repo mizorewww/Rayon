@@ -256,17 +256,11 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         let current = Self.usableSize(terminalSize)
         if current != size { shell.resize(columns: Int(current.width), rows: Int(current.height)) }
         do {
-            // The renderer takes output from any thread (Ghostty queues it).
-            // A character split across two reads waits for its other half.
-            let pending = OSAllocatedUnfairLock(initialState: [UInt8]())
+            // Ghostty's VT parser handles streaming UTF-8 bytes across packet
+            // boundaries directly and queues output from any thread.
             _ = try await shell.run(input: input) { [weak self] chunk in
-                let text = pending.withLock { carried in
-                    carried.append(contentsOf: chunk.readableBytesView)
-                    let complete = Self.completeUTF8Prefix(carried)
-                    defer { carried.removeFirst(complete) }
-                    return String(decoding: carried[..<complete], as: UTF8.self)
-                }
-                if !text.isEmpty { self?.termInterface.write(text) }
+                guard chunk.readableBytes > 0 else { return }
+                self?.termInterface.write(Data(chunk.readableBytesView))
             }
         } catch {
             if continueDecision {
@@ -285,19 +279,6 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         linkActive
             ? String(localized: "The shell ended (\(SSHTransport.describe(error))).", bundle: .module)
             : String(localized: "The connection to \(address) was lost.", bundle: .module)
-    }
-
-    /// How many leading bytes end on a whole UTF-8 character.
-    nonisolated static func completeUTF8Prefix(_ bytes: [UInt8]) -> Int {
-        var index = bytes.count
-        // Step back over at most three continuation bytes to a lead byte.
-        while index > 0, bytes.count - index < 4, bytes[index - 1] & 0xC0 == 0x80 {
-            index -= 1
-        }
-        guard index > 0 else { return bytes.count }
-        let lead = bytes[index - 1]
-        let length = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1
-        return bytes.count - (index - 1) < length ? index - 1 : bytes.count
     }
 
     /// Ends the SSH shell, if there is one, from this side.

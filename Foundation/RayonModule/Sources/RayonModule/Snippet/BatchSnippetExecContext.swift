@@ -43,7 +43,7 @@ public final class BatchSnippetExecContext: ObservableObject {
     }
 
     /// Each server's output, appended to from the connections' threads.
-    private struct Output {
+    struct Output {
         /// The last byte appended per server, to tell a bare \n from \r\n.
         var lastByte: [RDMachine.ID: UInt8] = [:]
         var received: [RDMachine.ID: Data] = [:]
@@ -51,20 +51,38 @@ public final class BatchSnippetExecContext: ObservableObject {
         var droppedByteCount: [RDMachine.ID: Int] = [:]
         /// Servers whose growth the main actor has not announced yet.
         var unannounced: Set<RDMachine.ID> = []
+        var limit = 1024 * 1024
 
-        private static let limit = 1024 * 1024
-
-        mutating func append(_ output: String, for machine: RDMachine.ID) {
-            let utf8 = Data(output.utf8)
-            guard !utf8.isEmpty else { return }
+        mutating func append(
+            _ bytes: some Collection<UInt8>,
+            normalizingNewlines: Bool,
+            for machine: RDMachine.ID
+        ) -> Bool {
+            guard !bytes.isEmpty else { return false }
             var current = received[machine] ?? Data()
-            current.append(utf8)
-            if current.count > Self.limit {
-                let excess = current.count - Self.limit
-                current = Data(current.dropFirst(excess))
+            if normalizingNewlines {
+                var previous = lastByte[machine] ?? 0
+                current.reserveCapacity(min(current.count + bytes.count + 16, limit * 2))
+                for byte in bytes {
+                    if byte == 0x0A, previous != 0x0D { current.append(0x0D) }
+                    current.append(byte)
+                    previous = byte
+                }
+                lastByte[machine] = previous
+            } else {
+                current.append(contentsOf: bytes)
+                if let tail = current.last { lastByte[machine] = tail }
+            }
+            if current.count > limit {
+                let excess = current.count - limit
+                current.removeFirst(excess)
+                if current.startIndex >= limit {
+                    current = Data(current)
+                }
                 droppedByteCount[machine, default: 0] += excess
             }
             received[machine] = current
+            return true
         }
     }
 
@@ -168,22 +186,40 @@ public final class BatchSnippetExecContext: ObservableObject {
     }
 
     /// O(1) byte-indexed slice extraction from the per-machine output ring buffer.
-    public func requestBuffer(for terminalId: UUID, machine: UUID) -> String {
-        let slice: Data? = output.withLock { output in
-            let buffer = output.received[machine] ?? Data()
+    public func requestBufferData(for terminalId: UUID, machine: UUID) -> Data {
+        output.withLock { output in
+            guard let buffer = output.received[machine], !buffer.isEmpty else { return Data() }
             let dropped = output.droppedByteCount[machine, default: 0]
             let consumed = output.consumedByteCount[terminalId, default: 0]
             let totalAvailable = dropped + buffer.count
-            guard consumed < totalAvailable else { return nil }
+            guard consumed < totalAvailable else { return Data() }
             output.consumedByteCount[terminalId] = totalAvailable
             return Data(buffer.dropFirst(max(0, consumed - dropped)))
         }
-        return slice.map { String(decoding: $0, as: UTF8.self) } ?? ""
+    }
+
+    public func requestBuffer(for terminalId: UUID, machine: UUID) -> String {
+        let slice = requestBufferData(for: terminalId, machine: machine)
+        return slice.isEmpty ? "" : String(decoding: slice, as: UTF8.self)
     }
 
     private nonisolated func appendToBuffer(_ text: String, for machine: RDMachine.ID) {
+        appendBytes(text.utf8, normalizingNewlines: false, for: machine)
+    }
+
+    /// Command output as xterm wants it: a bare \n becomes \r\n, without
+    /// intermediate UTF-8 String decoding.
+    private nonisolated func appendOutput(_ chunk: ByteBuffer, for machine: RDMachine.ID) {
+        appendBytes(chunk.readableBytesView, normalizingNewlines: true, for: machine)
+    }
+
+    private nonisolated func appendBytes(
+        _ bytes: some Collection<UInt8>,
+        normalizingNewlines: Bool,
+        for machine: RDMachine.ID
+    ) {
         let announce = output.withLock {
-            $0.append(text, for: machine)
+            guard $0.append(bytes, normalizingNewlines: normalizingNewlines, for: machine) else { return false }
             return $0.unannounced.insert(machine).inserted
         }
         if announce { Task { @MainActor in self.announceOutput() } }
@@ -196,23 +232,6 @@ public final class BatchSnippetExecContext: ObservableObject {
             return output.unannounced
         }
         grown.forEach(outputAppended.send)
-    }
-
-    /// Command output as xterm wants it: a bare \n becomes \r\n.
-    private nonisolated func appendOutput(_ chunk: ByteBuffer, for machine: RDMachine.ID) {
-        let cleaned = output.withLock { output in
-            var previous = output.lastByte[machine] ?? 0
-            var cleaned = [UInt8]()
-            cleaned.reserveCapacity(chunk.readableBytes)
-            for byte in chunk.readableBytesView {
-                if byte == 0x0A, previous != 0x0D { cleaned.append(0x0D) }
-                cleaned.append(byte)
-                previous = byte
-            }
-            output.lastByte[machine] = previous
-            return cleaned
-        }
-        appendToBuffer(String(decoding: cleaned, as: UTF8.self), for: machine)
     }
 
     func beginExec(on machine: RDMachine.ID) async {
