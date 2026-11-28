@@ -3,24 +3,28 @@
 //  RayonSSH
 //
 //  Signing in with the keys an SSH agent holds (ssh-agent, or any agent
-//  behind SSH_AUTH_SOCK), over the agent protocol: list the identities,
-//  then ask the agent to sign. The private keys never leave the agent.
+//  behind SSH_AUTH_SOCK), over the agent protocol on NIOPosix Unix domain
+//  sockets: list the identities asynchronously, then ask the agent to sign.
+//  The private keys never leave the agent.
 //
-//  swift-nio-ssh asks a key for its signature synchronously, so the sign
-//  request is a blocking round trip on the agent's local socket; an agent
-//  that asks the person first (a confirmation, Touch ID) holds the
-//  connection's event loop until it answers, at most `timeout`. Such a
-//  connection runs on an event loop of its own, and the wait is not
-//  counted against signing in (SSHConnection).
+//  swift-nio-ssh asks a key for its signature synchronously on its channel's
+//  event loop, so `sign` awaits the non-blocking NIOPosix agent future from an
+//  isolated connection event loop while `identities` suspends asynchronously.
 //
 
 import Darwin
 import Foundation
 import NIOCore
+import NIOPosix
 import NIOSSH
 import Synchronization
 
 public struct SSHAgent: Sendable {
+    /// Dedicated 1-thread NIOPosix group for AF_UNIX agent sockets
+    /// (`NIOTransportServices` does not support Unix domain sockets).
+    private static let socketGroup = MultiThreadedEventLoopGroup(numberOfThreads: 1)
+    private static let maxPathBytes = MemoryLayout.size(ofValue: sockaddr_un().sun_path)
+
     /// One key the agent holds.
     public struct Identity: Sendable, Equatable {
         /// The public key blob: its type, then the key.
@@ -43,14 +47,14 @@ public struct SSHAgent: Sendable {
     }
 
     // draft-miller-ssh-agent message numbers
-    private static let failure: UInt8 = 5
+    fileprivate static let failure: UInt8 = 5
     private static let requestIdentities: UInt8 = 11
     private static let identitiesAnswer: UInt8 = 12
     private static let signRequest: UInt8 = 13
     private static let signResponse: UInt8 = 14
 
-    public func identities() throws -> [Identity] {
-        var reply = try request(Self.requestIdentities, payload: ByteBuffer())
+    public func identities() async throws -> [Identity] {
+        var reply = try await requestFuture(Self.requestIdentities, payload: ByteBuffer()).get()
         guard reply.readInteger(as: UInt8.self) == Self.identitiesAnswer,
               let count = reply.readInteger(as: UInt32.self)
         else { throw SSHError.agentUnavailable(String(localized: "The SSH agent did not list its keys.", bundle: .module)) }
@@ -72,86 +76,122 @@ public struct SSHAgent: Sendable {
         payload.writeSSHBytes(blob)
         payload.writeSSHBytes(data)
         payload.writeInteger(flags)
-        var reply = try request(Self.signRequest, payload: payload)
+        var reply = try requestFuture(Self.signRequest, payload: payload).wait()
         guard reply.readInteger(as: UInt8.self) == Self.signResponse,
               let signature = reply.readLengthPrefixedSlice(as: UInt32.self)
         else { throw SSHError.agentUnavailable(String(localized: "The SSH agent did not sign with the key.", bundle: .module)) }
         return signature
     }
 
-    /// One request on a connection of its own.
-    private func request(_ type: UInt8, payload: ByteBuffer) throws -> ByteBuffer {
-        let socket = try connect()
-        defer { close(socket) }
-        var message = ByteBuffer()
-        message.writeInteger(UInt32(payload.readableBytes + 1))
-        message.writeInteger(type)
-        message.writeImmutableBuffer(payload)
-        try send(Array(message.readableBytesView), on: socket)
-        let header = try receive(4, on: socket)
-        let length = header.reduce(0) { $0 << 8 | Int($1) }
+    /// Sends one framed agent request over a non-blocking NIOPosix Unix domain socket.
+    private func requestFuture(_ type: UInt8, payload: ByteBuffer) -> EventLoopFuture<ByteBuffer> {
+        let loop = Self.socketGroup.next()
+        let utf8Count = socketPath.utf8.count
+        guard utf8Count > 0, utf8Count < Self.maxPathBytes else {
+            return loop.makeFailedFuture(
+                SSHError.agentUnavailable(String(localized: "\"\(socketPath)\" is not an SSH agent socket.", bundle: .module))
+            )
+        }
+        let reply = loop.makePromise(of: ByteBuffer.self)
+        let limit = TimeAmount.nanoseconds(Int64(max(timeout, 0.1) * 1_000_000_000))
+        let deadline = loop.scheduleTask(in: limit) {
+            reply.fail(SSHError.agentUnavailable(String(localized: "The SSH agent stopped answering.", bundle: .module)))
+        }
+        reply.futureResult.whenComplete { _ in deadline.cancel() }
+
+        let path = socketPath
+        var outbound = ByteBufferAllocator().buffer(capacity: 5 + payload.readableBytes)
+        outbound.writeInteger(UInt32(payload.readableBytes + 1))
+        outbound.writeInteger(type)
+        outbound.writeImmutableBuffer(payload)
+
+        ClientBootstrap(group: loop)
+            .connectTimeout(limit)
+            .channelInitializer { channel in
+                channel.eventLoop.makeCompletedFuture {
+                    try channel.pipeline.syncOperations.addHandlers(
+                        ByteToMessageHandler(AgentFrameDecoder()),
+                        AgentReplyHandler(reply: reply)
+                    )
+                }
+            }
+            .connect(unixDomainSocketPath: path)
+            .whenComplete { [outbound] result in
+                switch result {
+                case let .success(channel):
+                    reply.futureResult.whenComplete { _ in channel.close(promise: nil) }
+                    channel.writeAndFlush(outbound).whenFailure { error in
+                        reply.fail(SSHError.agentUnavailable(String(localized: "The SSH agent stopped answering.", bundle: .module)))
+                        _ = error
+                        channel.close(promise: nil)
+                    }
+                case let .failure(error):
+                    let reason = SSHTransport.describe(error)
+                    reply.fail(SSHError.agentUnavailable(String(localized: "Could not reach the SSH agent at \(path) (\(reason)).", bundle: .module)))
+                }
+            }
+        return reply.futureResult
+    }
+}
+
+private struct AgentFrameDecoder: ByteToMessageDecoder {
+    typealias InboundOut = ByteBuffer
+
+    mutating func decode(context: ChannelHandlerContext, buffer: inout ByteBuffer) throws -> DecodingState {
+        guard let length = buffer.getInteger(at: buffer.readerIndex, as: UInt32.self) else {
+            return .needMoreData
+        }
         guard length > 0, length <= 256 * 1024 else {
             throw SSHError.agentUnavailable(String(localized: "The SSH agent sent a malformed reply.", bundle: .module))
         }
-        let body = try receive(length, on: socket)
-        if body.first == Self.failure {
-            throw SSHError.agentUnavailable(String(localized: "The SSH agent refused the request.", bundle: .module))
+        guard buffer.readableBytes >= 4 + Int(length) else {
+            return .needMoreData
         }
-        return ByteBuffer(bytes: body)
+        buffer.moveReaderIndex(forwardBy: 4)
+        let frame = buffer.readSlice(length: Int(length))!
+        context.fireChannelRead(wrapInboundOut(frame))
+        return .continue
+    }
+}
+
+private final class AgentReplyHandler: ChannelInboundHandler {
+    typealias InboundIn = ByteBuffer
+
+    private let reply: EventLoopPromise<ByteBuffer>
+    private var resolved = false
+
+    init(reply: EventLoopPromise<ByteBuffer>) {
+        self.reply = reply
     }
 
-    private func connect() throws -> Int32 {
-        var address = sockaddr_un()
-        address.sun_family = sa_family_t(AF_UNIX)
-        let path = Array(socketPath.utf8)
-        guard !path.isEmpty, path.count < MemoryLayout.size(ofValue: address.sun_path) else {
-            throw SSHError.agentUnavailable(String(localized: "\"\(socketPath)\" is not an SSH agent socket.", bundle: .module))
+    func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+        guard !resolved else { return }
+        resolved = true
+        let body = unwrapInboundIn(data)
+        if body.getInteger(at: body.readerIndex, as: UInt8.self) == SSHAgent.failure {
+            reply.fail(SSHError.agentUnavailable(String(localized: "The SSH agent refused the request.", bundle: .module)))
+        } else {
+            reply.succeed(body)
         }
-        withUnsafeMutableBytes(of: &address.sun_path) { raw in
-            raw.copyBytes(from: path)
-            raw[path.count] = 0
-        }
-        address.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
-        let socket = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
-        guard socket >= 0 else { throw SSHError.agentUnavailable(String(localized: "Could not open a socket for the SSH agent.", bundle: .module)) }
-        var on: Int32 = 1
-        setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-        var limit = timeval(tv_sec: Int(timeout), tv_usec: 0)
-        setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
-        setsockopt(socket, SOL_SOCKET, SO_SNDTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
-        let connected = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                Darwin.connect(socket, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
-            }
-        }
-        guard connected == 0 else {
-            let reason = String(cString: strerror(errno))
-            close(socket)
-            throw SSHError.agentUnavailable(String(localized: "Could not reach the SSH agent at \(socketPath) (\(reason)).", bundle: .module))
-        }
-        return socket
+        context.close(promise: nil)
     }
 
-    private func send(_ bytes: [UInt8], on socket: Int32) throws {
-        var sent = 0
-        while sent < bytes.count {
-            let count = bytes[sent...].withUnsafeBytes { Darwin.write(socket, $0.baseAddress, $0.count) }
-            if count < 0, errno == EINTR { continue }
-            guard count > 0 else { throw SSHError.agentUnavailable(String(localized: "The SSH agent stopped answering.", bundle: .module)) }
-            sent += count
+    func channelInactive(context: ChannelHandlerContext) {
+        if !resolved {
+            resolved = true
+            reply.fail(SSHError.agentUnavailable(String(localized: "The SSH agent stopped answering.", bundle: .module)))
         }
+        context.fireChannelInactive()
     }
 
-    private func receive(_ length: Int, on socket: Int32) throws -> [UInt8] {
-        var bytes = [UInt8](repeating: 0, count: length)
-        var received = 0
-        while received < length {
-            let count = bytes[received...].withUnsafeMutableBytes { Darwin.read(socket, $0.baseAddress, $0.count) }
-            if count < 0, errno == EINTR { continue }
-            guard count > 0 else { throw SSHError.agentUnavailable(String(localized: "The SSH agent stopped answering.", bundle: .module)) }
-            received += count
+    func errorCaught(context: ChannelHandlerContext, error: Error) {
+        if !resolved {
+            resolved = true
+            let mapped = (error as? SSHError)
+                ?? SSHError.agentUnavailable(String(localized: "The SSH agent stopped answering.", bundle: .module))
+            reply.fail(mapped)
         }
-        return bytes
+        context.close(promise: nil)
     }
 }
 
@@ -162,8 +202,8 @@ extension SSHAgent {
     /// order, each key's signature algorithms most preferred first: an RSA
     /// key's SHA-512, then SHA-256, then SHA-1. Key types the agent holds
     /// but cannot sign in with here (certificates) are left out.
-    func offers(wait: AgentWait) throws -> [[NIOSSHPrivateKey]] {
-        try identities().map { identity -> [NIOSSHPrivateKey] in
+    func offers(wait: AgentWait) async throws -> [[NIOSSHPrivateKey]] {
+        try await identities().map { identity -> [NIOSSHPrivateKey] in
             switch identity.type {
             case "ssh-ed25519": [key(AgentEd25519.self, identity, wait)]
             case "ecdsa-sha2-nistp256": [key(AgentP256.self, identity, wait)]

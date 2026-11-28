@@ -15,8 +15,17 @@ import Crypto
 import Foundation
 import NIOCore
 import NIOSSH
+import SwiftASN1
 
 public struct SSHPrivateKey: Sendable {
+    public static func generateEd25519KeyPair(comment: String = "Rayon") -> (privateKey: String, publicKey: String) {
+        let trimmed = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        let effective = trimmed.isEmpty ? "Rayon" : trimmed
+        let key = Curve25519.Signing.PrivateKey()
+        let publicKey = "\(String(openSSHPublicKey: NIOSSHPrivateKey(ed25519Key: key).publicKey)) \(effective)"
+        return (key.makeSSHRepresentation(comment: effective), publicKey)
+    }
+
     enum Storage: Sendable {
         case ed25519(Curve25519.Signing.PrivateKey)
         case p256(P256.Signing.PrivateKey)
@@ -141,24 +150,32 @@ public struct SSHPrivateKey: Sendable {
     // MARK: PEM
 
     private static func readPEM(_ text: String, passphrase: String?) throws -> Storage {
-        let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
-        guard let begin = lines.first(where: { $0.hasPrefix("-----BEGIN ") }) else { throw malformed }
-        let label = begin.dropFirst("-----BEGIN ".count).prefix { $0 != "-" }
-        var headers: [String: String] = [:]
-        var body = ""
-        for line in lines where !line.hasPrefix("-----") && !line.isEmpty {
-            if let colon = line.firstIndex(of: ":") {
-                headers[String(line[..<colon])] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            } else {
-                body += line
+        let der: Data
+        let label: Substring
+        if !text.contains("Proc-Type:"), let document = try? PEMDocument(pemString: text) {
+            label = Substring(document.discriminator)
+            der = Data(document.derBytes)
+        } else {
+            let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard let begin = lines.first(where: { $0.hasPrefix("-----BEGIN ") }) else { throw malformed }
+            label = begin.dropFirst("-----BEGIN ".count).prefix { $0 != "-" }
+            var headers: [String: String] = [:]
+            var body = ""
+            for line in lines where !line.hasPrefix("-----") && !line.isEmpty {
+                if let colon = line.firstIndex(of: ":") {
+                    headers[String(line[..<colon])] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+                } else {
+                    body += line
+                }
             }
-        }
-        guard var der = Data(base64Encoded: body) else { throw malformed }
-        if headers["Proc-Type"]?.hasSuffix("ENCRYPTED") == true {
-            guard let passphrase else {
-                throw SSHError.unsupportedKey(String(localized: "The private key is protected by a passphrase. Enter it as the identity's password.", bundle: .module))
+            guard var raw = Data(base64Encoded: body) else { throw malformed }
+            if headers["Proc-Type"]?.hasSuffix("ENCRYPTED") == true {
+                guard let passphrase else {
+                    throw SSHError.unsupportedKey(String(localized: "The private key is protected by a passphrase. Enter it as the identity's password.", bundle: .module))
+                }
+                raw = try decryptLegacyPEM(raw, info: headers["DEK-Info"] ?? "", passphrase: passphrase)
             }
-            der = try decryptLegacyPEM(der, info: headers["DEK-Info"] ?? "", passphrase: passphrase)
+            der = raw
         }
         switch label {
         case "RSA PRIVATE KEY":
@@ -168,8 +185,8 @@ public struct SSHPrivateKey: Sendable {
             if let key = try? P256.Signing.PrivateKey(derRepresentation: der) { return .p256(key) }
             if let key = try? P384.Signing.PrivateKey(derRepresentation: der) { return .p384(key) }
             if let key = try? P521.Signing.PrivateKey(derRepresentation: der) { return .p521(key) }
-            // CryptoKit turns down the SEC1 keys ssh-keygen writes; their
-            // scalar is all a signing key needs.
+            // CryptoKit rejects SEC1 ECPrivateKey values ssh-keygen writes when
+            // curve/public-key fields vary; read the scalar via SwiftASN1 DER.
             if let scalar = Self.sec1Scalar(der) {
                 if let key = try? P256.Signing.PrivateKey(rawRepresentation: scalar) { return .p256(key) }
                 if let key = try? P384.Signing.PrivateKey(rawRepresentation: scalar) { return .p384(key) }
@@ -240,27 +257,12 @@ public struct SSHPrivateKey: Sendable {
     /// The private scalar of a SEC1 ECPrivateKey:
     /// SEQUENCE { INTEGER 1, OCTET STRING scalar, ... }.
     private static func sec1Scalar(_ der: Data) -> Data? {
-        var bytes = der[...]
-        func element(_ tag: UInt8) -> Data? {
-            guard bytes.first == tag else { return nil }
-            bytes = bytes.dropFirst()
-            guard let first = bytes.first else { return nil }
-            bytes = bytes.dropFirst()
-            var length = Int(first)
-            if first & 0x80 != 0 {
-                let count = Int(first & 0x7F)
-                guard count <= 3, bytes.count >= count else { return nil }
-                length = bytes.prefix(count).reduce(0) { $0 << 8 | Int($1) }
-                bytes = bytes.dropFirst(count)
-            }
-            guard bytes.count >= length else { return nil }
-            defer { bytes = bytes.dropFirst(length) }
-            return Data(bytes.prefix(length))
+        try? DER.sequence(DER.parse(Array(der)), identifier: .sequence) { nodes in
+            guard try Int(derEncoded: &nodes) == 1 else { return nil }
+            let scalar = try ASN1OctetString(derEncoded: &nodes)
+            while nodes.next() != nil {}
+            return Data(scalar.bytes)
         }
-        guard let sequence = element(0x30) else { return nil }
-        bytes = sequence[...]
-        guard element(0x02) == Data([1]) else { return nil }
-        return element(0x04)
     }
 
     private static let malformed = SSHError.unsupportedKey(String(localized: "The private key is damaged or incomplete.", bundle: .module))
