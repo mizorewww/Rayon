@@ -54,11 +54,20 @@ public struct SFTPEntry: Sendable, Hashable {
 }
 
 /// A transfer's progress for the file it is on.
-public struct SFTPProgress: Sendable {
+public struct SFTPProgress: Sendable, Equatable {
     public var file: String
     public var completed: Int64
     public var total: Int64
     public var bytesPerSecond: Int
+}
+
+/// Thrown by `SFTPSession.readBytes` when a remote file exceeds `maxBytes`.
+public struct SFTPByteLimitExceeded: Error, Equatable, Sendable {
+    public let bytes: Int64
+
+    public init(bytes: Int64) {
+        self.bytes = bytes
+    }
 }
 
 public struct SFTPSession: Sendable {
@@ -151,8 +160,80 @@ public struct SFTPSession: Sendable {
         let handle = try FileHandle(forReadingFrom: local)
         defer { try? handle.close() }
         let total = Int64((try? FileManager.default.attributesOfItem(atPath: local.path)[.size] as? NSNumber)??.int64Value ?? 0)
-        let (file, readOnly) = try await openForUpload(remote, attributes: Self.attributes(mode))
-        let meter = TransferMeter(file: local.lastPathComponent, total: total, report: progress)
+        var meter: TransferMeter? = TransferMeter(file: local.lastPathComponent, total: total, report: progress)
+        try await writeChunks(to: remote, attributes: Self.attributes(mode), meter: &meter) {
+            guard let data = try handle.read(upToCount: Self.chunkSize), !data.isEmpty else { return nil }
+            return ByteBuffer(data: data)
+        }
+    }
+
+    /// Reads up to `maxBytes` of `remote` directly into memory, failing
+    /// before opening when `stat` already exceeds the cap and aborting
+    /// mid-stream if the file grows past `maxBytes`.
+    public func readBytes(at remote: String, maxBytes: Int64) async throws -> Data {
+        let attributes = try await client.getAttributes(at: remote)
+        if SFTPEntry(name: "", attributes: attributes).isDirectory {
+            throw CocoaError(.fileReadUnknown, userInfo: [NSFilePathErrorKey: remote])
+        }
+        if let size = attributes.size.map({ Int64(clamping: $0) }), size > maxBytes {
+            throw SFTPByteLimitExceeded(bytes: size)
+        }
+        return try await client.withFile(filePath: remote, flags: .read) { file in
+            var output = Data()
+            if let size = attributes.size, size > 0 {
+                output.reserveCapacity(Int(min(size, UInt64(maxBytes))))
+            }
+            let maxWindow = if let size = attributes.size, size > 0 {
+                min(Self.requestsInFlight, Int((size + UInt64(Self.chunkSize) - 1) / UInt64(Self.chunkSize)) + 1)
+            } else {
+                1
+            }
+            var reads: [Task<ByteBuffer, Error>] = []
+            do {
+                var requested: UInt64 = 0
+                while true {
+                    while reads.count < maxWindow {
+                        let from = requested
+                        reads.append(Task { try await Self.read(file, from: from) })
+                        requested += UInt64(Self.chunkSize)
+                    }
+                    try Task.checkCancellation()
+                    let chunk = try await reads.removeFirst().value
+                    let nextCount = Int64(output.count) + Int64(chunk.readableBytes)
+                    if nextCount > maxBytes {
+                        for read in reads { read.cancel(); _ = await read.result }
+                        throw SFTPByteLimitExceeded(bytes: nextCount)
+                    }
+                    output.append(contentsOf: chunk.readableBytesView)
+                    if chunk.readableBytes < Self.chunkSize { break }
+                }
+                for read in reads { read.cancel(); _ = await read.result }
+                return output
+            } catch {
+                for read in reads { read.cancel(); _ = await read.result }
+                throw error
+            }
+        }
+    }
+
+    /// Replaces `remote` with `data` directly from memory without staging a
+    /// local temporary file, preserving read-only overwrite handling.
+    public func writeBytes(_ data: Data, to remote: String) async throws {
+        var buffer = ByteBuffer(data: data)
+        var meter: TransferMeter?
+        try await writeChunks(to: remote, attributes: .none, meter: &meter) {
+            guard buffer.readableBytes > 0 else { return nil }
+            return buffer.readSlice(length: min(Self.chunkSize, buffer.readableBytes))
+        }
+    }
+
+    private func writeChunks(
+        to remote: String,
+        attributes: SFTPFileAttributes,
+        meter: inout TransferMeter?,
+        nextChunk: () throws -> ByteBuffer?
+    ) async throws {
+        let (file, readOnly) = try await openForUpload(remote, attributes: attributes)
         // Each write with the offsets it starts and ends at, oldest first.
         // The writes run concurrently and may reach the server out of order.
         var writes: [(Task<Void, Error>, start: UInt64, end: UInt64)] = []
@@ -160,24 +241,25 @@ public struct SFTPSession: Sendable {
         var written: UInt64 = 0
         do {
             var offset: UInt64 = 0
-            while let data = try handle.read(upToCount: Self.chunkSize), !data.isEmpty {
+            while let chunk = try nextChunk(), chunk.readableBytes > 0 {
                 try Task.checkCancellation()
                 if writes.count >= Self.requestsInFlight {
                     let (write, _, end) = writes.removeFirst()
                     try await write.value
                     written = end
-                    meter.advance(to: Int64(end))
+                    meter?.advance(to: Int64(end))
                 }
                 let at = offset
-                offset += UInt64(data.count)
-                writes.append((Task { try await file.write(ByteBuffer(data: data), at: at) }, at, offset))
+                offset += UInt64(chunk.readableBytes)
+                writes.append((Task { try await file.write(chunk, at: at) }, at, offset))
             }
             while !writes.isEmpty {
                 let (write, _, end) = writes.removeFirst()
                 try await write.value
                 written = end
-                meter.advance(to: Int64(end))
+                meter?.advance(to: Int64(end))
             }
+            meter?.finish(at: Int64(written))
             try await file.close()
         } catch {
             for (write, start, end) in writes {
@@ -261,7 +343,7 @@ public struct SFTPSession: Sendable {
         let handle = try FileHandle(forWritingTo: local)
         defer { try? handle.close() }
         let file = try await client.openFile(filePath: remote, flags: .read)
-        let meter = TransferMeter(file: local.lastPathComponent, total: Int64(clamping: attributes.size ?? 0), report: progress)
+        var meter = TransferMeter(file: local.lastPathComponent, total: Int64(clamping: attributes.size ?? 0), report: progress)
         // Reads ahead of the one being written, oldest first.
         var reads: [Task<ByteBuffer, Error>] = []
         do {
@@ -281,6 +363,7 @@ public struct SFTPSession: Sendable {
                 // Only the end of the file answers short.
                 if chunk.readableBytes < Self.chunkSize { break }
             }
+            meter.finish(at: Int64(offset))
             for read in reads { read.cancel(); _ = await read.result }
             try await file.close()
         } catch {
@@ -325,22 +408,53 @@ public struct SFTPSession: Sendable {
     }
 }
 
-/// Reports a file's progress with its average speed so far.
-private struct TransferMeter: Sendable {
+/// Reports a file's progress at up to 20 Hz, always delivering the initial
+/// 0-byte event and the final completion event.
+struct TransferMeter: Sendable {
+    static let minInterval: Duration = .milliseconds(50)
+
     let file: String
     let total: Int64
     let report: @Sendable (SFTPProgress) -> Void
-    let started = Date()
+    let started: ContinuousClock.Instant
+    private var lastReportedAt: ContinuousClock.Instant
+    private var lastReportedBytes: Int64 = 0
 
-    init(file: String, total: Int64, report: @escaping @Sendable (SFTPProgress) -> Void) {
+    init(
+        file: String,
+        total: Int64,
+        now: ContinuousClock.Instant = .now,
+        report: @escaping @Sendable (SFTPProgress) -> Void
+    ) {
         self.file = file
         self.total = total
         self.report = report
+        started = now
+        lastReportedAt = now
         report(SFTPProgress(file: file, completed: 0, total: total, bytesPerSecond: 0))
     }
 
-    func advance(to completed: Int64) {
-        let elapsed = max(Date().timeIntervalSince(started), 0.001)
-        report(SFTPProgress(file: file, completed: completed, total: max(total, completed), bytesPerSecond: Int(Double(completed) / elapsed)))
+    mutating func advance(to completed: Int64, now: ContinuousClock.Instant = .now) {
+        let isComplete = total > 0 && completed >= total
+        guard isComplete || now - lastReportedAt >= Self.minInterval else { return }
+        emit(completed: completed, now: now)
+    }
+
+    mutating func finish(at completed: Int64, now: ContinuousClock.Instant = .now) {
+        guard completed != lastReportedBytes else { return }
+        emit(completed: completed, now: now)
+    }
+
+    private mutating func emit(completed: Int64, now: ContinuousClock.Instant) {
+        lastReportedAt = now
+        lastReportedBytes = completed
+        let elapsed = now - started
+        let seconds = max(Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) * 1e-18, 0.001)
+        report(SFTPProgress(
+            file: file,
+            completed: completed,
+            total: max(total, completed),
+            bytesPerSecond: Int(Double(completed) / seconds)
+        ))
     }
 }

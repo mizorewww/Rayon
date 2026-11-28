@@ -54,25 +54,55 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
 
     @Published public private(set) var connectionPhase: ConnectionPhase = .idle
 
-    @Published public var currentDir: String = "/" {
+    @Published public var currentDir: String {
         didSet {
             navigationSubtitle = currentDir
+            currentUrl = URL(fileURLWithPath: currentDir)
         }
     }
 
     @Published public var currentFileList: [RemoteFile] = []
-    public var currentUrl: URL {
-        URL(fileURLWithPath: currentDir)
-    }
+    public private(set) var currentUrl: URL
 
     @Published public var isProgressRunning: Bool = true
 
-    @Published public var totalProgress: Progress = .init()
-    @Published public var currentProcessingFile: String = ""
-    @Published public var currentProgress: Progress = .init()
+    public struct TransferProgressState {
+        public var totalProgress: Progress = .init()
+        public var currentProcessingFile: String = ""
+        public var currentProgress: Progress = .init()
+        public var currentSpeed: Int = 0
+        public var currentProgressCancelable: Bool = false
+
+        public init() {}
+    }
+
+    @Published public var transferState = TransferProgressState()
     @Published public var currentHint: String = ""
-    @Published public var currentSpeed: Int = 0
-    @Published public var currentProgressCancelable = false
+
+    public var totalProgress: Progress {
+        get { transferState.totalProgress }
+        set { transferState.totalProgress = newValue }
+    }
+
+    public var currentProcessingFile: String {
+        get { transferState.currentProcessingFile }
+        set { transferState.currentProcessingFile = newValue }
+    }
+
+    public var currentProgress: Progress {
+        get { transferState.currentProgress }
+        set { transferState.currentProgress = newValue }
+    }
+
+    public var currentSpeed: Int {
+        get { transferState.currentSpeed }
+        set { transferState.currentSpeed = newValue }
+    }
+
+    public var currentProgressCancelable: Bool {
+        get { transferState.currentProgressCancelable }
+        set { transferState.currentProgressCancelable = newValue }
+    }
     public var continueCurrentProgress = false {
         didSet {
             // Stopping a transfer cancels it between two chunks.
@@ -122,7 +152,10 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
 
     public init(machine: RDMachine) {
         self.machine = machine
-        currentDir = machine.fileTransferLoginPath
+        let loginPath = machine.fileTransferLoginPath
+        currentDir = loginPath
+        currentUrl = URL(fileURLWithPath: loginPath)
+        navigationSubtitle = loginPath
         processBootstrap()
     }
 
@@ -245,12 +278,8 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     func resetCurrentProgress() {
-        totalProgress = .init()
-        currentProcessingFile = ""
-        currentProgress = .init()
+        transferState = TransferProgressState()
         currentHint = ""
-        currentSpeed = 0
-        currentProgressCancelable = false
     }
 
     private func report(_ error: Error, _ fallback: String) {
@@ -264,14 +293,17 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         return String(localized: "\(fallback): \(SFTPSession.describe(error))", bundle: .module)
     }
 
-    /// SFTP reports progress from its own threads.
+    /// SFTP reports progress from its own threads, already throttled to 20 Hz;
+    /// update `transferState` in a single `@Published` assignment.
     private nonisolated func reportProgress(_ progress: SFTPProgress) {
         Task { @MainActor in
             let current = Progress(totalUnitCount: max(progress.total, 1))
             current.completedUnitCount = progress.completed
-            self.currentProcessingFile = progress.file
-            self.currentProgress = current
-            self.currentSpeed = progress.bytesPerSecond
+            var next = self.transferState
+            next.currentProcessingFile = progress.file
+            next.currentProgress = current
+            next.currentSpeed = progress.bytesPerSecond
+            self.transferState = next
         }
     }
 
@@ -413,11 +445,21 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             self.currentProgressCancelable = true
             putInformation(String(localized: "Deleting...", bundle: .module))
             do {
+                let lastReported = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
                 for (index, item) in items.enumerated() {
                     try Task.checkCancellation()
-                    totalProgress = Self.progress(index, of: items.count)
-                    currentProcessingFile = item.path
+                    var next = transferState
+                    next.totalProgress = Self.progress(index, of: items.count)
+                    next.currentProcessingFile = item.path
+                    transferState = next
                     try await sftp?.removeItem(at: item.path) { [weak self] file in
+                        let shouldReport = lastReported.withLock { last -> Bool in
+                            let now = ContinuousClock.now
+                            if let last, now - last < .milliseconds(50) { return false }
+                            last = now
+                            return true
+                        }
+                        guard shouldReport else { return }
                         Task { @MainActor in self?.currentProcessingFile = file }
                     }
                 }
