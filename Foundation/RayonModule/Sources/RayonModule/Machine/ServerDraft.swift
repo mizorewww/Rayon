@@ -77,7 +77,7 @@ public struct ServerDraft: Equatable, Sendable {
     }
 
     public var trimmedAddress: String {
-        address.trimmingCharacters(in: .whitespaces)
+        address.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public var portIsValid: Bool {
@@ -112,12 +112,12 @@ public struct ServerDraft: Equatable, Sendable {
     public func apply(to machine: RDMachine, folderId: RDFolder.ID?) -> RDMachine {
         var result = machine
         result.remoteAddress = trimmedAddress
-        result.remotePort = port.trimmingCharacters(in: .whitespaces)
+        result.remotePort = port.trimmingCharacters(in: .whitespacesAndNewlines)
         result.name = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? trimmedAddress : name
         result.folderId = folderId
         result.comment = comment
         result.associatedIdentity = identity
-        result.sshUsername = sshUsername.trimmingCharacters(in: .whitespaces)
+        result.sshUsername = sshUsername.trimmingCharacters(in: .whitespacesAndNewlines)
         result.fileTransferLoginPath = startFolder.isEmpty ? "/" : startFolder
         result.transport = transport
         result.proxyJumpMachineID = transport == .proxyJump ? proxyJumpMachineID : nil

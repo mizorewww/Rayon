@@ -273,8 +273,10 @@
                 // The server's own user name, tried with each automatic identity.
                 return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
             }
-            let identity = (store.identity(uid) ?? RDIdentity())
-            return identity.username.isEmpty ? String(localized: "Missing") : machine.sshLoginUsername(identity: identity)
+            guard let identity = store.identity(uid), !identity.username.isEmpty else {
+                return String(localized: "Missing")
+            }
+            return machine.sshLoginUsername(identity: identity)
         }
     }
 

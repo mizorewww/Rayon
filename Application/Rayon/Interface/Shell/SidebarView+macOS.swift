@@ -247,7 +247,7 @@
         private var title: String {
             switch owner {
             case let .server(id):
-                return (store.machine(id) ?? RDMachine()).name
+                return store.machine(id)?.name ?? ""
             case let .command(id):
                 return terminals.sessionContexts.first { $0.id == id }?.displayName ?? String(localized: "Terminal")
             case .local:

@@ -87,7 +87,7 @@ final class VNCRFBDriver: RemoteDesktopDriver {
             reportPhase(.connecting(String(localized: "Opening the SSH tunnel", bundle: .module)), hint: String(localized: "Opening SSH tunnel…", bundle: .module))
             let tunnel = VNCSSHTunnel(
                 machine: machine,
-                targetPort: UInt16(machine.vncPort) ?? 5900
+                targetPort: machine.vncPortNumber
             )
             let proceed = parts.withLock { parts -> Bool in
                 guard !parts.stopped else { return false }
@@ -109,7 +109,7 @@ final class VNCRFBDriver: RemoteDesktopDriver {
         let client = VNCRFBClient(
             configuration: .init(
                 host: machine.remoteAddress,
-                port: UInt16(machine.vncPort) ?? 5900,
+                port: machine.vncPortNumber,
                 password: machine.resolvedVNCPassword(identity: identity),
                 username: machine.resolvedVNCUsername(identity: identity),
                 shared: machine.vncShared,

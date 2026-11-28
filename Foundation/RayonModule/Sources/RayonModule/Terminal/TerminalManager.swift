@@ -5,11 +5,8 @@
 //  Shared terminal session manager across macOS and iOS.
 //
 
-import RayonTerminal
 import Combine
 import Foundation
-
-extension TerminalSurfaceBridge: TerminalSessionSurface {}
 
 @MainActor
 public final class TerminalManager: ObservableObject {
@@ -53,51 +50,26 @@ public final class TerminalManager: ObservableObject {
 
     public struct SplitGroup: Identifiable, Equatable {
         public var id: UUID = .init()
-        public var memberIDs: [Context.ID]
+        public var memberIDs: [TerminalContext.ID]
         public var orientation: SplitOrientation = .horizontal
 
-        public init(id: UUID = .init(), memberIDs: [Context.ID], orientation: SplitOrientation = .horizontal) {
+        public init(id: UUID = .init(), memberIDs: [TerminalContext.ID], orientation: SplitOrientation = .horizontal) {
             self.id = id
             self.memberIDs = memberIDs
             self.orientation = orientation
         }
     }
 
-    public final class Context: TerminalContext {
-        private let surfaceBridge = TerminalSurfaceBridge()
-        public var termInterface: RayonTerminalView { surfaceBridge.termInterface }
-
-        public init(machine: RDMachine, resuming uuSession: UInt32? = nil) {
-            super.init(machine: machine, surface: surfaceBridge, resuming: uuSession)
-            termInterface.setTerminalFontSize(with: AppSettings.terminalFontSize.value)
-        }
-
-        public init(command: SSHCommandReader) {
-            super.init(command: command, surface: surfaceBridge)
-            termInterface.setTerminalFontSize(with: AppSettings.terminalFontSize.value)
-        }
-
-        public init(localShell: Bool) {
-            super.init(localShell: surfaceBridge)
-            termInterface.setTerminalFontSize(with: AppSettings.terminalFontSize.value)
-        }
-    }
-
-    @Published public var sessionContexts: [Context] = []
+    @Published public var sessionContexts: [TerminalContext] = []
     @Published public var splitGroups: [SplitGroup] = []
-
-    /// Alias used by the iOS app.
-    public var terminals: [Context] {
-        get { sessionContexts }
-        set { sessionContexts = newValue }
-    }
+    public var onAutoOpen: ((TerminalContext) -> Void)?
 
     public func createSession(
         withMachineObject machine: RDMachine,
         resuming uuSession: UInt32? = nil,
-        completion: @escaping (Context) -> Void = { _ in }
+        completion: @escaping (TerminalContext) -> Void = { _ in }
     ) {
-        let context = Context(machine: machine, resuming: uuSession)
+        let context = TerminalContext(machine: machine, resuming: uuSession)
         sessionContexts.append(context)
         Telemetry.record(.feature(.terminalSessionsOpened))
         RayonStore.shared.storeRecentIfNeeded(from: machine.id)
@@ -105,8 +77,8 @@ public final class TerminalManager: ObservableObject {
     }
 
     @discardableResult
-    public func createSession(withCommand command: SSHCommandReader) -> Context {
-        let context = Context(command: command)
+    public func createSession(withCommand command: SSHCommandReader) -> TerminalContext {
+        let context = TerminalContext(command: command)
         sessionContexts.append(context)
         Telemetry.record(.feature(.terminalSessionsOpened))
         RayonStore.shared.storeRecentIfNeeded(from: command)
@@ -114,14 +86,14 @@ public final class TerminalManager: ObservableObject {
     }
 
     @discardableResult
-    public func createLocalSession() -> Context {
-        let context = Context(localShell: true)
+    public func createLocalSession() -> TerminalContext {
+        let context = TerminalContext(localShell: true)
         sessionContexts.append(context)
         Telemetry.record(.feature(.terminalSessionsOpened))
         return context
     }
 
-    public func sessionAlive(forContext contextId: Context.ID) -> Bool {
+    public func sessionAlive(forContext contextId: TerminalContext.ID) -> Bool {
         !(sessionContexts.first { $0.id == contextId }?.closed ?? true)
     }
 
@@ -129,41 +101,33 @@ public final class TerminalManager: ObservableObject {
         if let index = sessionContexts.firstIndex(where: { $0.machine.id == machineId }) {
             let context = sessionContexts.remove(at: index)
             removeFromSplitGroups(context.id)
-            context.processShutdown()
-            context.destroyedSession = true
+            context.shutdown()
         }
     }
 
-    public func closeSession(withContextID contextId: Context.ID) {
+    public func closeSession(withContextID contextId: TerminalContext.ID) {
         if let index = sessionContexts.firstIndex(where: { $0.id == contextId }) {
             let context = sessionContexts.remove(at: index)
             removeFromSplitGroups(context.id)
-            context.processShutdown()
-            context.destroyedSession = true
+            context.shutdown()
         }
-    }
-
-    /// Alias used by the iOS app.
-    public func end(for contextId: UUID) {
-        closeSession(withContextID: contextId)
     }
 
     public func closeAll() {
         for context in sessionContexts {
-            context.processShutdown()
-            context.destroyedSession = true
+            context.shutdown()
         }
         sessionContexts = []
         splitGroups = []
     }
 
-    public func splitGroup(containing id: Context.ID) -> SplitGroup? {
+    public func splitGroup(containing id: TerminalContext.ID) -> SplitGroup? {
         splitGroups.first { $0.memberIDs.contains(id) }
     }
 
     public func groupSessions(
-        anchorID: Context.ID,
-        newID: Context.ID,
+        anchorID: TerminalContext.ID,
+        newID: TerminalContext.ID,
         orientation: SplitOrientation,
         insertBeforeAnchor: Bool = false
     ) {
@@ -176,16 +140,16 @@ public final class TerminalManager: ObservableObject {
         }
     }
 
-    public func setSplitOrientation(for contextID: Context.ID, orientation: SplitOrientation) {
+    public func setSplitOrientation(for contextID: TerminalContext.ID, orientation: SplitOrientation) {
         guard let idx = splitGroups.firstIndex(where: { $0.memberIDs.contains(contextID) }) else { return }
         splitGroups[idx].orientation = orientation
     }
 
-    public func ungroupSession(_ id: Context.ID) {
+    public func ungroupSession(_ id: TerminalContext.ID) {
         removeFromSplitGroups(id)
     }
 
-    private func removeFromSplitGroups(_ id: Context.ID) {
+    private func removeFromSplitGroups(_ id: TerminalContext.ID) {
         splitGroups.removeMember(id)
     }
 
@@ -200,7 +164,7 @@ public final class TerminalManager: ObservableObject {
         sessionContexts = remaining
     }
 
-    public func moveSession(fromID: Context.ID, toID: Context.ID) {
+    public func moveSession(fromID: TerminalContext.ID, toID: TerminalContext.ID) {
         guard fromID != toID,
               let fromIndex = sessionContexts.firstIndex(where: { $0.id == fromID }),
               let toIndex = sessionContexts.firstIndex(where: { $0.id == toID })

@@ -107,7 +107,7 @@ final class KnownHostsTests: XCTestCase {
     }
 
     /// Connecting falls back to port 22, so forgetting must too.
-    func testForgettingTheKeyOfAServerWithNoPort() {
+    @MainActor func testForgettingTheKeyOfAServerWithNoPort() {
         var machine = RDMachine()
         machine.remoteAddress = "example.com"
         machine.remotePort = ""

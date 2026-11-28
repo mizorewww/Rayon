@@ -99,15 +99,11 @@ extension RayonStorage {
         }
     }
 
+    /// Forgets what iCloud has, for sync turned off. What is still to send
+    /// stays queued: a deletion not yet sent keeps its tombstone, or the
+    /// record would come back from iCloud when sync is turned on again.
     func removeAllSystemFields() {
         try? db.delete(fromTable: SyncMetadata.tableName)
-    }
-
-    /// Forgets what iCloud has, for sync turned off. What is still to send
-    /// it stays queued: a deletion not yet sent keeps its tombstone, or the
-    /// record would come back from iCloud when sync is turned on again.
-    func forgetSyncState() {
-        removeAllSystemFields()
     }
 
     // MARK: Changes from other devices

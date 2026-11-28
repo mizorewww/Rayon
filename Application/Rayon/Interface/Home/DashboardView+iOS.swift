@@ -72,41 +72,42 @@
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @ObservedObject var monitors = MonitorCenter.shared
 
-        var body: some View {
-            let read = (store.machine(machine) ?? RDMachine())
-            Menu {
-                ServerContextMenu(machine: machine)
-            } label: {
-                VStack(alignment: .leading, spacing: RX.Space.s3) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            RedactableText(read.name, redacted: redaction == .all)
-                                .font(.headline)
-                                .foregroundStyle(.rxInk)
-                                .lineLimit(1)
-                            RedactableText(read.remoteAddress, redacted: redaction != .none)
-                                .font(.rxCode)
-                                .foregroundStyle(.rxInkSecondary)
-                                .lineLimit(1)
-                        }
-                        Spacer()
-                    }
-                    if let session = monitors.session(for: machine) {
-                        LiveTileBars(session: session)
-                    } else {
-                        HStack {
-                            CapsLabel("Last used")
+        @ViewBuilder var body: some View {
+            if let read = store.machine(machine) {
+                Menu {
+                    ServerContextMenu(machine: machine)
+                } label: {
+                    VStack(alignment: .leading, spacing: RX.Space.s3) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                RedactableText(read.name, redacted: redaction == .all)
+                                    .font(.headline)
+                                    .foregroundStyle(.rxInk)
+                                    .lineLimit(1)
+                                RedactableText(read.remoteAddress, redacted: redaction != .none)
+                                    .font(.rxCode)
+                                    .foregroundStyle(.rxInkSecondary)
+                                    .lineLimit(1)
+                            }
                             Spacer()
-                            Text(RXFormat.relative(read.lastConnection))
-                                .font(.footnote)
-                                .foregroundStyle(.rxInkSecondary)
+                        }
+                        if let session = monitors.session(for: machine) {
+                            LiveTileBars(session: session)
+                        } else {
+                            HStack {
+                                CapsLabel("Last used")
+                                Spacer()
+                                Text(RXFormat.relative(read.lastConnection))
+                                    .font(.footnote)
+                                    .foregroundStyle(.rxInkSecondary)
+                            }
                         }
                     }
+                    .multilineTextAlignment(.leading)
+                    .rxCard()
                 }
-                .multilineTextAlignment(.leading)
-                .rxCard()
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 

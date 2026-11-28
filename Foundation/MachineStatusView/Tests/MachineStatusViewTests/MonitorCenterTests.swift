@@ -14,6 +14,31 @@ final class MonitorCenterTests: XCTestCase {
     private let machine = RDMachine(remoteAddress: "192.0.2.1", remotePort: "22", name: "web", associatedIdentity: UUID())
     private let identity = RDIdentity(username: "root", password: "secret")
 
+    private func connectsDifferently(
+        _ machine: RDMachine,
+        _ identity: RDIdentity?,
+        _ newMachine: RDMachine,
+        _ newIdentity: RDIdentity?,
+        auto: [RDIdentity] = [],
+        newAuto: [RDIdentity] = [],
+        jump: RDMachine? = nil,
+        newJump: RDMachine? = nil
+    ) -> Bool {
+        let before = SSHConnectionPool.connectionKey(
+            for: machine,
+            identity: { $0.id == machine.id ? identity : nil },
+            autoIdentities: { auto },
+            jumpMachine: { _ in jump }
+        )
+        let after = SSHConnectionPool.connectionKey(
+            for: newMachine,
+            identity: { $0.id == newMachine.id ? newIdentity : nil },
+            autoIdentities: { newAuto },
+            jumpMachine: { _ in newJump }
+        )
+        return before != after
+    }
+
     func testWhatIsWrittenBackOrOnlyShownKeepsTheSession() {
         var edited = machine
         edited.name = "web-01"
@@ -41,7 +66,7 @@ final class MonitorCenterTests: XCTestCase {
         used.comment = "laptop"
         used.group = "ops"
         used.authenticAutomatically = false
-        XCTAssertFalse(MonitorCenter.connectsDifferently(machine, identity, edited, used))
+        XCTAssertFalse(connectsDifferently(machine, identity, edited, used))
     }
 
     func testANewAddressPortUserOrIdentityReconnects() {
@@ -58,11 +83,11 @@ final class MonitorCenterTests: XCTestCase {
         ] {
             var edited = machine
             edit(&edited)
-            XCTAssertTrue(MonitorCenter.connectsDifferently(machine, identity, edited, identity))
+            XCTAssertTrue(connectsDifferently(machine, identity, edited, identity))
         }
         var rekeyed = identity
         rekeyed.password = "changed"
-        XCTAssertTrue(MonitorCenter.connectsDifferently(machine, identity, machine, rekeyed))
+        XCTAssertTrue(connectsDifferently(machine, identity, machine, rekeyed))
         for edit: (inout RDIdentity) -> Void in [
             { $0.username = "admin" },
             { $0.privateKey = "key" },
@@ -71,9 +96,24 @@ final class MonitorCenterTests: XCTestCase {
         ] {
             var edited = identity
             edit(&edited)
-            XCTAssertTrue(MonitorCenter.connectsDifferently(machine, identity, machine, edited))
+            XCTAssertTrue(connectsDifferently(machine, identity, machine, edited))
         }
-        XCTAssertTrue(MonitorCenter.connectsDifferently(machine, identity, machine, nil))
+        XCTAssertTrue(connectsDifferently(machine, identity, machine, nil))
+
+        // Jump-host and automatic-identity edits rotate monitor connections too.
+        var hopped = machine
+        let jumpHost = RDMachine(remoteAddress: "bastion.example", remotePort: "22", name: "bastion")
+        var editedJump = jumpHost
+        editedJump.remotePort = "2222"
+        hopped.transport = .proxyJump
+        hopped.proxyJumpMachineID = jumpHost.id
+        XCTAssertTrue(connectsDifferently(hopped, identity, hopped, identity, jump: jumpHost, newJump: editedJump))
+
+        var autoMachine = machine
+        autoMachine.associatedIdentity = nil
+        var rekeyedAuto = identity
+        rekeyedAuto.password = "rotated"
+        XCTAssertTrue(connectsDifferently(autoMachine, nil, autoMachine, nil, auto: [identity], newAuto: [rekeyedAuto]))
     }
 }
 

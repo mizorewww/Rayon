@@ -131,7 +131,7 @@
     enum SessionDirectory {
         static func hasSession(_ machine: RDMachine.ID, _ tool: ServerTool) -> Bool {
             switch tool {
-            case .terminal: TerminalManager.shared.terminals.contains { $0.remoteType == .machine && $0.machine.id == machine }
+            case .terminal: TerminalManager.shared.sessionContexts.contains { $0.remoteType == .machine && $0.machine.id == machine }
             case .files: FileTransferManager.shared.transfers.contains { $0.machine.id == machine }
             case .editor: EditorCenter.shared.workspaces.contains { $0.context.machine.id == machine }
             case .monitor: MonitorCenter.shared.session(for: machine) != nil
@@ -142,7 +142,7 @@
         /// Servers and Quick Connect commands with something open, in the order
         /// their first session opened.
         static var owners: [SessionOwner] {
-            var all: [SessionOwner] = TerminalManager.shared.terminals.map(SessionOwner.init)
+            var all: [SessionOwner] = TerminalManager.shared.sessionContexts.map(SessionOwner.init)
             all += FileTransferManager.shared.transfers.map { .server($0.machine.id) }
             all += EditorCenter.shared.workspaces.map { .server($0.context.machine.id) }
             all += MonitorCenter.shared.sessions.map { .server($0.machine.id) }
@@ -154,16 +154,16 @@
         static func isOpen(_ owner: SessionOwner) -> Bool {
             switch owner {
             case let .server(machine): ServerTool.allCases.contains { hasSession(machine, $0) }
-            case let .command(key): TerminalManager.shared.terminals.contains { $0.tabGroupKey == key }
+            case let .command(key): TerminalManager.shared.sessionContexts.contains { $0.tabGroupKey == key }
             }
         }
 
         static func title(of owner: SessionOwner) -> String {
             switch owner {
             case let .server(machine):
-                (RayonStore.shared.machine(machine) ?? RDMachine()).name
+                RayonStore.shared.machine(machine)?.name ?? ""
             case let .command(key):
-                TerminalManager.shared.terminals.first { $0.tabGroupKey == key }?.displayName ?? String(localized: "Terminal")
+                TerminalManager.shared.sessionContexts.first { $0.tabGroupKey == key }?.displayName ?? String(localized: "Terminal")
             }
         }
 
@@ -171,7 +171,7 @@
         static func count(of owner: SessionOwner) -> Int {
             switch owner {
             case let .server(machine): ServerTool.allCases.filter { hasSession(machine, $0) }.count
-            case let .command(key): TerminalManager.shared.terminals.filter { $0.tabGroupKey == key }.count
+            case let .command(key): TerminalManager.shared.sessionContexts.filter { $0.tabGroupKey == key }.count
             }
         }
 
@@ -179,12 +179,12 @@
         static func closeAll(_ owner: SessionOwner) {
             switch owner {
             case let .command(key):
-                for terminal in TerminalManager.shared.terminals where terminal.tabGroupKey == key {
-                    TerminalManager.shared.end(for: terminal.id)
+                for terminal in TerminalManager.shared.sessionContexts where terminal.tabGroupKey == key {
+                    TerminalManager.shared.closeSession(withContextID: terminal.id)
                 }
             case let .server(machine):
-                for terminal in TerminalManager.shared.terminals where terminal.remoteType == .machine && terminal.machine.id == machine {
-                    TerminalManager.shared.end(for: terminal.id)
+                for terminal in TerminalManager.shared.sessionContexts where terminal.remoteType == .machine && terminal.machine.id == machine {
+                    TerminalManager.shared.closeSession(withContextID: terminal.id)
                 }
                 for workspace in EditorCenter.shared.workspaces where workspace.context.machine.id == machine {
                     EditorCenter.shared.end(workspace.id)
@@ -226,8 +226,8 @@
 
         var body: some View {
             VStack(spacing: 0) {
-                if case let .server(machine) = owner {
-                    let tools = ServerTool.available(for: (store.machine(machine) ?? RDMachine()))
+                if case let .server(machine) = owner, let read = store.machine(machine) {
+                    let tools = ServerTool.available(for: read)
                     if tools.count > 1 { switcher(machine, tools) }
                 }
                 content
@@ -316,8 +316,8 @@
         /// keeps track of the tab in front itself.
         private func terminal(_ key: String) -> TerminalContext? {
             let front = navigation.terminalFront[key]
-            return terminals.terminals.first { $0.id == front && $0.tabGroupKey == key }
-                ?? terminals.terminals.first { $0.tabGroupKey == key }
+            return terminals.sessionContexts.first { $0.id == front && $0.tabGroupKey == key }
+                ?? terminals.sessionContexts.first { $0.tabGroupKey == key }
         }
 
         /// A tool whose session was closed: open it again from here.

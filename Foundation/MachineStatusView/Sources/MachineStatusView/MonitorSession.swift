@@ -100,7 +100,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     /// The server's details the connection was made with; `retarget`
     /// replaces them when they were edited since.
     public private(set) var machine: RDMachine
-    private(set) var identity: RDIdentity?
+    fileprivate private(set) var connectionKey: String
 
     @Published public private(set) var phase: Phase = .connecting
     @Published public private(set) var snapshot = MonitorSnapshot()
@@ -110,9 +110,9 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
 
     private var updateTask: Task<Void, Never>?
 
-    public init(machine: RDMachine, identity: RDIdentity?) {
+    public init(machine: RDMachine) {
         self.machine = machine
-        self.identity = identity
+        connectionKey = SSHConnectionPool.connectionKey(for: machine)
         updateTask = Task { [weak self] in
             await self?.updateLoop()
         }
@@ -127,7 +127,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
 
         private init(previewing machine: RDMachine) {
             self.machine = machine
-            identity = nil
+            connectionKey = ""
             var status = ServerStatus()
             let core = ServerStatus.ProcessPercentInfo(system: 6.2, user: 18.4, iowait: 1.1, nice: 0.3, sum: 26)
             var cores: [String: ServerStatus.ProcessPercentInfo] = [:]
@@ -319,9 +319,9 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
 
     /// Starts over on the server's current details: a new connection, and
     /// no readings from the old one (it may have been another host).
-    func retarget(machine: RDMachine, identity: RDIdentity?) {
+    func retarget(machine: RDMachine, connectionKey: String) {
         self.machine = machine
-        self.identity = identity
+        self.connectionKey = connectionKey
         snapshot = MonitorSnapshot()
         // The restarted loop leases the pool's connection for the new
         // details; the old loop's lease goes with it.
@@ -409,61 +409,16 @@ public final class MonitorCenter: ObservableObject {
     /// with the new ones, so whoever holds it sees the change too.
     private func runningSession(for machineID: RDMachine.ID) throws -> MonitorSession {
         guard let machine = RayonStore.shared.machine(machineID) else { throw BeginError.malformedMachine }
-        let identity = RayonStore.shared.associatedIdentity(for: machine)
+        let key = SSHConnectionPool.connectionKey(for: machine)
         if let existing = running.first(where: { $0.machine.id == machineID }) {
-            if Self.connectsDifferently(existing.machine, existing.identity, machine, identity) {
-                existing.retarget(machine: machine, identity: identity)
+            if existing.connectionKey != key {
+                existing.retarget(machine: machine, connectionKey: key)
             }
             return existing
         }
-        let session = MonitorSession(machine: machine, identity: identity)
+        let session = MonitorSession(machine: machine)
         running.append(session)
         return session
-    }
-
-    /// Whether the new details reach the server differently: only what
-    /// the SSH connection reads counts, so editing anything else (name,
-    /// remote desktop settings, written-back state) keeps the session.
-    static func connectsDifferently(_ machine: RDMachine, _ identity: RDIdentity?, _ newMachine: RDMachine, _ newIdentity: RDIdentity?) -> Bool {
-        ConnectionKey(machine, identity) != ConnectionKey(newMachine, newIdentity)
-    }
-
-    /// What `RDMachine.connectSSH` reads to reach and sign in to the server.
-    private struct ConnectionKey: Equatable {
-        let address: String
-        let port: String
-        let sshUsername: String
-        let associatedIdentity: RDIdentity.ID?
-        let transport: RDMachine.Transport
-        let cloudflareServiceTokenID: String
-        let cloudflareServiceTokenSecret: String
-        /// What the UU Remote transport tunnels to.
-        let uuTarget: [String]
-        let proxyJumpMachineID: RDMachine.ID?
-        let identityID: RDIdentity.ID?
-        let identityUsername: String?
-        let password: String?
-        let privateKey: String?
-        let publicKey: String?
-        let useSSHAgent: Bool?
-
-        init(_ machine: RDMachine, _ identity: RDIdentity?) {
-            address = machine.remoteAddress
-            port = machine.remotePort
-            sshUsername = machine.sshUsername
-            associatedIdentity = machine.associatedIdentity
-            transport = machine.transport
-            cloudflareServiceTokenID = machine.cloudflareServiceTokenID
-            cloudflareServiceTokenSecret = machine.cloudflareServiceTokenSecret
-            uuTarget = [machine.uuDeviceID, machine.uuAssistID, machine.uuAssistCode]
-            proxyJumpMachineID = machine.proxyJumpMachineID
-            identityID = identity?.id
-            identityUsername = identity?.username
-            password = identity?.password
-            privateKey = identity?.privateKey
-            publicKey = identity?.publicKey
-            useSSHAgent = identity?.useSSHAgent
-        }
     }
 
     private func stopIfUnused(_ id: MonitorSession.ID) {

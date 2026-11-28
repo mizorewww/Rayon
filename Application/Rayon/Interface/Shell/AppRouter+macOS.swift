@@ -263,7 +263,7 @@
         }
 
         /// The terminal whose page is showing, if one is.
-        var terminalInFront: TerminalManager.Context? {
+        var terminalInFront: TerminalContext? {
             guard case let .terminal(id) = route else { return nil }
             return TerminalManager.shared.sessionContexts.first { $0.id == id }
         }

@@ -13,9 +13,23 @@
     extension RayonApp {
         /// The UIKit answers to the dialogs RayonModule asks for.
         @MainActor static func installPlatformHandlers() {
-            FileTransferInterface.uiHandler = IOSFileTransferUIHandler()
-            TerminalInterface.uiHandler = IOSTerminalUIHandler()
-            HostKeyTrust.handler = HostKeyTrustPrompt()
+            FileTransferManager.shared.onError = { Indicator.error($0) }
+            FileTransferManager.shared.onConfirm = { message, completion in
+                Indicator.confirm(message: "\(message)", destructive: true, confirmation: completion)
+            }
+            FileTransferManager.shared.onAutoOpen = { context in
+                SessionNavigation.shared.reveal(.server(context.machine.id), tool: .files)
+            }
+            FileTransferManager.shared.onDownloadCompleted = {
+                Indicator.success("Download Completed", message: "Saved to Files")
+            }
+            TerminalManager.shared.onAutoOpen = { context in
+                if TerminalFocus.shared.isShowingSiblings(of: context) {
+                    TerminalFocus.shared.bringForward(context)
+                }
+                SessionNavigation.shared.reveal(terminal: context)
+            }
+            HostKeyTrust.prompt = { await Indicator.confirm($0) }
         }
     }
 

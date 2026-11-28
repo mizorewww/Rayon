@@ -258,9 +258,7 @@ struct IdentityEditor: View {
 private extension IdentityDraft {
     /// "ed25519 public key" style line for the key in the draft.
     var keyAlgorithmLabel: String? {
-        var probe = RDIdentity()
-        probe.publicKey = publicKey
-        probe.privateKey = privateKey
-        return probe.keyAlgorithm.map { String(localized: "\($0) public key") }
+        RDIdentity.detectKeyAlgorithm(publicKey: publicKey, privateKey: privateKey)
+            .map { String(localized: "\($0) public key") }
     }
 }

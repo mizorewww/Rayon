@@ -12,7 +12,7 @@
             withMachineObject machine: RDMachine,
             force: Bool,
             resuming uuSession: UInt32? = nil,
-            completion: @escaping (Context) -> Void = { _ in }
+            completion: @escaping (TerminalContext) -> Void = { _ in }
         ) {
             let index = sessionContexts.firstIndex { $0.machine.id == machine.id }
             if index != nil, !force {
@@ -36,7 +36,7 @@
             withMachineID machineId: RDMachine.ID,
             force: Bool = false,
             resuming uuSession: UInt32? = nil,
-            completion: @escaping (Context) -> Void = { _ in }
+            completion: @escaping (TerminalContext) -> Void = { _ in }
         ) {
             guard let machine = RayonStore.shared.machine(machineId) else {
                 Indicator.error(String(localized: "This server's details could not be read."))

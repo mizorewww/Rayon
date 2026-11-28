@@ -201,6 +201,10 @@ public struct RDMachine: StoredRecord {
         !remoteAddress.isEmpty && !remotePort.isEmpty
     }
 
+    public var vncPortNumber: UInt16 {
+        UInt16(vncPort) ?? 5900
+    }
+
     public func getCommand(insertLeadingSSH: Bool = true) -> String {
         getCommand(insertLeadingSSH: insertLeadingSSH) { RayonStore.workerMachine(for: $0) }
     }

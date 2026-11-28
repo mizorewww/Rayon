@@ -100,18 +100,12 @@
     }
 
     private struct DesktopCommands: View {
-        let session: RemoteDesktopSession
-        @StateObject private var state: DesktopMenuState
-
-        init(session: RemoteDesktopSession) {
-            self.session = session
-            _state = StateObject(wrappedValue: DesktopMenuState(session))
-        }
+        @ObservedObject var session: RemoteDesktopSession
 
         var body: some View {
-            let connected = state.connected
+            let connected = session.phase == .connected
             Button("Send Ctrl+Alt+Delete") { session.sendKeys(RemoteDesktopSpecialKeys.ctrlAltDelete) }
-                .disabled(!connected || state.viewOnly)
+                .disabled(!connected || session.viewOnly)
             Button("Paste Clipboard to Remote") {
                 if let text = NSPasteboard.general.string(forType: .string), !text.isEmpty {
                     session.pushClipboard(text)
@@ -122,50 +116,19 @@
             Button("Copy Remote Clipboard") {
                 Pasteboard.copy(session.remoteClipboard)
             }
-            .disabled(!state.hasRemoteClipboard)
+            .disabled(session.remoteClipboard.isEmpty)
             Divider()
-            Toggle("View Only", isOn: Binding(get: { state.viewOnly }, set: { session.viewOnly = $0 }))
+            Toggle("View Only", isOn: $session.viewOnly)
             Button("Refresh Screen") { session.refresh() }
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(!connected)
             Divider()
-            if state.ended {
+            if session.phase.isTerminal || session.phase == .idle {
                 Button("Reconnect") { session.connect() }
                     .keyboardShortcut("r", modifiers: [.command, .shift])
             } else {
                 Button("Disconnect") { session.disconnect() }
             }
-        }
-    }
-
-    @MainActor
-    private final class DesktopMenuState: ObservableObject {
-        @Published private(set) var connected = false
-        @Published private(set) var ended = false
-        @Published private(set) var viewOnly = false
-        @Published private(set) var hasRemoteClipboard = false
-        private var watchers: Set<AnyCancellable> = []
-
-        init(_ session: RemoteDesktopSession) {
-            session.$phase
-                .map { $0 == .connected }
-                .removeDuplicates()
-                .sink { [weak self] in self?.connected = $0 }
-                .store(in: &watchers)
-            session.$phase
-                .map { $0.isTerminal || $0 == .idle }
-                .removeDuplicates()
-                .sink { [weak self] in self?.ended = $0 }
-                .store(in: &watchers)
-            session.$viewOnly
-                .removeDuplicates()
-                .sink { [weak self] in self?.viewOnly = $0 }
-                .store(in: &watchers)
-            session.$remoteClipboard
-                .map { !$0.isEmpty }
-                .removeDuplicates()
-                .sink { [weak self] in self?.hasRemoteClipboard = $0 }
-                .store(in: &watchers)
         }
     }
 #endif

@@ -84,15 +84,21 @@ public actor SSHConnectionPool {
     /// down to the identities' secrets and those of its jump hosts: a
     /// connection signed in with a password or key since changed is not
     /// handed out again.
-    static func key(for machine: RDMachine, visited: Set<RDMachine.ID> = []) -> String {
+    public static func connectionKey(
+        for machine: RDMachine,
+        identity: (RDMachine) -> RDIdentity? = { RayonStore.workerAssociatedIdentity(for: $0) },
+        autoIdentities: () -> [RDIdentity] = { RayonStore.workerIdentitiesForAutoAuth },
+        jumpMachine: (RDMachine.ID) -> RDMachine? = { RayonStore.workerMachine(for: $0) },
+        visited: Set<RDMachine.ID> = []
+    ) -> String {
         let identities = machine.associatedIdentity == nil
-            ? RayonStore.workerIdentitiesForAutoAuth
-            : RayonStore.workerAssociatedIdentity(for: machine).map { [$0] } ?? []
+            ? autoIdentities()
+            : identity(machine).map { [$0] } ?? []
         var visited = visited
         visited.insert(machine.id)
         let jump = machine.proxyJumpMachineID
-            .flatMap { visited.contains($0) ? nil : RayonStore.workerMachine(for: $0) }
-            .map { key(for: $0, visited: visited) } ?? ""
+            .flatMap { visited.contains($0) ? nil : jumpMachine($0) }
+            .map { connectionKey(for: $0, identity: identity, autoIdentities: autoIdentities, jumpMachine: jumpMachine, visited: visited) } ?? ""
         return [
             machine.id.uuidString,
             machine.remoteAddress,
@@ -102,9 +108,14 @@ public actor SSHConnectionPool {
             "\(machine.transport)",
             machine.proxyJumpMachineID?.uuidString ?? "",
             machine.uuDeviceID,
-            secretsFingerprint([machine.cloudflareServiceTokenID, machine.cloudflareServiceTokenSecret], identities),
+            machine.uuAssistID,
+            secretsFingerprint([machine.cloudflareServiceTokenID, machine.cloudflareServiceTokenSecret, machine.uuAssistCode], identities),
             jump,
         ].joined(separator: "\u{1F}")
+    }
+
+    static func key(for machine: RDMachine) -> String {
+        connectionKey(for: machine)
     }
 
     /// Keys the fingerprints; made anew at each launch and never stored.
@@ -116,7 +127,7 @@ public actor SSHConnectionPool {
     static func secretsFingerprint(_ fields: [String], _ identities: [RDIdentity]) -> String {
         var hash = HMAC<SHA256>(key: fingerprintKey)
         let values = fields + identities.flatMap { identity in
-            [identity.id.uuidString, identity.username, identity.password, identity.privateKey, identity.useSSHAgent ? "agent" : ""]
+            [identity.id.uuidString, identity.username, identity.password, identity.privateKey, identity.publicKey, identity.useSSHAgent ? "agent" : ""]
         }
         for value in values {
             hash.update(data: Data(value.utf8))

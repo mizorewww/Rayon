@@ -17,7 +17,7 @@ extension RDMachine {
     /// stream is open. A stream that arrives after the caller gave up is
     /// closed, which lets the device's connection go.
     func openUUSSHStream(timeout: Duration) async throws -> Int32 {
-        let port = UInt16(Int(remotePort) ?? 22)
+        let port = UInt16(sshPort)
         // A UU server's address is its device id, not an IP: the service is
         // on the device's own loopback. Only a dotted address is forwarded.
         let host = (remoteAddress == uuDeviceID || !remoteAddress.contains(".")) ? "127.0.0.1" : remoteAddress

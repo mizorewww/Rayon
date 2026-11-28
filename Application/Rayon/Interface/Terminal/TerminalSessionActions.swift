@@ -11,7 +11,7 @@ import RayonModule
 enum TerminalSessionActions {
     @MainActor
     static func confirmClose(
-        _ context: TerminalManager.Context,
+        _ context: TerminalContext,
         informative: LocalizedStringResource? = nil,
         then perform: @escaping @MainActor () -> Void
     ) {

@@ -85,8 +85,7 @@ struct IdentityContextMenu: View {
     let identity: RDIdentity.ID
 
     var body: some View {
-        let read = RayonStore.shared.identity(identity) ?? RDIdentity()
-        let publicKey = read.publicKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let publicKey = RayonStore.shared.identity(identity)?.publicKey.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         #if os(macOS)
             Button("Edit…", systemImage: "pencil") { IdentityActions.edit(identity) }
         #endif

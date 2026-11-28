@@ -204,7 +204,7 @@
 
         var body: some View {
             Group {
-                if terminals.terminals.isEmpty, monitors.sessions.isEmpty, transfers.transfers.isEmpty, desktops.sessions.isEmpty, editors.workspaces.isEmpty {
+                if terminals.sessionContexts.isEmpty, monitors.sessions.isEmpty, transfers.transfers.isEmpty, desktops.sessions.isEmpty, editors.workspaces.isEmpty {
                     EmptyStateView(
                         "No sessions",
                         systemImage: "terminal",

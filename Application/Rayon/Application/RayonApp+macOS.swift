@@ -14,8 +14,16 @@
         /// The Mac's answers to the dialogs RayonModule asks for.
         @MainActor static func installPlatformHandlers() {
             PortForwardBackend.shared.onError = { Indicator.error($0) }
-            FileTransferInterface.uiHandler = MacFileTransferUIHandler()
-            HostKeyTrust.handler = HostKeyTrustPrompt()
+            FileTransferManager.shared.onError = { Indicator.error($0) }
+            FileTransferManager.shared.onConfirm = { message, completion in
+                Indicator.confirm(message: "\(message)", confirmation: completion)
+            }
+            FileTransferManager.shared.onAutoOpen = { context in
+                if AppRouter.shared.route != .editor(context.id) {
+                    AppRouter.shared.route = .transfer(context.id)
+                }
+            }
+            HostKeyTrust.prompt = { await Indicator.confirm($0) }
         }
     }
 

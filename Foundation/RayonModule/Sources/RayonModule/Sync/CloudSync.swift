@@ -104,7 +104,7 @@ public actor CloudSync {
             // deletion made while off still reaches iCloud. With no engine
             // state, turning sync on starts as a sign-in, which queues
             // everything again.
-            storage.forgetSyncState()
+            storage.removeAllSystemFields()
             saveState(nil)
             // Turning sync on again is the user's choice of this account.
             try? FileManager.default.removeItem(at: accountChangeURL)
@@ -199,7 +199,7 @@ public actor CloudSync {
             throw error
         }
         preferences.isOn = false
-        storage.forgetSyncState()
+        storage.removeAllSystemFields()
         saveState(nil)
         publish(.off)
     }
@@ -254,20 +254,30 @@ public actor CloudSync {
 
     // MARK: - State
 
+    private func readJSON<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+
+    private func writeJSON(_ value: some Encodable, to url: URL) {
+        do {
+            try JSONEncoder().encode(value).write(to: url, options: .atomic)
+        } catch {
+            Logger.syncEngine.errorFile("cloud sync state write failed (\(public: url.lastPathComponent)): \(error)")
+        }
+    }
+
     private func loadState() -> CKSyncEngine.State.Serialization? {
-        guard let data = try? Data(contentsOf: stateURL) else { return nil }
-        return try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
+        readJSON(CKSyncEngine.State.Serialization.self, from: stateURL)
     }
 
     private func loadScopes() -> Set<String>? {
-        guard FileManager.default.fileExists(atPath: stateURL.path),
-              let data = try? Data(contentsOf: scopesURL)
-        else { return nil }
-        return try? JSONDecoder().decode(Set<String>.self, from: data)
+        guard FileManager.default.fileExists(atPath: stateURL.path) else { return nil }
+        return readJSON(Set<String>.self, from: scopesURL)
     }
 
     private func saveScopes(_ tables: Set<String>) {
-        try? JSONEncoder().encode(tables).write(to: scopesURL, options: .atomic)
+        writeJSON(tables, to: scopesURL)
     }
 
     private func saveState(_ state: CKSyncEngine.State.Serialization?) {
@@ -279,8 +289,7 @@ public actor CloudSync {
             setFailedMerges([])
             return
         }
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        try? data.write(to: stateURL, options: .atomic)
+        writeJSON(state, to: stateURL)
     }
 
     private func setFailedMerges(_ names: Set<String>) {
@@ -289,7 +298,7 @@ public actor CloudSync {
         if names.isEmpty {
             try? FileManager.default.removeItem(at: retryURL)
         } else {
-            try? JSONEncoder().encode(names).write(to: retryURL, options: .atomic)
+            writeJSON(names, to: retryURL)
         }
     }
 

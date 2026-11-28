@@ -50,10 +50,10 @@
 
             let (wakes, ended) = makeWakeStream()
             let decoder = UTF8StreamDecoder()
-            let surface = surface
+            let termInterface = termInterface
             let io = PseudoTerminalIO(descriptor: masterFD) { data in
                 let text = decoder.decode(data)
-                if !text.isEmpty { surface.write(text) }
+                if !text.isEmpty { termInterface.write(text) }
             } ended: {
                 ended.finish()
             }

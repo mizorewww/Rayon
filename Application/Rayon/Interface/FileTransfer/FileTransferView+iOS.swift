@@ -394,25 +394,4 @@
         }
     }
 
-    /// Bridges RayonModule's shared file-transfer core to the iOS app's UI.
-    /// RayonModule calls it on the main thread.
-    @MainActor
-    final class IOSFileTransferUIHandler: @preconcurrency FileTransferUIHandler {
-        func presentError(_ message: String) {
-            Indicator.error(message)
-        }
-
-        func requiresConfirmation(_ message: String, completion: @escaping (Bool) -> Void) {
-            Indicator.confirm(message: "\(message)", destructive: true, confirmation: completion)
-        }
-
-        func autoOpenInterface(_ context: FileTransferContext) {
-            SessionNavigation.shared.reveal(.server(context.machine.id), tool: .files)
-        }
-
-        func downloadCompleted() {
-            Indicator.success("Download Completed", message: "Saved to Files")
-        }
-    }
-
 #endif
