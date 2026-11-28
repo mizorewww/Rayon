@@ -17,6 +17,7 @@
 
 import Network
 import NIOCore
+import NIOSOCKS
 import os
 import NIOSSH
 import NIOTransportServices
@@ -52,8 +53,11 @@ public struct SSHForwardListener: Sendable {
     public static func dynamic(port: Int) async throws -> SSHForwardListener {
         let waiting = OSAllocatedUnfairLock<[ObjectIdentifier: Channel]>(initialState: [:])
         let clients = try await listen(port: port, waiting: waiting) { channel in
-            let target = channel.eventLoop.makePromise(of: SOCKS5Handshake.Target.self)
-            try channel.pipeline.syncOperations.addHandler(SOCKS5Handshake(target: target))
+            let target = channel.eventLoop.makePromise(of: SOCKSTarget.self)
+            try channel.pipeline.syncOperations.addHandlers(
+                SOCKSServerHandshakeHandler(),
+                SOCKS5TargetHandler(target: target)
+            )
             return PendingSOCKS(channel: channel, target: target.futureResult)
         }
         return SSHForwardListener(kind: .dynamic(clients), waiting: waiting)
@@ -203,7 +207,7 @@ public extension SSHConnection {
                 remote = try await openDirectTCPIP(host: target.host, port: target.port)
             } catch {
                 try await channel.eventLoop.submit {
-                    try channel.pipeline.syncOperations.handler(type: SOCKS5Handshake.self).refuse()
+                    try channel.pipeline.syncOperations.handler(type: SOCKS5TargetHandler.self).refuse()
                 }.get()
                 return
             }
@@ -211,14 +215,18 @@ public extension SSHConnection {
             do {
                 local = try await channel.eventLoop.submit {
                     let sync = channel.pipeline.syncOperations
-                    let handshake = try sync.handler(type: SOCKS5Handshake.self)
-                    handshake.accept()
-                    // Bytes the client sent past its request reach the async
-                    // channel when the handshake leaves the pipeline.
+                    let targetHandler = try sync.handler(type: SOCKS5TargetHandler.self)
+                    let socksHandler = try sync.handler(type: SOCKSServerHandshakeHandler.self)
+                    targetHandler.accept()
+                    // Wrap before removing SOCKSServerHandshakeHandler so any
+                    // non-empty bytes buffered past CONNECT flow into `local`.
                     let local = try NIOAsyncChannel<ByteBuffer, ByteBuffer>(
                         wrappingChannelSynchronously: channel, configuration: .init(isOutboundHalfClosureEnabled: true)
                     )
-                    sync.removeHandler(handshake).whenComplete { _ in }
+                    sync.removeHandler(socksHandler).whenComplete { _ in }
+                    sync.removeHandler(targetHandler).whenComplete { _ in }
+                    try channel.syncOptions?.setOption(ChannelOptions.autoRead, value: true)
+                    channel.read()
                     return local
                 }.get()
             } catch {
@@ -313,7 +321,125 @@ public extension SSHConnection {
     }
 }
 
+fileprivate struct SOCKSTarget: Sendable, Equatable {
+    var host: String
+    var port: Int
+}
+
 fileprivate struct PendingSOCKS: Sendable {
     let channel: Channel
-    let target: EventLoopFuture<SOCKS5Handshake.Target>
+    let target: EventLoopFuture<SOCKSTarget>
+}
+
+/// Bridges `NIOSOCKS.SOCKSServerHandshakeHandler` (no-auth CONNECT) to
+/// `PendingSOCKS` and answers once the remote channel opens or fails.
+private final class SOCKS5TargetHandler: ChannelInboundHandler, RemovableChannelHandler {
+    // `SOCKSServerHandshakeHandler.handlerRemoved` surfaces its remaining
+    // `ByteBuffer` (wrapped as `IOData` in `NIOAny`), including on channel
+    // teardown; `Any` lets `channelRead` accept both `ClientMessage` and `IOData`.
+    typealias InboundIn = Any
+    typealias InboundOut = ByteBuffer
+    typealias OutboundOut = ServerMessage
+
+    private static let zeroAddress = SOCKSAddress.address(try! SocketAddress(ipAddress: "0.0.0.0", port: 0))
+
+    private let target: EventLoopPromise<SOCKSTarget>
+    private var resolved = false
+    private var accepted = false
+    private var context: ChannelHandlerContext?
+
+    init(target: EventLoopPromise<SOCKSTarget>) {
+        self.target = target
+    }
+
+    func handlerAdded(context: ChannelHandlerContext) {
+        self.context = context
+    }
+
+    func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+        let raw = unwrapInboundIn(data)
+        if let ioData = raw as? IOData {
+            if accepted, case let .byteBuffer(buffer) = ioData, buffer.readableBytes > 0 {
+                context.fireChannelRead(wrapInboundOut(buffer))
+            }
+            return
+        }
+        guard let message = raw as? ClientMessage else { return }
+        switch message {
+        case let .greeting(greeting):
+            let ok = greeting.methods.contains(.noneRequired)
+            let selection = SelectedAuthenticationMethod(method: ok ? .noneRequired : .noneAcceptable)
+            if ok {
+                context.writeAndFlush(wrapOutboundOut(.selectedAuthenticationMethod(selection)), promise: nil)
+            } else {
+                resolveRejected()
+                writeAndClose(context, .selectedAuthenticationMethod(selection))
+            }
+        case let .request(request):
+            guard request.command == .connect else {
+                resolveRejected()
+                replyAndClose(.commandUnsupported, context: context)
+                return
+            }
+            // Hold further reads until `serveSOCKS` answers and removes
+            // `SOCKSServerHandshakeHandler`, which otherwise rejects bytes
+            // arriving in `.waitingToSendResponse`.
+            try? context.channel.syncOptions?.setOption(ChannelOptions.autoRead, value: false)
+            let destination: SOCKSTarget
+            switch request.addressType {
+            case let .domain(host, port):
+                destination = SOCKSTarget(host: host, port: port)
+            case let .address(address):
+                destination = SOCKSTarget(host: address.ipAddress ?? "", port: address.port ?? 0)
+            }
+            resolve(.success(destination))
+        case .authenticationData:
+            resolveRejected()
+            context.close(promise: nil)
+        }
+    }
+
+    func accept() {
+        accepted = true
+        context?.writeAndFlush(wrapOutboundOut(.response(.init(reply: .succeeded, boundAddress: Self.zeroAddress))), promise: nil)
+    }
+
+    func refuse() {
+        guard let context else { return }
+        replyAndClose(.hostUnreachable, context: context)
+    }
+
+    private func replyAndClose(_ code: SOCKSServerReply, context: ChannelHandlerContext) {
+        writeAndClose(context, .response(.init(reply: code, boundAddress: Self.zeroAddress)))
+    }
+
+    private func writeAndClose(_ context: ChannelHandlerContext, _ message: ServerMessage) {
+        let sent = context.eventLoop.makePromise(of: Void.self)
+        context.writeAndFlush(wrapOutboundOut(message), promise: sent)
+        sent.futureResult.whenComplete { _ in context.close(promise: nil) }
+    }
+
+    private func resolve(_ result: Result<SOCKSTarget, Error>) {
+        guard !resolved else { return }
+        resolved = true
+        target.completeWith(result)
+    }
+
+    private func resolveRejected() {
+        resolve(.failure(SSHError.channelRejected(String(localized: "Not a SOCKS5 CONNECT request.", bundle: .module))))
+    }
+
+    func channelInactive(context: ChannelHandlerContext) {
+        resolve(.failure(SSHError.disconnected))
+        context.fireChannelInactive()
+    }
+
+    func errorCaught(context: ChannelHandlerContext, error: Error) {
+        resolveRejected()
+        if error is SOCKSError.InvalidAddressType {
+            replyAndClose(.addressUnsupported, context: context)
+        } else {
+            context.close(promise: nil)
+        }
+    }
 }

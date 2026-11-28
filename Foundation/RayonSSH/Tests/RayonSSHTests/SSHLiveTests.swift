@@ -130,7 +130,8 @@ final class SSHLiveTests: XCTestCase {
     func testTheAgentSignsWithEachKeyType() async throws {
         for name in ["ed25519", "ecdsa", "rsa"] {
             let agent = try agent(holding: [name])
-            XCTAssertEqual(try agent.identities().map(\.comment), [name])
+            let comments = try await agent.identities().map(\.comment)
+            XCTAssertEqual(comments, [name])
             let connection = try await connect([.agent(agent)])
             let result = try await connection.execute("whoami")
             XCTAssertEqual(String(decoding: result.output, as: UTF8.self), "rayon\n", name)
@@ -141,7 +142,8 @@ final class SSHLiveTests: XCTestCase {
     func testTheAgentTriesEveryKeyItHolds() async throws {
         // rsa-unknown is not in authorized_keys; the agent lists it first.
         let agent = try agent(holding: ["rsa-unknown", "ecdsa"])
-        XCTAssertEqual(try agent.identities().count, 2)
+        let count = try await agent.identities().count
+        XCTAssertEqual(count, 2)
         let connection = try await connect([.agent(agent)])
         await connection.close()
     }

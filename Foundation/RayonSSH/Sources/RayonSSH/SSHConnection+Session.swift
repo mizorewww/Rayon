@@ -11,7 +11,6 @@
 
 import Foundation
 import NIOCore
-import os
 @preconcurrency import NIOSSH
 
 public struct SSHExecResult: Sendable {
@@ -167,57 +166,40 @@ func abandoning<T: Sendable>(
     after timeout: Duration?,
     abandon: @escaping @Sendable () -> Void
 ) async throws -> T {
-    let state = OSAllocatedUnfairLock(initialState: AbandonState<T>.running)
-    // The first outcome wins; it reaches the caller whether or not it is
-    // already waiting.
-    let finish: @Sendable (Result<T, Error>) -> Void = { result in
-        let continuation = state.withLock { (state: inout AbandonState<T>) -> CheckedContinuation<T, Error>? in
-            switch state {
-            case .running:
-                state = .finished(result)
-                return nil
-            case let .waiting(continuation):
-                state = .delivered
-                return continuation
-            case .finished, .delivered:
-                return nil
-            }
-        }
-        continuation?.resume(with: result)
-    }
+    let (results, continuation) = AsyncThrowingStream<T, Error>.makeStream()
     let work = Task {
-        do { finish(.success(try await operation())) } catch { finish(.failure(error)) }
+        do {
+            continuation.yield(try await operation())
+            continuation.finish()
+        } catch {
+            continuation.finish(throwing: error)
+        }
     }
-    let timer = Task {
-        guard let timeout else { return }
-        try await Task.sleep(for: timeout)
-        abandon()
-        work.cancel()
-        finish(.failure(SSHError.timedOut))
-    }
-    defer { timer.cancel() }
     return try await withTaskCancellationHandler {
-        try await withCheckedThrowingContinuation { continuation in
-            let early = state.withLock { (state: inout AbandonState<T>) -> Result<T, Error>? in
-                if case let .finished(result) = state {
-                    state = .delivered
-                    return result
+        try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask {
+                for try await value in results {
+                    return value
                 }
-                state = .waiting(continuation)
-                return nil
+                throw CancellationError()
             }
-            if let early { continuation.resume(with: early) }
+            if let timeout {
+                group.addTask {
+                    try await Task.sleep(for: timeout)
+                    abandon()
+                    work.cancel()
+                    throw SSHError.timedOut
+                }
+            }
+            defer { group.cancelAll() }
+            guard let outcome = try await group.next() else {
+                throw CancellationError()
+            }
+            return outcome
         }
     } onCancel: {
         abandon()
         work.cancel()
-        finish(.failure(CancellationError()))
+        continuation.finish(throwing: CancellationError())
     }
-}
-
-private enum AbandonState<T: Sendable>: Sendable {
-    case running
-    case waiting(CheckedContinuation<T, Error>)
-    case finished(Result<T, Error>)
-    case delivered
 }

@@ -41,6 +41,26 @@ final class SSHPrivateKeyTests: XCTestCase {
     }
 
     func testOpenSSHKeys() throws {
+        let generated = SSHPrivateKey.generateEd25519KeyPair(comment: "rayon@test")
+        XCTAssertEqual(try offers(generated.privateKey), 1)
+        XCTAssertTrue(generated.publicKey.hasPrefix("ssh-ed25519 "))
+        XCTAssertTrue(generated.publicKey.hasSuffix(" rayon@test"))
+
+        let keyPath = folder.appendingPathComponent("generated-ed25519")
+        try generated.privateKey.write(to: keyPath, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: keyPath.path)
+        let derived = Process()
+        let out = Pipe()
+        derived.executableURL = URL(fileURLWithPath: "/usr/bin/ssh-keygen")
+        derived.arguments = ["-y", "-f", keyPath.path]
+        derived.standardOutput = out
+        try derived.run()
+        derived.waitUntilExit()
+        XCTAssertEqual(derived.terminationStatus, 0)
+        let derivedPublic = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertEqual(generated.publicKey, derivedPublic)
+
         XCTAssertEqual(try offers(generate(["-t", "ed25519"])), 1)
         for bits in ["256", "384", "521"] {
             XCTAssertEqual(try offers(generate(["-t", "ecdsa", "-b", bits])), 1, bits)

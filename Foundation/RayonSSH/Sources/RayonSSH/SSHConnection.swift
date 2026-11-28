@@ -102,17 +102,15 @@ public actor SSHConnection {
 
     private static func signIn(_ configuration: Configuration) async throws -> SSHConnection {
         let agentWait = AgentWait()
-        // Asking the agent for its keys is a blocking round trip on its
-        // socket: off the threads Swift concurrency runs everything on.
-        let credentials = configuration.credentials
-        let offers = try await NIOThreadPool.singleton.runIfActive {
-            try credentials.flatMap { try $0.offers(agentWait: agentWait) }
+        var offers: [SignInOffer] = []
+        for credential in configuration.credentials {
+            offers += try await credential.offers(agentWait: agentWait)
         }
         // Nothing was offered, so the server was not asked: an empty agent
         // is not the server turning the person down, and whoever reports
         // it still checks that the server can be reached.
         guard !offers.isEmpty else {
-            let usesAgent = credentials.contains { if case .agent = $0 { true } else { false } }
+            let usesAgent = configuration.credentials.contains { if case .agent = $0 { true } else { false } }
             throw usesAgent ? SSHError.agentUnavailable(String(localized: "The SSH agent holds no keys.", bundle: .module)) : SSHError.authenticationFailed
         }
         var lastError: Error = SSHError.authenticationFailed
