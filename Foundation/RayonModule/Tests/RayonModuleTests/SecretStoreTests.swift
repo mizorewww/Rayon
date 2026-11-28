@@ -25,4 +25,15 @@ final class SecretStoreTests: XCTestCase {
         try store.removeAll()
         XCTAssertNil(try store.value([String: String].self, for: "b"))
     }
+
+    func testAllDataReadsServiceInOneBatchAndHonorsRefusal() throws {
+        XCTAssertEqual(try store.allData(), [:])
+        try store.set(Data("alpha".utf8), for: "one")
+        try store.set(Data("beta".utf8), for: "two")
+        XCTAssertEqual(try store.allData(), ["one": Data("alpha".utf8), "two": Data("beta".utf8)])
+
+        var locked = store
+        locked.refusedAccounts = ["one"]
+        XCTAssertThrowsError(try locked.allData())
+    }
 }

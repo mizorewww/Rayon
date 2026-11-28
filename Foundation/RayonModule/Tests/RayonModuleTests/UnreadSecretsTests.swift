@@ -128,4 +128,30 @@ final class UnreadSecretsTests: XCTestCase {
         try storage.save(cleared)
         XCTAssertEqual(storage.record(RDIdentity.self, id: identity.id)?.secretsUnread, false)
     }
+
+    /// Batch loading (`records` and `RayonStore.reload`) marks only records
+    /// with `SecretPresence` unread when the keychain is locked or missing
+    /// items, leaving plain records readable.
+    @MainActor
+    func testBatchReloadPreservesUnreadInvariantsAcrossMixedRecords() throws {
+        let secretServer = try savedServer()
+        let plainServer = try storage.save(RDMachine(remoteAddress: "10.0.0.2", remotePort: "22", name: "plain"))
+
+        try reopen(refusing: [account(secretServer)])
+        let lockedRows = Dictionary(uniqueKeysWithValues: storage.records(RDMachine.self).map { ($0.id, $0) })
+        XCTAssertEqual(lockedRows[secretServer.id]?.secretsUnread, true)
+        XCTAssertEqual(lockedRows[secretServer.id]?.vncPassword, "")
+        XCTAssertEqual(lockedRows[plainServer.id]?.secretsUnread, false)
+
+        try reopen(refusing: [])
+        let store = RayonStore(storage: storage)
+        // Once loaded in memory, local-state updates skip the keychain completely:
+        // removing the keychain item afterwards would mark `secretsUnread` if queried.
+        try test.secrets.remove(account(secretServer))
+        let updated = store.updateMachine(secretServer.id) { $0.lastBanner = "SSH-2.0-OpenSSH" }
+        XCTAssertEqual(updated?.secretsUnread, false)
+        XCTAssertEqual(updated?.lastBanner, "SSH-2.0-OpenSSH")
+        XCTAssertEqual(updated?.vncPassword, "vnc-secret")
+        XCTAssertEqual(store.machine(secretServer.id)?.vncPassword, "vnc-secret")
+    }
 }

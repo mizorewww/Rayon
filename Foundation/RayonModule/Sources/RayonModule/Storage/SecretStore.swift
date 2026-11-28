@@ -36,6 +36,71 @@ public struct SecretStore: Sendable {
         if refusedAccounts.contains(account) { throw Failure(status: errSecInteractionNotAllowed) }
     }
 
+    /// Every item of the service, keyed by account, read in a single keychain
+    /// query on the data protection keychain (falling back to a single
+    /// attributes query plus per-account reads on the legacy file-based
+    /// keychain used by unentitled test runners, which rejects combining
+    /// `kSecMatchLimitAll` with `kSecReturnData`).
+    public func allData() throws -> [String: Data] {
+        if !refusedAccounts.isEmpty {
+            throw Failure(status: errSecInteractionNotAllowed)
+        }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var result: CFTypeRef?
+        let status = perform { SecItemCopyMatching(merged(query, $0) as CFDictionary, &result) }
+        switch status {
+        case errSecSuccess:
+            guard let items = result as? [[String: Any]] else { return [:] }
+            var values = [String: Data](minimumCapacity: items.count)
+            for item in items {
+                guard let account = item[kSecAttrAccount as String] as? String,
+                      let data = item[kSecValueData as String] as? Data
+                else { continue }
+                values[account] = data
+            }
+            return values
+        case errSecParam:
+            return try allDataFromAttributes()
+        case errSecItemNotFound:
+            return [:]
+        default:
+            throw Failure(status: status)
+        }
+    }
+
+    private func allDataFromAttributes() throws -> [String: Data] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var result: CFTypeRef?
+        let status = perform { SecItemCopyMatching(merged(query, $0) as CFDictionary, &result) }
+        switch status {
+        case errSecSuccess:
+            guard let items = result as? [[String: Any]] else { return [:] }
+            var values = [String: Data](minimumCapacity: items.count)
+            for item in items {
+                guard let account = item[kSecAttrAccount as String] as? String,
+                      let itemData = try data(for: account)
+                else { continue }
+                values[account] = itemData
+            }
+            return values
+        case errSecItemNotFound:
+            return [:]
+        default:
+            throw Failure(status: status)
+        }
+    }
+
     public func data(for account: String) throws -> Data? {
         try checkAccess(account)
         var query = baseQuery(account: account)

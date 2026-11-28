@@ -274,4 +274,34 @@ final class CloudSyncMappingTests: XCTestCase {
         XCTAssertFalse(CloudSync.needsRefetch(covered: all, syncing: all))
         XCTAssertFalse(CloudSync.needsRefetch(covered: nil, syncing: all), "a first start fetches everything anyway")
     }
+
+    func testBatchReceiveCommitsValidMergesAndIsolatesRefusedRecords() async throws {
+        var lockedServer = RDMachine(remoteAddress: "10.0.0.1", remotePort: "22", name: "locked")
+        lockedServer.vncPassword = "old"
+        lockedServer = try storage.save(lockedServer)
+        let doomed = try storage.save(RDSnippet(name: "doomed", code: "echo bye"))
+
+        var refusing = test.secrets
+        refusing.refusedAccounts = [lockedServer.secretAccount]
+        let partiallyLocked = try RayonStorage(databaseURL: storage.databaseURL, secrets: refusing)
+        defer { partiallyLocked.close() }
+
+        var remoteLocked = lockedServer
+        remoteLocked.vncPassword = "new"
+        remoteLocked.modified = lockedServer.modified.addingTimeInterval(30)
+        let remoteSnippet = RDSnippet(name: "fresh", code: "uptime")
+
+        let ckLocked = try CloudRecordCoding.ckRecord(for: remoteLocked, systemFields: nil)
+        let ckFresh = try CloudRecordCoding.ckRecord(for: remoteSnippet, systemFields: nil)
+        let doomedID = CloudRecordCoding.recordID(table: RDSnippet.tableName, id: doomed.id)
+
+        let sync = CloudSync(storage: partiallyLocked)
+        await sync.apply(CloudSyncPreferences(isOn: true))
+        let changed = await sync.receiveBatch(modifications: [ckLocked, ckFresh], deletions: [doomedID])
+        XCTAssertTrue(changed)
+        XCTAssertEqual(partiallyLocked.record(RDSnippet.self, id: remoteSnippet.id)?.name, "fresh")
+        XCTAssertNil(partiallyLocked.record(RDSnippet.self, id: doomed.id))
+        let failed = await sync.failedMerges
+        XCTAssertEqual(failed, [ckLocked.recordID.recordName])
+    }
 }

@@ -303,7 +303,21 @@ final class StorageTests: XCTestCase {
         XCTAssertEqual(RayonStore.workerMachine(for: machine.id)?.name, "a")
         XCTAssertEqual(RayonStore.workerAssociatedIdentity(for: machine)?.password, "pw")
         XCTAssertEqual(RayonStore.workerIdentitiesForAutoAuth.map(\.id), [identity.id])
+        XCTAssertEqual(store.serverCount(using: identity.id), 1)
+
+        let secondIdentity = RDIdentity(username: "deploy", password: "pw2")
+        store.save(secondIdentity)
+        store.updateMachine(machine.id) {
+            $0.associatedIdentity = secondIdentity.id
+            $0.lastBanner = "banner"
+        }
+        XCTAssertEqual(store.serverCount(using: identity.id), 0)
+        XCTAssertEqual(store.serverCount(using: secondIdentity.id), 1)
+        XCTAssertEqual(RayonStore.workerMachine(for: machine.id)?.lastBanner, "banner")
+        XCTAssertEqual(RayonStore.workerAssociatedIdentity(for: store.machine(machine.id)!)?.id, secondIdentity.id)
+
         store.deleteMachines([machine.id])
+        XCTAssertEqual(store.serverCount(using: secondIdentity.id), 0)
         XCTAssertNil(RayonStore.workerMachine(for: machine.id))
     }
 

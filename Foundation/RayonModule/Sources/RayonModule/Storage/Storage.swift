@@ -172,13 +172,8 @@ public extension RayonStorage {
     /// Every record of the kind that is not deleted.
     func records<T: StoredRecord>(_: T.Type) -> [T] {
         guard openIfNeeded() else { return [] }
-        do {
-            let rows: [T] = try db.getObjects(fromTable: T.tableName, where: removedColumn == false)
-            return rows.map(withSecrets)
-        } catch {
-            Logger.database.errorFile("reading \(public: T.tableName) failed: \(error)")
-            return []
-        }
+        let batch = T.Secrets.self == NoSecrets.self ? nil : loadSecretBatch()
+        return records(T.self, secretBatch: batch)
     }
 
     func record<T: StoredRecord>(_: T.Type, id: UUID) -> T? {
@@ -191,13 +186,20 @@ public extension RayonStorage {
     /// device's own fields alone does neither. Returns the record as written.
     @discardableResult
     func save<T: StoredRecord>(_ record: T, changed: Date? = nil) throws -> T {
-        try requireOpen()
-        return try writes.withLock { _ in try saveLocked(record, changed: changed) }
+        try save(record, known: nil, changed: changed)
     }
 
-    private func saveLocked<T: StoredRecord>(_ record: T, changed: Date?) throws -> T {
+    @discardableResult
+    internal func save<T: StoredRecord>(_ record: T, known: T?, changed: Date? = nil) throws -> T {
+        try requireOpen()
+        return try writes.withLock { _ in
+            let existing = resolvedExisting(T.self, id: record.id, known: known)
+            return try saveLocked(record, existing: existing, changed: changed)
+        }
+    }
+
+    private func saveLocked<T: StoredRecord>(_ record: T, existing: T?, changed: Date?) throws -> T {
         var record = record
-        let existing = row(T.self, id: record.id).map(withSecrets)
         if record.secretsUnread {
             if record.secrets != T.Secrets() {
                 // New ones typed in: they are written.
@@ -219,7 +221,12 @@ public extension RayonStorage {
         }
         record.modified = Self.stamp(changed ?? Date(), after: existing)
         record.removed = false
-        let present = try writeSecrets(of: record)
+        let secretsUnchanged = if let existing, !existing.removed, !existing.secretsUnread, !record.secretsUnread {
+            record.secrets == existing.secrets
+        } else {
+            false
+        }
+        let present = secretsUnchanged ? nil : try writeSecrets(of: record)
         try db.run(transaction: { handle in
             try handle.insertOrReplace([record], intoTable: T.tableName)
             try self.notePresence(present, of: record, handle: handle)
@@ -235,13 +242,18 @@ public extension RayonStorage {
     /// written; nil when there is none.
     @discardableResult
     func update<T: StoredRecord>(_: T.Type, id: UUID, _ change: (inout T) throws -> Void) throws -> T? {
+        try update(T.self, id: id, known: nil, change)
+    }
+
+    @discardableResult
+    internal func update<T: StoredRecord>(_: T.Type, id: UUID, known: T?, _ change: (inout T) throws -> Void) throws -> T? {
         try requireOpen()
         return try writes.withLock { _ in
-            guard let current = row(T.self, id: id).map(withSecrets), !current.removed else { return nil }
+            guard let current = resolvedExisting(T.self, id: id, known: known), !current.removed else { return nil }
             var record = current
             try change(&record)
             guard record != current else { return current }
-            return try saveLocked(record, changed: nil)
+            return try saveLocked(record, existing: current, changed: nil)
         }
     }
 
@@ -391,22 +403,131 @@ extension RayonStorage {
         return Date(timeIntervalSince1970: TimeInterval(existing.modified.millisecondsSince1970 + 1) / 1000)
     }
 
-        /// The row, deleted or not, without its secrets.
-    func row<T: StoredRecord>(_: T.Type, id: UUID) -> T? {
-        try? db.getObject(fromTable: T.tableName, where: idColumn == id.uuidString)
+    /// The row, deleted or not, without its secrets.
+    func row<T: StoredRecord>(_: T.Type, id: UUID, handle: Handle? = nil) -> T? {
+        if let handle {
+            return try? handle.getObject(fromTable: T.tableName, where: idColumn == id.uuidString)
+        }
+        return try? db.getObject(fromTable: T.tableName, where: idColumn == id.uuidString)
+    }
+
+    /// Reads the current database row and reuses `known`'s in-memory secrets
+    /// when the row has not changed since `known` was loaded, avoiding a
+    /// keychain round-trip on local-state updates (`lastBanner`, `lastConnection`).
+    fileprivate func resolvedExisting<T: StoredRecord>(_: T.Type, id: UUID, known: T?) -> T? {
+        guard var current = row(T.self, id: id) else { return nil }
+        guard T.Secrets.self != NoSecrets.self, !current.removed else { return current }
+        if let known, !known.removed, !known.secretsUnread, known.id == current.id, known.modified == current.modified {
+            current.secrets = known.secrets
+            return current
+        }
+        return withSecrets(current)
+    }
+
+    struct SecretBatch {
+        let items: Result<[String: Data], any Error>
+        let presentAccounts: Set<String>
+    }
+
+    struct StoreRecordsSnapshot {
+        let machines: [RDMachine]
+        let identities: [RDIdentity]
+        let folders: [RDFolder]
+        let snippets: [RDSnippet]
+        let portForwards: [RDPortForward]
+        let recentConnections: [RecentConnectionRecord]
+    }
+
+    /// Loads every table `RayonStore` publishes while sharing one batch
+    /// keychain query and one `SecretPresence` query across all secret-bearing tables.
+    func loadStoreRecords() -> StoreRecordsSnapshot {
+        guard openIfNeeded() else {
+            return StoreRecordsSnapshot(
+                machines: [], identities: [], folders: [], snippets: [], portForwards: [], recentConnections: []
+            )
+        }
+        let batch = loadSecretBatch()
+        return StoreRecordsSnapshot(
+            machines: records(RDMachine.self, secretBatch: batch),
+            identities: records(RDIdentity.self, secretBatch: batch),
+            folders: records(RDFolder.self, secretBatch: nil),
+            snippets: records(RDSnippet.self, secretBatch: nil),
+            portForwards: records(RDPortForward.self, secretBatch: nil),
+            recentConnections: recentConnections()
+        )
+    }
+
+    func loadSecretBatch() -> SecretBatch {
+        let present = Set(((try? db.getObjects(fromTable: SecretPresence.tableName)) as [SecretPresence]?)?.map(\.account) ?? [])
+        let items = Result { try secrets.allData() }
+        if case let .failure(error) = items {
+            Logger.database.errorFile("reading keychain secrets batch failed: \(error)")
+        }
+        return SecretBatch(items: items, presentAccounts: present)
+    }
+
+    func records<T: StoredRecord>(_: T.Type, secretBatch: SecretBatch?) -> [T] {
+        let rows: [T]
+        do {
+            rows = try db.getObjects(fromTable: T.tableName, where: removedColumn == false)
+        } catch {
+            Logger.database.errorFile("reading \(public: T.tableName) failed: \(error)")
+            return []
+        }
+        guard T.Secrets.self != NoSecrets.self, let secretBatch else { return rows }
+        let decoder = JSONDecoder()
+        var missingPresence: [SecretPresence] = []
+        let hydrated: [T] = rows.map { row in
+            guard !row.removed else { return row }
+            var row = row
+            let account = row.secretAccount
+            switch secretBatch.items {
+            case let .success(items):
+                if let data = items[account] {
+                    do {
+                        row.secrets = try decoder.decode(T.Secrets.self, from: data)
+                        if !secretBatch.presentAccounts.contains(account) {
+                            missingPresence.append(SecretPresence(account: account))
+                        }
+                    } catch {
+                        Logger.database.errorFile("reading the secrets of \(public: account) failed: \(error)")
+                        row.secretsUnread = true
+                    }
+                } else if secretBatch.presentAccounts.contains(account) {
+                    Logger.database.errorFile("the secrets of \(public: account) are missing from the keychain")
+                    row.secretsUnread = true
+                }
+            case .failure:
+                if secretBatch.presentAccounts.contains(account) || secrets.refusedAccounts.contains(account) {
+                    row.secretsUnread = true
+                }
+            }
+            return row
+        }
+        if !missingPresence.isEmpty {
+            try? db.insertOrReplace(missingPresence, intoTable: SecretPresence.tableName)
+        }
+        return hydrated
     }
 
     /// The row with its secrets from the keychain, or marked unread when
     /// the keychain does not give them.
-    func withSecrets<T: StoredRecord>(_ row: T) -> T {
+    func withSecrets<T: StoredRecord>(_ row: T, handle: Handle? = nil) -> T {
         guard T.Secrets.self != NoSecrets.self, !row.removed else { return row }
         var row = row
         do {
             if let value = try secrets.value(T.Secrets.self, for: row.secretAccount) {
                 row.secrets = value
                 // Rows saved before the database noted this learn it here.
-                if !hasSecrets(row) { try? db.insertOrReplace([SecretPresence(account: row.secretAccount)], intoTable: SecretPresence.tableName) }
-            } else if hasSecrets(row) {
+                if !hasSecrets(row, handle: handle) {
+                    let entry = [SecretPresence(account: row.secretAccount)]
+                    if let handle {
+                        try? handle.insertOrReplace(entry, intoTable: SecretPresence.tableName)
+                    } else {
+                        try? db.insertOrReplace(entry, intoTable: SecretPresence.tableName)
+                    }
+                }
+            } else if hasSecrets(row, handle: handle) {
                 Logger.database.errorFile("the secrets of \(public: row.secretAccount) are missing from the keychain")
                 row.secretsUnread = true
             }
@@ -417,8 +538,12 @@ extension RayonStorage {
         return row
     }
 
-    private func hasSecrets<T: StoredRecord>(_ row: T) -> Bool {
-        ((try? db.getObject(fromTable: SecretPresence.tableName, where: SecretPresence.Properties.account == row.secretAccount)) as SecretPresence?) != nil
+    private func hasSecrets<T: StoredRecord>(_ row: T, handle: Handle? = nil) -> Bool {
+        let condition = SecretPresence.Properties.account == row.secretAccount
+        if let handle {
+            return ((try? handle.getObject(fromTable: SecretPresence.tableName, where: condition)) as SecretPresence?) != nil
+        }
+        return ((try? db.getObject(fromTable: SecretPresence.tableName, where: condition)) as SecretPresence?) != nil
     }
 
     /// Writes the record's secrets to the keychain, unless they were never
