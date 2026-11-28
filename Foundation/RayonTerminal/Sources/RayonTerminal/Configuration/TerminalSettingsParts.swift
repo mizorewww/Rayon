@@ -148,8 +148,7 @@ public extension View {
     }
 }
 
-/// What Advanced's Import from Ghostty, or the move of an earlier release's
-/// settings, found.
+/// What Advanced's Import from Ghostty found.
 private struct GhosttyImportAlert: ViewModifier {
     private var settings: TerminalSettings {
         .shared
@@ -174,9 +173,7 @@ private struct GhosttyImportAlert: ViewModifier {
     }
 
     private func title(_ result: TerminalSettings.GhosttyImport?) -> Text {
-        if result?.earlierRelease == true {
-            Text("Terminal settings moved from an earlier version", bundle: .module)
-        } else if result?.found == false {
+        if result?.found == false {
             Text("No Ghostty configuration found", bundle: .module)
         } else {
             Text("Imported from Ghostty", bundle: .module)

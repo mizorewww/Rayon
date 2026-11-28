@@ -162,7 +162,7 @@ final class BackupTests: XCTestCase {
     private func terminalSettings(_ values: [String: [String]] = [:]) throws -> TerminalSettings {
         let folder = FileManager.default.temporaryDirectory.appending(path: "rayon-tests-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
-        let settings = TerminalSettings(fileURL: folder.appending(path: "terminal-settings.json"), importing: nil)
+        let settings = TerminalSettings(fileURL: folder.appending(path: "terminal-settings.json"))
         if !values.isEmpty { try settings.load(values) }
         return settings
     }
@@ -189,28 +189,10 @@ final class BackupTests: XCTestCase {
         XCTAssertNil(restored.value(forKey: AppSettings.connectionTimeout.key))
         XCTAssertNil(restored.value(forKey: AppSettings.syncEnabled.key))
         XCTAssertEqual(restoredTerminal.applied, ["background": ["#123456"], "keybind": ["clear", "ctrl+k=ignore"]])
-        XCTAssertEqual(TerminalSettings(fileURL: restoredTerminal.fileURL, importing: nil).applied, restoredTerminal.applied)
+        XCTAssertEqual(TerminalSettings(fileURL: restoredTerminal.fileURL).applied, restoredTerminal.applied)
     }
 
-    /// A backup made before the terminal settings were JSON holds them as
-    /// config.ghostty text: they are restored, without the options Rayon's
-    /// terminal does not use, comments or malformed lines.
-    func testPreferencesBackupWithConfigGhosttyIsRestored() throws {
-        let values: [String: Any] = [:]
-        let data = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
-        let text = "# mine\nbackground = #123456\nmacos-titlebar-style = tabs\nnot a line\nkeybind = clear\nkeybind = ctrl+k=ignore\n"
-        try BackupArchive.write(
-            [PreferencesBackup.preferencesFile: data, PreferencesBackup.configFile: Data(text.utf8)],
-            kind: .preferences, includesSecrets: false, password: nil, to: file
-        )
-        let terminal = try terminalSettings(["foreground": ["#eeeeee"]])
-        defer { try? terminal.load(TerminalSettings.shared.applied) }
-        try PreferencesBackup.restore(from: file, into: UserDefaultKeyValueStorage(suite: UserDefaults(suiteName: "rayon-tests-\(UUID().uuidString)")!), terminal: terminal)
-        XCTAssertEqual(terminal.applied, ["background": ["#123456"], "keybind": ["clear", "ctrl+k=ignore"]])
-    }
-
-    /// A backup from before config.ghostty kept other keys, and the terminal among them.
-    func testOlderPreferencesBackupIsRefused() throws {
+    func testPreferencesBackupWithoutTerminalSettingsIsRefused() throws {
         let values: [String: Any] = ["me.mizorewww.rayon.timeout": 12]
         let data = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
         try BackupArchive.write([PreferencesBackup.preferencesFile: data], kind: .preferences, includesSecrets: false, password: nil, to: file)
@@ -260,114 +242,5 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(result.summary, "1 server, 2 identities, 0 snippets, and 1 port forward.")
         result.refused = 3
         XCTAssertEqual(result.summary, "1 server, 2 identities, 0 snippets, and 1 port forward; 3 could not be saved.")
-    }
-}
-
-/// The backups 2.7 and 2.8 exported, written by 2.8's own code (see
-/// LegacyStoreImportTests): v2.8-backup.json as plain JSON,
-/// v2.8-backup-passphrase.json sealed with the passphrase "correct horse".
-/// Their server "Inner" jumps through "Bastion", which jumps back.
-@MainActor
-final class LegacyBackupTests: XCTestCase {
-    private var target: TestStorage!
-
-    override func setUp() async throws {
-        target = try TestStorage()
-    }
-
-    override func tearDown() async throws {
-        target = nil
-    }
-
-    private func fixture(_ name: String) throws -> URL {
-        try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures/Legacy"))
-    }
-
-    private let identityID = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!
-    private let serverID = UUID(uuidString: "22222222-2222-4222-8222-222222222222")!
-    private let jumpID = UUID(uuidString: "33333333-3333-4333-8333-333333333333")!
-
-    private func check(_ contents: DataBackupContents) throws {
-        let store = target.store()
-        let result = store.restore(contents)
-        XCTAssertEqual(result, .init(machines: 2, identities: 1, snippets: 1, forwards: 1, refused: 0))
-
-        let identity = try XCTUnwrap(store.identity(identityID))
-        XCTAssertEqual(identity.password, "hunter2")
-        XCTAssertEqual(identity.privateKey, "KEY")
-        let server = try XCTUnwrap(store.machine(serverID))
-        XCTAssertEqual(server.sshUsername, "deploy")
-        XCTAssertEqual(server.vncPassword, "vnc-secret")
-        XCTAssertEqual(server.vncPort, "5901")
-        XCTAssertEqual(store.folderName(of: server), "Production")
-        XCTAssertEqual(store.folderName(of: try XCTUnwrap(store.machine(jumpID))), "Lost", "a folder only a server named")
-        XCTAssertEqual(store.snippets.first?.symbol, "clock")
-        XCTAssertEqual(store.portForwards.first?.bindPort, 8080)
-        for machine in store.machines {
-            XCTAssertNoThrow(try machine.proxyJumpChain { store.machine($0) }, "the loop is cut")
-        }
-    }
-
-    func testAPlainBackupIsRestored() throws {
-        let url = try fixture("v2.8-backup")
-        XCTAssertFalse(DataBackup.needsPassword(url))
-        try check(DataBackup.read(url, password: nil))
-    }
-
-    func testASealedBackupNeedsItsPassphrase() throws {
-        let url = try fixture("v2.8-backup-passphrase")
-        XCTAssertTrue(DataBackup.needsPassword(url))
-        XCTAssertThrowsError(try DataBackup.read(url, password: nil)) { XCTAssertEqual($0 as? BackupError, .passwordRequired) }
-        XCTAssertThrowsError(try DataBackup.read(url, password: "wrong")) { XCTAssertEqual($0 as? BackupError, .wrongPassword) }
-        try check(DataBackup.read(url, password: " correct horse "))
-    }
-
-    func testOtherFilesAreNotBackups() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: url) }
-        try Data("{\"hello\": 1}".utf8).write(to: url)
-        XCTAssertThrowsError(try DataBackup.read(url, password: nil)) { XCTAssertEqual($0 as? BackupError, .notABackup) }
-    }
-}
-
-/// The original app's hidden importer: its stored values as a property
-/// list, each sealed under a key pasted after it. The 2.4 and 2.8 store
-/// fixtures are such values, under the fixtures' master key.
-@MainActor
-final class PastedImportTests: XCTestCase {
-    private var target: TestStorage!
-    private let key = "3F2504E0-4F89-11D3-9A0C-0305E82C3301"
-
-    override func setUp() async throws {
-        target = try TestStorage()
-    }
-
-    override func tearDown() async throws {
-        target = nil
-    }
-
-    private func fixture(_ name: String) throws -> Data {
-        try Data(contentsOf: XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "plist", subdirectory: "Fixtures/Legacy")))
-    }
-
-    func testPastedDataIsImportedWithItsKey() throws {
-        let store = target.store()
-        let result = try store.importPasted(fixture("v2.4"), key: key)
-        XCTAssertEqual(result.machines, 2)
-        XCTAssertEqual(result.identities, 1)
-        XCTAssertEqual(store.identities.first?.password, "hunter2")
-        XCTAssertEqual(store.folderName(of: try XCTUnwrap(store.machines.first { $0.name == "Inner" })), "Production")
-
-        XCTAssertEqual(try store.importPasted(fixture("v2.8"), key: key).machines, 2)
-        XCTAssertEqual(store.machines.first { $0.name == "Inner" }?.vncPassword, "vnc-secret")
-    }
-
-    func testAWrongKeyImportsNothing() throws {
-        let store = target.store()
-        XCTAssertThrowsError(try store.importPasted(fixture("v2.8"), key: "not the key at all")) {
-            XCTAssertEqual($0 as? BackupError, .wrongPassword)
-        }
-        XCTAssertTrue(store.machines.isEmpty)
-        XCTAssertThrowsError(try store.importPasted(Data("hello".utf8), key: key))
     }
 }

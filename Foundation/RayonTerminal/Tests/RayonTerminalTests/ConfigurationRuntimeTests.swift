@@ -16,18 +16,24 @@ final class ConfigurationRuntimeTests: XCTestCase {
         XCTAssertEqual(KeybindingCatalog.shared.actions.count, 83)
     }
 
-    /// Settings of their own, from `text` as an earlier release's
-    /// config.ghostty, and a clean shared terminal configuration afterwards.
-    @MainActor private func scratchSettings(_ text: String? = nil) throws -> TerminalSettings {
+    /// Settings of their own, with optional initial stored values, and a
+    /// clean shared terminal configuration afterwards.
+    @MainActor private func scratchSettings(_ values: [String: [String]] = [:]) throws -> TerminalSettings {
         let folder = FileManager.default.temporaryDirectory.appending(path: "RayonTerminalTests-\(UUID())")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let configFile = folder.appending(path: "config.ghostty")
-        if let text { try Data(text.utf8).write(to: configFile) }
+        let url = folder.appending(path: "terminal-settings.json")
+        if !values.isEmpty {
+            struct Stored: Encodable {
+                var values: [String: [String]]
+                var modified: Date
+            }
+            try JSONEncoder().encode(Stored(values: values, modified: Date())).write(to: url)
+        }
         addTeardownBlock { @MainActor in
             try? FileManager.default.removeItem(at: folder)
             try? RayonTerminalConfiguration.apply(TerminalSettings.shared.applied)
         }
-        return TerminalSettings(fileURL: folder.appending(path: "terminal-settings.json"), importing: configFile)
+        return TerminalSettings(fileURL: url)
     }
 
     @MainActor func testExplicitGhosttyDefaultOverridesRayonDefault() throws {
@@ -67,7 +73,7 @@ final class ConfigurationRuntimeTests: XCTestCase {
     /// one already applied is left for Ghostty to skip and keeps neither
     /// the rest nor later changes from applying.
     @MainActor func testAnUnreadableFontFeatureIsRefusedOnlyInSettings() throws {
-        let settings = try scratchSettings("font-feature = !!=bad value\nbackground = #111111\n")
+        let settings = try scratchSettings(["font-feature": ["!!=bad value"], "background": ["#111111"]])
         try RayonTerminalConfiguration.apply(settings.applied)
         settings.set("background", "#222222")
         XCTAssertTrue(settings.applyNow(), settings.issue ?? "")
@@ -142,7 +148,7 @@ final class ConfigurationRuntimeTests: XCTestCase {
     @MainActor func testChangesApplySaveAndUndo() throws {
         let settings = try scratchSettings()
         func saved() -> [String: [String]] {
-            TerminalSettings(fileURL: settings.fileURL, importing: nil).applied
+            TerminalSettings(fileURL: settings.fileURL).applied
         }
         settings.set("background", "#123456")
         XCTAssertTrue(settings.applyNow())
@@ -173,12 +179,12 @@ final class ConfigurationRuntimeTests: XCTestCase {
         let settings = try scratchSettings()
         settings.set("background", "#123456")
         settings.flush()
-        XCTAssertEqual(TerminalSettings(fileURL: settings.fileURL, importing: nil).applied, ["background": ["#123456"]])
+        XCTAssertEqual(TerminalSettings(fileURL: settings.fileURL).applied, ["background": ["#123456"]])
 
         let blocker = FileManager.default.temporaryDirectory.appending(path: "RayonTerminalTests-\(UUID())")
         try Data().write(to: blocker)
         defer { try? FileManager.default.removeItem(at: blocker) }
-        let unsaved = TerminalSettings(fileURL: blocker.appending(path: "terminal-settings.json"), importing: nil)
+        let unsaved = TerminalSettings(fileURL: blocker.appending(path: "terminal-settings.json"))
         var announced = false
         let observer = NotificationCenter.default.addObserver(forName: TerminalSettings.didChange, object: unsaved, queue: .main) { _ in
             MainActor.assumeIsolated { announced = true }
@@ -192,7 +198,7 @@ final class ConfigurationRuntimeTests: XCTestCase {
     }
 
     @MainActor func testPaletteAndEffectiveColors() throws {
-        let settings = try scratchSettings("theme = light:3024 Day,dark:3024 Night\n")
+        let settings = try scratchSettings(["theme": ["light:3024 Day,dark:3024 Night"]])
         XCTAssertEqual(settings.effectiveColor("background", dark: false), "#f7f7f7")
         XCTAssertEqual(settings.effectiveColor("background", dark: true), "#090300")
         settings.set("background", "#123456")
@@ -206,45 +212,10 @@ final class ConfigurationRuntimeTests: XCTestCase {
         XCTAssertFalse(settings.isSet("palette"))
     }
 
-    /// An earlier release's config.ghostty moves into the settings at the
-    /// first launch, without comments, malformed lines or options Rayon's
-    /// terminal does not use, which are reported; the file is kept as
-    /// config.ghostty.imported, and its time stays the settings' time, for
-    /// sync.
-    @MainActor func testConfigGhosttyIsImportedOnce() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "RayonTerminalTests-\(UUID())")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let configFile = folder.appending(path: "config.ghostty")
-        let text = "# mine\r\nfont-size = 15\nfont-family = \"Menlo\"\nfont-family = SF Mono\nmacos-titlebar-style = tabs\nbroken line\nkeybind = clear\nkeybind = ctrl+k=ignore\npalette = 1=#010101\nbackground =\n"
-        try Data(text.utf8).write(to: configFile)
-        let written = Date(timeIntervalSince1970: 1_700_000_000)
-        try FileManager.default.setAttributes([.modificationDate: written], ofItemAtPath: configFile.path)
-        let url = folder.appending(path: "terminal-settings.json")
-
-        let settings = TerminalSettings(fileURL: url, importing: configFile)
-        let expected = ["font-size": ["15"], "font-family": ["Menlo", "SF Mono"], "keybind": ["clear", "ctrl+k=ignore"], "palette": ["1=#010101"]]
-        XCTAssertEqual(settings.applied, expected)
-        XCTAssertEqual(settings.shortcuts, ["ctrl+k=ignore"])
-        XCTAssertEqual(settings.paletteOverrides, [1: "#010101"])
-        XCTAssertEqual(settings.modified, written)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: configFile.path))
-        XCTAssertEqual(try Data(contentsOf: configFile.appendingPathExtension("imported")), Data(text.utf8))
-        XCTAssertEqual(settings.lastImport?.earlierRelease, true)
-        XCTAssertEqual(settings.lastImport?.skipped, ["macos-titlebar-style"])
-
-        // A config.ghostty that turns up later is not read.
-        try Data("font-size = 30\n".utf8).write(to: configFile)
-        let relaunched = TerminalSettings(fileURL: url, importing: configFile)
-        XCTAssertEqual(relaunched.applied, expected)
-        XCTAssertEqual(relaunched.modified, written)
-        XCTAssertNil(relaunched.lastImport)
-    }
-
     /// What another device set is applied at once and is not something
     /// Undo takes back.
     @MainActor func testAdoptingRemoteChanges() throws {
-        let settings = try scratchSettings("font-size = 16\n")
+        let settings = try scratchSettings(["font-size": ["16"]])
         settings.adopt(["background": ["#222222"], "font-size": nil])
         XCTAssertEqual(settings.applied, ["background": ["#222222"]])
         XCTAssertFalse(settings.undoManager.canUndo)
@@ -255,7 +226,9 @@ final class ConfigurationRuntimeTests: XCTestCase {
 
     /// What syncs leaves the device's own keys alone, both ways.
     @MainActor func testSyncCarriesAllButDeviceBoundKeys() throws {
-        let settings = try scratchSettings("font-size = 16\nwindow-padding-x = 4\nbackground = #111111\nkeybind = clear\nkeybind = ctrl+k=ignore\n")
+        let settings = try scratchSettings([
+            "font-size": ["16"], "window-padding-x": ["4"], "background": ["#111111"], "keybind": ["clear", "ctrl+k=ignore"],
+        ])
         XCTAssertEqual(TerminalConfigurationSync.entries(of: settings), [
             "background": ["#111111"], "keybind": ["clear", "ctrl+k=ignore"],
         ])
@@ -274,7 +247,7 @@ final class ConfigurationRuntimeTests: XCTestCase {
     /// applying another device's) builds on that change, not on what was
     /// there before it.
     @MainActor func testAListenerBuildsOnTheChangeItHears() throws {
-        let settings = try scratchSettings("font-size = 18\n")
+        let settings = try scratchSettings(["font-size": ["18"]])
         var adopted = false
         let observer = NotificationCenter.default.addObserver(forName: TerminalSettings.didChange, object: settings, queue: .main) { _ in
             MainActor.assumeIsolated {
@@ -293,7 +266,7 @@ final class ConfigurationRuntimeTests: XCTestCase {
     /// A run of changes to one key (a dragged slider) is one undo step; a
     /// change to another key, or one after an undo, is a step of its own.
     @MainActor func testARunOfChangesIsOneUndoStep() throws {
-        let settings = try scratchSettings("font-size = 12\n")
+        let settings = try scratchSettings(["font-size": ["12"]])
         for size in 13 ... 16 { settings.set("font-size", "\(size)") }
         settings.set("background", "#101010")
         settings.undoManager.undo()
@@ -312,7 +285,7 @@ final class ConfigurationRuntimeTests: XCTestCase {
     /// A run that comes back to where it started (a toggle switched on and
     /// off again) leaves no undo step, and the next change starts its own.
     @MainActor func testARunBackToItsStartLeavesNoUndoStep() throws {
-        let settings = try scratchSettings("font-thicken = false\n")
+        let settings = try scratchSettings(["font-thicken": ["false"]])
         settings.set("background", "#101010")
         settings.set("font-thicken", "true")
         settings.set("font-thicken", "false")
@@ -382,7 +355,7 @@ final class ConfigurationRuntimeTests: XCTestCase {
     /// Undo does not reach past settings that came from elsewhere (another
     /// device, a restored backup): it would put back what they replaced.
     @MainActor func testUndoStopsAtAdoptedAndLoadedSettings() throws {
-        let settings = try scratchSettings("background = #111111\n")
+        let settings = try scratchSettings(["background": ["#111111"]])
         settings.set("background", "#222222")
         XCTAssertTrue(settings.applyNow())
         XCTAssertTrue(settings.undoManager.canUndo)
@@ -393,7 +366,7 @@ final class ConfigurationRuntimeTests: XCTestCase {
         settings.set("background", "#444444")
         XCTAssertTrue(settings.applyNow())
         XCTAssertTrue(settings.undoManager.canUndo)
-        try settings.load(ghosttyConfig: "background = #555555\n")
+        try settings.load(["background": ["#555555"]])
         XCTAssertFalse(settings.undoManager.canUndo)
         XCTAssertEqual(settings.applied, ["background": ["#555555"]])
     }

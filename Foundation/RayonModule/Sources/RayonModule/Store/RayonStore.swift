@@ -20,28 +20,11 @@ import Logger
 @MainActor
 public final class RayonStore: ObservableObject {
     public static let shared: RayonStore = {
-        // Before the store reads a setting (it trims the recent list to
-        // the recent limit).
-        let settings = LegacySettingsImport.run()
         let storage = RayonStorage.shared
-        let store: RayonStore
-        if storage.openProblem != nil {
-            // The previous version's data is left for the database it
-            // belongs in.
-            store = RayonStore(storage: storage)
-        } else {
-            let legacy = LegacyStoreImport.runIfNeeded(into: storage)
+        if storage.openProblem == nil {
             storage.purgeTombstones()
-            store = RayonStore(storage: storage)
-            switch legacy {
-            case let .blocked(reason):
-                store.importProblem = reason
-            case let .imported(imported):
-                store.migrationNotice = LegacyStoreImport.notice(imported: imported, settings: settings)
-            case .nothingToImport:
-                store.migrationNotice = LegacyStoreImport.notice(imported: nil, settings: settings)
-            }
         }
+        let store = RayonStore(storage: storage)
         store.publishesWorkerSnapshot = true
         store.updateWorkerSnapshot()
         return store
@@ -50,24 +33,10 @@ public final class RayonStore: ObservableObject {
     /// Whether this store is the one the worker lookups read: `shared`.
     var publishesWorkerSnapshot = false
 
-    /// What the user must know at launch: the database is a newer
-    /// version's or cannot be opened yet, or the previous version's data
-    /// could not be brought over.
+    /// What the user must know at launch when the database is a newer
+    /// version's or cannot be opened yet.
     public var launchProblem: String? {
-        storage.openProblem ?? importProblem
-    }
-
-    private var importProblem: String?
-
-    /// What the first launch after the previous release brought over, to
-    /// tell the user once.
-    private var migrationNotice: String?
-
-    /// The migration notice, the first time it is asked for; nil after, and
-    /// on any launch that brought nothing over.
-    public func takeMigrationNotice() -> String? {
-        defer { migrationNotice = nil }
-        return migrationNotice
+        storage.openProblem
     }
 
     public nonisolated let storage: RayonStorage

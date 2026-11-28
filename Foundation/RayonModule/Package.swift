@@ -67,8 +67,7 @@ let package = Package(
                 .product(name: "BigInt", package: "BigInt"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "ConfigurableKit", package: "ConfigurableKit"),
-            ],
-            resources: [.copy("Fixtures")]
+            ]
         ),
     ]
 )

@@ -26,14 +26,18 @@ final class TerminalSettingsSyncTests: XCTestCase {
         test = nil
     }
 
-    /// Settings of their own, moved from `text` as an earlier release's
-    /// config.ghostty, like a first launch after the update.
-    private func settings(_ text: String) throws -> TerminalSettings {
+    private func settings(_ values: [String: [String]] = [:]) throws -> TerminalSettings {
         let folder = test.directory.appending(path: "terminal-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appending(path: "config.ghostty")
-        try Data(text.utf8).write(to: url)
-        return TerminalSettings(fileURL: folder.appending(path: "terminal-settings.json"), importing: url)
+        let url = folder.appending(path: "terminal-settings.json")
+        if !values.isEmpty {
+            struct Stored: Encodable {
+                var values: [String: [String]]
+                var modified: Date
+            }
+            try JSONEncoder().encode(Stored(values: values, modified: Date())).write(to: url)
+        }
+        return TerminalSettings(fileURL: url)
     }
 
     private var record: RDTerminalSettings? {
@@ -41,7 +45,7 @@ final class TerminalSettingsSyncTests: XCTestCase {
     }
 
     func testOnlyKeysThatTravelAreWritten() throws {
-        let local = try settings("# mine\nfont-size = 18\nwindow-padding-y = 6\nbackground = #101010\nnot-a-ghostty-key = 1\n")
+        let local = try settings(["font-size": ["18"], "window-padding-y": ["6"], "background": ["#101010"], "not-a-ghostty-key": ["1"]])
         let sync = TerminalSettingsSync(storage: storage, settings: local)
         sync.start()
         XCTAssertEqual(record?.values, ["background": ["#101010"]])
@@ -51,11 +55,8 @@ final class TerminalSettingsSyncTests: XCTestCase {
         XCTAssertEqual(record?.modified, Date(timeIntervalSince1970: 0))
     }
 
-    /// Settings moved out of config.ghostty at launch, on a device that
-    /// updates late: they are not newer than a change made since on another
-    /// device.
-    func testImportedSettingsAreNotNewerThanAnotherDevicesChange() throws {
-        let local = try settings("background = #202020\n")
+    func testInitialSettingsAreNotNewerThanAnotherDevicesChange() throws {
+        let local = try settings(["background": ["#202020"]])
         XCTAssertEqual(TerminalConfigurationSync.entries(of: local), ["background": ["#202020"]])
         TerminalSettingsSync(storage: storage, settings: local).start()
 
@@ -66,12 +67,12 @@ final class TerminalSettingsSyncTests: XCTestCase {
     }
 
     func testDefaultsAloneWriteNothing() throws {
-        TerminalSettingsSync(storage: storage, settings: try settings("font-size = 20\n")).start()
+        TerminalSettingsSync(storage: storage, settings: try settings(["font-size": ["20"]])).start()
         XCTAssertNil(record)
     }
 
     func testChangesHereAndFromAnotherDevice() throws {
-        let local = try settings("font-size = 18\nbackground = #101010\n")
+        let local = try settings(["font-size": ["18"], "background": ["#101010"]])
         let sync = TerminalSettingsSync(storage: storage, settings: local)
         sync.start()
 
@@ -97,7 +98,7 @@ final class TerminalSettingsSyncTests: XCTestCase {
     /// applied here, and a change to this device's own keys in between:
     /// what is here is not written over them.
     func testAMergedRecordIsNotRevertedBeforeItIsApplied() throws {
-        let local = try settings("font-size = 18\nbackground = #101010\n")
+        let local = try settings(["font-size": ["18"], "background": ["#101010"]])
         let sync = TerminalSettingsSync(storage: storage, settings: local)
         sync.start()
 
@@ -114,7 +115,7 @@ final class TerminalSettingsSyncTests: XCTestCase {
     /// A change on one device reaches another through the record, as CloudKit
     /// carries it, and is saved there; that device's font size stays its own.
     func testAChangeTravelsToAnotherDevice() async throws {
-        let mine = try settings("font-size = 18\nbackground = #101010\n")
+        let mine = try settings(["font-size": ["18"], "background": ["#101010"]])
         let mySync = TerminalSettingsSync(storage: storage, settings: mine)
         mySync.start()
         try mine.load(["font-size": ["18"], "background": ["#101010"], "keybind": ["clear", "ctrl+k=ignore"]])
@@ -122,7 +123,7 @@ final class TerminalSettingsSyncTests: XCTestCase {
         XCTAssertEqual(sent.values, ["background": ["#101010"], "keybind": ["clear", "ctrl+k=ignore"]])
 
         let other = try TestStorage()
-        let theirs = try settings("font-size = 30\n")
+        let theirs = try settings(["font-size": ["30"]])
         let theirSync = TerminalSettingsSync(storage: other.storage, settings: theirs)
         theirSync.start()
         var arrived = try XCTUnwrap(CloudRecordCoding.decode(CloudRecordCoding.ckRecord(for: sent, systemFields: nil)) as? RDTerminalSettings)
@@ -131,7 +132,7 @@ final class TerminalSettingsSyncTests: XCTestCase {
         NotificationCenter.default.post(name: RayonStorage.didMergeRemoteChanges, object: nil)
         XCTAssertEqual(theirs.applied, ["font-size": ["30"], "background": ["#101010"], "keybind": ["clear", "ctrl+k=ignore"]])
 
-        XCTAssertEqual(TerminalSettings(fileURL: theirs.fileURL, importing: nil).applied, theirs.applied)
+        XCTAssertEqual(TerminalSettings(fileURL: theirs.fileURL).applied, theirs.applied)
         withExtendedLifetime((mySync, theirSync)) {}
     }
 
