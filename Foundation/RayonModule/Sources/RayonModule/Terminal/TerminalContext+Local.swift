@@ -49,11 +49,9 @@
             let masterFD = terminal.master
 
             let (wakes, ended) = makeWakeStream()
-            let decoder = UTF8StreamDecoder()
             let termInterface = termInterface
             let io = PseudoTerminalIO(descriptor: masterFD) { data in
-                let text = decoder.decode(data)
-                if !text.isEmpty { termInterface.write(text) }
+                termInterface.write(data)
             } ended: {
                 ended.finish()
             }

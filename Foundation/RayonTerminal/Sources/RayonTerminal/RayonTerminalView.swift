@@ -19,7 +19,15 @@ public struct RayonTerminalView: Sendable {
 
     nonisolated public init() { session = RayonTerminalSession() }
 
-    nonisolated public func write(_ string: String) { session.backend.receive(Data(string.utf8)) }
+    nonisolated public func write(_ data: Data) {
+        guard !data.isEmpty else { return }
+        session.backend.receive(data)
+    }
+
+    nonisolated public func write(_ string: String) {
+        guard !string.isEmpty else { return }
+        session.backend.receive(Data(string.utf8))
+    }
 
     /// Searches the terminal's screen and scrollback with Ghostty's own
     /// search: every match is highlighted and the viewport moves to the

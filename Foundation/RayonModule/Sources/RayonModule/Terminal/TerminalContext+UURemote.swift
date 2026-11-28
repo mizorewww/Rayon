@@ -51,7 +51,6 @@ final class UUTerminalLink {
     private var ended = false
     /// When the connection last dropped under a session that was resumed.
     private var resumes: [Date] = []
-    private let decoder = UTF8StreamDecoder()
 
     init(machine: RDMachine, wake: AsyncStream<Void>.Continuation) {
         self.machine = machine
@@ -97,8 +96,7 @@ final class UUTerminalLink {
     private func handle(_ frame: UUTerminalFrame, context: TerminalContext) {
         switch frame.kind {
         case .stdout, .error:
-            let text = decoder.decode(frame.payload)
-            if !text.isEmpty { context.termInterface.write(text) }
+            context.termInterface.write(frame.payload)
         case .openResponse:
             if let refusal = frame.openFailure {
                 context.putInformation("[!] \(String(localized: "The device refused the terminal: \(refusal.message) (\(refusal.code))", bundle: .module))")
@@ -170,41 +168,6 @@ final class UUTerminalLink {
         guard let connection else { return }
         if let id = terminalID, !connection.isClosed { connection.detachTerminal(id) }
         UURemoteConnections.shared.release(connection)
-    }
-}
-
-/// UTF-8 text out of chunks that may split a character between them.
-final class UTF8StreamDecoder: Sendable {
-    private let pendingBytes = Mutex(Data())
-
-    func decode(_ chunk: Data) -> String {
-        pendingBytes.withLock { Self.decode(chunk, pending: &$0) }
-    }
-
-    private static func decode(_ chunk: Data, pending: inout Data) -> String {
-        pending.append(chunk)
-        guard !pending.isEmpty else { return "" }
-        var end = pending.count
-        for back in 1 ... min(3, pending.count) {
-            let byte = pending[pending.startIndex + pending.count - back]
-            if byte & 0xC0 == 0x80 { continue }
-            let needed: Int
-            switch byte {
-            case 0xC2...0xDF: needed = 2
-            case 0xE0...0xEF: needed = 3
-            case 0xF0...0xF4: needed = 4
-            default: needed = 1
-            }
-            if needed > back { end = pending.count - back }
-            break
-        }
-        let complete = pending.prefix(end)
-        if end == pending.count {
-            pending.removeAll(keepingCapacity: true)
-        } else {
-            pending = Data(pending.dropFirst(end))
-        }
-        return String(decoding: complete, as: UTF8.self)
     }
 }
 
