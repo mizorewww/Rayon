@@ -211,9 +211,14 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
 
     /// Runs `operation` after the ones queued before it. One that needs the
     /// SFTP session is skipped, and the session ended, when it has dropped.
-    func enqueue(needsSession: Bool = true, _ operation: @escaping @MainActor (SFTPSession?) async -> Void) {
+    func enqueue(
+        needsSession: Bool = true,
+        cleanup: (@MainActor () -> Void)? = nil,
+        _ operation: @escaping @MainActor (SFTPSession?) async -> Void
+    ) {
         let previous = session.last
         session.last = Task {
+            defer { cleanup?() }
             await previous?.value
             let sftp = self.session.sftp
             if needsSession {
@@ -360,8 +365,9 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         guard connectionAvailableCheckPassed() else { return }
         Telemetry.record(.feature(.fileTransfers))
         let base = currentUrl
+        let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
         continueCurrentProgress = true
-        enqueue { [self] sftp in
+        enqueue(cleanup: { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }) { [self] sftp in
             self.isProgressRunning = true
             self.currentProgressCancelable = true
             putInformation(String(localized: "Uploading...", bundle: .module))

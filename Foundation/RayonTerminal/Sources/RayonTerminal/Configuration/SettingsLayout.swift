@@ -108,16 +108,6 @@ enum SettingsLayout {
         return groups
     }
 
-    static let categoryOfKey: [String: Category] = {
-        var result: [String: Category] = [:]
-        for category in categories {
-            for key in category.keys where result[key] == nil {
-                result[key] = category
-            }
-        }
-        return result
-    }()
-
     static func category(_ id: String) -> Category? {
         categories.first { $0.id == id }
     }

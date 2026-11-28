@@ -38,8 +38,6 @@ public enum RX {
     public static let smallControlHeight: CGFloat = 22
     public static let sidebarWidth: CGFloat = 216
     public static let tableRowHeight: CGFloat = 40
-    public static let tableHeaderHeight: CGFloat = 28
-    public static let formRowMinHeight: CGFloat = 56
 }
 
 // MARK: - Colors
@@ -91,8 +89,6 @@ extension Color {
 public extension ShapeStyle where Self == Color {
     /// Window background behind the sidebar and the card grid.
     static var rxWindow: Color { RXPalette.window }
-    /// Fill of the selected sidebar row.
-    static var rxSidebarSelected: Color { RXPalette.sidebarSelected }
     /// Card fill.
     static var rxSurface: Color { RXPalette.surface }
     /// Tracks of segmented controls and usage bars; inset areas inside a card.
@@ -124,22 +120,16 @@ public extension ShapeStyle where Self == Color {
     static var rxDanger: Color { RXPalette.danger }
     static var rxRowSelected: Color { RXPalette.rowSelected }
     static var rxRowHover: Color { RXPalette.rowHover }
-    /// Dims the window behind a sheet or dialog.
-    static var rxScrim: Color { RXPalette.scrim }
     /// Terminal surface in both themes; also code previews.
     static var rxTerminalBackground: Color { RXPalette.terminalBackground }
+}
+
+extension ShapeStyle where Self == Color {
     static var rxTerminalForeground: Color { RXPalette.terminalForeground }
-    static var rxTerminalMuted: Color { RXPalette.terminalMuted }
-    static var rxTerminalGreen: Color { RXPalette.terminalGreen }
-    static var rxTerminalBlue: Color { RXPalette.terminalBlue }
-    static var rxTerminalYellow: Color { RXPalette.terminalYellow }
-    static var rxTerminalRed: Color { RXPalette.terminalRed }
-    static var rxTerminalCursor: Color { RXPalette.terminalCursor }
 }
 
 enum RXPalette {
     static let window = Color(rxLight: 0xEEF0_F5FF, dark: 0x1B1C_1FFF)
-    static let sidebarSelected = Color(rxLight: 0xE1E3_EAFF, dark: 0x3436_3BFF)
     static let surface = Color(rxLight: 0xFFFF_FFFF, dark: 0x2627_2BFF)
     static let surfaceSunken = Color(rxLight: 0xF1F2_F5FF, dark: 0x1F20_23FF)
     static let pill = Color(rxLight: 0xE3E5_EBFF, dark: 0x2F31_35FF)
@@ -159,42 +149,36 @@ enum RXPalette {
     static let danger = Color(rxLight: 0xD930_25FF, dark: 0xFF69_61FF)
     static let rowSelected = Color(rxLight: 0xE4E4_F7FF, dark: 0x3434_5AFF)
     static let rowHover = Color(rxLight: 0xF4F5_F8FF, dark: 0x2C2D_32FF)
-    static let scrim = Color(rxLight: 0x1416_1E66, dark: 0x0000_008C)
     static let terminalBackground = Color(rxLight: 0x1617_1AFF, dark: 0x1213_16FF)
     static let terminalForeground = Color(rxLight: 0xE6E7_EAFF, dark: 0xE6E7_EAFF)
-    static let terminalMuted = Color(rxLight: 0x8B8E_96FF, dark: 0x8B8E_96FF)
-    static let terminalGreen = Color(rxLight: 0x5FD3_83FF, dark: 0x5FD3_83FF)
-    static let terminalBlue = Color(rxLight: 0x7CB7_FFFF, dark: 0x7CB7_FFFF)
-    static let terminalYellow = Color(rxLight: 0xE8C2_6AFF, dark: 0xE8C2_6AFF)
-    static let terminalRed = Color(rxLight: 0xFF7B_72FF, dark: 0xFF7B_72FF)
-    static let terminalCursor = Color(rxLight: 0xA9A7_FFFF, dark: 0xA9A7_FFFF)
 }
 
 // MARK: - Type
 
-public extension Font {
+extension Font {
     /// One per page, top-left of the content column.
     static let rxPageTitle = Font.system(size: 26, weight: .bold)
     /// The headline number of a card.
     static let rxMetricXL = Font.system(size: 32, weight: .semibold).monospacedDigit()
-    /// Sub-metrics and header values.
-    static let rxMetricMD = Font.system(size: 16, weight: .semibold).monospacedDigit()
     /// Sheet and editor titles.
     static let rxSheetTitle = Font.system(size: 18, weight: .bold)
     /// Section titles above a card group on a page.
     static let rxSectionTitle = Font.system(size: 13, weight: .semibold)
+    /// Unit after a metric number.
+    static let rxUnit = Font.system(size: 13, weight: .medium)
+}
+
+public extension Font {
+    /// Sub-metrics and header values.
+    static let rxMetricMD = Font.system(size: 16, weight: .semibold).monospacedDigit()
     /// Default text: rows, form labels.
     static let rxBody = Font.system(size: 13)
     /// Row titles, values in a usage list.
     static let rxBodyStrong = Font.system(size: 13, weight: .semibold)
     /// Card titles and metric labels (always uppercase, use `CapsLabel`).
     static let rxCaption = Font.system(size: 11, weight: .medium)
-    /// Sidebar section headers in sentence case.
-    static let rxSectionLabel = Font.system(size: 11, weight: .medium)
     /// One-sentence descriptions under a title.
     static let rxHelp = Font.system(size: 11)
-    /// Unit after a metric number.
-    static let rxUnit = Font.system(size: 13, weight: .medium)
     /// Chart axis and scale labels.
     static let rxAxis = Font.system(size: 10).monospacedDigit()
     /// Addresses, ports, commands, paths and keys.

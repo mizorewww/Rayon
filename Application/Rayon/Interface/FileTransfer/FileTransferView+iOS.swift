@@ -60,9 +60,12 @@
             .navigationTitle(context.machine.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { actionsToolbar }
-            .sheet(isPresented: $openFilePicker, onDismiss: nil) {
-                FilePickerUIRepresentable(types: [.item], allowMultiple: true) { urls in
+            .fileImporter(isPresented: $openFilePicker, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+                switch result {
+                case let .success(urls):
                     context.upload(urls: urls)
+                case let .failure(error):
+                    Indicator.error(error.localizedDescription)
                 }
             }
             // iPad: files dragged in from Files or another app are uploaded here.

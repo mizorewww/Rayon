@@ -15,25 +15,6 @@
     import SwiftUI
     import UniformTypeIdentifiers
 
-    /// The editor presented over Files: its own navigation, Done to hide it
-    /// (it stays under Sessions).
-    struct EditorWorkspaceScreen: View {
-        let workspace: EditorWorkspace
-        @Environment(\.dismiss) private var dismiss
-
-        var body: some View {
-            NavigationStack {
-                EditorWorkspaceView(workspace: workspace)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Done") { dismiss() }
-                        }
-                    }
-            }
-            .tint(.rxAccent)
-        }
-    }
-
     struct EditorWorkspaceView: View {
         @ObservedObject var workspace: EditorWorkspace
         @ObservedObject var context: FileTransferContext

@@ -50,10 +50,4 @@
         }
     }
 
-    struct AgreementView_Previews: PreviewProvider {
-        static var previews: some View {
-            AgreementView()
-        }
-    }
-
 #endif

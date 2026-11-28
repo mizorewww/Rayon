@@ -38,8 +38,9 @@
                 .rxClearToolbar()
                 .pageToolbarItems()
             }
-            .frame(minWidth: 940, minHeight: 600)
-            .modifier(HiddenWindowTitle())
+            .frame(minWidth: MainWindow.minimumSize.width, minHeight: MainWindow.minimumSize.height)
+            .navigationTitle("Rayon")
+            .toolbar(removing: .title)
             .routerSheets()
             .sheet(isPresented: $openLicenseAgreement) {
                 AgreementSheet()
@@ -106,18 +107,6 @@
                 }
             default:
                 EmptyView()
-            }
-        }
-    }
-
-    private struct HiddenWindowTitle: ViewModifier {
-        func body(content: Content) -> some View {
-            if #available(macOS 15.0, *) {
-                content
-                    .navigationTitle("Rayon")
-                    .toolbar(removing: .title)
-            } else {
-                content.navigationTitle("Rayon")
             }
         }
     }

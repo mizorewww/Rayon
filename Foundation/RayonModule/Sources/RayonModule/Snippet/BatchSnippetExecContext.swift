@@ -142,10 +142,6 @@ public final class BatchSnippetExecContext: ObservableObject {
         running[machine]?.cancel()
     }
 
-    public var safeAccessCompletedMachines: [RDMachine.ID] { completedMachines }
-
-    public var hasFailures: Bool { !failedMachines.isEmpty }
-
     private func runAll() async {
         let targets = machines.filter { names[$0] != nil }
         await withTaskGroup(of: Void.self) { group in
