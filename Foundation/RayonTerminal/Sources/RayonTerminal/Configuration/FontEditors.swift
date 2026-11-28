@@ -27,7 +27,7 @@ struct FontPicker: View {
             }
         }
         .help(.init("Choose an installed font", bundle: .module))
-        .popover(isPresented: $open) {
+        .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
             FontFamilyList(selection: $family, placeholder: placeholder) { open = false }
         }
     }
@@ -86,7 +86,7 @@ private struct FontFamilyList: View {
         }
         .padding()
         .multilineTextAlignment(.leading)
-        .frame(minWidth: 320, idealWidth: 340, minHeight: 420, idealHeight: 520)
+        .frame(minWidth: 300, idealWidth: 330, minHeight: 260, idealHeight: 330)
     }
 
     private func row(name: String, title: String) -> some View {
@@ -382,6 +382,7 @@ private struct CodepointRangePicker: View {
                     if !cleaned.isEmpty { ranges = cleaned }
                 }
             }
+            .multilineTextAlignment(.leading)
             .padding()
         }
     }

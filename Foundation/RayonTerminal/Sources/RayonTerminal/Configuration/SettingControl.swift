@@ -67,7 +67,7 @@ enum SettingControlKind {
     /// Editors that take the row's whole width, under its title.
     var isWide: Bool {
         switch self {
-        case .list, .flags, .theme, .palette, .shortcuts, .fontFeatures, .fontVariations, .codepointMap: true
+        case .list, .flags, .palette, .shortcuts, .fontFeatures, .fontVariations, .codepointMap: true
         default: false
         }
     }
@@ -85,8 +85,18 @@ struct SettingRow: View {
 
     private var kind: SettingControlKind { SettingControlKind(setting) }
 
+    private var isDisabled: Bool {
+        switch setting.key {
+        case "font-thicken-strength":
+            settings.value("font-thicken") != "true"
+        default:
+            false
+        }
+    }
+
     var body: some View {
         row
+            .disabled(isDisabled)
             .contextMenu {
                 Button(.init("Reset to Default", bundle: .module)) { settings.reset(setting.key) }
                     .disabled(!settings.isSet(setting.key))
@@ -104,6 +114,8 @@ struct SettingRow: View {
             } label: {
                 label
             }
+        } else if case .theme = kind {
+            ThemeSettingRows(label: label)
         } else if kind.isWide {
             VStack(alignment: .leading, spacing: 8) {
                 label
@@ -226,7 +238,7 @@ struct SettingControl: View {
         case .bytes:
             BytesEditor(title: SettingsLayout.title(setting), value: value) { set($0) }
         case .theme:
-            ThemeEditor()
+            EmptyView()
         case .palette:
             PaletteEditor()
         case let .fontFamily(placeholder):
@@ -321,6 +333,8 @@ struct AddValueField: View {
             // an empty field; it is the placeholder instead.
             TextField(placeholder, text: $text, prompt: Text(placeholder))
                 .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.leading)
                 .font(.body.monospaced())
                 .onSubmit(commit)
                 #if os(iOS)
@@ -385,7 +399,7 @@ private struct PairEditor: View {
         let parts = parsed.values
         HStack(spacing: 6) {
             Text(labels[0]).font(.caption).foregroundStyle(.secondary)
-            CommitField(labels[0], text: parts[0], width: 50) {
+            CommitField(labels[0], text: parts[0], width: 54) {
                 set(PairValue.render($0, parsed.linked ? $0 : parts[1], linked: parsed.linked, scroll: scroll))
             }
             if !scroll {
@@ -398,8 +412,11 @@ private struct PairEditor: View {
                 .labelStyle(.iconOnly)
                 .help(parsed.linked ? String(localized: "One value for both; turn off to set them separately", bundle: .module) : String(localized: "Use one value for both", bundle: .module))
             }
-            Text(labels[1]).font(.caption).foregroundStyle(.secondary)
-            CommitField(labels[1], text: parts[1], width: 50) {
+            Text(labels[1])
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 46, alignment: .trailing)
+            CommitField(labels[1], text: parts[1], width: 54) {
                 set(PairValue.render(parsed.linked ? $0 : parts[0], $0, linked: parsed.linked, scroll: scroll))
             }
             .disabled(parsed.linked)
@@ -465,6 +482,7 @@ private struct BytesEditor: View {
         HStack(spacing: 6) {
             TextField(title, value: Binding(get: { megabytes }, set: { set(megabytes: $0) }), format: .number.precision(.significantDigits(1 ... 6)))
                 .labelsHidden()
+                .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.leading)
                 .frame(width: 80)
             Stepper(title, onIncrement: { set(megabytes: megabytes + 1) }, onDecrement: { set(megabytes: megabytes - 1) })

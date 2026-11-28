@@ -38,18 +38,50 @@ struct LibrariesView: View {
     }
 
     var body: some View {
-        List(libraries) { library in
-            NavigationLink(value: library) {
-                LibraryRow(library: library)
-            }
-        }
-        .overlay { emptySearch }
-        .searchable(text: $search, prompt: "Search libraries")
-        .navigationTitle("Libraries")
-        .navigationDestination(for: LibraryNotice.self) { LibraryLicenseView(library: $0) }
         #if os(macOS)
-            .scrollContentBackground(.hidden)
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                    TextField("Search libraries", text: $search)
+                        .textFieldStyle(.plain)
+                    if !search.isEmpty {
+                        Button {
+                            search = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
+
+                List(libraries) { library in
+                    NavigationLink(value: library) {
+                        LibraryRow(library: library)
+                    }
+                }
+                .scrollContentBackground(.hidden)
+                .overlay { emptySearch }
+            }
+            .navigationTitle("Libraries")
+            .navigationDestination(for: LibraryNotice.self) { LibraryLicenseView(library: $0) }
         #else
+            List(libraries) { library in
+                NavigationLink(value: library) {
+                    LibraryRow(library: library)
+                }
+            }
+            .overlay { emptySearch }
+            .searchable(text: $search, prompt: "Search libraries")
+            .navigationTitle("Libraries")
+            .navigationDestination(for: LibraryNotice.self) { LibraryLicenseView(library: $0) }
             .navigationDestination(item: $shown) { LibraryLicenseView(library: $0) }
             .task { shown = Self.previewLibrary }
         #endif

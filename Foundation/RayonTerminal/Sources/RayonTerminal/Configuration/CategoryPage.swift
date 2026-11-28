@@ -1,3 +1,4 @@
+import RayonDesign
 import SwiftUI
 
 /// A category's page, or one of its subpages, as a form: its groups as
@@ -308,24 +309,42 @@ struct SearchResults: View {
         if results.isEmpty {
             ContentUnavailableView.search(text: query)
         } else {
-            Form { sections(results) }
-                .settingsForm()
+            Form {
+                categoryLinks(results)
+                sections(results)
+            }
+            .settingsForm()
         }
     }
 
-    /// The results as form sections, for a form that shows more.
-    func sections(_ results: [Match]) -> some View {
-        ForEach(results, id: \.0.id) { category, groups in
+    @ViewBuilder
+    func categoryLinks(_ results: [Match]) -> some View {
+        if !results.isEmpty {
             Section {
-                Button(.init("Show \(category.title)", bundle: .module), systemImage: category.icon) { show(category.id) }
+                RXFlowLayout {
+                    ForEach(results, id: \.0.id) { category, _ in
+                        Button(.init("Show \(category.title)", bundle: .module), systemImage: category.icon) { show(category.id) }
+                    }
+                }
             }
-            ForEach(groups, id: \.0.id) { group, keys in
-                GroupSection(
-                    group: SettingsLayout.Group(group.id, "\(category.title) › \(group.title)", keys: group.keys),
-                    keys: keys,
-                    query: query,
-                    openCategory: show
-                )
+        }
+    }
+
+    /// Matching groups under their categories, without per-category empty jump cards.
+    func sections(_ results: [Match], includesCategoryLinks: Bool = false) -> some View {
+        Group {
+            if includesCategoryLinks {
+                categoryLinks(results)
+            }
+            ForEach(results, id: \.0.id) { category, groups in
+                ForEach(groups, id: \.0.id) { group, keys in
+                    GroupSection(
+                        group: SettingsLayout.Group(group.id, "\(category.title) › \(group.title)", keys: group.keys),
+                        keys: keys,
+                        query: query,
+                        openCategory: show
+                    )
+                }
             }
         }
     }
