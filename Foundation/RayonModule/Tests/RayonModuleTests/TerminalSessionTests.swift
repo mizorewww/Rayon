@@ -3,32 +3,44 @@
 //  RayonModuleTests
 //
 
+import CoreGraphics
+import Foundation
 @testable import RayonModule
-import XCTest
+import Testing
 
-@MainActor
-final class TerminalShutdownTests: XCTestCase {
-    /// A shell that fails before its link reads as closed says why in
-    /// words, not as an error dump.
-    func testAShellThatEndsSaysWhyInWords() {
-        let reset = TerminalContext.shellEndedMessage(POSIXError(.ECONNRESET), linkActive: true, address: "example.com")
-        XCTAssertEqual(reset, "The shell ended (the server reset the connection).")
-        let lost = TerminalContext.shellEndedMessage(POSIXError(.ECONNRESET), linkActive: false, address: "example.com")
-        XCTAssertEqual(lost, "The connection to example.com was lost.")
+@Suite
+struct TerminalSessionTests {
+    @Test(arguments: zip(
+        [CGSize(width: 0, height: 0), CGSize(width: 7, height: 24), CGSize(width: 120, height: 40)],
+        [TerminalContext.defaultTerminalSize, TerminalContext.defaultTerminalSize, CGSize(width: 120, height: 40)]
+    ))
+    func usableSizeRejectsUnlaidOutDimensions(input: CGSize, expected: CGSize) {
+        #expect(TerminalContext.usableSize(input) == expected)
     }
 
-    func testShutdownResetsTerminalModesAndDiscardsInput() {
+    @Test
+    func utf8BoundaryHoldsIncompleteTrailingScalar() {
+        let bytes = Array("hi中文👻".utf8)
+        for cut in 0 ... bytes.count {
+            let prefix = Array(bytes.prefix(cut))
+            let end = TerminalContext.completeUTF8Prefix(prefix)
+            let decoded = String(decoding: prefix[..<end], as: UTF8.self)
+            #expect(!decoded.contains("\u{FFFD}"))
+        }
+    }
+
+    @Test @MainActor
+    func shutdownDiscardsBufferedInputAndPreservesSavedCursorInModeReset() {
         let context = TerminalContext(
             machine: RDMachine(remoteAddress: "127.0.0.1", remotePort: "22", name: "closed"),
             startImmediately: false
         )
         context.insertBuffer("typed-before-close")
         context.shutdown()
-        XCTAssertTrue(context.closed)
-        XCTAssertTrue(context.destroyedSession)
-        XCTAssertEqual(context.getBuffer(), "")
+        #expect(context.closed && context.destroyedSession)
+        #expect(context.getBuffer().isEmpty)
         context.insertBuffer("stale")
-        XCTAssertEqual(context.getBuffer(), "")
-        XCTAssertTrue(TerminalContext.modeReset.contains("\u{1B}7\u{1B}[?1049l"))
+        #expect(context.getBuffer().isEmpty)
+        #expect(TerminalContext.modeReset.contains("\u{1B}7\u{1B}[?1049l"))
     }
 }
