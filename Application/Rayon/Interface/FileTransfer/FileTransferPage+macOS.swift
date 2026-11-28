@@ -75,14 +75,19 @@
             } content: {
                 VStack(spacing: RX.Space.s4) {
                     if context.destroyedSession || (!context.connected && !context.processConnection) {
-                        EmptyStateView(
-                            "Connection closed",
-                            systemImage: "bolt.horizontal",
-                            message: context.connectionPhase == .closed ? nil : "\(context.currentHint)",
-                            actionTitle: context.destroyedSession ? nil : "Reconnect"
-                        ) {
-                            context.processBootstrap()
+                        ContentUnavailableView {
+                            Label("Connection closed", systemImage: "bolt.horizontal")
+                        } description: {
+                            if context.connectionPhase != .closed {
+                                Text(context.currentHint)
+                            }
+                        } actions: {
+                            if !context.destroyedSession {
+                                Button("Reconnect") { context.processBootstrap() }
+                                    .buttonStyle(.borderedProminent)
+                            }
                         }
+                        .frame(maxWidth: .infinity)
                         .rxCard()
                         Spacer()
                     } else if context.processConnection, context.currentFileList.isEmpty {
@@ -150,8 +155,8 @@
                 if browser.files.isEmpty, !browser.filter.isEmpty {
                     ContentUnavailableView.search(text: browser.filter)
                 } else if browser.files.isEmpty {
-                    EmptyStateView("Empty folder", systemImage: "folder", message: "")
-                    Spacer(minLength: 0)
+                    ContentUnavailableView("Empty folder", systemImage: "folder")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     FileTable(browser: browser)
                     // The Table's NSTableView takes drags over its rows before
@@ -248,10 +253,10 @@
             } footer: {
                 Spacer()
                 Button("Cancel", action: close)
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .keyboardShortcut(.cancelAction)
                 Button(prompt.confirmTitle, action: confirm)
-                    .buttonStyle(.rxPrimary)
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(text.isEmpty || error != nil)
             }

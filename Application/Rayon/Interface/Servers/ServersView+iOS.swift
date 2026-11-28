@@ -21,14 +21,13 @@
         var body: some View {
             Group {
                 if store.machines.isEmpty, store.folders.isEmpty {
-                    EmptyStateView(
-                        "No servers yet",
-                        systemImage: "server.rack",
-                        actionTitle: "New Server"
-                    ) {
-                        ServerActions.create()
+                    ContentUnavailableView {
+                        Label("No servers yet", systemImage: "server.rack")
+                    } actions: {
+                        Button("New Server") { ServerActions.create() }
+                            .buttonStyle(.borderedProminent)
                     }
-                    .frame(maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(RXBackdrop().ignoresSafeArea())
                 } else {
                     List {
@@ -145,7 +144,7 @@
                             ServerContextMenu(machine: machine)
                         } label: {
                             Image(systemName: "ellipsis.circle")
-                                .font(.system(size: 20))
+                                .font(.title3)
                                 .foregroundStyle(.rxInkSecondary)
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())

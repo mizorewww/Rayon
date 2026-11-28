@@ -275,15 +275,27 @@
                 // actions: a UU device's terminal and streams ride on its open
                 // desktop's connection there as anywhere.
                 ForEach(ServerTool.available(for: session.machine).filter { $0 != .editor }) { tool in
-                    RXIconButton(tool.help, systemImage: tool.systemImage, kind: .plain) {
+                    Button {
                         dismiss()
                         MainWindow.show()
                         tool.show(session.machine.id)
+                    } label: {
+                        Label(tool.help, systemImage: tool.systemImage)
+                            .labelStyle(.iconOnly)
                     }
+                    .buttonStyle(.borderless)
+                    .help(tool.help)
+                    .accessibilityLabel(tool.help)
                 }
                 Hairline(vertical: true)
                     .frame(height: 16)
-                RXIconButton("Remove from Menu Bar", systemImage: "xmark", kind: .plain, action: remove)
+                Button(action: remove) {
+                    Label("Remove from Menu Bar", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderless)
+                .help("Remove from Menu Bar")
+                .accessibilityLabel("Remove from Menu Bar")
             }
         }
     }

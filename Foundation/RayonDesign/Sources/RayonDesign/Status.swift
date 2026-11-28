@@ -82,7 +82,7 @@ public struct RXTag: View {
         HStack(spacing: 4) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
             }
             Text(text)
                 .font(.rxCaption)

@@ -157,32 +157,56 @@ enum RXPalette {
 
 extension Font {
     /// One per page, top-left of the content column.
-    static let rxPageTitle = Font.system(size: 26, weight: .bold)
+    #if os(macOS)
+        static let rxPageTitle = Font.largeTitle.bold()
+    #else
+        static let rxPageTitle = Font.title2.bold()
+    #endif
     /// The headline number of a card.
-    static let rxMetricXL = Font.system(size: 32, weight: .semibold).monospacedDigit()
+    #if os(macOS)
+        static let rxMetricXL = Font.largeTitle.weight(.semibold).monospacedDigit()
+    #else
+        static let rxMetricXL = Font.title.weight(.semibold).monospacedDigit()
+    #endif
     /// Sheet and editor titles.
-    static let rxSheetTitle = Font.system(size: 18, weight: .bold)
+    static let rxSheetTitle = Font.title2.bold()
     /// Section titles above a card group on a page.
-    static let rxSectionTitle = Font.system(size: 13, weight: .semibold)
+    static let rxSectionTitle = Font.headline
     /// Unit after a metric number.
-    static let rxUnit = Font.system(size: 13, weight: .medium)
+    #if os(macOS)
+        static let rxUnit = Font.body.weight(.medium)
+    #else
+        static let rxUnit = Font.subheadline.weight(.medium)
+    #endif
 }
 
 public extension Font {
     /// Sub-metrics and header values.
-    static let rxMetricMD = Font.system(size: 16, weight: .semibold).monospacedDigit()
+    #if os(macOS)
+        static let rxMetricMD = Font.title3.weight(.semibold).monospacedDigit()
+    #else
+        static let rxMetricMD = Font.callout.weight(.semibold).monospacedDigit()
+    #endif
     /// Default text: rows, form labels.
-    static let rxBody = Font.system(size: 13)
+    static let rxBody = Font.body
     /// Row titles, values in a usage list.
-    static let rxBodyStrong = Font.system(size: 13, weight: .semibold)
+    static let rxBodyStrong = Font.headline
     /// Card titles and metric labels (always uppercase, use `CapsLabel`).
-    static let rxCaption = Font.system(size: 11, weight: .medium)
+    static let rxCaption = Font.caption.weight(.medium)
     /// One-sentence descriptions under a title.
-    static let rxHelp = Font.system(size: 11)
+    #if os(macOS)
+        static let rxHelp = Font.subheadline
+    #else
+        static let rxHelp = Font.footnote
+    #endif
     /// Chart axis and scale labels.
-    static let rxAxis = Font.system(size: 10).monospacedDigit()
+    static let rxAxis = Font.caption2.monospacedDigit()
     /// Addresses, ports, commands, paths and keys.
-    static let rxCode = Font.system(size: 12, design: .monospaced)
+    #if os(macOS)
+        static let rxCode = Font.callout.monospaced()
+    #else
+        static let rxCode = Font.footnote.monospaced()
+    #endif
 }
 
 /// Letter spacing of `caption-caps` (0.04em of 11pt).

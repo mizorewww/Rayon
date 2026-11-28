@@ -39,7 +39,7 @@
                             .padding(.top, RX.Space.s5)
                         Spacer(minLength: RX.Space.s6)
                         Text(RXAppVersion.text)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.system(.caption, design: .rounded, weight: .semibold))
                             .foregroundStyle(.rxInkTertiary)
                     }
                     .padding(RX.Space.s4)
@@ -90,10 +90,10 @@
                 VStack(spacing: RX.Space.s2) {
                     HStack(spacing: RX.Space.s2) {
                         Image(systemName: "terminal")
-                            .font(.system(size: 18))
+                            .font(.body)
                             .foregroundStyle(.rxInkSecondary)
                         TextField("ssh user@host -p 22", text: $command)
-                            .font(.system(size: 19, design: .monospaced))
+                            .font(.title3.monospaced())
                             .textInputAutocapitalization(.never)
                             .disableAutocorrection(true)
                             .keyboardType(.URL)
@@ -105,7 +105,7 @@
                             }
                         Button(action: connect) {
                             Image(systemName: "arrow.right")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.callout.weight(.semibold))
                                 .foregroundStyle(.rxOnAccent)
                                 .frame(width: 40, height: 40)
                                 .background(Circle().fill(Color.rxAccent))
@@ -143,7 +143,7 @@
                 .frame(maxWidth: 480)
                 if let savedServer {
                     Label("\(savedServer.name) · \(savedServerTarget(savedServer))", systemImage: "server.rack")
-                        .font(.system(size: 13, design: .monospaced))
+                        .font(.rxCode)
                         .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)
                         .accessibilityLabel("Connects to the saved server \(savedServer.name)")
@@ -211,11 +211,11 @@
                     case let .command(command):
                         Image(systemName: "terminal")
                         Text(command.command.replacingOccurrences(of: "ssh ", with: ""))
-                            .font(.system(size: 13, design: .monospaced))
+                            .font(.rxCode)
                     case let .machine(id):
                         Image(systemName: "server.rack")
                         RedactableText(store.machine(id)?.name ?? String(localized: "Deleted server"), redacted: redaction == .all)
-                            .font(.system(size: 13))
+                            .font(.footnote)
                     }
                 }
                 .lineLimit(1)

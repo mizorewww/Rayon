@@ -59,13 +59,15 @@
                 PageTitle("Port Forward")
             } content: {
                 if store.portForwards.isEmpty {
-                    EmptyStateView(
-                        "No port forwards",
-                        systemImage: "arrow.right",
-                        actionTitle: "New Port Forward"
-                    ) {
-                        editor = EditorTarget(forward: nil)
+                    ContentUnavailableView {
+                        Label("No port forwards", systemImage: "arrow.right")
+                    } actions: {
+                        Button("New Port Forward") {
+                            editor = EditorTarget(forward: nil)
+                        }
+                        .buttonStyle(.borderedProminent)
                     }
+                    .frame(maxWidth: .infinity)
                     .rxCard()
                 } else if filtered.isEmpty {
                     ContentUnavailableView.search(text: searchText)
@@ -308,14 +310,14 @@
                 }
             } footer: {
                 Button("Cancel", action: onClose)
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Save") {
                     store.save(draft)
                     onClose()
                 }
-                .buttonStyle(.rx)
+                .buttonStyle(.bordered)
                 .disabled(!draft.isValid())
                 Button("Save and Start") {
                     let saved = draft
@@ -323,7 +325,7 @@
                     PortForwardBackend.shared.createSession(withPortForwardID: saved.id)
                     onClose()
                 }
-                .buttonStyle(.rxPrimary)
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!draft.isValid())
             }

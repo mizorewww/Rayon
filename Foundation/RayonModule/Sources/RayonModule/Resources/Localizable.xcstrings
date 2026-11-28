@@ -69,40 +69,6 @@
         }
       }
     },
-    "%.1f Mbps": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1f Mbps"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1f Mbit/s"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1f Mbps"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1f Mbps"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1f Mbps"
-          }
-        }
-      }
-    },
     "%@ :port (SOCKS5) → server → any destination": {
       "localizations": {
         "es": {
@@ -472,40 +438,6 @@
     },
     "%@: %@": {
       "shouldTranslate": false
-    },
-    "%lld Kbps": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Kbps"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld kbit/s"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Kbps"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Kbps"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Kbps"
-          }
-        }
-      }
     },
     "%lld desktop devices": {
       "localizations": {

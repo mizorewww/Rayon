@@ -295,7 +295,7 @@
                         Spacer()
                         Button(action: onClose) {
                             Image(systemName: "xmark")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(.rxInkSecondary)
                         }
                         .buttonStyle(.plain)
@@ -340,14 +340,16 @@
                                         context.insertBuffer(snippet.code)
                                         if inSheet { onClose() }
                                     }
-                                    .buttonStyle(.rx(size: .small))
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
                                     .disabled(context.closed)
                                     Button("Run") {
                                         let code = snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n"
                                         context.insertBuffer(code)
                                         if inSheet { onClose() }
                                     }
-                                    .buttonStyle(.rx(.primary, size: .small))
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
                                     .disabled(context.closed)
                                 }
                                 Text(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines))

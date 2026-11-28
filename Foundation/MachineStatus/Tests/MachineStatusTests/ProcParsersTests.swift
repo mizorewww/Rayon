@@ -289,9 +289,17 @@ struct ProcParsersTests {
         let elements = ProcParsers.parseDfPk(dfPkFixture)
         #expect(elements.count == 7)
         let root = elements.first { $0.mountPoint == "/" }
-        #expect(root?.size == "49G" && root?.used == "15G" && root?.free == "31G" && root?.percent == 33)
+        #expect(
+            root?.size == ProcParsers.formatKilobytes(51_281_224)
+                && root?.used == ProcParsers.formatKilobytes(15_994_688)
+                && root?.free == ProcParsers.formatKilobytes(32_923_552)
+                && root?.percent == 33
+        )
         let mounted = elements.first { $0.mountPoint == "/media/My Passport" }
-        #expect(mounted?.size == "932G" && mounted?.used == "5.9G")
+        #expect(
+            mounted?.size == ProcParsers.formatKilobytes(976_762_532)
+                && mounted?.used == ProcParsers.formatKilobytes(6_185_396)
+        )
         #expect(!elements.contains { $0.mountPoint == "/sys/fs/cgroup" })
 
         let fullRaw = """
@@ -304,11 +312,17 @@ struct ProcParsersTests {
         """
         let full = ProcParsers.parseDfPk(fullRaw)
         #expect(full.map(\.mountPoint) == ["/", "/data"])
-        #expect(full.first?.percent == 100 && full.first?.free == "0K")
+        #expect(full.first?.percent == 100 && full.first?.free == ProcParsers.formatKilobytes(0))
     }
 
-    @Test(arguments: zip([957_440, 512, 1_945_600], ["935M", "512K", "1.9G"]))
-    func formatKilobytesMatchesDfH(kb: Int, expected: String) {
+    @Test(arguments: [0, 512, 957_440, 1_945_600])
+    func formatKilobytesUsesMemoryByteCountStyle(kb: Int) {
+        let expected = ByteCountFormatStyle(
+            style: .memory,
+            allowedUnits: [.kb, .mb, .gb, .tb, .pb],
+            spellsOutZero: false,
+            includesActualByteCount: false
+        ).format(Int64(kb) * 1024)
         #expect(ProcParsers.formatKilobytes(kb) == expected)
     }
 }

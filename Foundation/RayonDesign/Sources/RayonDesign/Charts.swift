@@ -170,7 +170,7 @@ public struct LegendItem: View {
                 .monospacedDigit()
                 .foregroundStyle(.rxInk)
         }
-        .font(.system(size: 12))
+        .font(.rxHelp)
         .lineLimit(1)
     }
 }
@@ -241,7 +241,7 @@ public struct CoreTile: View {
                 Spacer(minLength: 0)
                 Text(RXFormat.percent(percent))
             }
-            .font(.system(size: 9, weight: .medium).monospacedDigit())
+            .font(.caption2.weight(.medium).monospacedDigit())
             .foregroundStyle(fraction > 0.7 ? Color.white : Color.rxInkSecondary)
             .padding(.horizontal, 5)
             .padding(.top, 4)

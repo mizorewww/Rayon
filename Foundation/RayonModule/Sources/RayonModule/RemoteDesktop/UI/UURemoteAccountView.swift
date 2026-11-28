@@ -72,6 +72,7 @@ public struct UURemoteAccountView: View {
                     .foregroundStyle(Color.rxInkSecondary)
             }
         }
+        .tint(.rxAccent)
         .task(id: account.isLoggedIn) {
             if account.isLoggedIn, account.devices.isEmpty {
                 try? await account.refreshDevices()
@@ -84,7 +85,7 @@ public struct UURemoteAccountView: View {
     private var accountCard: some View {
         HStack(spacing: RX.Space.s3) {
             Image(systemName: "person.crop.circle.fill")
-                .font(.system(size: 34))
+                .font(.largeTitle)
                 .foregroundStyle(Color.rxAccent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.nickname.isEmpty ? String(localized: "UU Remote account", bundle: .module) : account.nickname)
@@ -96,7 +97,7 @@ public struct UURemoteAccountView: View {
             }
             Spacer()
             Button(.init("Sign Out", bundle: .module), role: .destructive) { account.logout() }
-                .buttonStyle(.rx(.plain))
+                .buttonStyle(.borderless)
         }
         .rxCard()
     }
@@ -112,7 +113,8 @@ public struct UURemoteAccountView: View {
                 } label: {
                     Label(.init("Refresh", bundle: .module), systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.rx(.plain, size: .small))
+                .buttonStyle(.borderless)
+                .controlSize(.small)
                 .disabled(busyAction == "refreshing")
             }
             Text("They are servers in the \"\(account.folder()?.name ?? "UU Remote")\" folder, kept up to date with the account.", bundle: .module)
@@ -128,7 +130,8 @@ public struct UURemoteAccountView: View {
                         .foregroundStyle(Color.rxInkSecondary)
                     Spacer()
                     Button(.init("Show Again", bundle: .module)) { account.restoreRemovedDevices() }
-                        .buttonStyle(.rx(.plain, size: .small))
+                        .buttonStyle(.borderless)
+                        .controlSize(.small)
                 }
             }
             if let failure = account.refreshError {
@@ -160,11 +163,13 @@ public struct UURemoteAccountView: View {
             Spacer()
             if let onOpenTerminal {
                 Button(.init("Terminal", bundle: .module)) { onOpenTerminal(account.upsertMachine(for: device).id) }
-                    .buttonStyle(.rx(.plain, size: .small))
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
                     .disabled(!device.isOnline)
             }
             Button(.init("Desktop", bundle: .module)) { connect(to: device) }
-                .buttonStyle(.rx(size: .small))
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .disabled(!device.isOnline)
         }
         .frame(minHeight: 36)
@@ -185,7 +190,7 @@ public struct UURemoteAccountView: View {
                     .font(.rxCode)
                     .frame(width: 120)
                 Button(.init("Join", bundle: .module)) { connectAssist() }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .disabled(assistID.trimmingCharacters(in: .whitespaces).isEmpty || busyAction == "assist")
             }
         }
@@ -238,7 +243,7 @@ public struct UURemoteAccountView: View {
                 }
                 if account.qrLoginState == .expired {
                     Button(.init("Refresh Code", bundle: .module)) { generateQR() }
-                        .buttonStyle(.rxPrimary)
+                        .buttonStyle(.borderedProminent)
                 }
             }
             .frame(width: 180, height: 180)
@@ -310,7 +315,7 @@ public struct UURemoteAccountView: View {
                         infoLine = String(localized: "A code was sent to \(phoneCountry) \(phoneNumber).", bundle: .module)
                     }
                 }
-                .buttonStyle(.rx)
+                .buttonStyle(.bordered)
                 .disabled(phoneNumber.isEmpty || busyAction == "sms-send")
             }
             HStack(spacing: RX.Space.s2) {
@@ -325,7 +330,7 @@ public struct UURemoteAccountView: View {
                         try await account.loginBySMS(countryCode: phoneCountry, mobile: phoneNumber, code: smsCode)
                     }
                 }
-                .buttonStyle(.rxPrimary)
+                .buttonStyle(.borderedProminent)
                 .disabled(smsCode.isEmpty || busyAction == "sms-login")
             }
         }
@@ -340,7 +345,7 @@ public struct UURemoteAccountView: View {
                 Button(.init("Sign In", bundle: .module)) {
                     run("token") { try await account.importToken(tokenDraft) }
                 }
-                .buttonStyle(.rxPrimary)
+                .buttonStyle(.borderedProminent)
                 .disabled(tokenDraft.isEmpty || busyAction == "token")
             }
             Text("For an access token you already have; most people sign in with the QR code.", bundle: .module)

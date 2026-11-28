@@ -39,6 +39,7 @@
                 .pageToolbarItems()
             }
             .frame(minWidth: MainWindow.minimumSize.width, minHeight: MainWindow.minimumSize.height)
+            .tint(.rxAccent)
             .navigationTitle("Rayon")
             .toolbar(removing: .title)
             .routerSheets()

@@ -8,14 +8,6 @@
 import RayonModule
 import SwiftUI
 
-@MainActor private let fileDateFormatter: DateFormatter = {
-    let formatter = DateFormatter()
-    formatter.dateStyle = .medium
-    formatter.timeStyle = .short
-    formatter.doesRelativeDateFormatting = true
-    return formatter
-}()
-
 extension FileTransferContext.RemoteFile {
     var symbol: String {
         if isFolder { return "folder" }
@@ -27,8 +19,8 @@ extension FileTransferContext.RemoteFile {
         isFolder ? "—" : RXFormat.bytesString(Double(fstat.size ?? 0))
     }
 
-    @MainActor var modifiedText: String {
-        fstat.modificationDate.map { fileDateFormatter.string(from: $0) } ?? "—"
+    var modifiedText: String {
+        fstat.modificationDate.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "—"
     }
 
     var ownerText: String {

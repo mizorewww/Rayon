@@ -86,15 +86,15 @@
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case let .failed(reason):
-                EmptyStateView(
-                    "Sessions could not be listed",
-                    systemImage: "exclamationmark.triangle",
-                    message: "\(reason)",
-                    actionTitle: "Try Again"
-                ) {
-                    Task { await load() }
+                ContentUnavailableView {
+                    Label("Sessions could not be listed", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(reason)
+                } actions: {
+                    Button("Try Again") { Task { await load() } }
+                        .buttonStyle(.borderedProminent)
                 }
-                .frame(maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .loaded:
                 List {
                     Section {
@@ -128,7 +128,7 @@
             } label: {
                 HStack(spacing: RX.Space.s3) {
                     Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                        .font(.system(size: 17))
+                        .font(.body)
                         .foregroundStyle(isSelected ? Color.rxAccent : Color.rxInkTertiary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(session.name)

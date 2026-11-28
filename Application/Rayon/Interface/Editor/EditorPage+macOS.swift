@@ -56,14 +56,15 @@
             } content: {
                 if workspace.documents.isEmpty {
                     VStack(spacing: RX.Space.s4) {
-                        EmptyStateView(
-                            "No file open",
-                            systemImage: "square.and.pencil",
-                            message: "Double-click a text file in Files, or open one by its path.",
-                            actionTitle: "Open File…"
-                        ) {
-                            openPrompt = true
+                        ContentUnavailableView {
+                            Label("No file open", systemImage: "square.and.pencil")
+                        } description: {
+                            Text("Double-click a text file in Files, or open one by its path.")
+                        } actions: {
+                            Button("Open File…") { openPrompt = true }
+                                .buttonStyle(.borderedProminent)
                         }
+                        .frame(maxWidth: .infinity)
                         .rxCard()
                         Spacer()
                     }
@@ -206,7 +207,7 @@
             HStack(spacing: RX.Space.s1) {
                 Button(action: select) {
                     Text(document.name)
-                        .font(.system(size: 12, weight: selected ? .medium : .regular))
+                        .font(.callout.weight(selected ? .medium : .regular))
                         .foregroundStyle(selected ? Color.rxInk : Color.rxInkSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -279,13 +280,13 @@
                     }
                     .transition(.opacity)
                 case let .failed(message):
-                    EmptyStateView(
-                        "Can't open \(document.name)",
-                        systemImage: "doc.badge.ellipsis",
-                        message: "\(message)",
-                        actionTitle: "Try Again"
-                    ) {
-                        document.load()
+                    ContentUnavailableView {
+                        Label("Can't open \(document.name)", systemImage: "doc.badge.ellipsis")
+                    } description: {
+                        Text(message)
+                    } actions: {
+                        Button("Try Again") { document.load() }
+                            .buttonStyle(.borderedProminent)
                     }
                     .padding(RX.Space.s4)
                     .transition(.opacity)
@@ -334,7 +335,7 @@
                         .transition(.opacity)
                 }
             }
-            .font(.system(size: 12))
+            .font(.callout)
             .foregroundStyle(.rxInkSecondary)
             .padding(.horizontal, RX.Space.s3)
             .frame(height: 28)
@@ -369,11 +370,11 @@
                 }
             } footer: {
                 Button("Cancel") { dismiss() }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Open", action: confirm)
-                    .buttonStyle(.rxPrimary)
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!isFile)
             }

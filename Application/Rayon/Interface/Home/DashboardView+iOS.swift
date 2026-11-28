@@ -26,17 +26,18 @@
                             } label: {
                                 Label("Batch Startup", systemImage: "wind")
                             }
-                            .buttonStyle(.rx(size: .small))
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         }
                     }
                     if store.machines.isEmpty {
-                        EmptyStateView(
-                            "No servers yet",
-                            systemImage: "server.rack",
-                            actionTitle: "New Server"
-                        ) {
-                            openNewServer = true
+                        ContentUnavailableView {
+                            Label("No servers yet", systemImage: "server.rack")
+                        } actions: {
+                            Button("New Server") { openNewServer = true }
+                                .buttonStyle(.borderedProminent)
                         }
+                        .frame(maxWidth: .infinity)
                         .rxCard()
                     } else {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: RX.Space.s3)], spacing: RX.Space.s3) {

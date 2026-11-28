@@ -34,13 +34,13 @@ struct SnippetsView: View {
 
     @ViewBuilder private var cards: some View {
         if store.snippets.isEmpty {
-            EmptyStateView(
-                "No snippets yet",
-                systemImage: "chevron.left.forwardslash.chevron.right",
-                actionTitle: "New Snippet"
-            ) {
-                SnippetActions.edit(nil)
+            ContentUnavailableView {
+                Label("No snippets yet", systemImage: "chevron.left.forwardslash.chevron.right")
+            } actions: {
+                Button("New Snippet") { SnippetActions.edit(nil) }
+                    .buttonStyle(.borderedProminent)
             }
+            .frame(maxWidth: .infinity)
             .rxCard()
         } else if filtered.isEmpty {
             ContentUnavailableView.search(text: searchText)
@@ -139,7 +139,8 @@ private struct SnippetTile: View {
                 Spacer(minLength: RX.Space.s2)
                 #if os(macOS)
                     Button("Run…") { SnippetActions.run(snippet.id) }
-                        .buttonStyle(.rx(size: .small))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                 #endif
                 Menu {
                     SnippetMenuItems(snippet: snippet)

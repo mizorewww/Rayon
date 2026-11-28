@@ -96,7 +96,7 @@ struct TelemetryReportsSheet: View {
             )
         } footer: {
             ShareLink(item: json, preview: SharePreview("Rayon telemetry reports"))
-                .buttonStyle(.rx)
+                .buttonStyle(.bordered)
                 .fixedSize()
             Button("Delete Pending Reports", role: .destructive) {
                 Task {
@@ -104,18 +104,18 @@ struct TelemetryReportsSheet: View {
                     await load()
                 }
             }
-            .buttonStyle(.rx)
+            .buttonStyle(.bordered)
             .fixedSize()
             .disabled(pending.isEmpty)
             Button("Reset Activity History") {
                 Task { await Telemetry.shared.resetActivityHistory() }
             }
-            .buttonStyle(.rx)
+            .buttonStyle(.bordered)
             .fixedSize()
             .help("Forget the days Rayon was used, which only leave this device as a count.")
             Spacer()
             Button("Done") { dismiss() }
-                .buttonStyle(.rxPrimary)
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
         }
         #if os(macOS)
@@ -214,7 +214,7 @@ struct PrivacyPolicySheet: View {
         } footer: {
             Spacer()
             Button("Done") { dismiss() }
-                .buttonStyle(.rxPrimary)
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
         }
         #if os(macOS)
@@ -256,7 +256,7 @@ struct TelemetryNoticeCard: View {
                         telemetry.markNoticeShown()
                         showsSettings = false
                     }
-                    .buttonStyle(.rxPrimary)
+                    .buttonStyle(.borderedProminent)
                 }
                 .presentationDetents([.medium])
             }
@@ -289,15 +289,15 @@ struct TelemetryNoticeCard: View {
             HStack(spacing: RX.Space.s2) {
                 if telemetry.asksForConsent {
                     Button("Share Anonymous Data") { telemetry.setLevel(.usage) }
-                        .buttonStyle(.rx)
+                        .buttonStyle(.bordered)
                     Button("Don't Share") { telemetry.setLevel(.off) }
-                        .buttonStyle(.rx)
+                        .buttonStyle(.bordered)
                 } else {
                     Spacer()
                     Button("Settings…") { openSettings() }
-                        .buttonStyle(.rx)
+                        .buttonStyle(.bordered)
                     Button("OK") { telemetry.markNoticeShown() }
-                        .buttonStyle(.rxPrimary)
+                        .buttonStyle(.borderedProminent)
                 }
             }
         }

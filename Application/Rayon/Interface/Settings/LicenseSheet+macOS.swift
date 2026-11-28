@@ -45,7 +45,7 @@
             SheetScaffold(document.title) {
                 ScrollView {
                     Text(text)
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.rxInkSecondary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -60,7 +60,7 @@
             } footer: {
                 Spacer()
                 Button("Done", action: close)
-                    .buttonStyle(.rxPrimary)
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
             .frame(width: 600)
@@ -81,7 +81,7 @@
                 VStack(alignment: .leading, spacing: RX.Space.s3) {
                     ScrollView {
                         Text(text)
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .foregroundStyle(.rxInkSecondary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,13 +99,13 @@
                 }
             } footer: {
                 Button("Quit") { NSApp.terminate(nil) }
-                    .buttonStyle(.rx)
+                    .buttonStyle(.bordered)
                 Spacer()
                 Button("Continue") {
                     RayonStore.shared.licenseAgreed = true
                     dismiss()
                 }
-                .buttonStyle(.rxPrimary)
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!agreed)
             }

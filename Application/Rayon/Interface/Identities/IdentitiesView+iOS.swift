@@ -32,15 +32,15 @@
         var body: some View {
             Group {
                 if store.identities.isEmpty {
-                    EmptyStateView(
-                        "No identities yet",
-                        systemImage: "person",
-                        message: "A username with a password or key.",
-                        actionTitle: "New Identity"
-                    ) {
-                        IdentityActions.edit(nil)
+                    ContentUnavailableView {
+                        Label("No identities yet", systemImage: "person")
+                    } description: {
+                        Text("A username with a password or key.")
+                    } actions: {
+                        Button("New Identity") { IdentityActions.edit(nil) }
+                            .buttonStyle(.borderedProminent)
                     }
-                    .frame(maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(RXBackdrop().ignoresSafeArea())
                 } else {
                     List {
