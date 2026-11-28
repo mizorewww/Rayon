@@ -75,12 +75,12 @@ struct RayonCommands: Commands {
                     .disabled(terminal?.splitWithServer == nil)
             #endif
             Divider()
-            Button("Smaller Text") { fontSize -= 1 }
+            Button("Smaller Text") { terminal?.adjustFontSize?(-1) }
                 .keyboardShortcut("-", modifiers: .command)
-                .disabled(terminal == nil || fontSize <= 4)
-            Button("Larger Text") { fontSize += 1 }
+                .disabled(terminal?.adjustFontSize == nil || fontSize <= 4)
+            Button("Larger Text") { terminal?.adjustFontSize?(1) }
                 .keyboardShortcut("+", modifiers: .command)
-                .disabled(terminal == nil || fontSize >= 30)
+                .disabled(terminal?.adjustFontSize == nil || fontSize >= 30)
             Divider()
             Button("Previous Tab") { terminal?.cycleTab(-1) }
                 .keyboardShortcut("[", modifiers: [.command, .shift])

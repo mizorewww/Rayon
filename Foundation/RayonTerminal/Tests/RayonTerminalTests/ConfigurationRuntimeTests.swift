@@ -370,4 +370,39 @@ final class ConfigurationRuntimeTests: XCTestCase {
         XCTAssertFalse(settings.undoManager.canUndo)
         XCTAssertEqual(settings.applied, ["background": ["#555555"]])
     }
+
+    @MainActor func testPerKeySlotObservationIsolatesUnrelatedSettings() throws {
+        let settings = try scratchSettings(["font-size": ["14"]])
+        var backgroundInvalidated = false
+        var colorGroupInvalidated = false
+        var fontSizeIsSetInvalidated = false
+        var fontSizeValueInvalidated = false
+
+        withObservationTracking {
+            _ = settings.value("background")
+        } onChange: {
+            MainActor.assumeIsolated { backgroundInvalidated = true }
+        }
+        withObservationTracking {
+            _ = settings.isGroupModified("base")
+        } onChange: {
+            MainActor.assumeIsolated { colorGroupInvalidated = true }
+        }
+        withObservationTracking {
+            _ = settings.isSet("font-size")
+        } onChange: {
+            MainActor.assumeIsolated { fontSizeIsSetInvalidated = true }
+        }
+        withObservationTracking {
+            _ = settings.value("font-size")
+        } onChange: {
+            MainActor.assumeIsolated { fontSizeValueInvalidated = true }
+        }
+
+        settings.set("font-size", "16")
+        XCTAssertTrue(fontSizeValueInvalidated)
+        XCTAssertFalse(backgroundInvalidated, "Editing font-size must not invalidate unrelated setting slots")
+        XCTAssertFalse(colorGroupInvalidated, "Editing font-size must not invalidate unrelated group counters")
+        XCTAssertFalse(fontSizeIsSetInvalidated, "Scrubbing an already-set key must not re-fire its isSet slot")
+    }
 }

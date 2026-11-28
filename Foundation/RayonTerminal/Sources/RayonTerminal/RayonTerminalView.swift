@@ -172,6 +172,8 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
     let view: PlatformTerminalView
     private let callbacks: TerminalCallbacks
     private var initialFontPreferenceApplied = false
+    private var hasExplicitSessionFontSize = false
+    private var lastAppliedFontSize: Double?
     private var didAttach = false
 
     // SSH workers may release the last session reference. Ghostty's coordinator
@@ -198,10 +200,12 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
     func applyFontSize(preferConfigured: Bool) {
         if preferConfigured && initialFontPreferenceApplied { return }
         initialFontPreferenceApplied = true
-        if preferConfigured { applyConfiguredFontSize(); return }
-        // Changing configuration.fontSize would recreate the surface and erase
-        // scrollback. A binding action updates the existing surface in place.
-        _ = view.performBindingAction("set_font_size:\(Self.surfaceFontSize(Double(callbacks.fontSize)))")
+        if preferConfigured {
+            applyConfiguredFontSize()
+            return
+        }
+        hasExplicitSessionFontSize = true
+        setSurfaceFontSize(Double(callbacks.fontSize))
     }
 
     /// The size to give the surface for a font size in points. Ghostty's UIKit
@@ -217,16 +221,33 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
 
     @objc private func configurationDidApply() {
         initialFontPreferenceApplied = true
+        hasExplicitSessionFontSize = false
         applyConfiguredFontSize()
     }
 
     private func applyConfiguredFontSize() {
-        let size = RayonTerminalConfiguration.appliedFontSize ?? Double(callbacks.fontSize)
-        _ = view.performBindingAction("set_font_size:\(Self.surfaceFontSize(size))")
+        let size = hasExplicitSessionFontSize
+            ? Double(callbacks.fontSize)
+            : (RayonTerminalConfiguration.appliedFontSize ?? Double(callbacks.fontSize))
+        setSurfaceFontSize(size)
+    }
+
+    private func setSurfaceFontSize(_ points: Double) {
+        let effective = Self.surfaceFontSize(points)
+        guard effective != lastAppliedFontSize else { return }
+        // Changing configuration.fontSize would recreate the surface and erase
+        // scrollback. A binding action updates the existing surface in place.
+        if view.performBindingAction("set_font_size:\(effective)") {
+            lastAppliedFontSize = effective
+        }
     }
 
     func terminalDidAttachSurface(_ surface: TerminalSurface) {
-        if !didAttach { applyConfiguredFontSize(); didAttach = true }
+        if !didAttach {
+            lastAppliedFontSize = nil
+            applyConfiguredFontSize()
+            didAttach = true
+        }
     }
 
     func terminalDidDetachSurface() {}

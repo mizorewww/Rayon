@@ -1,5 +1,7 @@
 import Foundation
+import GhosttyTerminal
 import GhosttyTheme
+import Synchronization
 
 /// Every theme `theme = …` can name: the themes Rayon offered before that
 /// libghostty-spm's `GhosttyThemeCatalog` lacks or defines otherwise
@@ -15,7 +17,21 @@ enum TerminalThemes {
     private static let byName: [String: GhosttyThemeDefinition] =
         Dictionary(all.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
 
+    private static let configurationCache = Mutex<[String: TerminalConfiguration]>([:])
+
     static func theme(named name: String) -> GhosttyThemeDefinition? { byName[name] }
+
+    /// Cached base `TerminalConfiguration` for `theme = value` in one appearance.
+    static func configuration(for value: String, dark: Bool) -> TerminalConfiguration {
+        let name = names(value).map { dark ? $0.dark : $0.light } ?? value
+        guard let definition = theme(named: name) else { return TerminalConfiguration() }
+        return configurationCache.withLock { cache in
+            if let cached = cache[definition.name] { return cached }
+            let built = definition.normalizedTerminalConfiguration()
+            cache[definition.name] = built
+            return built
+        }
+    }
 
     /// The color keys a theme sets, ahead of the user's own.
     static let colorKeys = ["background", "foreground", "cursor-color", "cursor-text", "selection-background", "selection-foreground"]
@@ -85,5 +101,20 @@ extension GhosttyThemeDefinition {
 
     func paletteColor(_ index: Int) -> String? {
         palette[index].map { $0.hasPrefix("#") ? $0 : "#" + $0 }
+    }
+
+    /// Builds a `TerminalConfiguration` via `GhosttyThemeDefinition.toTerminalConfiguration()`
+    /// with `#`-prefixed base colors and bare-hex palette entries as `toTerminalConfiguration()` expects.
+    func normalizedTerminalConfiguration() -> TerminalConfiguration {
+        GhosttyThemeDefinition(
+            name: name,
+            background: color("background") ?? background,
+            foreground: color("foreground") ?? foreground,
+            cursorColor: color("cursor-color"),
+            cursorText: color("cursor-text"),
+            selectionBackground: color("selection-background"),
+            selectionForeground: color("selection-foreground"),
+            palette: palette.mapValues { $0.hasPrefix("#") ? String($0.dropFirst()) : $0 }
+        ).toTerminalConfiguration()
     }
 }

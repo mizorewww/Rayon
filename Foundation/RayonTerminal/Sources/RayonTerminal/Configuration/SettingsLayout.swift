@@ -112,6 +112,16 @@ enum SettingsLayout {
         categories.first { $0.id == id }
     }
 
+    static let groupsByID: [String: Group] = Dictionary(
+        uniqueKeysWithValues: categories.flatMap(\.groups).map { ($0.id, $0) }
+    )
+
+    static let groupIDByKey: [String: String] = Dictionary(
+        uniqueKeysWithValues: categories.flatMap(\.groups).flatMap { group in
+            group.keys.map { ($0, group.id) }
+        }
+    )
+
     // MARK: Wording
 
     /// Rayon's title and summary for every setting Settings shows: the

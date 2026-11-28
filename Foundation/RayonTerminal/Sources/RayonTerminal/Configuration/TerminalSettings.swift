@@ -1,6 +1,37 @@
 import Foundation
 import Observation
 
+/// Per-key observable storage so mutating one setting only invalidates the
+/// row/control bound to that key instead of every control on the page.
+@MainActor @Observable
+final class SettingSlot {
+    var values: [String]?
+    var isSet: Bool
+
+    init(_ values: [String]?) {
+        self.values = values
+        isSet = values != nil
+    }
+}
+
+/// Per-group modified-key counter so subpage badges and Restore Defaults only
+/// re-render when a group's modified state flips between empty and non-empty.
+@MainActor @Observable
+final class GroupModifiedSlot {
+    var isModified: Bool
+
+    init(_ isModified: Bool) {
+        self.isModified = isModified
+    }
+}
+
+/// Tracks undo-stack mutations for the iOS navigation bar buttons without
+/// subscribing setting rows to global config edits.
+@MainActor @Observable
+final class UndoRevisionSlot {
+    var value = 0
+}
+
 /// The terminal's settings: each Ghostty option set, with its values, kept
 /// as JSON in the app's Application Support folder. A change is applied to
 /// every open terminal a moment later, once Ghostty accepts it, and saved
@@ -12,12 +43,24 @@ public final class TerminalSettings {
     /// Posted after a change was applied and saved.
     public static let didChange = Notification.Name("me.mizorewww.rayon.terminalSettings.didChange")
 
+    private static let ioQueue = DispatchQueue(label: "me.mizorewww.rayon.terminalSettings.io", qos: .utility)
+
     public let fileURL: URL
 
-    /// What Settings shows, including a change not applied yet.
-    private(set) var config: [String: [String]]
+    /// Backing snapshot of what Settings shows, including unapplied changes.
+    /// Views read per-key `SettingSlot`s via `rawValues`/`values`/`value`/`isSet`
+    /// rather than observing this dictionary directly.
+    @ObservationIgnored private var configStorage: [String: [String]]
+    var config: [String: [String]] { configStorage }
+
+    @ObservationIgnored private var slots: [String: SettingSlot] = [:]
+    @ObservationIgnored private var groupSlots: [String: GroupModifiedSlot] = [:]
+    @ObservationIgnored private var groupModifiedCounts: [String: Int] = [:]
+    @ObservationIgnored let undoRevision = UndoRevisionSlot()
+    @ObservationIgnored private var directoryVerified = false
+
     /// What the terminals use and is saved.
-    public private(set) var applied: [String: [String]]
+    @ObservationIgnored public private(set) var applied: [String: [String]]
     /// When the applied settings last changed, here or from elsewhere; nil
     /// before they ever did.
     @ObservationIgnored public private(set) var modified: Date?
@@ -60,12 +103,19 @@ public final class TerminalSettings {
     public init(fileURL: URL = defaultFileURL) {
         self.fileURL = fileURL
         var initial: [String: [String]] = [:]
-        if let data = try? Data(contentsOf: fileURL), let stored = try? JSONDecoder().decode(Stored.self, from: data) {
+        let data = Self.ioQueue.sync { try? Data(contentsOf: fileURL) }
+        if let data, let stored = try? JSONDecoder().decode(Stored.self, from: data) {
             initial = stored.values
             modified = stored.modified
+            directoryVerified = true
         }
-        config = initial
+        configStorage = initial
         applied = initial
+        for key in initial.keys {
+            if let groupID = SettingsLayout.groupIDByKey[key] {
+                groupModifiedCounts[groupID, default: 0] += 1
+            }
+        }
     }
 
     /// Reads the installed fonts and the themes off the main actor, so the
@@ -77,22 +127,72 @@ public final class TerminalSettings {
         }
     }
 
-    private struct Stored: Codable {
+    private struct Stored: Codable, Sendable {
         var values: [String: [String]]
         var modified: Date
     }
 
-    // MARK: Reading
+    // MARK: Slots & Reading
+
+    private func slot(for key: String) -> SettingSlot {
+        if let existing = slots[key] { return existing }
+        let created = SettingSlot(configStorage[key])
+        slots[key] = created
+        return created
+    }
+
+    private func groupSlot(for groupID: String) -> GroupModifiedSlot {
+        if let existing = groupSlots[groupID] { return existing }
+        let created = GroupModifiedSlot((groupModifiedCounts[groupID] ?? 0) > 0)
+        groupSlots[groupID] = created
+        return created
+    }
+
+    private func updateConfigStorage(_ next: [String: [String]]) {
+        let previous = configStorage
+        configStorage = next
+        var keys = Set(previous.keys)
+        keys.formUnion(next.keys)
+        for key in keys where previous[key] != next[key] {
+            let newValue = next[key]
+            let wasSet = previous[key] != nil
+            let nowSet = newValue != nil
+            if let slot = slots[key] {
+                slot.values = newValue
+                if slot.isSet != nowSet {
+                    slot.isSet = nowSet
+                }
+            }
+            if wasSet != nowSet, let groupID = SettingsLayout.groupIDByKey[key] {
+                let count = max(0, (groupModifiedCounts[groupID] ?? 0) + (nowSet ? 1 : -1))
+                groupModifiedCounts[groupID] = count
+                let isModified = count > 0
+                if let gSlot = groupSlots[groupID], gSlot.isModified != isModified {
+                    gSlot.isModified = isModified
+                }
+            }
+        }
+        undoRevision.value &+= 1
+    }
+
+    /// Explicit values set for `key` without falling back to defaults.
+    func rawValues(_ key: String) -> [String] {
+        slot(for: key).values ?? []
+    }
 
     /// The values a key has: as set, else the terminal's default.
     func values(_ key: String) -> [String] {
-        config[key] ?? Self.defaultValues(key)
+        slot(for: key).values ?? Self.defaultValues(key)
     }
 
     /// The value of a single-valued key (Ghostty takes the last one).
     func value(_ key: String) -> String { values(key).last ?? "" }
 
-    func isSet(_ key: String) -> Bool { config[key] != nil }
+    func isSet(_ key: String) -> Bool { slot(for: key).isSet }
+
+    func isGroupModified(_ groupID: String) -> Bool {
+        groupSlot(for: groupID).isModified
+    }
 
     /// Rayon's terminal defaults where they differ from Ghostty's (font size,
     /// thickening, cursor), then Ghostty's own.
@@ -137,8 +237,8 @@ public final class TerminalSettings {
     /// one key in a `run` (a dragged slider, a held stepper) share the
     /// run's first step.
     private func replace(with next: [String: [String]], run: String? = nil, name: String? = nil) {
-        guard next != config else { return }
-        let previous = config
+        guard next != configStorage else { return }
+        let previous = configStorage
         let undoManager = undoManager
         let register = {
             undoManager.beginUndoGrouping()
@@ -146,7 +246,7 @@ public final class TerminalSettings {
             undoManager.setActionName(name ?? String(localized: "Setting Change", bundle: .module))
             undoManager.endUndoGrouping()
         }
-        config = next
+        updateConfigStorage(next)
         if let run {
             SettingUndoRun.shared.record(run, from: previous, to: next, on: undoManager, register: register)
         } else {
@@ -170,6 +270,7 @@ public final class TerminalSettings {
     /// to call as it quits or goes to the background.
     public func flush() {
         if pendingApply != nil { applyNow() }
+        Self.ioQueue.sync {}
     }
 
     /// Applies what Settings shows to every terminal and saves it.
@@ -178,8 +279,8 @@ public final class TerminalSettings {
         pendingApply?.cancel()
         pendingApply = nil
         do {
-            try checkNewFontFeatures(config)
-            try commit(config)
+            try checkNewFontFeatures(configStorage)
+            try commit(configStorage)
             return true
         } catch {
             issue = error.localizedDescription
@@ -199,22 +300,21 @@ public final class TerminalSettings {
         }
     }
 
-    /// Validates `next` with Ghostty, applies it to every terminal and saves
-    /// it, and only then makes it the applied settings and announces it (to
-    /// sync, say). Nothing changes when Ghostty rejects it or it cannot be
-    /// saved.
+    /// Validates `next` with Ghostty, applies it to every terminal and enqueues
+    /// persistence on the serial background queue, then makes it the applied
+    /// settings and announces it (to sync, say). Nothing changes when Ghostty
+    /// rejects it or its destination directory cannot be created.
     private func commit(_ next: [String: [String]]) throws {
         let oldSize = applied["font-size"]?.last
         try RayonTerminalConfiguration.apply(next)
         let date = Date()
-        // A small file, written at once: a write left for later could be
-        // lost when the app quits first.
         do {
-            try Self.write(Stored(values: next, modified: date), to: fileURL)
+            try ensureSaveDirectory()
         } catch {
             try? RayonTerminalConfiguration.apply(applied)
             throw SaveError(message: String(localized: "The terminal settings were not saved: \(error.localizedDescription)", bundle: .module))
         }
+        enqueueWrite(Stored(values: next, modified: date))
         applied = next
         modified = date
         issue = nil
@@ -229,12 +329,27 @@ public final class TerminalSettings {
         var errorDescription: String? { message }
     }
 
-    private static func write(_ stored: Stored, to url: URL) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
-        let data = try encoder.encode(stored)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: url, options: .atomic)
+    private func ensureSaveDirectory() throws {
+        guard !directoryVerified else { return }
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        directoryVerified = true
+    }
+
+    private func enqueueWrite(_ stored: Stored) {
+        let url = fileURL
+        Self.ioQueue.async { [weak self] in
+            do {
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+                let data = try encoder.encode(stored)
+                try data.write(to: url, options: .atomic)
+            } catch {
+                let description = error.localizedDescription
+                DispatchQueue.main.async { [weak self] in
+                    self?.issue = String(localized: "The terminal settings were not saved: \(description)", bundle: .module)
+                }
+            }
+        }
     }
 
     /// Replaces every setting (a restored backup, say), once Ghostty accepts
@@ -251,16 +366,17 @@ public final class TerminalSettings {
     private func take(_ next: [String: [String]]) throws {
         pendingApply?.cancel()
         pendingApply = nil
-        let previous = config
-        config = next
+        let previous = configStorage
+        updateConfigStorage(next)
         do {
             try commit(next)
         } catch {
-            config = previous
+            updateConfigStorage(previous)
             throw error
         }
         undoManager.removeAllActions(withTarget: self)
         SettingUndoRun.shared.end()
+        undoRevision.value &+= 1
     }
 
     /// What the last "Import from Ghostty…" found, until it is shown.

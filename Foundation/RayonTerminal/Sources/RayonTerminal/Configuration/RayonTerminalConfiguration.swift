@@ -99,26 +99,26 @@ enum RayonTerminalConfiguration {
             && !binding.prefixes.contains("global") && !binding.prefixes.contains("all")
     }
 
-    /// The configuration lines for one appearance: the theme's colors, then
-    /// the settings that apply inside Rayon, key by key in a fixed order.
-    static func lines(for config: [String: [String]], dark: Bool) -> [(key: String, value: String)] {
-        var lines: [(key: String, value: String)] = []
-        if let theme = TerminalThemes.theme(for: config["theme"]?.last ?? "", dark: dark) {
-            lines += TerminalThemes.colorKeys.compactMap { key in theme.color(key).map { (key, $0) } }
-            lines += (0 ..< 256).compactMap { index in theme.paletteColor(index).map { ("palette", "\(index)=\($0)") } }
-        }
-        for (key, values) in config.sorted(by: { $0.key < $1.key }) where supportedKeys.contains(key) {
-            for value in values where key != "keybind" || applies(keybind: value) {
-                lines.append((key, value))
+    /// Builds the configuration for one appearance from the cached theme
+    /// `TerminalConfiguration`, overlaying only user-set keys and clipboard policy.
+    static func configuration(for config: [String: [String]], dark: Bool) -> TerminalConfiguration {
+        let themeBase = TerminalThemes.configuration(for: config["theme"]?.last ?? "", dark: dark)
+        return TerminalConfiguration(startingFrom: themeBase) { builder in
+            for (key, values) in config.sorted(by: { $0.key < $1.key }) where supportedKeys.contains(key) {
+                for value in values where key != "keybind" || applies(keybind: value) {
+                    builder.withCustom(key, value)
+                }
             }
+            builder.withCustom("copy-on-select", copyOnSelectValue)
+            builder.withCustom("clipboard-read", clipboardAccessValue)
+            builder.withCustom("clipboard-write", clipboardAccessValue)
         }
-        lines += [("copy-on-select", copyOnSelectValue), ("clipboard-read", clipboardAccessValue), ("clipboard-write", clipboardAccessValue)]
-        return lines
     }
 
     /// The whole configuration one appearance gets, as Ghostty reads it.
     static func contents(_ config: [String: [String]], dark: Bool) -> String {
-        ([base.rendered] + lines(for: config, dark: dark).map { "\($0.key) = \($0.value)" }).joined(separator: "\n")
+        let overlay = configuration(for: config, dark: dark).rendered
+        return overlay.isEmpty ? base.rendered : "\(base.rendered)\n\(overlay)"
     }
 
     /// Applies `config` to `target` (every terminal, by default) once Ghostty
@@ -130,10 +130,10 @@ enum RayonTerminalConfiguration {
     static func apply(_ config: [String: [String]], to target: TerminalController? = nil) throws {
         let shared = target == nil
         let target = target ?? controller
-        func configuration(_ dark: Bool) -> TerminalConfiguration {
-            lines(for: config, dark: dark).reduce(TerminalConfiguration()) { $0.custom($1.key, $1.value) }
-        }
-        let theme = TerminalTheme(light: configuration(false), dark: configuration(true))
+        let theme = TerminalTheme(
+            light: configuration(for: config, dark: false),
+            dark: configuration(for: config, dark: true)
+        )
         if target.theme != theme, !target.setTheme(theme) {
             throw ConfigError(target.lastConfigurationIssue ?? String(localized: "Ghostty did not accept the configuration", bundle: .module))
         }

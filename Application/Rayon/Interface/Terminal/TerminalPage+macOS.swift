@@ -137,10 +137,10 @@
                 }
             } trailing: {
                 ToolbarAction("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
-                    fontSize -= 1
+                    adjustFontSize(-1)
                 }
                 ToolbarAction("Larger Text (⌘+)", systemImage: "textformat.size.larger", isEnabled: fontSize < 30) {
-                    fontSize += 1
+                    adjustFontSize(1)
                 }
                 ToolbarAction("Close Tab", systemImage: "xmark") {
                     TerminalSessionActions.close(context)
@@ -192,8 +192,16 @@
                 cycleTab: { delta in
                     guard tabs.count > 1 else { return }
                     AppRouter.shared.route = .terminal(tabs[(current + delta + tabs.count) % tabs.count].id)
-                }
+                },
+                adjustFontSize: { adjustFontSize($0) }
             )
+        }
+
+        private func adjustFontSize(_ delta: Int) {
+            let next = min(30, max(4, fontSize + delta))
+            guard next != fontSize else { return }
+            fontSize = next
+            for pane in visiblePanes { pane.termInterface.setTerminalFontSize(with: next) }
         }
 
         private func syncActivePanes() {
@@ -457,9 +465,6 @@
                         pane.termInterface.setActive(true, focus: isFocused)
                     }
                     .id(pane.id)
-                    .onChange(of: fontSize) { newValue in
-                        pane.termInterface.setTerminalFontSize(with: newValue)
-                    }
                     .simultaneousGesture(TapGesture().onEnded {
                         if AppRouter.shared.route != .terminal(pane.id) {
                             AppRouter.shared.route = .terminal(pane.id)
