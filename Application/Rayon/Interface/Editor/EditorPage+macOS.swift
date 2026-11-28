@@ -293,6 +293,7 @@
                     CodeEditor(
                         text: Binding(get: { document.text }, set: { document.text = $0 }),
                         language: document.language,
+                        indentation: document.indentation,
                         wrapsLines: wrapsLines
                     ) { [caret = document.caret] in
                         caret.value = $0

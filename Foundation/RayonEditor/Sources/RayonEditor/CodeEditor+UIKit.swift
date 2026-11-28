@@ -36,6 +36,7 @@ extension EditorLanguage {
 public struct CodeEditor: UIViewRepresentable {
     @Binding var text: String
     let language: EditorLanguage
+    let indentation: EditorIndentation?
     let wrapsLines: Bool
     let fontSize: CGFloat
     let onCaretChange: (EditorCaret) -> Void
@@ -43,12 +44,14 @@ public struct CodeEditor: UIViewRepresentable {
     public init(
         text: Binding<String>,
         language: EditorLanguage,
+        indentation: EditorIndentation? = nil,
         wrapsLines: Bool = false,
         fontSize: CGFloat = 13,
         onCaretChange: @escaping (EditorCaret) -> Void = { _ in }
     ) {
         _text = text
         self.language = language
+        self.indentation = indentation
         self.wrapsLines = wrapsLines
         self.fontSize = fontSize
         self.onCaretChange = onCaretChange
@@ -76,10 +79,9 @@ public struct CodeEditor: UIViewRepresentable {
         view.isFindInteractionEnabled = true
         view.verticalOverscrollFactor = 0.4
         view.isLineWrappingEnabled = wrapsLines
-        switch EditorIndentation.detect(in: text) {
-        case .tabs: view.indentStrategy = .tab(length: 4)
-        case let .spaces(width): view.indentStrategy = .space(length: width)
-        }
+        let initialIndentation = indentation ?? EditorIndentation.detect(in: text)
+        Self.apply(initialIndentation, to: view)
+        context.coordinator.lastIndentation = initialIndentation
         context.coordinator.load(text, into: view)
         return view
     }
@@ -87,7 +89,16 @@ public struct CodeEditor: UIViewRepresentable {
     public func updateUIView(_ view: TextView, context: Context) {
         context.coordinator.parent = self
         if view.isLineWrappingEnabled != wrapsLines { view.isLineWrappingEnabled = wrapsLines }
+        if let indentation, indentation != context.coordinator.lastIndentation {
+            context.coordinator.lastIndentation = indentation
+            Self.apply(indentation, to: view)
+        }
         if text != context.coordinator.lastText || fontSize != context.coordinator.lastFontSize {
+            if indentation == nil {
+                let detected = EditorIndentation.detect(in: text)
+                context.coordinator.lastIndentation = detected
+                Self.apply(detected, to: view)
+            }
             context.coordinator.load(text, into: view)
         } else if language != context.coordinator.lastLanguage {
             context.coordinator.lastLanguage = language
@@ -97,11 +108,19 @@ public struct CodeEditor: UIViewRepresentable {
         }
     }
 
+    private static func apply(_ indentation: EditorIndentation, to view: TextView) {
+        switch indentation {
+        case .tabs: view.indentStrategy = .tab(length: 4)
+        case let .spaces(width): view.indentStrategy = .space(length: width)
+        }
+    }
+
     @MainActor
     public final class Coordinator: NSObject, @preconcurrency TextViewDelegate {
         var parent: CodeEditor
         var lastText = ""
         var lastLanguage = EditorLanguage.plain
+        var lastIndentation = EditorIndentation.spaces(4)
         var lastFontSize: CGFloat = 13
         private var loads = 0
         private(set) var inFlightLoads = 0
@@ -142,8 +161,11 @@ public struct CodeEditor: UIViewRepresentable {
         }
 
         public func textViewDidChange(_ textView: TextView) {
-            lastText = textView.text
-            parent.text = textView.text
+            // Read `textView.text` once so `lastText` and `parent.text` share
+            // the same String storage and `updateUIView` compares in O(1).
+            let updated = textView.text
+            lastText = updated
+            parent.text = updated
         }
 
         public func textViewDidChangeSelection(_ textView: TextView) {

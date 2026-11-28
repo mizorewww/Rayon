@@ -126,14 +126,38 @@ public actor SSHConnectionPool {
     /// checked against.
     static func secretsFingerprint(_ fields: [String], _ identities: [RDIdentity]) -> String {
         var hash = HMAC<SHA256>(key: fingerprintKey)
-        let values = fields + identities.flatMap { identity in
-            [identity.id.uuidString, identity.username, identity.password, identity.privateKey, identity.publicKey, identity.useSSHAgent ? "agent" : ""]
+        func feed(_ value: String) {
+            var value = value
+            value.withUTF8 { buffer in
+                hash.update(data: UnsafeRawBufferPointer(buffer))
+            }
+            var separator: UInt8 = 0
+            withUnsafeBytes(of: &separator) { hash.update(data: $0) }
         }
-        for value in values {
-            hash.update(data: Data(value.utf8))
-            hash.update(data: Data([0]))
+        for field in fields {
+            feed(field)
         }
-        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+        for identity in identities {
+            feed(identity.id.uuidString)
+            feed(identity.username)
+            feed(identity.password)
+            feed(identity.privateKey)
+            feed(identity.publicKey)
+            feed(identity.useSSHAgent ? "agent" : "")
+        }
+        let mac = hash.finalize()
+        return String(unsafeUninitializedCapacity: 64) { output in
+            let digits: StaticString = "0123456789abcdef"
+            digits.withUTF8Buffer { table in
+                var offset = 0
+                for byte in mac {
+                    output[offset] = table[Int(byte >> 4)]
+                    output[offset + 1] = table[Int(byte & 0x0F)]
+                    offset += 2
+                }
+            }
+            return 64
+        }
     }
 }
 

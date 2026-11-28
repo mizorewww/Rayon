@@ -1,11 +1,18 @@
 import Foundation
+import Synchronization
 
 /// A rolling plain-text log in `Documents/Logs`, what the in-app log viewer
 /// reads and shares. All file access runs on one serial queue.
 public final class LogStore: Sendable {
     public static let shared = LogStore()
 
+    private struct WriterState {
+        var handle: FileHandle?
+        var currentSize = 0
+    }
+
     private let queue = DispatchQueue(label: "me.mizorewww.rayon.logstore", qos: .utility)
+    private let writerState = Mutex(WriterState())
     private let maxFileSize: Int
     private let maxFiles: Int
     let logDirectory: URL
@@ -27,6 +34,13 @@ public final class LogStore: Sendable {
         try? FileManager.default.createDirectory(at: logDirectory, withIntermediateDirectories: true)
     }
 
+    deinit {
+        writerState.withLock {
+            try? $0.handle?.close()
+            $0.handle = nil
+        }
+    }
+
     /// The current log file, for sharing it as a file.
     public var logFileURL: URL {
         logDirectory.appendingPathComponent(Self.logFileName)
@@ -34,18 +48,27 @@ public final class LogStore: Sendable {
 
     public func append(level: LogLevel, category: String, message: String) {
         guard writesFile else { return }
-        let timestamp = Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .omitted))
-        let line = Data("\(timestamp) [\(level.rawValue)] [\(category)] \(message)\n".utf8)
+        let now = Date()
         queue.async { [self] in
-            do {
-                try ensureLogFileExists()
-                let handle = try FileHandle(forWritingTo: logFileURL)
-                defer { try? handle.close() }
-                try handle.seekToEnd()
-                try handle.write(contentsOf: line)
-                try rotateIfNeeded()
-            } catch {
-                // A failed disk write must never take the logging caller down.
+            let timestamp = Self.formatTimestamp(now)
+            let line = Data("\(timestamp) [\(level.rawValue)] [\(category)] \(message)\n".utf8)
+            writerState.withLock { state in
+                do {
+                    let handle = try openWriterIfNeeded(&state)
+                    try handle.write(contentsOf: line)
+                    state.currentSize += line.count
+                    if state.currentSize >= maxFileSize {
+                        try? state.handle?.close()
+                        state.handle = nil
+                        state.currentSize = 0
+                        try rotateFiles()
+                    }
+                } catch {
+                    try? state.handle?.close()
+                    state.handle = nil
+                    state.currentSize = 0
+                    // A failed disk write must never take the logging caller down.
+                }
             }
         }
     }
@@ -67,6 +90,11 @@ public final class LogStore: Sendable {
 
     public func clear() {
         queue.sync {
+            writerState.withLock { state in
+                try? state.handle?.close()
+                state.handle = nil
+                state.currentSize = 0
+            }
             try? FileManager.default.removeItem(at: logFileURL)
             for index in 1 ... maxFiles {
                 try? FileManager.default.removeItem(at: rotatedFileURL(index: index))
@@ -78,17 +106,22 @@ public final class LogStore: Sendable {
         queue.sync {}
     }
 
-    private func ensureLogFileExists() throws {
-        guard !FileManager.default.fileExists(atPath: logFileURL.path) else { return }
-        try FileManager.default.createDirectory(at: logDirectory, withIntermediateDirectories: true)
-        FileManager.default.createFile(atPath: logFileURL.path, contents: nil)
+    private func openWriterIfNeeded(_ state: inout WriterState) throws -> FileHandle {
+        if let handle = state.handle { return handle }
+        let fileManager = FileManager.default
+        if !fileManager.fileExists(atPath: logFileURL.path) {
+            try fileManager.createDirectory(at: logDirectory, withIntermediateDirectories: true)
+            fileManager.createFile(atPath: logFileURL.path, contents: nil)
+        }
+        let handle = try FileHandle(forWritingTo: logFileURL)
+        let end = try handle.seekToEnd()
+        state.handle = handle
+        state.currentSize = Int(clamping: end)
+        return handle
     }
 
-    private func rotateIfNeeded() throws {
+    private func rotateFiles() throws {
         let fileManager = FileManager.default
-        let attributes = try fileManager.attributesOfItem(atPath: logFileURL.path)
-        guard let size = attributes[.size] as? NSNumber, size.intValue >= maxFileSize else { return }
-
         for index in stride(from: maxFiles - 1, through: 1, by: -1) {
             let destination = rotatedFileURL(index: index + 1)
             try? fileManager.removeItem(at: destination)
@@ -99,6 +132,12 @@ public final class LogStore: Sendable {
         try? fileManager.removeItem(at: first)
         try fileManager.moveItem(at: logFileURL, to: first)
         fileManager.createFile(atPath: logFileURL.path, contents: nil)
+    }
+
+    private static let timestampStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
+    private static func formatTimestamp(_ date: Date) -> String {
+        timestampStyle.format(date)
     }
 
     func rotatedFileURL(index: Int) -> URL {

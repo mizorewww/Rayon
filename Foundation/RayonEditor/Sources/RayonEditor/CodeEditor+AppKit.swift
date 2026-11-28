@@ -40,31 +40,46 @@ extension EditorLanguage {
 public struct CodeEditor: View {
     @Binding var text: String
     let language: EditorLanguage
+    let indentation: EditorIndentation?
     let wrapsLines: Bool
     let fontSize: CGFloat
     let onCaretChange: (EditorCaret) -> Void
     @State private var state = SourceEditorState()
     @State private var textSync = EditorTextSync()
+    @State private var initialIndentation: EditorIndentation
 
     public init(
         text: Binding<String>,
         language: EditorLanguage,
+        indentation: EditorIndentation? = nil,
         wrapsLines: Bool = false,
         fontSize: CGFloat = 13,
         onCaretChange: @escaping (EditorCaret) -> Void = { _ in }
     ) {
         _text = text
         self.language = language
+        self.indentation = indentation
         self.wrapsLines = wrapsLines
         self.fontSize = fontSize
         self.onCaretChange = onCaretChange
+        _initialIndentation = State(initialValue: indentation ?? EditorIndentation.detect(in: text.wrappedValue))
+    }
+
+    private var editorBinding: Binding<String> {
+        Binding(
+            get: { text },
+            set: { updated in
+                textSync.noteEditorDidChange(updated)
+                text = updated
+            }
+        )
     }
 
     public var body: some View {
         SourceEditor(
-            $text,
+            editorBinding,
             language: language.codeLanguage,
-            configuration: Self.configuration(for: text, wrapsLines: wrapsLines, fontSize: fontSize),
+            configuration: Self.configuration(indentation: indentation ?? initialIndentation, wrapsLines: wrapsLines, fontSize: fontSize),
             state: $state,
             coordinators: [textSync]
         )
@@ -76,8 +91,12 @@ public struct CodeEditor: View {
     }
 
     static func configuration(for text: String, wrapsLines: Bool, fontSize: CGFloat) -> SourceEditorConfiguration {
+        configuration(indentation: EditorIndentation.detect(in: text), wrapsLines: wrapsLines, fontSize: fontSize)
+    }
+
+    static func configuration(indentation: EditorIndentation, wrapsLines: Bool, fontSize: CGFloat) -> SourceEditorConfiguration {
         let indentOption: IndentOption
-        switch EditorIndentation.detect(in: text) {
+        switch indentation {
         case .tabs: indentOption = .tab
         case let .spaces(width): indentOption = .spaces(count: width)
         }
@@ -101,6 +120,7 @@ public struct CodeEditor: View {
 @MainActor
 final class EditorTextSync: @preconcurrency TextViewCoordinator {
     private weak var controller: TextViewController?
+    private var lastKnownText: String?
 
     func prepareCoordinator(controller: TextViewController) {
         self.controller = controller
@@ -108,10 +128,18 @@ final class EditorTextSync: @preconcurrency TextViewCoordinator {
 
     func destroy() {
         controller = nil
+        lastKnownText = nil
+    }
+
+    func noteEditorDidChange(_ text: String) {
+        lastKnownText = text
     }
 
     func show(_ text: String) {
-        guard let controller, controller.text != text else { return }
+        guard let controller else { return }
+        if let lastKnownText, lastKnownText == text { return }
+        lastKnownText = text
+        guard controller.text != text else { return }
         controller.setText(text)
     }
 }
