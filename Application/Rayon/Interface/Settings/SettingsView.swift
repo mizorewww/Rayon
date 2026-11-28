@@ -78,7 +78,8 @@ struct SettingsView: View {
                         if let title = section.title {
                             Section(title) { rows(section) }
                         } else {
-                            Section { rows(section) }
+                            Divider()
+                            rows(section)
                         }
                     }
                 }
@@ -251,10 +252,22 @@ private struct SettingsSearchResults: View {
                     ContentUnavailableView.search(text: found.query)
                 } else {
                     Form {
-                        ForEach(found.groups) { group in
+                        let rayonPages = found.groups.map(\.page).reduce(into: [SettingsPage]()) { list, page in
+                            if !list.contains(page) { list.append(page) }
+                        }
+                        if !rayonPages.isEmpty || !found.terminal.matchingCategories.isEmpty {
                             Section {
-                                Button("Show \(group.page.title)", systemImage: group.page.icon) { show(group.page.id) }
+                                RXFlowLayout {
+                                    ForEach(rayonPages, id: \.id) { page in
+                                        Button("Show \(page.title)", systemImage: page.icon) { show(page.id) }
+                                    }
+                                    ForEach(found.terminal.matchingCategories, id: \.id) { category in
+                                        Button("Show \(category.title)", systemImage: category.icon) { show(category.id) }
+                                    }
+                                }
                             }
+                        }
+                        ForEach(found.groups) { group in
                             SettingsGroupSection(group: group, prefix: group.page.title)
                         }
                         TerminalSettingsSearchSections(found.terminal, show: show)

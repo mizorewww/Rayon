@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+    import AppKit
+#endif
 
 // MARK: - List
 
@@ -367,8 +370,8 @@ struct KeybindingList: View {
                         }
                     }
                 }
-                // On the window's material, as the page's form above it.
                 .scrollContentBackground(.hidden)
+                .background(TableCornerCleaner())
                 .contextMenu(forSelectionType: Int.self) { ids in
                     rowMenu(all.filter { ids.contains($0.id) })
                 } primaryAction: { ids in
@@ -388,8 +391,6 @@ struct KeybindingList: View {
                         hiddenNote(hidden)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            // Before the spacer, and as many lines as the
-                            // language needs rather than two cut off.
                             .layoutPriority(1)
                     }
                     Spacer()
@@ -397,8 +398,14 @@ struct KeybindingList: View {
                         .disabled(!resetKeys.contains(where: settings.isSet))
                         .fixedSize()
                 }
-                .padding(8)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
+            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary, lineWidth: 1))
+            .padding(.horizontal, 20)
+            .padding(.bottom, 14)
         }
     #endif
 }
@@ -464,6 +471,7 @@ struct KeybindingBuilder: View {
                     // the alignment; the header names this one.
                     TextField(String(localized: "Ghostty syntax", bundle: .module), text: $raw)
                         .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
                         .multilineTextAlignment(.leading)
                         .font(.body.monospaced())
                         #if os(iOS)
@@ -566,6 +574,7 @@ struct KeybindingBuilder: View {
                     HStack {
                         TextField("1", text: argument)
                             .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
                             .multilineTextAlignment(.leading)
                             .frame(width: 80)
                         Stepper(String(localized: "Amount", bundle: .module), onIncrement: { argument.wrappedValue = format((Double(argument.wrappedValue) ?? 0) + 1) },
@@ -582,6 +591,7 @@ struct KeybindingBuilder: View {
                 LabeledContent(definition.type == "text" ? String(localized: "Text", bundle: .module) : String(localized: "Sequence", bundle: .module)) {
                     TextField(definition.type == "text" ? String(localized: "Text to type (\\n, \\x1b…)", bundle: .module) : String(localized: "Sequence", bundle: .module), text: argument)
                         .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
                         .multilineTextAlignment(.leading)
                         .font(.body.monospaced())
                 }
@@ -629,7 +639,8 @@ private struct ActionPickerPopover: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .frame(minWidth: 260, idealWidth: 280, minHeight: 320, idealHeight: 380)
+        .multilineTextAlignment(.leading)
+        .frame(minWidth: 260, idealWidth: 280, minHeight: 280, idealHeight: 340)
     }
 
     private func actionRow(title: String, isSelected: Bool, choose: @escaping () -> Void) -> some View {
@@ -648,3 +659,31 @@ private struct ActionPickerPopover: View {
         .buttonStyle(.plain)
     }
 }
+
+#if os(macOS)
+    /// Clears AppKit's opaque white `NSTableView.cornerView` above the vertical
+    /// scroller when `Table` uses `.scrollContentBackground(.hidden)`.
+    private struct TableCornerCleaner: NSViewRepresentable {
+        final class ProbeView: NSView {
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                DispatchQueue.main.async { [weak self] in
+                    guard let root = self?.window?.contentView else { return }
+                    Self.clearCorners(in: root)
+                }
+            }
+
+            private static func clearCorners(in view: NSView) {
+                if let table = view as? NSTableView, table.headerView != nil {
+                    table.cornerView = nil
+                }
+                for subview in view.subviews {
+                    clearCorners(in: subview)
+                }
+            }
+        }
+
+        func makeNSView(context _: Context) -> ProbeView { ProbeView() }
+        func updateNSView(_: ProbeView, context _: Context) {}
+    }
+#endif

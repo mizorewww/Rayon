@@ -107,19 +107,25 @@ public struct TerminalSettingsSearch {
     public var isEmpty: Bool {
         results.isEmpty
     }
+    /// Matching terminal categories `(id, title, icon)` for consolidated jump bars.
+    public var matchingCategories: [(id: String, title: String, icon: String)] {
+        results.map { ($0.0.id, $0.0.title, $0.0.icon) }
+    }
 }
 
 /// A search's terminal settings as form sections under their categories;
 /// `show` opens a category.
 public struct TerminalSettingsSearchSections: View {
     private let search: SearchResults
+    private let includesCategoryLinks: Bool
 
-    public init(_ search: TerminalSettingsSearch, show: @escaping (String) -> Void) {
+    public init(_ search: TerminalSettingsSearch, includesCategoryLinks: Bool = false, show: @escaping (String) -> Void) {
         self.search = SearchResults(query: search.query, results: search.results, show: show)
+        self.includesCategoryLinks = includesCategoryLinks
     }
 
     public var body: some View {
-        search.sections(search.results)
+        search.sections(search.results, includesCategoryLinks: includesCategoryLinks)
     }
 }
 

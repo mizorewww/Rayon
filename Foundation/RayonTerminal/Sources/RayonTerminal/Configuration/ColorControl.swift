@@ -159,6 +159,7 @@ struct CommitField: View {
         // row's label, hidden here, and an empty field showed nothing.
         TextField(prompt, text: $draft, prompt: Text(prompt))
             .labelsHidden()
+            .textFieldStyle(.roundedBorder)
             .focused($focused)
             .font(monospaced ? .body.monospaced() : .body)
             .multilineTextAlignment(.leading)

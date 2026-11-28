@@ -49,69 +49,97 @@ extension TerminalSettings {
     }
 }
 
-/// `theme`: one theme, or one each for light and dark appearance. Each is a
-/// button showing the theme that opens the gallery, so the page does not
-/// hold a scrolling grid of hundreds of themes inside its own scrolling.
-struct ThemeEditor: View {
+/// `theme`: places the single-theme button directly on the `Color theme` row
+/// when unified, or splits into Light and Dark rows when separate themes are enabled.
+struct ThemeSettingRows<LabelView: View>: View {
+    let label: LabelView
     private var settings: TerminalSettings { .shared }
 
     private var value: String { settings.value("theme") }
     private var sides: (light: String, dark: String)? { TerminalThemes.names(value) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Toggle(.init("Separate themes for light and dark appearance", bundle: .module), isOn: Binding(
-                get: { sides != nil },
-                set: { separate in
-                    if separate {
-                        settings.set("theme", "light:\(value),dark:\(value)")
-                    } else {
-                        settings.set("theme", sides?.light ?? value)
-                    }
+        if let sides {
+            LabeledContent {
+                EmptyView()
+            } label: {
+                label
+            }
+            separateToggle
+            ThemeChoice(title: String(localized: "Light", bundle: .module), name: sides.light) {
+                settings.set("theme", "light:\($0),dark:\(sides.dark)")
+            }
+            ThemeChoice(title: String(localized: "Dark", bundle: .module), name: sides.dark) {
+                settings.set("theme", "light:\(sides.light),dark:\($0)")
+            }
+        } else {
+            LabeledContent {
+                ThemeChoiceButton(name: value) { settings.set("theme", $0) }
+            } label: {
+                label
+                if !value.isEmpty, TerminalThemes.theme(named: value) == nil {
+                    Text("“\(value)” is not a theme Rayon has, so it is not applied.", bundle: .module)
+                        .foregroundStyle(.red)
+                        .font(.caption)
                 }
-            ))
-            if let sides {
-                ThemeChoice(title: String(localized: "Light", bundle: .module), name: sides.light) {
-                    settings.set("theme", "light:\($0),dark:\(sides.dark)")
+            }
+            separateToggle
+        }
+    }
+
+    private var separateToggle: some View {
+        Toggle(.init("Separate themes for light and dark appearance", bundle: .module), isOn: Binding(
+            get: { sides != nil },
+            set: { separate in
+                if separate {
+                    settings.set("theme", "light:\(value),dark:\(value)")
+                } else {
+                    settings.set("theme", sides?.light ?? value)
                 }
-                ThemeChoice(title: String(localized: "Dark", bundle: .module), name: sides.dark) {
-                    settings.set("theme", "light:\(sides.light),dark:\($0)")
-                }
-            } else {
-                ThemeChoice(title: nil, name: value) { settings.set("theme", $0) }
+            }
+        ))
+    }
+}
+
+/// Labeled Light / Dark theme row when separate appearances are active.
+private struct ThemeChoice: View {
+    let title: String
+    let name: String
+    let select: (String) -> Void
+
+    var body: some View {
+        LabeledContent {
+            ThemeChoiceButton(name: name, select: select)
+        } label: {
+            Text(title)
+            if !name.isEmpty, TerminalThemes.theme(named: name) == nil {
+                Text("“\(name)” is not a theme Rayon has, so it is not applied.", bundle: .module)
+                    .foregroundStyle(.red)
+                    .font(.caption)
             }
         }
     }
 }
 
-/// One theme: the button that shows it and opens the gallery.
-private struct ThemeChoice: View {
-    let title: String?
+/// Button showing the active theme strip + name and opening `ThemeGallery`
+/// downward below the control so `TerminalPreview` above remains unobstructed.
+private struct ThemeChoiceButton: View {
     let name: String
     let select: (String) -> Void
     @State private var showsGallery = false
 
     var body: some View {
-        HStack {
-            if let title {
-                Text(title)
-            }
-            Spacer()
-            Button { showsGallery = true } label: {
-                HStack(spacing: 8) {
-                    if let theme = TerminalThemes.theme(named: name) {
-                        ThemeStrip(theme: theme)
-                            .frame(width: 64, height: 10)
-                    }
-                    Text(name.isEmpty ? String(localized: "No Theme", bundle: .module) : name)
+        Button { showsGallery = true } label: {
+            HStack(spacing: 8) {
+                if let theme = TerminalThemes.theme(named: name) {
+                    ThemeStrip(theme: theme)
+                        .frame(width: 64, height: 10)
                 }
-            }
-            .popover(isPresented: $showsGallery) {
-                ThemeGallery(selected: name, select: select)
+                Text(name.isEmpty ? String(localized: "No Theme", bundle: .module) : name)
             }
         }
-        if !name.isEmpty, TerminalThemes.theme(named: name) == nil {
-            Text("“\(name)” is not a theme Rayon has, so it is not applied.", bundle: .module).foregroundStyle(.red).font(.caption)
+        .popover(isPresented: $showsGallery, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+            ThemeGallery(selected: name, select: select)
         }
     }
 }
@@ -134,6 +162,7 @@ private struct ThemeGallery: View {
                           prompt: Text("Search \(TerminalThemes.all.count) themes", bundle: .module))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.leading)
                 Button(.init("No Theme", bundle: .module)) { select("") }
                     .disabled(selected.isEmpty)
             }
@@ -150,7 +179,8 @@ private struct ThemeGallery: View {
             }
         }
         .padding()
-        .frame(minWidth: 320, idealWidth: 500, minHeight: 360, idealHeight: 460)
+        .multilineTextAlignment(.leading)
+        .frame(minWidth: 320, idealWidth: 460, minHeight: 260, idealHeight: 330)
     }
 }
 
