@@ -5,6 +5,7 @@
 //  When a running monitor must reconnect with a server's edited details.
 //
 
+import MachineStatus
 @testable import MachineStatusView
 import RayonModule
 import XCTest
@@ -130,5 +131,20 @@ final class MonitorEmptyRoundTests: XCTestCase {
     func testAServerThatRunsNothingIsOutOfReach() {
         // Paused, or a link that has not noticed it dropped.
         XCTAssertTrue(MonitorSession.emptyRoundIsDeadLink(hasReading: false, linkAnswers: false))
+    }
+
+    func testHistorySamplesKeepMonotonicIDsPastCapacity() {
+        var history = MonitorHistory()
+        for step in 0 ..< 65 {
+            var status = ServerStatus()
+            status.network = .init(elements: [
+                .init(device: "eth0", rxBytesPerSec: step * 100, txBytesPerSec: step * 50),
+            ])
+            history.record(status)
+        }
+        XCTAssertEqual(history.receive.count, MonitorHistory.capacity)
+        XCTAssertEqual(history.receive.first?.id, 5)
+        XCTAssertEqual(history.receive.last?.id, 64)
+        XCTAssertEqual(history.transmit.last?.id, 64)
     }
 }

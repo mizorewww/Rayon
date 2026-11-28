@@ -22,7 +22,6 @@
         @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines
         @State private var openPrompt = false
         @State private var draggedDocumentID: EditorDocument.ID?
-        @Namespace private var tabs
 
         init(workspace: EditorWorkspace) {
             self.workspace = workspace
@@ -68,13 +67,10 @@
                         .rxCard()
                         Spacer()
                     }
-                    .transition(.opacity)
                 } else {
                     editor
-                        .transition(.opacity.combined(with: .offset(y: 8)))
                 }
             }
-            .animation(.easeOut(duration: 0.25), value: workspace.documents.isEmpty)
             .focusedSceneValue(\.editorCommands, EditorCommandActions(
                 save: current?.isEdited == true && current?.saving == false ? { current?.save() } : nil,
                 openFile: { openPrompt = true },
@@ -123,7 +119,6 @@
                             EditorTab(
                                 document: document,
                                 selected: document.id == workspace.selection,
-                                namespace: tabs,
                                 select: { workspace.selection = document.id },
                                 close: { workspace.close(document) }
                             )
@@ -140,17 +135,14 @@
                                     workspace: workspace
                                 )
                             )
-                            .transition(.scale(scale: 0.9, anchor: .leading).combined(with: .opacity))
                         }
                     }
                     .padding(.horizontal, RX.Space.s2)
-                    .animation(.spring(response: 0.3, dampingFraction: 0.85), value: workspace.documents.map(\.id))
-                    .animation(.spring(response: 0.28, dampingFraction: 0.86), value: workspace.selection)
                 }
                 .frame(height: 36)
                 .onChange(of: workspace.selection) { selected in
                     guard let selected else { return }
-                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(selected) }
+                    withAnimation(.snappy(duration: 0.18)) { proxy.scrollTo(selected) }
                 }
             }
         }
@@ -180,7 +172,7 @@
 
         func dropEntered(info _: DropInfo) {
             guard let draggedID, draggedID != targetID else { return }
-            withAnimation(.rxQuick) {
+            withAnimation(.snappy(duration: 0.18)) {
                 workspace.moveDocument(fromID: draggedID, toID: targetID)
             }
         }
@@ -198,7 +190,6 @@
     private struct EditorTab: View {
         @ObservedObject var document: EditorDocument
         let selected: Bool
-        let namespace: Namespace.ID
         let select: () -> Void
         let close: () -> Void
         @State private var hovered = false
@@ -231,26 +222,21 @@
                         }
                         .buttonStyle(.plain)
                         .help("Close \(document.name)")
-                        .transition(.opacity)
                     } else if document.isEdited {
                         Circle()
                             .fill(Color.rxInkSecondary)
                             .frame(width: 7, height: 7)
-                            .transition(.scale.combined(with: .opacity))
                             .accessibilityLabel("Edited")
                     }
                 }
                 .frame(width: 16, height: 16)
                 .padding(.trailing, RX.Space.s1)
-                .animation(.easeOut(duration: 0.15), value: hovered)
-                .animation(.easeOut(duration: 0.15), value: document.isEdited)
             }
             .frame(height: 26)
             .background {
                 if selected {
                     RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
                         .fill(Color.rxRowSelected)
-                        .matchedGeometryEffect(id: "selection", in: namespace)
                 } else if hovered {
                     RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
                         .fill(Color.rxRowHover)
@@ -278,7 +264,6 @@
                             .font(.rxBody)
                             .foregroundStyle(.rxInkSecondary)
                     }
-                    .transition(.opacity)
                 case let .failed(message):
                     ContentUnavailableView {
                         Label("Can't open \(document.name)", systemImage: "doc.badge.ellipsis")
@@ -289,7 +274,6 @@
                             .buttonStyle(.borderedProminent)
                     }
                     .padding(RX.Space.s4)
-                    .transition(.opacity)
                 case .editing:
                     CodeEditor(
                         text: Binding(get: { document.text }, set: { document.text = $0 }),
@@ -299,11 +283,9 @@
                     ) { [caret = document.caret] in
                         caret.value = $0
                     }
-                    .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.easeOut(duration: 0.2), value: document.phase)
         }
     }
 
@@ -328,19 +310,15 @@
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if document.saving {
                     Text("Saving…")
-                        .transition(.opacity)
                 } else if document.isEdited {
                     Text("Edited")
                         .foregroundStyle(.rxWarning)
-                        .transition(.opacity)
                 }
             }
             .font(.callout)
             .foregroundStyle(.rxInkSecondary)
             .padding(.horizontal, RX.Space.s3)
             .frame(height: 28)
-            .animation(.easeOut(duration: 0.15), value: document.isEdited)
-            .animation(.easeOut(duration: 0.15), value: document.saving)
         }
     }
 

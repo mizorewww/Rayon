@@ -39,7 +39,7 @@
                         .padding(.vertical, 2)
                     }
                     .onAppear { reader.scrollTo(current.id) }
-                    .onChange(of: current.id) { id in withAnimation(.rxQuick) { reader.scrollTo(id) } }
+                    .onChange(of: current.id) { id in withAnimation(.snappy(duration: 0.18)) { reader.scrollTo(id) } }
                 }
                 if current.remoteType != .local {
                     Button(action: newTab) {
@@ -66,7 +66,7 @@
                 // The split badge: orientation and pane count; tap to switch.
                 Button {
                     if let firstID = items.first?.context.id {
-                        withAnimation(.rxQuick) { terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next) }
+                        withAnimation(.snappy(duration: 0.18)) { terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next) }
                     }
                 } label: {
                     HStack(spacing: 3) {
@@ -114,17 +114,17 @@
                 number: totalCount > 1 ? index + 1 : nil,
                 select: { select(context.id) },
                 onSplitRight: !canSplit || isCurrent ? nil : {
-                    withAnimation(.rxQuick) {
+                    withAnimation(.snappy(duration: 0.18)) {
                         terminals.groupSessions(anchorID: current.id, newID: context.id, orientation: .horizontal)
                     }
                 },
                 onSplitDown: !canSplit || isCurrent ? nil : {
-                    withAnimation(.rxQuick) {
+                    withAnimation(.snappy(duration: 0.18)) {
                         terminals.groupSessions(anchorID: current.id, newID: context.id, orientation: .vertical)
                     }
                 },
                 onUngroup: inSplitGroup ? {
-                    withAnimation(.rxQuick) {
+                    withAnimation(.snappy(duration: 0.18)) {
                         terminals.ungroupSession(context.id)
                     }
                 } : nil
@@ -148,7 +148,7 @@
 
         func dropEntered(info _: DropInfo) {
             guard let draggedID, draggedID != targetID else { return }
-            withAnimation(.rxQuick) {
+            withAnimation(.snappy(duration: 0.18)) {
                 TerminalManager.shared.moveSession(fromID: draggedID, toID: targetID)
             }
         }

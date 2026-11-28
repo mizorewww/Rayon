@@ -28,7 +28,6 @@ public struct MetricView: View {
                 .font(size == .xl ? .rxMetricXL : .rxMetricMD)
                 .foregroundStyle(.rxInk)
                 .contentTransition(.numericText())
-                .animation(.easeOut(duration: 0.3), value: value)
             if !unit.isEmpty {
                 Text(unit)
                     .font(size == .xl ? .rxUnit : .rxHelp.weight(.medium))

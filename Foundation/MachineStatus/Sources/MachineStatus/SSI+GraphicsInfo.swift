@@ -8,7 +8,7 @@
 import Foundation
 
 public extension ServerStatus {
-    /// 服务器 GPU 信息
+    /// Server GPU information reported by `nvidia-smi`.
     struct GraphicsInfo: Codable, Equatable, Sendable {
         public let version: String // Driver / CUDA version
         public let units: [SingleGraphicsInfo]
@@ -86,7 +86,7 @@ public extension ServerStatus {
         }
     }
 
-    /// 单块 GPU 信息
+    /// Metrics for a single GPU unit.
     struct SingleGraphicsInfo: Codable, Equatable, Identifiable, Sendable {
         /// Stable across refreshes: nvidia-smi reports the GPU's own uuid.
         public var id: String { uuid }

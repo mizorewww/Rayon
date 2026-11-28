@@ -33,15 +33,12 @@
             } content: {
                 if session.phase == .connected, session.status.hasData {
                     MonitorDashboard(session: session)
-                        .transition(.opacity.combined(with: .offset(y: 8)))
                 } else {
                     MonitorPlaceholder(session: session) {
                         session.reconnect()
                     }
-                    .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.3), value: session.phase == .connected && session.status.hasData)
             .serverToolSwitcher(machine: session.machine.id, current: .monitor)
         }
     }

@@ -13,10 +13,12 @@ import RayonSSH
 
 /// Throughput samples collected while a monitor is open, one per round.
 public struct MonitorHistory: Equatable, Sendable {
+    public typealias Sample = Sparkline.Sample
     public static let capacity = 60
 
-    public private(set) var receive: [Double] = []
-    public private(set) var transmit: [Double] = []
+    public private(set) var receive: [Sample] = []
+    public private(set) var transmit: [Sample] = []
+    private var nextSampleID = 0
 
     public init() {}
 
@@ -24,13 +26,18 @@ public struct MonitorHistory: Equatable, Sendable {
         // No interface at all means the network section did not come
         // back; that is a gap, not zero traffic.
         guard !status.network.elements.isEmpty else { return }
-        Self.push(Double(status.totalReceivePerSecond), to: &receive)
-        Self.push(Double(status.totalTransmitPerSecond), to: &transmit)
+        let rx = Double(status.totalReceivePerSecond)
+        let tx = Double(status.totalTransmitPerSecond)
+        guard rx.isFinite || tx.isFinite else { return }
+        let sampleID = nextSampleID
+        nextSampleID += 1
+        Self.push(Sample(id: sampleID, value: rx), to: &receive)
+        Self.push(Sample(id: sampleID, value: tx), to: &transmit)
     }
 
-    private static func push(_ value: Double, to list: inout [Double]) {
-        guard value.isFinite else { return }
-        list.append(value)
+    private static func push(_ sample: Sample, to list: inout [Sample]) {
+        guard sample.value.isFinite else { return }
+        list.append(sample)
         if list.count > capacity { list.removeFirst(list.count - capacity) }
     }
 }

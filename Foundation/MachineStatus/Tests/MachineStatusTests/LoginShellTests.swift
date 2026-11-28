@@ -45,7 +45,7 @@
         func testTheWrapperKeepsQuotesDollarsAndBangs() throws {
             let script = #"x='it'\''s'; printf '%s|%s|%s\n' "$x" '$HOME' "a!=b""#
             let command = ServerStatus.posixShellCommand(script)
-            XCTAssertTrue(command.hasPrefix("/bin/sh -c '"))
+            XCTAssertTrue(command.hasPrefix("/usr/bin/env LC_ALL=C LANG=C /bin/sh -c '"))
             XCTAssertFalse(command.contains("\n"))
             for shell in loginShells {
                 let result = try run(command, shell: shell)

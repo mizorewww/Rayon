@@ -177,13 +177,31 @@ public struct LegendItem: View {
 
 /// 2pt line with a soft area fill, no points, no axes.
 public struct Sparkline: View {
-    let values: [Double]
+    public struct Sample: Identifiable, Equatable, Sendable {
+        public let id: Int
+        public let value: Double
+
+        public init(id: Int, value: Double) {
+            self.id = id
+            self.value = value
+        }
+    }
+
+    let samples: [Sample]
+    let windowSize: Int
     let maxValue: Double?
     let color: Color
     let fill: Color
 
-    public init(_ values: [Double], maxValue: Double? = nil, color: Color = .rxAccent, fill: Color = .rxAccentFill) {
-        self.values = values
+    public init(
+        _ samples: [Sample],
+        windowSize: Int = 60,
+        maxValue: Double? = nil,
+        color: Color = .rxAccent,
+        fill: Color = .rxAccentFill
+    ) {
+        self.samples = samples
+        self.windowSize = max(2, windowSize)
         self.maxValue = maxValue
         self.color = color
         self.fill = fill
@@ -191,24 +209,27 @@ public struct Sparkline: View {
 
     public var body: some View {
         // Headroom above the peak unless the caller fixed the scale.
-        let top = max(maxValue ?? (values.max() ?? 1) * 1.15, 0.0001)
+        let peak = samples.lazy.map(\.value).max() ?? 1
+        let top = max(maxValue ?? peak * 1.15, 0.0001)
+        let latestID = samples.last?.id ?? (windowSize - 1)
+        let xDomain = (latestID - (windowSize - 1)) ... latestID
         Chart {
-            if values.count > 1 {
-                ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                    AreaMark(x: .value("Sample", index), y: .value("Value", min(value, top)))
+            if samples.count > 1 {
+                ForEach(samples) { sample in
+                    let clamped = min(max(0, sample.value), top)
+                    AreaMark(x: .value("Sample", sample.id), y: .value("Value", clamped))
                         .foregroundStyle(fill)
-                    LineMark(x: .value("Sample", index), y: .value("Value", min(value, top)))
+                    LineMark(x: .value("Sample", sample.id), y: .value("Value", clamped))
                         .foregroundStyle(color)
                         .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 }
             }
         }
-        .chartXScale(domain: 0 ... max(1, values.count - 1))
+        .chartXScale(domain: xDomain)
         .chartYScale(domain: 0 ... top)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .animation(.easeOut(duration: 0.3), value: values)
         .accessibilityHidden(true)
     }
 }

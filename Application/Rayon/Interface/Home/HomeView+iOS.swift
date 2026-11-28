@@ -137,7 +137,6 @@
                                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.regularMaterial))
                         }
                         .buttonStyle(.plain)
-                        .transition(.offset(y: -6).combined(with: .opacity))
                     }
                 }
                 .frame(maxWidth: 480)
@@ -168,7 +167,6 @@
                         .multilineTextAlignment(.center)
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: suggestion)
         }
 
         /// Where a saved server connects: `user@host` and the port when not 22.
