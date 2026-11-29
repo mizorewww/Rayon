@@ -24,8 +24,7 @@
                             .lineLimit(1)
                             .truncationMode(.middle)
                     } icon: {
-                        Image(systemName: file.symbol)
-                            .foregroundStyle(file.isFolder ? AnyShapeStyle(Color.rxAccent) : AnyShapeStyle(.secondary))
+                        FileRowIcon(symbol: file.symbol, isDirectory: file.isFolder)
                     }
                 }
                 .width(min: 118, ideal: 144)
@@ -74,6 +73,22 @@
             }
             // Another folder starts at its top.
             .id(browser.context.currentDir)
+        }
+    }
+
+    private struct FileRowIcon: View {
+        let symbol: String
+        let isDirectory: Bool
+        @Environment(\.backgroundProminence) private var backgroundProminence
+
+        var body: some View {
+            let emphasized = backgroundProminence == .increased
+            Image(systemName: symbol)
+                .foregroundStyle(
+                    emphasized
+                        ? AnyShapeStyle(isDirectory ? Color.white : Color.white.opacity(0.85))
+                        : (isDirectory ? AnyShapeStyle(Color.rxAccent) : AnyShapeStyle(.secondary))
+                )
         }
     }
 

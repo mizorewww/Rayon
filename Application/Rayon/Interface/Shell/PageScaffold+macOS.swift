@@ -107,6 +107,74 @@
         }
     }
 
+    struct ToolbarOverflowSubmenuEntry {
+        let title: String
+        let isSeparator: Bool
+        let isEnabled: Bool
+        let state: NSControl.StateValue
+        let invoke: () -> Void
+
+        static func item(
+            _ title: LocalizedStringResource,
+            isEnabled: Bool = true,
+            isSelected: Bool = false,
+            invoke: @escaping () -> Void
+        ) -> Self {
+            Self(
+                title: String(localized: title),
+                isSeparator: false,
+                isEnabled: isEnabled,
+                state: isSelected ? .on : .off,
+                invoke: invoke
+            )
+        }
+    }
+
+    /// Zero-hit-test AppKit marker behind SwiftUI toolbar controls so
+    /// `ToolbarOverflowMenuController` discovers every item with its live title,
+    /// symbol, enabled state, and action even when `NSHostingView`'s lazy AX tree
+    /// is unpopulated or `NSToolbar` detaches an overflowed item from its window.
+    @MainActor
+    final class ToolbarOverflowItemView: NSView {
+        var itemTitle = ""
+        var itemSystemImage: String?
+        var itemEnabled = true
+        var itemState: NSControl.StateValue = .off
+        var itemSubmenuBuilder: (() -> [ToolbarOverflowSubmenuEntry])?
+        var itemAction: (() -> Void)?
+
+        override func hitTest(_: NSPoint) -> NSView? { nil }
+        override func isAccessibilityElement() -> Bool { false }
+    }
+
+    struct ToolbarOverflowItemAnchor: NSViewRepresentable {
+        let title: String
+        var systemImage: String? = nil
+        var isEnabled = true
+        var state: NSControl.StateValue = .off
+        var submenuBuilder: (() -> [ToolbarOverflowSubmenuEntry])? = nil
+        var action: (() -> Void)? = nil
+
+        func makeNSView(context _: Context) -> ToolbarOverflowItemView {
+            let view = ToolbarOverflowItemView()
+            apply(to: view)
+            return view
+        }
+
+        func updateNSView(_ nsView: ToolbarOverflowItemView, context _: Context) {
+            apply(to: nsView)
+        }
+
+        private func apply(to view: ToolbarOverflowItemView) {
+            view.itemTitle = title
+            view.itemSystemImage = systemImage
+            view.itemEnabled = isEnabled
+            view.itemState = state
+            view.itemSubmenuBuilder = submenuBuilder
+            view.itemAction = action
+        }
+    }
+
     struct ToolbarAction: View {
         let title: LocalizedStringResource
         let systemImage: String
@@ -132,6 +200,7 @@
         }
 
         var body: some View {
+            let localizedTitle = String(localized: title)
             if primary {
                 Button(action: action) {
                     Label(title, systemImage: systemImage)
@@ -141,6 +210,14 @@
                 .disabled(!isEnabled)
                 .help(help ?? title)
                 .accessibilityLabel(title)
+                .background(
+                    ToolbarOverflowItemAnchor(
+                        title: localizedTitle,
+                        systemImage: systemImage,
+                        isEnabled: isEnabled,
+                        action: action
+                    )
+                )
             } else {
                 Button(action: action) {
                     Label(title, systemImage: systemImage)
@@ -150,6 +227,14 @@
                 .disabled(!isEnabled)
                 .help(help ?? title)
                 .accessibilityLabel(title)
+                .background(
+                    ToolbarOverflowItemAnchor(
+                        title: localizedTitle,
+                        systemImage: systemImage,
+                        isEnabled: isEnabled,
+                        action: action
+                    )
+                )
             }
         }
     }
@@ -204,6 +289,14 @@
                     .disabled(!item.isEnabled)
                     .help(item.help)
                     .accessibilityLabel(item.title)
+                    .background(
+                        ToolbarOverflowItemAnchor(
+                            title: item.title,
+                            systemImage: item.systemImage,
+                            isEnabled: item.isEnabled,
+                            action: item.action
+                        )
+                    )
                 }
             }
             .padding(.horizontal, 3)
@@ -212,7 +305,7 @@
         }
     }
 
-    private struct ToolbarGroupChrome: ViewModifier {
+    struct ToolbarGroupChrome: ViewModifier {
         func body(content: Content) -> some View {
             if #available(macOS 26.0, *) {
                 content.glassEffect(.regular, in: .capsule)

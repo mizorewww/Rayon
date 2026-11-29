@@ -12,7 +12,7 @@
         @State private var columnVisibility: NavigationSplitViewVisibility = .all
         @State private var deckStore = ShellDeckStore()
         @State private var openLicenseAgreement = false
-        @SceneStorage("ServersTableColumns.v3") private var serverColumns = TableColumnCustomization<RDMachine>()
+        @SceneStorage("ServersTableColumns.v4") private var serverColumns = TableColumnCustomization<RDMachine>()
 
         var body: some View {
             NavigationSplitView(columnVisibility: $columnVisibility) {
