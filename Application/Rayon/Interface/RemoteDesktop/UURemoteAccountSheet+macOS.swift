@@ -2,8 +2,7 @@
 //  UURemoteAccountSheet+macOS.swift
 //  Rayon
 //
-//  The UU Remote account panel as a sheet: SheetScaffold chrome around the
-//  shared RayonModule view.
+//  The UU Remote account panel as a native modal sheet on macOS.
 //
 
 #if os(macOS)
@@ -17,17 +16,21 @@
         var onConnectDesktop: ((RDMachine.ID) -> Void)?
         var onOpenTerminal: ((RDMachine.ID) -> Void)?
         var close: (() -> Void)?
+        @Environment(\.dismiss) private var dismiss
 
         var body: some View {
-            SheetScaffold("UU Remote") {
+            ScrollView {
                 UURemoteAccountView(onConnectDesktop: onConnectDesktop, onOpenTerminal: onOpenTerminal)
-            } footer: {
-                Spacer()
-                Button("Done") { close?() }
-                    .buttonStyle(.bordered)
-                    .keyboardShortcut(.defaultAction)
+                    .padding(.vertical, RX.Space.s1)
             }
-            .frame(width: 560)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        if let close { close() } else { dismiss() }
+                    }
+                }
+            }
+            .modalSheet("UU Remote", width: 540, height: 460)
         }
     }
 

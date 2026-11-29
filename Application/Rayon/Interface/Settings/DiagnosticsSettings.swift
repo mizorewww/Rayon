@@ -79,48 +79,43 @@ struct TelemetryReportsSheet: View {
     }
 
     var body: some View {
-        SheetScaffold("What's Sent", lead: "\(lead)") {
-            ScrollView {
-                Text(json)
-                    .font(.rxCode)
-                    .foregroundStyle(.rxInkSecondary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(RX.Space.s4)
-            }
-            .frame(minHeight: 280, maxHeight: 420)
-            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                    .strokeBorder(Color.rxHairline, lineWidth: 1)
-            )
-        } footer: {
-            ShareLink(item: json, preview: SharePreview("Rayon telemetry reports"))
-                .buttonStyle(.bordered)
-                .fixedSize()
-            Button("Delete Pending Reports", role: .destructive) {
-                Task {
-                    await Telemetry.shared.deletePendingReports()
-                    await load()
-                }
-            }
-            .buttonStyle(.bordered)
-            .fixedSize()
-            .disabled(pending.isEmpty)
-            Button("Reset Activity History") {
-                Task { await Telemetry.shared.resetActivityHistory() }
-            }
-            .buttonStyle(.bordered)
-            .fixedSize()
-            .help("Forget the days Rayon was used, which only leave this device as a count.")
-            Spacer()
-            Button("Done") { dismiss() }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
+        ScrollView {
+            Text(json)
+                .font(.rxCode)
+                .foregroundStyle(.rxInkSecondary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(RX.Space.s4)
         }
-        #if os(macOS)
-        .frame(width: 680)
+        .background(Color.rxSurface)
+        .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                .strokeBorder(Color.rxHairline, lineWidth: 1)
+        )
+        #if os(iOS)
+            .padding(RX.Space.s4)
         #endif
+        .toolbar {
+            ToolbarItemGroup(placement: .automatic) {
+                ShareLink(item: json, preview: SharePreview("Rayon telemetry reports"))
+                Button("Delete Pending Reports", role: .destructive) {
+                    Task {
+                        await Telemetry.shared.deletePendingReports()
+                        await load()
+                    }
+                }
+                .disabled(pending.isEmpty)
+                Button("Reset Activity History") {
+                    Task { await Telemetry.shared.resetActivityHistory() }
+                }
+                .help("Forget the days Rayon was used, which only leave this device as a count.")
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+            }
+        }
+        .modalSheet("What's Sent", subtitle: lead, width: 640, height: 460)
         .task { await load() }
     }
 
@@ -177,49 +172,48 @@ struct PrivacyPolicySheet: View {
     }
 
     var body: some View {
-        SheetScaffold("Privacy Policy") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: RX.Space.s3) {
-                    ForEach(blocks) { block in
-                        switch block.kind {
-                        case let .heading(level):
-                            Text(block.text)
-                                .font(level == 1 ? .title2.bold() : .title3.weight(.semibold))
-                                .foregroundStyle(.rxInk)
-                                .padding(.top, level == 1 ? 0 : RX.Space.s2)
-                        case .listItem:
-                            HStack(alignment: .firstTextBaseline, spacing: RX.Space.s2) {
-                                Text(verbatim: "•")
-                                Text(block.text)
-                            }
-                            .padding(.leading, RX.Space.s2)
-                        case .paragraph:
+        ScrollView {
+            VStack(alignment: .leading, spacing: RX.Space.s3) {
+                ForEach(blocks) { block in
+                    switch block.kind {
+                    case let .heading(level):
+                        Text(block.text)
+                            .font(level == 1 ? .title2.bold() : .title3.weight(.semibold))
+                            .foregroundStyle(.rxInk)
+                            .padding(.top, level == 1 ? 0 : RX.Space.s2)
+                    case .listItem:
+                        HStack(alignment: .firstTextBaseline, spacing: RX.Space.s2) {
+                            Text(verbatim: "•")
                             Text(block.text)
                         }
+                        .padding(.leading, RX.Space.s2)
+                    case .paragraph:
+                        Text(block.text)
                     }
                 }
-                .font(.rxBody)
-                .foregroundStyle(.rxInkSecondary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(RX.Space.s4)
             }
-            .frame(minHeight: 320, maxHeight: 480)
-            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                    .strokeBorder(Color.rxHairline, lineWidth: 1)
-            )
-        } footer: {
-            Spacer()
-            Button("Done") { dismiss() }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
+            .font(.rxBody)
+            .foregroundStyle(.rxInkSecondary)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(RX.Space.s4)
         }
-        #if os(macOS)
-        .frame(width: 600)
+        .background(Color.rxSurface)
+        .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                .strokeBorder(Color.rxHairline, lineWidth: 1)
+        )
+        #if os(iOS)
+            .padding(RX.Space.s4)
         #endif
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+            }
+        }
+        .modalSheet("Privacy Policy", width: 580, height: 460)
         .task {
             if blocks.isEmpty {
                 blocks = await Task.detached(priority: .userInitiated) { Self.load() }.value
@@ -248,23 +242,26 @@ struct TelemetryNoticeCard: View {
         .sheet(isPresented: $showsPolicy) { PrivacyPolicySheet() }
         #if os(iOS)
             .sheet(isPresented: $showsSettings) {
-                SheetScaffold("Diagnostics & Usage") {
-                    Form { DiagnosticsSettings() }
-                } footer: {
-                    Spacer()
-                    Button("Done") {
-                        telemetry.markNoticeShown()
-                        showsSettings = false
-                    }
-                    .buttonStyle(.borderedProminent)
+                Form {
+                    DiagnosticsSettings()
                 }
+                .formStyle(.grouped)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") {
+                            telemetry.markNoticeShown()
+                            showsSettings = false
+                        }
+                    }
+                }
+                .editorSheet("Diagnostics & Usage")
                 .presentationDetents([.medium])
             }
         #endif
     }
 
     private var card: some View {
-        VStack(alignment: .leading, spacing: RX.Space.s3) {
+        VStack(alignment: .leading, spacing: RX.Space.s2) {
             HStack(alignment: .firstTextBaseline) {
                 Label("Diagnostics & Usage", systemImage: "chart.bar.doc.horizontal")
                     .font(.rxBody.weight(.semibold))
@@ -276,10 +273,10 @@ struct TelemetryNoticeCard: View {
                     Image(systemName: "xmark")
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel(telemetry.asksForConsent ? "Don't Share" : "OK")
+                .accessibilityLabel("Dismiss")
             }
             Text("Rayon sends anonymous crash reports and feature counts to help fix bugs. It never sends your servers, usernames or terminal content.")
-                .font(.rxBody)
+                .font(.subheadline)
                 .foregroundStyle(.rxInkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if telemetry.region == .china {
@@ -290,19 +287,23 @@ struct TelemetryNoticeCard: View {
                 if telemetry.asksForConsent {
                     Button("Share Anonymous Data") { telemetry.setLevel(.usage) }
                         .buttonStyle(.bordered)
+                        .controlSize(.small)
                     Button("Don't Share") { telemetry.setLevel(.off) }
                         .buttonStyle(.bordered)
+                        .controlSize(.small)
                 } else {
                     Spacer()
                     Button("Settings…") { openSettings() }
                         .buttonStyle(.bordered)
+                        .controlSize(.small)
                     Button("OK") { telemetry.markNoticeShown() }
                         .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
                 }
             }
         }
         .frame(maxWidth: 460)
-        .rxCard()
+        .rxCard(padding: RX.Space.s3)
     }
 
     private func dismiss() {

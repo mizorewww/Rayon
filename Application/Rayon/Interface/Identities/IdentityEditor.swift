@@ -137,7 +137,7 @@ struct IdentityEditor: View {
                 .disabled(!draft.isValid || !(isNew || draft.differs(from: original)))
             }
         }
-        .editorSheet(isNew ? "New Identity" : "Edit Identity")
+        .editorSheet(isNew ? "New Identity" : "Edit Identity", width: 500)
     }
 
     // MARK: - Key pair

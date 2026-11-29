@@ -168,8 +168,6 @@ extension Font {
     #else
         static let rxMetricXL = Font.title.weight(.semibold).monospacedDigit()
     #endif
-    /// Sheet and editor titles.
-    static let rxSheetTitle = Font.title2.bold()
     /// Section titles above a card group on a page.
     static let rxSectionTitle = Font.headline
     /// Unit after a metric number.

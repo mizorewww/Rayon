@@ -7,6 +7,7 @@
 //  UU Remote device cannot be picked.
 //
 
+import RayonDesign
 import RayonModule
 import SwiftUI
 
@@ -35,32 +36,30 @@ struct ServerPicker: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: RX.Space.s3) {
             #if os(macOS)
-                // The stack gives the sheet a bar for the system's search field.
-                NavigationStack {
-                    table.searchable(text: $searchText, placement: .toolbar, prompt: Text("Search servers"))
-                }
+                TextField("Search servers", text: $searchText)
+                    .textFieldStyle(.roundedBorder)
+                table
             #else
                 list
             #endif
             HStack {
-                if let lead {
-                    Text(lead)
-                        .font(.footnote)
-                        .foregroundStyle(.rxInkSecondary)
-                }
-                Spacer()
                 Text("\(picked.count) selected")
-                    .monospacedDigit()
-                    .foregroundStyle(.rxInkSecondary)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
                 Button(allSelected ? "Deselect All" : "Select All") {
                     let ids = machines.filter(isReachable).map(\.id)
                     if allSelected { selection.subtract(ids) } else { selection.formUnion(ids) }
                 }
+                .controlSize(.small)
                 .disabled(!machines.contains(where: isReachable))
             }
-            .padding(RX.Space.s4)
+            #if os(iOS)
+                .padding(.horizontal, RX.Space.s4)
+                .padding(.bottom, RX.Space.s2)
+            #endif
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -75,7 +74,7 @@ struct ServerPicker: View {
                 .disabled(picked.isEmpty)
             }
         }
-        .editorSheet(title)
+        .modalSheet(title, subtitle: lead.map { String(localized: $0) }, width: 540, height: 420)
     }
 
     private var allSelected: Bool {
@@ -120,6 +119,11 @@ struct ServerPicker: View {
                         .foregroundStyle(.rxInkSecondary)
                 }
             }
+            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                    .strokeBorder(Color.rxHairline, lineWidth: 1)
+            )
             .overlay {
                 if store.machines.isEmpty {
                     ContentUnavailableView("No servers yet", systemImage: "server.rack")
@@ -127,7 +131,6 @@ struct ServerPicker: View {
                     ContentUnavailableView.search(text: searchText)
                 }
             }
-            .frame(minHeight: 300)
         }
     #else
         private var list: some View {

@@ -189,6 +189,12 @@
             stopWatchingOutsideClicks()
         }
 
+        nonisolated func popoverDidShow(_: Notification) {
+            MainActor.assumeIsolated {
+                popover?.contentViewController?.view.window?.makeFirstResponder(nil)
+            }
+        }
+
         nonisolated func popoverDidClose(_: Notification) {
             MainActor.assumeIsolated {
                 stopWatchingOutsideClicks()
@@ -284,6 +290,7 @@
                             .labelStyle(.iconOnly)
                     }
                     .buttonStyle(.borderless)
+                    .focusEffectDisabled()
                     .help(tool.help)
                     .accessibilityLabel(tool.help)
                 }
@@ -294,6 +301,7 @@
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.borderless)
+                .focusEffectDisabled()
                 .help("Remove from Menu Bar")
                 .accessibilityLabel("Remove from Menu Bar")
             }

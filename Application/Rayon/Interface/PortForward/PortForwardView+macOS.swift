@@ -245,91 +245,81 @@
             )
         }
 
+        private var bindPortInvalid: Bool { !bindPort.isEmpty && UInt16(bindPort) == nil }
+        private var targetPortInvalid: Bool { orientation != .dynamicSOCKS && !targetPort.isEmpty && UInt16(targetPort) == nil }
+
         var body: some View {
-            SheetScaffold(
-                forward == nil ? "New Port Forward" : "Edit Port Forward",
-                lead: "\(orientation.flowDescription(device: String(localized: "This Mac")))"
-            ) {
-                VStack(alignment: .leading, spacing: 14) {
-                    RXField("Orientation") {
-                        Picker("Orientation", selection: $orientation) {
-                            Text("Local (-L)").tag(RDPortForward.ForwardOrientation.listenLocal)
-                            Text("Remote (-R)").tag(RDPortForward.ForwardOrientation.listenRemote)
-                            Text("SOCKS5 (-D)").tag(RDPortForward.ForwardOrientation.dynamicSOCKS)
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
+            Form {
+                Section {
+                    Picker("Orientation", selection: $orientation) {
+                        Text("Local (-L)").tag(RDPortForward.ForwardOrientation.listenLocal)
+                        Text("Remote (-R)").tag(RDPortForward.ForwardOrientation.listenRemote)
+                        Text("SOCKS5 (-D)").tag(RDPortForward.ForwardOrientation.dynamicSOCKS)
                     }
-                    HStack(alignment: .top, spacing: RX.Space.s4) {
-                        RXField("Bind port", error: bindPort.isEmpty || UInt16(bindPort) != nil ? nil : "1–65535") {
-                            TextField("Bind port", text: $bindPort, prompt: Text(verbatim: orientation == .dynamicSOCKS ? "1080" : "5433"))
-                                // The rounded field shows only the prompt; VoiceOver needs the name.
-                                .accessibilityLabel("Bind port")
-                                .textFieldStyle(.roundedBorder)
-                                .font(.rxCode)
+                    .pickerStyle(.segmented)
+                    FormField("Bind port", text: $bindPort, prompt: Text(verbatim: orientation == .dynamicSOCKS ? "1080" : "5433"), code: true)
+                    Picker("Forward through", selection: $machine) {
+                        Text("Choose a server").tag(RDMachine.ID?.none)
+                        if let missing = machine, store.machine(missing) == nil {
+                            Text("Choose a server").tag(RDMachine.ID?.some(missing))
                         }
-                        .frame(width: 120)
-                        RXField("Forward through") {
-                            Picker("Forward through", selection: $machine) {
-                                Text("Choose a server").tag(RDMachine.ID?.none)
-                                // A server deleted since: a tagged row, or the Picker draws blank.
-                                if let missing = machine, store.machine(missing) == nil {
-                                    Text("Choose a server").tag(RDMachine.ID?.some(missing))
-                                }
-                                ForEach(store.machines) { server in
-                                    Text(server.name).tag(RDMachine.ID?.some(server.id))
-                                }
-                            }
-                            .labelsHidden()
+                        ForEach(store.machines) { server in
+                            Text(server.name).tag(RDMachine.ID?.some(server.id))
                         }
                     }
-                    if orientation != .dynamicSOCKS {
-                        HStack(alignment: .top, spacing: RX.Space.s4) {
-                            RXField("Target host") {
-                                TextField("Target host", text: $targetHost, prompt: Text(verbatim: "127.0.0.1"))
-                                    .accessibilityLabel("Target host")
-                                    .textFieldStyle(.roundedBorder)
-                                    .font(.rxCode)
-                                    .disableAutocorrection(true)
-                            }
-                            RXField("Target port", error: targetPort.isEmpty || UInt16(targetPort) != nil ? nil : "1–65535") {
-                                TextField("Target port", text: $targetPort, prompt: Text(verbatim: "5432"))
-                                    .accessibilityLabel("Target port")
-                                    .textFieldStyle(.roundedBorder)
-                                    .font(.rxCode)
-                            }
-                            .frame(width: 120)
-                        }
+                } footer: {
+                    if bindPortInvalid {
+                        Text("Bind port must be between 1 and 65535.").foregroundStyle(.rxDanger)
                     } else {
-                        HelpText("Runs a local SOCKS5 proxy on 127.0.0.1:\(bindPort.isEmpty ? "1080" : bindPort) that tunnels all connections through the selected server (ssh -D).")
-                    }
-                    RXField("Equivalent command") {
-                        CodeBlock(draft.commandPreview)
-                            .opacity(draft.isValid() ? 1 : 0.5)
+                        Text(orientation.flowDescription(device: String(localized: "This Mac")))
                     }
                 }
-            } footer: {
-                Button("Cancel", action: onClose)
-                    .buttonStyle(.bordered)
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Save") {
-                    store.save(draft)
-                    onClose()
+                if orientation != .dynamicSOCKS {
+                    Section {
+                        FormField("Target host", text: $targetHost, prompt: Text(verbatim: "127.0.0.1"), code: true)
+                        FormField("Target port", text: $targetPort, prompt: Text(verbatim: "5432"), code: true)
+                    } header: {
+                        Text("Target")
+                    } footer: {
+                        if targetPortInvalid {
+                            Text("Target port must be between 1 and 65535.").foregroundStyle(.rxDanger)
+                        }
+                    }
+                } else {
+                    Section {
+                        Text("Runs a local SOCKS5 proxy on 127.0.0.1:\(bindPort.isEmpty ? "1080" : bindPort) that tunnels all connections through the selected server (ssh -D).")
+                            .font(.rxHelp)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                .buttonStyle(.bordered)
-                .disabled(!draft.isValid())
-                Button("Save and Start") {
-                    let saved = draft
-                    store.save(saved)
-                    PortForwardBackend.shared.createSession(withPortForwardID: saved.id)
-                    onClose()
+                Section("Equivalent command") {
+                    CodeBlock(draft.commandPreview)
+                        .opacity(draft.isValid() ? 1 : 0.5)
                 }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-                .disabled(!draft.isValid())
             }
-            .frame(width: 520)
+            .formStyle(.grouped)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onClose)
+                }
+                ToolbarItem(placement: .automatic) {
+                    Button("Save") {
+                        store.save(draft)
+                        onClose()
+                    }
+                    .disabled(!draft.isValid())
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save and Start") {
+                        let saved = draft
+                        store.save(saved)
+                        PortForwardBackend.shared.createSession(withPortForwardID: saved.id)
+                        onClose()
+                    }
+                    .disabled(!draft.isValid())
+                }
+            }
+            .editorSheet(forward == nil ? "New Port Forward" : "Edit Port Forward", width: 500)
             .onAppear {
                 guard let forward, let read = store.portForward(forward) else { return }
                 orientation = read.forwardOrientation

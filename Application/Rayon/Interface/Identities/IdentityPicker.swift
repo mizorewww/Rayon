@@ -48,7 +48,7 @@ struct IdentityPicker: View {
                     Button("New Identity", systemImage: "plus") { creating = true }
                 }
             }
-            .editorSheet("Choose Identity")
+            .modalSheet("Choose Identity", width: 500, height: 360)
             .sheet(isPresented: $creating) {
                 IdentityEditor(identity: nil) { created in selection = created }
             }
@@ -67,7 +67,11 @@ struct IdentityPicker: View {
                     Text(identity.group).foregroundStyle(.rxInkSecondary)
                 }
             }
-            .frame(minHeight: 260)
+            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                    .strokeBorder(Color.rxHairline, lineWidth: 1)
+            )
         }
     #else
         private var identities: some View {

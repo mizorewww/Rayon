@@ -338,25 +338,29 @@
         private var isFile: Bool { path.hasPrefix("/") && !path.hasSuffix("/") }
 
         var body: some View {
-            SheetScaffold("Open File", lead: "A text file on the server, up to 4 MB.") {
-                RXField("Path", error: error) {
-                    TextField("/etc/hosts", text: $path)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.rxCode)
-                        .disableAutocorrection(true)
+            Form {
+                Section {
+                    FormField("Path", text: $path, prompt: Text(verbatim: "/etc/hosts"), code: true)
                         .onSubmit(confirm)
+                } footer: {
+                    if let error {
+                        Text(error).foregroundStyle(.rxDanger)
+                    } else {
+                        Text("A text file on the server, up to 4 MB.")
+                    }
                 }
-            } footer: {
-                Button("Cancel") { dismiss() }
-                    .buttonStyle(.bordered)
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Open", action: confirm)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!isFile)
             }
-            .frame(width: 420)
+            .formStyle(.grouped)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Open", action: confirm)
+                        .disabled(!isFile)
+                }
+            }
+            .editorSheet("Open File", width: 420)
             .onAppear { path = folder.hasSuffix("/") ? folder : folder + "/" }
         }
 

@@ -23,6 +23,7 @@
         }
 
         @State private var statusMessage: String?
+        @State private var exportingBackup = false
         @State private var importingBackup = false
         @State private var locked: LockedBackup?
 
@@ -31,14 +32,7 @@
                 LabeledContent {
                     HStack {
                         Button("Export Backup…") {
-                            AppRouter.shared.present { dismiss in
-                                BackupExportSheet { includeSecrets, password in
-                                    dismiss()
-                                    if let includeSecrets {
-                                        exportBackup(includeSecrets: includeSecrets, password: password)
-                                    }
-                                }
-                            }
+                            exportingBackup = true
                         }
                         Button("Import Backup…") {
                             importingBackup = true
@@ -77,6 +71,14 @@
                     importBackup(url)
                 case let .failure(error):
                     Indicator.error(error.localizedDescription)
+                }
+            }
+            .sheet(isPresented: $exportingBackup) {
+                BackupExportSheet { includeSecrets, password in
+                    exportingBackup = false
+                    if let includeSecrets {
+                        exportBackup(includeSecrets: includeSecrets, password: password)
+                    }
                 }
             }
             .sheet(item: $locked) { backup in
@@ -215,34 +217,34 @@
         }
 
         var body: some View {
-            SheetScaffold("Export Backup", lead: "Passwords and keys go in only with a password; without it, the file cannot be opened.") {
-                VStack(alignment: .leading, spacing: RX.Space.s3) {
+            Form {
+                Section {
                     Toggle("Include passwords and keys", isOn: $includeSecrets)
-                    if includeSecrets {
-                        RXField("Password") {
-                            SecureField("Password", text: $password)
-                                .textFieldStyle(.roundedBorder)
-                        }
-                        RXField("Confirm password") {
-                            SecureField("Confirm password", text: $confirmation)
-                                .textFieldStyle(.roundedBorder)
-                        }
+                } footer: {
+                    Text("Passwords and keys go in only with a password; without it, the file cannot be opened.")
+                }
+                if includeSecrets {
+                    Section {
+                        FormField("Password", text: $password, secure: true)
+                        FormField("Confirm password", text: $confirmation, secure: true)
+                    } footer: {
                         if !confirmation.isEmpty, password != confirmation {
-                            HelpText("The passwords differ.", isError: true)
+                            Text("The passwords differ.").foregroundStyle(.rxDanger)
                         }
                     }
                 }
-            } footer: {
-                Button("Cancel") { onComplete(nil, nil) }
-                    .buttonStyle(.bordered)
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Export…") { onComplete(includeSecrets, includeSecrets ? password : nil) }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!ready)
             }
-            .frame(width: 440)
+            .formStyle(.grouped)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { onComplete(nil, nil) }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Export…") { onComplete(includeSecrets, includeSecrets ? password : nil) }
+                        .disabled(!ready)
+                }
+            }
+            .editorSheet("Export Backup", width: 440)
         }
     }
 
@@ -255,32 +257,33 @@
         @State private var password = ""
 
         var body: some View {
-            SheetScaffold("Backup Password", lead: "\(fileName) is protected by a password.") {
-                VStack(alignment: .leading, spacing: RX.Space.s2) {
-                    RXField("Password") {
-                        SecureField("Password", text: $password)
-                            .textFieldStyle(.roundedBorder)
-                            .onSubmit {
-                                if !password.isEmpty {
-                                    onComplete(password)
-                                }
+            Form {
+                Section {
+                    FormField("Password", text: $password, secure: true)
+                        .onSubmit {
+                            if !password.isEmpty {
+                                onComplete(password)
                             }
-                    }
+                        }
+                } footer: {
                     if retry {
-                        HelpText("That password does not open this backup.", isError: true)
+                        Text("That password does not open this backup.").foregroundStyle(.rxDanger)
+                    } else {
+                        Text("\(fileName) is protected by a password.")
                     }
                 }
-            } footer: {
-                Button("Cancel") { onComplete(nil) }
-                    .buttonStyle(.bordered)
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Import") { onComplete(password) }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(password.isEmpty)
             }
-            .frame(width: 420)
+            .formStyle(.grouped)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { onComplete(nil) }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Import") { onComplete(password) }
+                        .disabled(password.isEmpty)
+                }
+            }
+            .editorSheet("Backup Password", width: 420)
         }
     }
 #endif

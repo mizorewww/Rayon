@@ -78,46 +78,6 @@ public extension View {
     }
 }
 
-// MARK: - Sheets
-
-/// The standard sheet: title, one-line lead, body, then a footer of actions.
-public struct SheetScaffold<Content: View, Footer: View>: View {
-    let title: LocalizedStringResource
-    let lead: LocalizedStringResource?
-    let content: Content
-    let footer: Footer
-
-    public init(_ title: LocalizedStringResource, lead: LocalizedStringResource? = nil, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
-        self.title = title
-        self.lead = lead
-        self.content = content()
-        self.footer = footer()
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: RX.Space.s1) {
-                Text(title)
-                    .font(.rxSheetTitle)
-                    .foregroundStyle(.rxInk)
-                if let lead {
-                    Text(lead)
-                        .font(.rxBody)
-                        .foregroundStyle(.rxInkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.bottom, RX.Space.s5)
-            content
-            HStack(spacing: RX.Space.s2) {
-                footer
-            }
-            .padding(.top, RX.Space.s5)
-        }
-        .padding(RX.Space.s6)
-    }
-}
-
 // MARK: - Progress
 
 /// A running transfer: file and direction, done/total, speed, a 4pt bar and Cancel.

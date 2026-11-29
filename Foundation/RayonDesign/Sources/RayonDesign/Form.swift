@@ -8,30 +8,6 @@
 
 import SwiftUI
 
-/// Stacks its children with a divider between each pair.
-public struct RXDividedStack<Content: View>: View {
-    let inset: CGFloat
-    let content: Content
-
-    public init(inset: CGFloat = 0, @ViewBuilder content: () -> Content) {
-        self.inset = inset
-        self.content = content()
-    }
-
-    public var body: some View {
-        VStack(spacing: 0) {
-            Group(subviews: content) { children in
-                ForEach(children) { child in
-                    child
-                    if child.id != children.last?.id {
-                        Hairline().padding(.leading, inset)
-                    }
-                }
-            }
-        }
-    }
-}
-
 /// Page-level section title with optional count and trailing controls.
 public struct SectionTitle<Trailing: View>: View {
     let title: LocalizedStringResource

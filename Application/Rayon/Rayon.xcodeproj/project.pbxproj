@@ -10,7 +10,6 @@
 		0103C387589C0C0E061527A2 /* DiagnosticsSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E7421FF7080E8EE418FC35E /* DiagnosticsSettings.swift */; };
 		01B3BB8C084B19623AA6156B /* MachineStatusView in Frameworks */ = {isa = PBXBuildFile; productRef = BACEAFD2486E184D130E727E /* MachineStatusView */; };
 		044F6375FF0E2D3CDB066314 /* TerminalClipboardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F8B14D36D71D3CD49CDE61B /* TerminalClipboardSettings.swift */; };
-		054971055911DBE26AE15A51 /* TitleBarDoubleClick.swift in Sources */ = {isa = PBXBuildFile; fileRef = F06E325B2AB0316062D4788E /* TitleBarDoubleClick.swift */; };
 		054F6183D87B0967A35F39A0 /* LanguageSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AEC7F7BB95DD0952CCFBE84 /* LanguageSettings.swift */; };
 		05F8B57F61A7CF4E328B9981 /* ServerGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA74C3D92BD950F96112FAD2 /* ServerGroup.swift */; };
 		07A6406ADF2E5B14C18F0361 /* LicenseSheet+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBC074DA533C8EC63BD3D01 /* LicenseSheet+macOS.swift */; };
@@ -245,7 +244,6 @@
 		EB8EF6F6A2D3A971B358CD88 /* Appearance+Apply.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Appearance+Apply.swift"; sourceTree = "<group>"; };
 		ECE09F11AAF262B5CEFF4B52 /* HomeBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeBackdrop.swift; sourceTree = "<group>"; };
 		EFA2E0275C2CD7A7A7E52231 /* SnippetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetsView.swift; sourceTree = "<group>"; };
-		F06E325B2AB0316062D4788E /* TitleBarDoubleClick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleBarDoubleClick.swift; sourceTree = "<group>"; };
 		F23D3C8E150F61373705E80C /* TerminalSessionActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalSessionActions.swift; sourceTree = "<group>"; };
 		F303FA061D1A76E58FCA4BA2 /* View+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+iOS.swift"; sourceTree = "<group>"; };
 		F603B55585172E30DD6B2202 /* UURemoteSessionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UURemoteSessionList.swift; sourceTree = "<group>"; };
@@ -403,7 +401,6 @@
 			isa = PBXGroup;
 			children = (
 				B99EA9A2DAAB20256768C7FB /* Menubar */,
-				F06E325B2AB0316062D4788E /* TitleBarDoubleClick.swift */,
 			);
 			path = macOS;
 			sourceTree = "<group>";
@@ -834,7 +831,6 @@
 				D001746A42CCB07D68A973D2 /* TerminalSessionActions.swift in Sources */,
 				4A2538F7D51D2869CCD95EFC /* TerminalTabs+iOS.swift in Sources */,
 				947B0069349D1F17624536E1 /* TerminalView+iOS.swift in Sources */,
-				054971055911DBE26AE15A51 /* TitleBarDoubleClick.swift in Sources */,
 				1FC9588959E5DC3392C7E58A /* TransferCard.swift in Sources */,
 				48D987B8ADF0231604DE02CE /* UIViewController.swift in Sources */,
 				6BE14F2785DBBE3346CE8220 /* UIWindow.swift in Sources */,

@@ -111,7 +111,6 @@
                     .padding(.horizontal, RX.Space.s6)
             }
             .padding(.top, RX.Space.s3)
-            .pageChrome()
             .pageToolbar(
                 primary: context.closed
                     ? ToolbarAction("Reconnect", systemImage: "arrow.clockwise", primary: true) { context.reconnect() }
@@ -148,7 +147,7 @@
             }
             .focusedSceneValue(\.terminalCommands, commands)
             .serverToolSwitcher(
-                machine: context.remoteType == .machine && RayonStore.shared.machine(context.machine.id) != nil ? context.machine.id : nil,
+                machine: context.remoteType == .machine ? context.machine.id : nil,
                 current: .terminal
             )
             .onAppear {

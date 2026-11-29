@@ -121,7 +121,7 @@ struct SnippetEditor: View {
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .editorSheet(isNew ? "New Snippet" : "Edit Snippet")
+        .editorSheet(isNew ? "New Snippet" : "Edit Snippet", width: 520, maxHeight: 500)
     }
 
     private func save() {

@@ -7,6 +7,7 @@
 
 #if os(macOS)
     import AppKit
+    import RayonDesign
     import RayonModule
     import SwiftUI
 
@@ -42,28 +43,26 @@
         @State private var text = ""
 
         var body: some View {
-            SheetScaffold(document.title) {
-                ScrollView {
-                    Text(text)
-                        .font(.callout)
-                        .foregroundStyle(.rxInkSecondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(RX.Space.s4)
-                }
-                .frame(height: 320)
-                .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                        .strokeBorder(Color.rxHairline, lineWidth: 1)
-                )
-            } footer: {
-                Spacer()
-                Button("Done", action: close)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
+            ScrollView {
+                Text(text)
+                    .font(.callout)
+                    .foregroundStyle(.rxInkSecondary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(RX.Space.s4)
             }
-            .frame(width: 600)
+            .background(Color.rxSurface)
+            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                    .strokeBorder(Color.rxHairline, lineWidth: 1)
+            )
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: close)
+                }
+            }
+            .modalSheet(document.title, width: 580, height: 420)
             .task(id: document) {
                 text = await document.loadText()
             }
@@ -77,39 +76,38 @@
         @State private var text = ""
 
         var body: some View {
-            SheetScaffold("Welcome to Rayon") {
-                VStack(alignment: .leading, spacing: RX.Space.s3) {
-                    ScrollView {
-                        Text(text)
-                            .font(.callout)
-                            .foregroundStyle(.rxInkSecondary)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(RX.Space.s4)
-                    }
-                    .frame(height: 240)
-                    .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                            .strokeBorder(Color.rxHairline, lineWidth: 1)
-                    )
-                    Toggle("I have read and agree to the license", isOn: $agreed)
-                        .rxCheckboxToggle()
-                        .font(.rxBody)
+            VStack(alignment: .leading, spacing: RX.Space.s3) {
+                ScrollView {
+                    Text(text)
+                        .font(.callout)
+                        .foregroundStyle(.rxInkSecondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(RX.Space.s4)
                 }
-            } footer: {
-                Button("Quit") { NSApp.terminate(nil) }
-                    .buttonStyle(.bordered)
-                Spacer()
-                Button("Continue") {
-                    RayonStore.shared.licenseAgreed = true
-                    dismiss()
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-                .disabled(!agreed)
+                .background(Color.rxSurface)
+                .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                        .strokeBorder(Color.rxHairline, lineWidth: 1)
+                )
+                Toggle("I have read and agree to the license", isOn: $agreed)
+                    .rxCheckboxToggle()
+                    .font(.rxBody)
             }
-            .frame(width: 560)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Quit") { NSApp.terminate(nil) }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Continue") {
+                        RayonStore.shared.licenseAgreed = true
+                        dismiss()
+                    }
+                    .disabled(!agreed)
+                }
+            }
+            .modalSheet("Welcome to Rayon", width: 560, height: 400)
             .interactiveDismissDisabled()
             .task {
                 if text.isEmpty {

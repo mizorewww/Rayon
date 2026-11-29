@@ -266,6 +266,28 @@
             return TerminalManager.shared.sessionContexts.first { $0.id == id }
         }
 
+        /// Resolves a server from the store or, for an unsaved/ephemeral session,
+        /// from whichever active session owns `id`.
+        func machine(for id: RDMachine.ID) -> RDMachine? {
+            if let saved = RayonStore.shared.machine(id) { return saved }
+            if let terminal = TerminalManager.shared.sessionContexts.first(where: { $0.remoteType == .machine && $0.machine.id == id }) {
+                return terminal.machine
+            }
+            if let transfer = FileTransferManager.shared.transfers.first(where: { $0.machine.id == id }) {
+                return transfer.machine
+            }
+            if let editor = EditorCenter.shared.workspaces.first(where: { $0.context.machine.id == id }) {
+                return editor.context.machine
+            }
+            if let monitor = MonitorCenter.shared.session(for: id) {
+                return monitor.machine
+            }
+            if let desktop = RemoteDesktopManager.shared.session(for: id) {
+                return desktop.machine
+            }
+            return nil
+        }
+
         /// Who a session page belongs to.
         func owner(of route: Route) -> SessionOwner? {
             switch route {
@@ -383,12 +405,12 @@
             }
         }
 
-        /// Shows `content` as a sheet on the window in front, a main window
-        /// or Settings (the one a sheet or menu was used in); `dismiss`
+        /// Shows `content` as a sheet on the main window in front; `dismiss`
         /// closes it. While that window shows a sheet, the request is
         /// refused: replacing the sheet would throw away what is typed in it.
         func present<Content: View>(@ViewBuilder _ content: @escaping (_ dismiss: @escaping () -> Void) -> Content) {
-            let window = (NSApp.mainWindow ?? MainWindow.ordinaryWindows.first(where: \.isVisible))?.windowNumber
+            let main = NSApp.mainWindow.flatMap { MainWindow.ordinaryWindows.contains($0) ? $0 : nil }
+            let window = (main ?? MainWindow.ordinaryWindows.first(where: \.isVisible))?.windowNumber
             sheets.removeAll { sheet in
                 sheet.window.map { NSApp.window(withWindowNumber: $0) == nil } ?? false
             }

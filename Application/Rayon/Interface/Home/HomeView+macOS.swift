@@ -15,31 +15,36 @@
     struct HomeView: View {
         @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.animatesHome) private var animatesHome
+        @State private var viewportHeight: CGFloat = 0
 
         var body: some View {
-            GeometryReader { proxy in
-                ScrollView {
-                    VStack(spacing: 0) {
-                        Spacer(minLength: RX.Space.s6)
-                        QuickConnectHero()
-                        TelemetryNoticeCard()
-                            .padding(.top, RX.Space.s6)
-                        Spacer(minLength: RX.Space.s6)
-                        Text(RXAppVersion.text)
-                            .font(.system(.callout, design: .rounded, weight: .semibold))
-                            .foregroundStyle(.rxInkTertiary)
-                            .textSelection(.enabled)
-                    }
-                    .padding(RX.Space.s6)
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: RX.Space.s3)
+                    QuickConnectHero()
+                    TelemetryNoticeCard()
+                        .padding(.top, RX.Space.s4)
+                    Spacer(minLength: RX.Space.s3)
+                    Text(RXAppVersion.text)
+                        .font(.system(.callout, design: .rounded, weight: .semibold))
+                        .foregroundStyle(.rxInkTertiary)
+                        .textSelection(.enabled)
                 }
+                .padding(.horizontal, RX.Space.s6)
+                .padding(.vertical, RX.Space.s4)
+                .frame(maxWidth: .infinity, minHeight: viewportHeight)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                max(0, geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom)
+            } action: { _, height in
+                viewportHeight = height
             }
             .background {
                 if animatesHome {
                     HomeBackdrop().ignoresSafeArea()
                 }
             }
-            .pageChrome()
         }
     }
 
@@ -71,9 +76,9 @@
             let parsed = parsed
             let savedServer = savedServer
             let canConnect = parsed != nil || savedServer != nil
-            VStack(spacing: RX.Space.s3) {
-                RXAppIcon(size: 128)
-                    .padding(.bottom, RX.Space.s1)
+            VStack(spacing: RX.Space.s2) {
+                RXAppIcon(size: 108)
+                    .padding(.bottom, 2)
 
                 Text("Quick Connect")
                     .font(.system(.headline, design: .rounded))
@@ -82,12 +87,12 @@
                 VStack(spacing: RX.Space.s2) {
                     HStack(spacing: RX.Space.s3) {
                         Image(systemName: "terminal")
-                            .font(.title)
+                            .font(.title2)
                             .foregroundStyle(.rxInkSecondary)
                             .accessibilityHidden(true)
                         TextField("user@host:22", text: $command)
                             .textFieldStyle(.plain)
-                            .font(.title.monospaced())
+                            .font(.title2.monospaced())
                             .disableAutocorrection(true)
                             .focused($focused)
                             .onSubmit(connect)
@@ -100,7 +105,7 @@
                             Image(systemName: "arrow.right")
                                 .font(.title3.weight(.semibold))
                                 .foregroundStyle(canConnect ? Color.white : Color.rxInkTertiary)
-                                .frame(width: 40, height: 40)
+                                .frame(width: 38, height: 38)
                                 .background(Circle().fill(canConnect ? Color.rxAccent : Color.primary.opacity(0.08)))
                         }
                         .buttonStyle(.plain)
@@ -110,7 +115,7 @@
                     }
                     .padding(.leading, RX.Space.s5)
                     .padding(.trailing, RX.Space.s2)
-                    .frame(height: 64)
+                    .frame(height: 56)
                     .background(
                         Capsule()
                             .fill(Color.rxSurface)

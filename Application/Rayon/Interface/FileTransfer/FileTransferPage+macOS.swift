@@ -242,25 +242,27 @@
         var error: String? { browser.problem(with: text, for: prompt) }
 
         var body: some View {
-            SheetScaffold(prompt.title) {
-                RXField(prompt.label, error: error) {
-                    TextField(String(localized: prompt.placeholder), text: $text)
-                        .textFieldStyle(.roundedBorder)
-                        .font(prompt.isPath ? .rxCode : .rxBody)
-                        .disableAutocorrection(true)
+            Form {
+                Section {
+                    FormField(prompt.label, text: $text, prompt: Text(prompt.placeholder), code: prompt.isPath)
                         .onSubmit(confirm)
+                } footer: {
+                    if let error, !error.isEmpty {
+                        Text(error).foregroundStyle(.rxDanger)
+                    }
                 }
-            } footer: {
-                Spacer()
-                Button("Cancel", action: close)
-                    .buttonStyle(.bordered)
-                    .keyboardShortcut(.cancelAction)
-                Button(prompt.confirmTitle, action: confirm)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(text.isEmpty || error != nil)
             }
-            .frame(width: 420)
+            .formStyle(.grouped)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: close)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(prompt.confirmTitle, action: confirm)
+                        .disabled(text.isEmpty || error != nil)
+                }
+            }
+            .editorSheet(prompt.title, width: 420)
             .onAppear { text = browser.initialText(for: prompt) }
         }
 

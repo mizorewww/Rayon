@@ -20,7 +20,6 @@
                     .padding(RX.Space.s6)
                     .frame(maxWidth: .infinity)
             }
-            .pageChrome()
             // No toolbar "+": the grid ends in the New Server tile (and the empty
             // state offers it), so a second button would do the same thing.
         }
