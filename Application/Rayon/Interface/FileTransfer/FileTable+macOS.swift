@@ -28,37 +28,42 @@
                             .foregroundStyle(file.isFolder ? Color.rxAccent : Color.rxInkSecondary)
                     }
                 }
-                .width(min: 140, ideal: 180)
+                .width(min: 130, ideal: 190)
                 TableColumn("Size", sortUsing: RemoteFileComparator(.size)) { file in
                     Text(file.sizeText)
                         .monospacedDigit()
+                        .lineLimit(1)
                         .foregroundStyle(file.isFolder ? Color.rxInkSecondary : Color.rxInk)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .width(min: 50, ideal: 60, max: 120)
+                .width(min: 58, ideal: 68, max: 100)
                 TableColumn("Modified", sortUsing: RemoteFileComparator(.modified)) { file in
                     Text(file.modifiedText)
+                        .monospacedDigit()
+                        .lineLimit(1)
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .width(min: 90, ideal: 140, max: 220)
+                .width(min: 148, ideal: 162, max: 210)
                 TableColumn("Kind", sortUsing: RemoteFileComparator(.kind)) { file in
                     Text(file.kind)
                         .lineLimit(1)
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .width(min: 60, ideal: 100, max: 180)
+                .width(min: 64, ideal: 88, max: 140)
                 TableColumn("Permissions") { file in
                     Text(file.fstat.permissionDescription)
                         .font(.rxCode)
+                        .lineLimit(1)
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .width(min: 80, ideal: 95, max: 140)
+                .width(min: 78, ideal: 86, max: 112)
                 TableColumn("Owner") { file in
                     Text(file.ownerText)
                         .monospacedDigit()
+                        .lineLimit(1)
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .width(min: 40, ideal: 50, max: 100)
+                .width(min: 42, ideal: 50, max: 84)
             }
             .contextMenu(forSelectionType: File.ID.self) { chosen in
                 let files = browser.files.filter { chosen.contains($0.id) }

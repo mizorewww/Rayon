@@ -17,8 +17,14 @@
         @ObservedObject var monitors = MonitorCenter.shared
         @State private var searchKey = ""
         @State private var sshConfigSource: SSHConfigSource?
+        @State private var groupCache = ServerGroupCache()
 
         var body: some View {
+            let groups = groupCache.groups(in: store, matching: searchKey)
+            let sessionsByMachine = Dictionary(
+                monitors.sessions.map { ($0.machine.id, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
             Group {
                 if store.machines.isEmpty, store.folders.isEmpty {
                     ContentUnavailableView {
@@ -45,11 +51,14 @@
                                 .rxListRow()
                             }
                         }
-                        ForEach(store.serverGroups(matching: searchKey)) { group in
+                        ForEach(groups) { group in
                             Section {
                                 ForEach(group.machines) { machine in
-                                    ServerListRow(machine: machine.id)
-                                        .rxListRow()
+                                    ServerListRow(
+                                        machine: machine,
+                                        monitorSession: sessionsByMachine[machine.id]
+                                    )
+                                    .rxListRow()
                                 }
                             } header: {
                                 FolderHeader(name: group.name, count: group.machines.count)
@@ -59,8 +68,7 @@
                     .rxGroupedList()
                     .searchable(text: $searchKey, prompt: "Search servers")
                     .overlay {
-                        // A search lists only the folders with a match.
-                        if !searchKey.isEmpty, store.serverGroups(matching: searchKey).isEmpty {
+                        if !searchKey.isEmpty, groups.isEmpty {
                             ContentUnavailableView.search(text: searchKey)
                         }
                     }
@@ -102,72 +110,69 @@
         }
     }
 
-    /// A server row: name, address, state. A tap goes into the server's
-    /// terminal; its actions are in the ⋯ menu and on a long press.
+    /// A server row: name, address, state. Only rows with an active monitor
+    /// subscribe to that `MonitorSession`.
     struct ServerListRow: View {
-        let machine: RDMachine.ID
-        @EnvironmentObject var store: RayonStore
+        let machine: RDMachine
+        let monitorSession: MonitorSession?
         @AppSetting(AppSettings.serverRedaction) private var redaction
-        @ObservedObject var monitors = MonitorCenter.shared
 
-        @ViewBuilder var body: some View {
-            if let read = store.machine(machine) {
-                Button {
-                    ServerActions.openTerminal(machine)
-                } label: {
-                    HStack(spacing: RX.Space.s3) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            RedactableText(read.name, redacted: redaction == .all)
-                                .foregroundStyle(.rxInk)
-                                .lineLimit(1)
-                            if read.isUURemoteDevice {
-                                Text("UU Remote")
-                                    .font(.footnote)
-                                    .foregroundStyle(.rxInkSecondary)
-                            } else {
-                                RedactableText(read.displayAddress, redacted: redaction != .none)
-                                    .font(.rxCode)
-                                    .foregroundStyle(.rxInkSecondary)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                            }
-                        }
-                        Spacer()
-                        if let session = monitors.session(for: machine) {
-                            ServerRowState(session: session)
-                        } else {
-                            Text(RXFormat.relative(read.lastConnection))
+        var body: some View {
+            Button {
+                ServerActions.openTerminal(machine.id)
+            } label: {
+                HStack(spacing: RX.Space.s3) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        RedactableText(machine.name, redacted: redaction == .all)
+                            .foregroundStyle(.rxInk)
+                            .lineLimit(1)
+                        if machine.isUURemoteDevice {
+                            Text("UU Remote")
                                 .font(.footnote)
                                 .foregroundStyle(.rxInkSecondary)
-                        }
-                        Menu {
-                            ServerContextMenu(machine: machine)
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                                .font(.title3)
+                        } else {
+                            RedactableText(machine.displayAddress, redacted: redaction != .none)
+                                .font(.rxCode)
                                 .foregroundStyle(.rxInkSecondary)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
+                                .lineLimit(1)
+                                .truncationMode(.middle)
                         }
-                        .accessibilityLabel("Actions")
                     }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .contextMenu { ServerContextMenu(machine: machine) }
-                .swipeActions {
-                    Button(role: .destructive) {
-                        ServerActions.delete([machine])
+                    Spacer()
+                    if let monitorSession {
+                        ServerRowState(session: monitorSession)
+                    } else {
+                        Text(RXFormat.relative(machine.lastConnection))
+                            .font(.footnote)
+                            .foregroundStyle(.rxInkSecondary)
+                    }
+                    Menu {
+                        ServerContextMenu(machine: machine.id)
                     } label: {
-                        Label("Delete", systemImage: "trash")
+                        Image(systemName: "ellipsis.circle")
+                            .font(.title3)
+                            .foregroundStyle(.rxInkSecondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
-                    Button {
-                        ServerActions.edit(machine)
-                    } label: {
-                        Label("Edit", systemImage: "pencil")
-                    }
-                    .tint(.rxAccent)
+                    .accessibilityLabel("Actions")
                 }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .contextMenu { ServerContextMenu(machine: machine.id) }
+            .swipeActions {
+                Button(role: .destructive) {
+                    ServerActions.delete([machine.id])
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+                Button {
+                    ServerActions.edit(machine.id)
+                } label: {
+                    Label("Edit", systemImage: "pencil")
+                }
+                .tint(.rxAccent)
             }
         }
     }

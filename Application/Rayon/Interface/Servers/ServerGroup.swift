@@ -40,3 +40,34 @@ extension RayonStore {
         }
     }
 }
+
+/// Memoizes grouped and sorted server lists across view evaluations when
+/// unrelated state (`selection`, `redaction`, `MonitorCenter`, `UURemoteAccount`)
+/// invalidates the parent view.
+@MainActor
+final class ServerGroupCache {
+    private struct Key: Equatable {
+        let machines: [RDMachine]
+        let folders: [RDFolder]
+        let search: String
+        let order: [KeyPathComparator<RDMachine>]
+    }
+
+    private var lastKey: Key?
+    private var lastGroups: [ServerGroup] = []
+
+    func groups(
+        in store: RayonStore,
+        matching search: String,
+        sortedBy order: [KeyPathComparator<RDMachine>] = [KeyPathComparator(\.name, comparator: .localizedStandard)]
+    ) -> [ServerGroup] {
+        let key = Key(machines: store.machines, folders: store.folders, search: search, order: order)
+        if key == lastKey {
+            return lastGroups
+        }
+        let computed = store.serverGroups(matching: search, sortedBy: order)
+        lastKey = key
+        lastGroups = computed
+        return computed
+    }
+}

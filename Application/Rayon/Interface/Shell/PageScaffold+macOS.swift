@@ -4,6 +4,7 @@
 //
 
 #if os(macOS)
+    import AppKit
     import RayonDesign
     import RayonModule
     import SwiftUI
@@ -205,6 +206,45 @@
                 .help(title)
             }
         }
+    }
+
+    extension View {
+        /// Wraps a macOS `Table` in rounded card chrome and clears AppKit's
+        /// opaque `NSTableView.cornerView` above the vertical scroller.
+        func rxTableCard() -> some View {
+            scrollContentBackground(.hidden)
+                .background(TableCornerCleaner())
+                .background(Color.rxSurface)
+                .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                        .strokeBorder(Color.rxHairline, lineWidth: 1)
+                )
+        }
+    }
+
+    private struct TableCornerCleaner: NSViewRepresentable {
+        final class ProbeView: NSView {
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                DispatchQueue.main.async { [weak self] in
+                    guard let root = self?.window?.contentView else { return }
+                    Self.clearCorners(in: root)
+                }
+            }
+
+            private static func clearCorners(in view: NSView) {
+                if let table = view as? NSTableView, table.headerView != nil {
+                    table.cornerView = nil
+                }
+                for subview in view.subviews {
+                    clearCorners(in: subview)
+                }
+            }
+        }
+
+        func makeNSView(context _: Context) -> ProbeView { ProbeView() }
+        func updateNSView(_: ProbeView, context _: Context) {}
     }
 
 #endif

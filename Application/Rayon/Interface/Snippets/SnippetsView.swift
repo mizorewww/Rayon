@@ -135,21 +135,23 @@ private struct SnippetTile: View {
                     }
                 }
                 Spacer(minLength: RX.Space.s2)
-                #if os(macOS)
-                    Button("Run…") { SnippetActions.run(snippet.id) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                #endif
-                Menu {
-                    SnippetMenuItems(snippet: snippet)
-                } label: {
-                    Label("Actions", systemImage: "ellipsis")
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 28, minHeight: 28)
+                HStack(alignment: .center, spacing: RX.Space.s2) {
+                    #if os(macOS)
+                        Button("Run…") { SnippetActions.run(snippet.id) }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                    #endif
+                    Menu {
+                        SnippetMenuItems(snippet: snippet)
+                    } label: {
+                        Label("Actions", systemImage: "ellipsis")
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: 24, minHeight: 24)
+                    }
+                    #if os(macOS)
+                    .moreMenu()
+                    #endif
                 }
-                #if os(macOS)
-                .moreMenu()
-                #endif
             }
             CodeBlock(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines), lineLimit: 4)
         }
