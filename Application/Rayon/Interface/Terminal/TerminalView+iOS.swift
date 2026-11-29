@@ -76,11 +76,13 @@
                     )
                     .padding(.horizontal, RX.Space.s3)
                     .padding(.vertical, RX.Space.s1)
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 HStack(spacing: RX.Space.s3) {
                     VStack(spacing: 0) {
                         if focused.closed, panes.count == 1 {
                             TerminalDisconnectedBanner(target: focused)
+                                .transition(.move(edge: .top).combined(with: .opacity))
                         }
                         if showSearch {
                             TerminalFindBar(
@@ -88,13 +90,15 @@
                                 query: $searchQuery,
                                 isPresented: $showSearch
                             )
+                            .transition(.move(edge: .top).combined(with: .opacity))
                         }
                         canvas
                     }
                     .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+                    .animation(.rxMove, value: focused.closed && panes.count == 1)
                     if showSnippets, canSplit {
                         TerminalSnippetPanel(context: focused) {
-                            withAnimation(.snappy(duration: 0.18)) { showSnippets = false }
+                            withAnimation(.rxMove) { showSnippets = false }
                         }
                         .frame(width: 280)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -104,6 +108,7 @@
                 TerminalStatusBar(context: focused)
                     .padding(.horizontal, RX.Space.s3)
             }
+            .animation(.rxMove, value: siblings.count > 1)
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle(focused.navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
@@ -164,7 +169,7 @@
                         draggedTabID: $draggedTabID,
                         activeSnapZone: $activeSnapZone
                     ) { droppedID, zone in
-                        withAnimation(.snappy(duration: 0.18)) {
+                        withAnimation(.rxMove) {
                             if let shown = terminals.applySnap(droppedID: droppedID, onto: focused, zone: zone) {
                                 focus(shown)
                             }
@@ -218,7 +223,7 @@
                         orientation: splitOrientation,
                         focus: { focus(pane.id) },
                         detach: {
-                            withAnimation(.snappy(duration: 0.18)) {
+                            withAnimation(.rxMove) {
                                 terminals.ungroupSession(pane.id)
                             }
                         },
@@ -263,7 +268,7 @@
                     }
                 }
                 Button {
-                    withAnimation(.snappy(duration: 0.18)) { showSearch.toggle() }
+                    withAnimation(.rxQuick) { showSearch.toggle() }
                 } label: {
                     Label("Find in Terminal", systemImage: "magnifyingglass")
                 }
@@ -284,7 +289,7 @@
                     }
                     Section {
                         Button {
-                            withAnimation(.snappy(duration: 0.18)) { showSnippets.toggle() }
+                            withAnimation(.rxMove) { showSnippets.toggle() }
                         } label: {
                             Label("Snippets", systemImage: "chevron.left.forwardslash.chevron.right")
                         }
@@ -350,7 +355,7 @@
         /// The Terminal menu's actions, for an iPad's hardware keyboard.
         private var commands: TerminalCommandActions {
             TerminalCommandActions(
-                find: { withAnimation(.snappy(duration: 0.18)) { showSearch.toggle() } },
+                find: { withAnimation(.rxQuick) { showSearch.toggle() } },
                 splitRight: canSplit ? { split(.horizontal) } : nil,
                 splitDown: canSplit ? { split(.vertical) } : nil,
                 tabCount: siblings.count,
@@ -386,14 +391,14 @@
             if let ungrouped = anchor.tabSiblings.first(where: {
                 !members.contains($0.id) && terminals.splitGroup(containing: $0.id) == nil
             }) {
-                withAnimation(.snappy(duration: 0.18)) {
+                withAnimation(.rxMove) {
                     terminals.groupSessions(anchorID: anchor.id, newID: ungrouped.id, orientation: orientation)
                     focus(ungrouped.id)
                 }
                 return
             }
             TerminalManager.shared.openAnotherTab(like: anchor) { created in
-                withAnimation(.snappy(duration: 0.18)) {
+                withAnimation(.rxMove) {
                     TerminalManager.shared.groupSessions(anchorID: anchor.id, newID: created.id, orientation: orientation)
                     focus(created.id)
                 }
@@ -469,7 +474,7 @@
                     Spacer()
                     if isLast {
                         Button {
-                            withAnimation(.snappy(duration: 0.18)) {
+                            withAnimation(.rxMove) {
                                 TerminalManager.shared.setSplitOrientation(for: pane.id, orientation: orientation.next)
                             }
                         } label: {

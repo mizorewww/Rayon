@@ -31,13 +31,19 @@
                     MonitorFacts(session: session, redactAddress: redaction != .none)
                 }
             } content: {
-                if session.phase == .connected, session.status.hasData {
-                    MonitorDashboard(session: session)
-                } else {
-                    MonitorPlaceholder(session: session) {
-                        session.reconnect()
+                let hasLiveData = session.phase == .connected && session.status.hasData
+                Group {
+                    if hasLiveData {
+                        MonitorDashboard(session: session)
+                            .transition(.opacity)
+                    } else {
+                        MonitorPlaceholder(session: session) {
+                            session.reconnect()
+                        }
+                        .transition(.opacity)
                     }
                 }
+                .animation(.easeOut(duration: 0.22), value: hasLiveData)
             }
             .serverToolSwitcher(machine: session.machine.id, current: .monitor)
         }

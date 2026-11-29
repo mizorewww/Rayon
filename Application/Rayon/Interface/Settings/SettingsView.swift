@@ -91,6 +91,7 @@ struct SettingsView: View {
                         if search.isEmpty {
                             // A new page starts at its top; its rows are all new anyway.
                             SettingsPageView(page: selected) { navigation.go($0.id) }
+                                .rxPageTransition(yOffset: 0)
                                 .id(selected)
                         } else {
                             SettingsSearchResults(query: search) { id in

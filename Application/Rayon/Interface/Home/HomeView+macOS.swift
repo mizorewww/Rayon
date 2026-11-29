@@ -111,6 +111,8 @@
                         }
                         .buttonStyle(.plain)
                         .disabled(!canConnect)
+                        .scaleEffect(canConnect ? 1 : 0.94)
+                        .animation(.rxQuick, value: canConnect)
                         .help("Connect (↩)")
                         .accessibilityLabel("Connect")
                     }
@@ -137,45 +139,59 @@
                                     )
                             }
                         }
+                        .animation(.rxQuick, value: focused)
                     }
 
-                    if let suggestion {
-                        Button {
-                            command = suggestion
-                            connect()
-                        } label: {
-                            HStack(spacing: 6) {
-                                Text("Did you mean “\(suggestion)”?")
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                KeyHint("⌘↩")
+                    ZStack {
+                        if let suggestion {
+                            Button {
+                                command = suggestion
+                                connect()
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text("Did you mean “\(suggestion)”?")
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    KeyHint("⌘↩")
+                                }
+                                .font(.system(.footnote, design: .rounded))
+                                .foregroundStyle(.rxInkSecondary)
+                                .padding(.leading, 8)
+                                .padding(.trailing, 4)
+                                .frame(height: 24)
+                                .background(RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous).fill(Color.primary.opacity(0.06)))
+                                .contentShape(Rectangle())
                             }
-                            .font(.system(.footnote, design: .rounded))
-                            .foregroundStyle(.rxInkSecondary)
-                            .padding(.leading, 8)
-                            .padding(.trailing, 4)
-                            .frame(height: 24)
-                            .background(RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous).fill(Color.primary.opacity(0.06)))
-                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            .keyboardShortcut(.return, modifiers: .command)
+                            .help("Connect with this recent command")
+                            .transition(.opacity.combined(with: .scale(scale: 0.95)))
                         }
-                        .buttonStyle(.plain)
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .help("Connect with this recent command")
                     }
+                    .animation(.rxQuick, value: suggestion)
                 }
                 .frame(maxWidth: 640)
 
-                Group {
+                // Fixed-height readout slot so parsed SSH pills fade and scale in/out
+                // without shifting the centered hero stack vertically while typing.
+                ZStack {
                     if let parsed {
                         ParsedCommand(command: parsed)
+                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     } else if let savedServer {
                         SavedServerTarget(machine: savedServer)
+                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     } else if !"ssh ".hasPrefix(command.lowercased()) {
                         Text("Type user@host, user@host:port, a saved server's name or a full ssh command.")
                             .font(.rxHelp)
                             .foregroundStyle(.rxInkSecondary)
+                            .transition(.opacity)
                     }
                 }
+                .frame(minHeight: 28)
+                .animation(.rxQuick, value: parsed)
+                .animation(.rxQuick, value: savedServer?.id)
+                .animation(.rxQuick, value: "ssh ".hasPrefix(command.lowercased()))
 
                 Toggle("Record Command", isOn: $remembersCommands)
                     .toggleStyle(.checkbox)
@@ -353,10 +369,16 @@
                 .foregroundStyle(.rxInk)
                 .padding(.horizontal, 12)
                 .frame(height: 28)
-                .background(Capsule().fill(Color.primary.opacity(hovered ? 0.12 : 0.07)))
+                .background(
+                    Capsule()
+                        .fill(Color.primary.opacity(hovered ? 0.12 : 0.07))
+                        .animation(.rxQuick, value: hovered)
+                )
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+            .offset(y: hovered ? -1 : 0)
+            .animation(.rxQuick, value: hovered)
             .onHover { hovered = $0 }
             .contextMenu {
                 Button("Copy Command") { Pasteboard.copy(record.equivalentSSHCommand) }

@@ -59,11 +59,13 @@
                     }
                     .padding(.horizontal, RX.Space.s6)
                     .padding(.bottom, RX.Space.s2)
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 HStack(spacing: RX.Space.s3) {
                     VStack(spacing: 0) {
                         if context.closed, visiblePanes.count == 1 {
                             TerminalDisconnectedBanner(target: context)
+                                .transition(.move(edge: .top).combined(with: .opacity))
                         }
                         if showSearch {
                             TerminalFindBar(
@@ -73,6 +75,7 @@
                                 focusTrigger: $searchFieldFocused,
                                 onDismissRestoreFocus: { syncActivePanes() }
                             )
+                            .transition(.move(edge: .top).combined(with: .opacity))
                         }
                         GeometryReader { geo in
                             ZStack {
@@ -103,12 +106,13 @@
                         RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
                             .strokeBorder(Color.rxHairline, lineWidth: 1)
                     )
+                    .animation(.rxMove, value: context.closed && visiblePanes.count == 1)
 
                     if showSnippetDrawer {
                         TerminalSnippetPanel(
                             context: context,
                             onOpenSnippetsManager: { AppRouter.shared.route = .snippets },
-                            onClose: { withAnimation(.snappy(duration: 0.18)) { showSnippetDrawer = false } }
+                            onClose: { withAnimation(.rxMove) { showSnippetDrawer = false } }
                         )
                         .frame(width: 260)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -119,6 +123,7 @@
                     .padding(.horizontal, RX.Space.s6)
             }
             .padding(.top, RX.Space.s3)
+            .animation(.rxMove, value: context.tabSiblings.count > 1)
             .pageToolbar(
                 primary: context.closed
                     ? ToolbarAction("Reconnect", systemImage: "arrow.clockwise", primary: true) { context.reconnect() }
@@ -137,10 +142,10 @@
                     splitWithServer()
                 }
                 ToolbarAction("Find in Terminal (⌘F)", systemImage: "magnifyingglass") {
-                    withAnimation(.snappy(duration: 0.18)) { showSearch.toggle() }
+                    withAnimation(.rxQuick) { showSearch.toggle() }
                 }
                 ToolbarAction("Snippets", systemImage: "chevron.left.forwardslash.chevron.right") {
-                    withAnimation(.snappy(duration: 0.18)) { showSnippetDrawer.toggle() }
+                    withAnimation(.rxMove) { showSnippetDrawer.toggle() }
                 }
             } trailing: {
                 ToolbarAction("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
@@ -186,7 +191,7 @@
                     if showSearch {
                         searchFieldFocused = true
                     } else {
-                        withAnimation(.snappy(duration: 0.18)) { showSearch = true }
+                        withAnimation(.rxQuick) { showSearch = true }
                     }
                 },
                 splitRight: { splitWithNewOrExisting(orientation: .horizontal) },
@@ -244,7 +249,7 @@
             if let ungroupedSibling = context.tabSiblings.first(where: {
                 !currentMemberIDs.contains($0.id) && terminals.splitGroup(containing: $0.id) == nil
             }) {
-                withAnimation(.snappy(duration: 0.18)) {
+                withAnimation(.rxMove) {
                     terminals.groupSessions(anchorID: context.id, newID: ungroupedSibling.id, orientation: orientation)
                     AppRouter.shared.route = .terminal(ungroupedSibling.id)
                 }
@@ -328,14 +333,14 @@
         ) {
             let manager = TerminalManager.shared
             let layout = orientation ?? manager.layoutForJoining(anchorID)
-            withAnimation(.snappy(duration: 0.18)) {
+            withAnimation(.rxMove) {
                 manager.groupSessions(anchorID: anchorID, newID: newID, orientation: layout)
                 AppRouter.shared.route = .terminal(newID)
             }
         }
 
         private func applySnapDrop(droppedID: TerminalContext.ID, zone: TerminalSnapZone) {
-            withAnimation(.snappy(duration: 0.18)) {
+            withAnimation(.rxMove) {
                 if let shown = terminals.applySnap(droppedID: droppedID, onto: context, zone: zone) {
                     AppRouter.shared.route = .terminal(shown)
                 }
@@ -402,7 +407,7 @@
                         }
                         if index == totalPanes - 1 {
                             Button {
-                                withAnimation(.snappy(duration: 0.18)) {
+                                withAnimation(.rxMove) {
                                     terminals.setSplitOrientation(for: pane.id, orientation: splitOrientation.next)
                                 }
                             } label: {
@@ -414,7 +419,7 @@
                             .help("Lay out as \(splitOrientation.next.title)")
                         }
                         Button {
-                            withAnimation(.snappy(duration: 0.18)) {
+                            withAnimation(.rxMove) {
                                 terminals.ungroupSession(pane.id)
                                 if isFocused, let remaining = visiblePanes.first(where: { $0.id != pane.id }) {
                                     AppRouter.shared.route = .terminal(remaining.id)
@@ -518,10 +523,11 @@
                             }
                         }
                         .padding(.vertical, 2)
+                        .animation(.rxMove, value: siblings.map(\.id))
                     }
                     .onAppear { reader.scrollTo(current.id) }
-                    .onChange(of: current.id) { id in withAnimation(.snappy(duration: 0.18)) { reader.scrollTo(id) } }
-                    .onChange(of: siblings.count) { _ in withAnimation(.snappy(duration: 0.18)) { reader.scrollTo(current.id) } }
+                    .onChange(of: current.id) { id in withAnimation(.rxMove) { reader.scrollTo(id) } }
+                    .onChange(of: siblings.count) { _ in withAnimation(.rxMove) { reader.scrollTo(current.id) } }
                 }
                 Button {
                     switch current.remoteType {
@@ -558,7 +564,7 @@
                 // Split group badge: shows orientation icon + pane count, click to toggle H/V, context menu to ungroup
                 Button {
                     if let firstID = items.first?.context.id {
-                        withAnimation(.snappy(duration: 0.18)) {
+                        withAnimation(.rxMove) {
                             terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next)
                         }
                     }
@@ -607,22 +613,23 @@
                 number: totalCount > 1 ? index + 1 : nil,
                 shortcut: totalCount > 1 ? Self.shortcut(index: index, count: totalCount) : nil,
                 onSplitRight: context.id == current.id ? nil : {
-                    withAnimation(.snappy(duration: 0.18)) {
+                    withAnimation(.rxMove) {
                         terminals.groupSessions(anchorID: current.id, newID: context.id, orientation: .horizontal)
                     }
                 },
                 onSplitDown: context.id == current.id ? nil : {
-                    withAnimation(.snappy(duration: 0.18)) {
+                    withAnimation(.rxMove) {
                         terminals.groupSessions(anchorID: current.id, newID: context.id, orientation: .vertical)
                     }
                 },
                 onUngroup: inSplitGroup ? {
-                    withAnimation(.snappy(duration: 0.18)) {
+                    withAnimation(.rxMove) {
                         terminals.ungroupSession(context.id)
                     }
                 } : nil
             )
             .id(context.id)
+            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
             .onDrag {
                 draggedTabID = context.id
                 return NSItemProvider(object: context.id.uuidString as NSString)
@@ -706,17 +713,20 @@
                 .buttonStyle(.plain)
                 .padding(.trailing, 6)
                 .opacity(selected || visibleInSplit || hovered ? 1 : 0)
+                .animation(.rxQuick, value: hovered)
+                .animation(.rxQuick, value: selected)
                 .accessibilityLabel("Close \(title)")
             }
             .frame(height: inSplitGroup ? RX.controlHeight - 4 : RX.controlHeight)
             .background {
-                if selected {
-                    Capsule().fill(inSplitGroup ? Color.rxAccent.opacity(0.22) : Color.primary.opacity(0.14))
-                } else if visibleInSplit {
-                    Capsule().fill(Color.primary.opacity(0.08))
-                } else if hovered {
-                    Capsule().fill(Color.primary.opacity(0.06))
-                }
+                Capsule()
+                    .fill(
+                        selected
+                            ? (inSplitGroup ? Color.rxAccent.opacity(0.22) : Color.primary.opacity(0.14))
+                            : (visibleInSplit ? Color.primary.opacity(0.08) : (hovered ? Color.primary.opacity(0.06) : Color.clear))
+                    )
+                    .animation(.rxQuick, value: selected)
+                    .animation(.rxQuick, value: hovered)
             }
             .onHover { hovered = $0 }
             .contextMenu {

@@ -27,6 +27,7 @@ struct SnippetsView: View {
 
     var body: some View {
         content
+            .rxStaggerScope()
             .onChange(of: groupNames) { _, names in
                 if let groupFilter, !names.contains(groupFilter) { self.groupFilter = nil }
             }
@@ -52,10 +53,13 @@ struct SnippetsView: View {
                 alignment: .leading,
                 spacing: RX.Space.s4
             ) {
-                ForEach(filtered) { snippet in
+                ForEach(Array(filtered.enumerated()), id: \.element.id) { index, snippet in
                     SnippetTile(snippet: snippet)
+                        .rxRise(index)
+                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
                 }
             }
+            .animation(.rxMove, value: filtered.map(\.id))
         }
     }
 
@@ -157,10 +161,7 @@ private struct SnippetTile: View {
             CodeBlock(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines), lineLimit: 4)
         }
         .rxCard()
-        .overlay(
-            RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
-                .strokeBorder(Color.rxAccent.opacity(hovered ? 0.3 : 0), lineWidth: 1)
-        )
+        .rxCardHover(hovered)
         .contentShape(RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous))
         .onHover { hovered = $0 }
         #if os(macOS)

@@ -19,7 +19,7 @@ struct EditorTabDropDelegate: DropDelegate {
 
     func dropEntered(info _: DropInfo) {
         guard let draggedID, draggedID != targetID else { return }
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(.rxMove) {
             workspace.moveDocument(fromID: draggedID, toID: targetID)
         }
     }
@@ -49,6 +49,7 @@ struct EditorSurface: View {
                         .font(.rxBody)
                         .foregroundStyle(.rxInkSecondary)
                 }
+                .transition(.opacity)
             case let .failed(message):
                 ContentUnavailableView {
                     Label("Can't open \(document.name)", systemImage: "doc.badge.ellipsis")
@@ -59,6 +60,7 @@ struct EditorSurface: View {
                         .buttonStyle(.borderedProminent)
                 }
                 .padding(RX.Space.s4)
+                .transition(.opacity)
             case .editing:
                 CodeEditor(
                     text: Binding(get: { document.text }, set: { document.text = $0 }),
@@ -68,9 +70,11 @@ struct EditorSurface: View {
                 ) { [caret = document.caret] in
                     caret.value = $0
                 }
+                .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeOut(duration: 0.18), value: document.phase)
     }
 }
 
@@ -103,12 +107,18 @@ struct EditorStatusLine: View {
                 .lineLimit(1)
                 .truncationMode(.head)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if document.saving {
-                Text("Saving…")
-            } else if document.isEdited {
-                Text("Edited")
-                    .foregroundStyle(.rxWarning)
+            ZStack(alignment: .trailing) {
+                if document.saving {
+                    Text("Saving…")
+                        .transition(.opacity)
+                } else if document.isEdited {
+                    Text("Edited")
+                        .foregroundStyle(.rxWarning)
+                        .transition(.opacity)
+                }
             }
+            .animation(.rxQuick, value: document.saving)
+            .animation(.rxQuick, value: document.isEdited)
         }
         #if os(macOS)
         .font(.callout)

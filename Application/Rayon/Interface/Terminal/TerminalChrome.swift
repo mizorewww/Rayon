@@ -38,7 +38,7 @@ struct TerminalSnapPreviewOverlay: View {
         }
         .frame(width: rect.width, height: rect.height)
         .position(x: rect.midX, y: rect.midY)
-        .animation(.snappy(duration: 0.18), value: zone)
+        .animation(.rxQuick, value: zone)
     }
 }
 
@@ -93,7 +93,7 @@ struct TerminalTabDropDelegate: DropDelegate {
 
     func dropEntered(info _: DropInfo) {
         guard let draggedID, draggedID != targetID else { return }
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(.rxMove) {
             TerminalManager.shared.moveSession(fromID: draggedID, toID: targetID)
         }
     }
@@ -175,7 +175,7 @@ struct TerminalFindBar: View {
                 .accessibilityLabel("Next Match")
             }
             Button {
-                withAnimation(.snappy(duration: 0.18)) { isPresented = false }
+                withAnimation(.rxQuick) { isPresented = false }
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.caption)
@@ -215,7 +215,7 @@ struct TerminalFindBar: View {
             if let focusTrigger {
                 base
                     .focused(focusTrigger)
-                    .onExitCommand { withAnimation(.snappy(duration: 0.18)) { isPresented = false } }
+                    .onExitCommand { withAnimation(.rxQuick) { isPresented = false } }
             } else {
                 base
             }
