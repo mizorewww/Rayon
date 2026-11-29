@@ -14,7 +14,7 @@ import SwiftUI
 
         public func makeNSView(context _: Context) -> NSVisualEffectView {
             let view = NSVisualEffectView()
-            view.material = .underWindowBackground
+            view.material = .popover
             view.blendingMode = .behindWindow
             view.state = .followsWindowActiveState
             return view
@@ -95,9 +95,17 @@ public extension View {
             .tint(.rxAccent)
     }
 
-    /// A list row on a frosted `surface`.
+    /// A list row on a frosted semi-transparent `surface`.
     func rxListRow() -> some View {
-        listRowBackground(Rectangle().fill(.regularMaterial))
+        #if os(macOS)
+            listRowBackground(Rectangle().fill(Color.rxSurface))
+        #else
+            listRowBackground(
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .overlay(Color.rxSurface)
+            )
+        #endif
     }
 }
 
@@ -123,7 +131,7 @@ public struct RXBackdrop: View {
             ZStack {
                 Color.rxWindow
                 LinearGradient(
-                    colors: [Color.rxAccent.opacity(0.10), .clear, Color.rxSeries2.opacity(0.08)],
+                    colors: [Color.rxAccent.opacity(0.12), .clear, Color.rxSeries2.opacity(0.10)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )

@@ -128,11 +128,8 @@ struct BatchRunView: View {
                 }
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                .strokeBorder(Color.rxHairline, lineWidth: 1)
-        )
+        .scrollContentBackground(.hidden)
+        .rxCardChrome(radius: RX.Radius.lg)
     }
 
     @ViewBuilder

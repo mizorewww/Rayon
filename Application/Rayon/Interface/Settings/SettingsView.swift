@@ -101,6 +101,7 @@ struct SettingsView: View {
                     }
                     // Outside the page's identity, so its terminal outlives page switches.
                     .terminalPreview(isShown: search.isEmpty && selected.previews)
+                    .containerBackground(.ultraThinMaterial, for: .window)
                     .navigationTitle(search.isEmpty ? selected.title : String(localized: "Search"))
                     // On the page itself: what is pushed over it has the
                     // stack's own Back in their place.
@@ -116,8 +117,6 @@ struct SettingsView: View {
                     }
                     .navigationDestination(for: LibrariesPage.self) { _ in LibrariesView() }
                 }
-                // The page on the window's material, as the main window has it.
-                .background(RXWindowBackground().ignoresSafeArea())
             }
             // In the sidebar, as System Settings has it: it stays put when
             // the sidebar is hidden and shown.

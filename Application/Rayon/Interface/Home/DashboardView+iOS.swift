@@ -56,6 +56,7 @@
                 }
                 .padding(RX.Space.s4)
             }
+            .scrollContentBackground(.hidden)
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle("Dashboard")
             .toolbar {

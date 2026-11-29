@@ -1,3 +1,4 @@
+import RayonDesign
 import SwiftUI
 #if os(macOS)
     import AppKit
@@ -401,9 +402,7 @@ struct KeybindingList: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
             }
-            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary, lineWidth: 1))
+            .rxCardChrome(radius: RX.Radius.lg)
             .padding(.horizontal, 20)
             .padding(.bottom, 14)
         }

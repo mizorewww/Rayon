@@ -82,15 +82,12 @@
                         }
                     }
                 }
+                .scrollContentBackground(.hidden)
                 .contextMenu(forSelectionType: Choice.self) { _ in
                 } primaryAction: { chosen in
                     if let first = chosen.first { onComplete(first) }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                        .strokeBorder(Color.rxHairline, lineWidth: 1)
-                )
+                .rxCardChrome(radius: RX.Radius.lg)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -9,11 +9,14 @@ struct TerminalPreview: View {
     let terminal: RayonTerminalView
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
         terminal
             // Nothing typed here goes anywhere; keep the keyboard out of it.
             .allowsHitTesting(false)
             .accessibilityLabel(Text("Terminal preview", bundle: .module))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color.rxHairline, lineWidth: 1))
+            .shadow(color: .black.opacity(0.14), radius: 10, x: 0, y: 3)
     }
 
     static func makeTerminal() -> RayonTerminalView {

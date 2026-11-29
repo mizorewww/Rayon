@@ -45,6 +45,7 @@
                     .padding(RX.Space.s4)
                     .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 }
+                .scrollContentBackground(.hidden)
             }
             .background {
                 ZStack {
@@ -119,8 +120,10 @@
                     .frame(height: 56)
                     .background(
                         Capsule()
-                            .fill(.thickMaterial)
-                            .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
+                            .fill(.ultraThinMaterial)
+                            .overlay(Capsule().fill(Color.rxSurface))
+                            .overlay(Capsule().strokeBorder(Color.rxHairline, lineWidth: 0.75))
+                            .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
                     )
                     if let suggestion {
                         Button {
@@ -220,7 +223,12 @@
                 .foregroundStyle(.rxInk)
                 .padding(.horizontal, 12)
                 .frame(height: 32)
-                .background(Capsule().fill(.regularMaterial))
+                .background(
+                    Capsule()
+                        .fill(.ultraThinMaterial)
+                        .overlay(Capsule().fill(Color.rxSurface))
+                        .overlay(Capsule().strokeBorder(Color.rxHairline, lineWidth: 0.5))
+                )
             }
             .buttonStyle(.plain)
             .contextMenu {

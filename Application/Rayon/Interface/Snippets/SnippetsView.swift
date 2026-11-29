@@ -88,6 +88,7 @@ struct SnippetsView: View {
             ScrollView {
                 cards.padding(RX.Space.s4)
             }
+            .scrollContentBackground(.hidden)
             .background(RXBackdrop().ignoresSafeArea())
             .searchable(text: $searchText, prompt: "Search snippets")
             .navigationTitle("Snippets")

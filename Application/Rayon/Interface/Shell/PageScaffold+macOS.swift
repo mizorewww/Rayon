@@ -53,6 +53,7 @@
                         .padding(.bottom, RX.Space.s6)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .scrollContentBackground(.hidden)
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         header
@@ -209,17 +210,12 @@
     }
 
     extension View {
-        /// Wraps a macOS `Table` in rounded card chrome and clears AppKit's
-        /// opaque `NSTableView.cornerView` above the vertical scroller.
+        /// Wraps a macOS `Table` in semi-transparent layered card chrome and clears
+        /// AppKit's opaque `NSTableView.cornerView` above the vertical scroller.
         func rxTableCard() -> some View {
             scrollContentBackground(.hidden)
                 .background(TableCornerCleaner())
-                .background(Color.rxSurface)
-                .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                        .strokeBorder(Color.rxHairline, lineWidth: 1)
-                )
+                .rxCardChrome(radius: RX.Radius.lg)
         }
     }
 

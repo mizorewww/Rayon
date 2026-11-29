@@ -33,6 +33,7 @@
                 }
                 .padding(RX.Space.s4)
             }
+            .scrollContentBackground(.hidden)
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle(redaction == .all ? String(localized: "Monitor") : session.machine.name)
             .navigationBarTitleDisplayMode(.inline)
