@@ -377,7 +377,7 @@
                         }
                     }
                 }
-                .width(min: 74, ideal: 90)
+                .width(min: 68, ideal: 84)
                 .customizationID("name")
 
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
@@ -390,7 +390,7 @@
                             .truncationMode(.middle)
                     }
                 }
-                .width(min: 82, ideal: 98)
+                .width(min: 78, ideal: 92)
                 .customizationID("address")
 
                 TableColumn("Identity") { machine in
@@ -398,7 +398,7 @@
                         .foregroundStyle(machine.associatedIdentity == nil ? .secondary : .primary)
                         .lineLimit(1)
                 }
-                .width(min: 48, ideal: 58, max: 120)
+                .width(min: 46, ideal: 56, max: 116)
                 .customizationID("identity")
 
                 TableColumn("CPU") { machine in
@@ -412,7 +412,7 @@
                         }
                     }
                 }
-                .width(min: 36, ideal: 40, max: 52)
+                .width(min: 34, ideal: 38, max: 50)
                 .customizationID("cpu")
 
                 TableColumn("Last used", value: \.lastConnection) { machine in
@@ -420,7 +420,7 @@
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                .width(min: 56, ideal: 66, max: 104)
+                .width(min: 52, ideal: 62, max: 98)
                 .customizationID("lastUsed")
 
                 TableColumn("Tools") { machine in
@@ -433,9 +433,10 @@
                             ServerToolButtons(machine: machine)
                         }
                     }
+                    .tint(nil)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .width(min: 140, ideal: 146, max: 162)
+                .width(min: 158, ideal: 162, max: 172)
                 .customizationID("tools")
             } rows: {
                 if !hasFolders, groups.count == 1, groups[0].name.isEmpty {
@@ -506,18 +507,24 @@
     /// `Monitor`, and `Desktop`, fitting every tool cleanly even at 940×600.
     struct ServerToolButtons: View {
         let machine: RDMachine
+        @Environment(\.backgroundProminence) private var backgroundProminence
 
         var body: some View {
+            let emphasized = backgroundProminence == .increased
             HStack(spacing: 3) {
-                Button(ServerTool.terminal.title) { ServerTool.terminal.show(machine.id) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .help(ServerTool.terminal.help(for: machine))
+                Button { ServerTool.terminal.show(machine.id) } label: {
+                    Text(ServerTool.terminal.title)
+                        .foregroundStyle(emphasized ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help(ServerTool.terminal.help(for: machine))
                 let others: [ServerTool] = machine.hasRemoteDesktop ? [.files, .monitor, .desktop] : [.files, .monitor]
                 ForEach(others) { tool in
                     Button { tool.show(machine.id) } label: {
                         Label(tool.title, systemImage: tool.systemImage)
                             .labelStyle(.iconOnly)
+                            .foregroundStyle(emphasized ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -525,6 +532,7 @@
                     .accessibilityLabel(tool.title)
                 }
             }
+            .tint(nil)
             .fixedSize()
         }
     }
