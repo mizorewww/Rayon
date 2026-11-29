@@ -30,10 +30,15 @@ struct ServerEditor: View {
 
     /// - Parameter template: what a new server starts from (a host found
     ///   nearby); nothing is saved until Add.
-    init(machine: RDMachine.ID? = nil, template: RDMachine? = nil) {
+    /// - Parameter initialFolder: folder name pre-filled when adding a server.
+    init(machine: RDMachine.ID? = nil, template: RDMachine? = nil, initialFolder: String = "") {
         self.machine = machine
         let read = machine.flatMap { RayonStore.shared.machine($0) } ?? template
-        _draft = State(initialValue: read.map { ServerDraft($0, folder: RayonStore.shared.folderName(of: $0)) } ?? ServerDraft())
+        var initial = read.map { ServerDraft($0, folder: RayonStore.shared.folderName(of: $0)) } ?? ServerDraft()
+        if machine == nil, !initialFolder.isEmpty {
+            initial.folder = initialFolder
+        }
+        _draft = State(initialValue: initial)
         banner = read?.lastBanner ?? ""
     }
 

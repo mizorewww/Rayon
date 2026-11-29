@@ -16,8 +16,15 @@
             RayonUtil.presentModalSheet(rootView: ServerEditor(machine: machine))
         }
 
-        static func create() {
-            RayonUtil.presentModalSheet(rootView: ServerEditor())
+        static func create(from template: RDMachine? = nil, inFolder folder: String = "") {
+            RayonUtil.presentModalSheet(rootView: ServerEditor(template: template, initialFolder: folder))
+        }
+
+        /// Opens a terminal for each server in order.
+        static func openTerminals(_ machines: [RDMachine.ID]) {
+            for machine in machines {
+                openTerminal(machine)
+            }
         }
 
         /// The server's terminal on its page: the one open, else a new one.

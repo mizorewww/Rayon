@@ -2,10 +2,10 @@
 //  ServersView+macOS.swift
 //  Rayon
 //
-//  All servers in a Table, a section per folder: sortable columns that can
-//  be hidden, several selected at once for Open Terminals, Move to Folder
-//  and Delete, a double click or Return for a terminal; search, redaction,
-//  Open Terminals… and New Server.
+//  All servers in Finder-style List or Folder Icon view: collapsible folder
+//  sections and drag-and-drop between folders, double-click to open folders or
+//  terminals, multi-selection actions, search, redaction, Open Terminals… and
+//  New Server.
 //
 
 #if os(macOS)
@@ -14,13 +14,20 @@
     import RayonModule
     import SwiftUI
 
+    enum ServersDisplayMode: String {
+        case list
+        case icons
+    }
+
     struct ServersView: View {
         private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
+        @AppStorage("servers.displayMode") private var displayMode: ServersDisplayMode = .list
 
         @State private var searchText = ""
         @State private var selection = Set<RDMachine.ID>()
         @State private var sortOrder = [KeyPathComparator(\RDMachine.name, comparator: .localizedStandard)]
+        @State private var openedFolderID: RDFolder.ID?
 
         var body: some View {
             PageScaffold(
@@ -28,9 +35,23 @@
                 search: $searchText,
                 searchPrompt: "Search servers",
                 primary: ToolbarAction("New Server", systemImage: "plus", primary: true) {
-                    ServerActions.create()
+                    createServer()
                 }
             ) {
+                Picker("View", selection: $displayMode) {
+                    Image(systemName: "list.bullet")
+                        .accessibilityLabel("List")
+                        .help("Show servers in a list")
+                        .tag(ServersDisplayMode.list)
+                    Image(systemName: "square.grid.2x2")
+                        .accessibilityLabel("Folders")
+                        .help("Show servers in folders")
+                        .tag(ServersDisplayMode.icons)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help("Switch between list and folder views")
             } trailing: {
                 FolderToolbarMenu(importSSHConfig: importSSHConfigFromToolbar)
                 RedactionMenu()
@@ -47,9 +68,28 @@
                     }
                 }
             } content: {
-                ServersContent(searchText: searchText, selection: $selection, sortOrder: $sortOrder)
+                ServersContent(
+                    displayMode: displayMode,
+                    searchText: searchText,
+                    selection: $selection,
+                    sortOrder: $sortOrder,
+                    openedFolderID: $openedFolderID,
+                    importSSHConfig: importSSHConfigFromToolbar
+                )
             }
             .focusedSceneValue(\.deleteSelection, selection.isEmpty ? nil : { ServerActions.delete(Array(selection)) })
+        }
+
+        private func createServer() {
+            if displayMode == .icons,
+               let openedFolderID,
+               let folder = store.folder(openedFolderID),
+               !folder.isLinked
+            {
+                ServerActions.create(inFolder: folder.name)
+            } else {
+                ServerActions.create()
+            }
         }
 
         private func importSSHConfigFromToolbar() {
@@ -60,11 +100,16 @@
     /// Isolates `store.machines` / `store.folders` observation inside the page
     /// content so server updates never rebuild `PageScaffold` or `NSToolbarView`.
     private struct ServersContent: View {
+        let displayMode: ServersDisplayMode
         let searchText: String
         @Binding var selection: Set<RDMachine.ID>
         @Binding var sortOrder: [KeyPathComparator<RDMachine>]
+        @Binding var openedFolderID: RDFolder.ID?
+        let importSSHConfig: () -> Void
+
         private var store: RayonStore { .shared }
         @State private var groupCache = ServerGroupCache()
+        @State private var collapsedFolderIDs = Set<String>()
 
         var body: some View {
             if !store.hasMachines, !store.hasFolders {
@@ -74,21 +119,82 @@
                     Button("New Server") { ServerActions.create() }
                         .buttonStyle(.borderedProminent)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .rxCard()
+                .contextMenu {
+                    ServersBackgroundContextMenu(importSSHConfig: importSSHConfig)
+                }
             } else {
                 let groups = groupCache.groups(in: store, matching: searchText, sortedBy: sortOrder)
-                ServersTable(
-                    groups: groups,
-                    identityUsernames: store.identityUsernames,
-                    selection: $selection,
-                    sortOrder: $sortOrder
-                )
-                .overlay {
-                    if !searchText.isEmpty, groups.isEmpty {
-                        ContentUnavailableView.search(text: searchText)
+                switch displayMode {
+                case .list:
+                    ServersTable(
+                        groups: groups,
+                        hasFolders: store.hasFolders,
+                        searchText: searchText,
+                        identityUsernames: store.identityUsernames,
+                        selection: $selection,
+                        sortOrder: $sortOrder,
+                        collapsedFolderIDs: $collapsedFolderIDs,
+                        importSSHConfig: importSSHConfig
+                    )
+                    .overlay {
+                        if !searchText.isEmpty, groups.isEmpty {
+                            ContentUnavailableView.search(text: searchText)
+                        }
                     }
+                case .icons:
+                    ServersFinderGridView(
+                        groups: groups,
+                        searchText: searchText,
+                        sortOrder: sortOrder,
+                        identityUsernames: store.identityUsernames,
+                        selection: $selection,
+                        openedFolderID: $openedFolderID,
+                        importSSHConfig: importSSHConfig
+                    )
                 }
+            }
+        }
+    }
+
+    struct FolderCollapseControls {
+        let canExpandAll: Bool
+        let canCollapseAll: Bool
+        let expandAll: () -> Void
+        let collapseAll: () -> Void
+    }
+
+    /// Background right-click menu on empty space in List or Folder Icon view.
+    struct ServersBackgroundContextMenu: View {
+        var openedFolder: RDFolder? = nil
+        let importSSHConfig: () -> Void
+        var folderControls: FolderCollapseControls? = nil
+
+        var body: some View {
+            if let openedFolder, !openedFolder.isLinked {
+                Button("New Server in \"\(openedFolder.name)\"…", systemImage: "plus") {
+                    ServerActions.create(inFolder: openedFolder.name)
+                }
+            } else {
+                Button("New Server…", systemImage: "plus") {
+                    ServerActions.create()
+                }
+            }
+            Button("New Folder…", systemImage: "folder.badge.plus") {
+                FolderActions.newFolder()
+            }
+            Button("Import ~/.ssh/config…", systemImage: "square.and.arrow.down", action: importSSHConfig)
+            if let folderControls {
+                Divider()
+                Button("Expand All Folders", systemImage: "arrow.up.left.and.arrow.down.right") {
+                    withAnimation(.rxQuick) { folderControls.expandAll() }
+                }
+                .disabled(!folderControls.canExpandAll)
+                Button("Collapse All Folders", systemImage: "arrow.down.right.and.arrow.up.left") {
+                    withAnimation(.rxQuick) { folderControls.collapseAll() }
+                }
+                .disabled(!folderControls.canCollapseAll)
             }
         }
     }
@@ -167,9 +273,13 @@
 
     private struct ServersTable: View {
         let groups: [ServerGroup]
+        let hasFolders: Bool
+        let searchText: String
         let identityUsernames: [RDIdentity.ID: String]
         @Binding var selection: Set<RDMachine.ID>
         @Binding var sortOrder: [KeyPathComparator<RDMachine>]
+        @Binding var collapsedFolderIDs: Set<String>
+        let importSSHConfig: () -> Void
         @ObservedObject private var monitors = MonitorCenter.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
         /// Which columns are shown, their order and widths.
@@ -180,6 +290,13 @@
                 monitors.sessions.map { ($0.machine.id, $0) },
                 uniquingKeysWith: { first, _ in first }
             )
+            let collapseControls: FolderCollapseControls? = hasFolders ? FolderCollapseControls(
+                canExpandAll: !collapsedFolderIDs.isEmpty,
+                canCollapseAll: groups.contains { !collapsedFolderIDs.contains($0.id) },
+                expandAll: { collapsedFolderIDs.removeAll() },
+                collapseAll: { collapsedFolderIDs = Set(groups.map(\.id)) }
+            ) : nil
+
             Table(of: RDMachine.self, selection: $selection, sortOrder: $sortOrder, columnCustomization: $columns) {
                 TableColumn("Name", value: \.name, comparator: .localizedStandard) { machine in
                     VStack(alignment: .leading, spacing: 1) {
@@ -210,7 +327,7 @@
                 .customizationID("address")
 
                 TableColumn("Identity") { machine in
-                    Text(identityName(machine))
+                    Text(ServerIdentityDisplay.name(for: machine, in: identityUsernames))
                         .foregroundStyle(machine.associatedIdentity == nil ? Color.rxInkSecondary : Color.rxInk)
                         .lineLimit(1)
                 }
@@ -255,39 +372,56 @@
                 .customizationID("tools")
             } rows: {
                 ForEach(groups) { group in
-                    Section {
-                        ForEach(group.machines) { TableRow($0) }
+                    Section(isExpanded: expandedBinding(for: group.id)) {
+                        ForEach(group.machines) { machine in
+                            TableRow(machine)
+                                .draggable(machine.id.uuidString)
+                        }
                     } header: {
-                        FolderHeader(name: group.name, count: group.machines.count)
+                        FolderHeader(
+                            name: group.name,
+                            folder: group.folder,
+                            machines: group.machines.map(\.id),
+                            isExpanded: expandedBinding(for: group.id)
+                        )
                     }
                 }
             }
             .rxTableCard()
             .contextMenu(forSelectionType: RDMachine.ID.self) { chosen in
-                if chosen.count == 1, let machine = chosen.first {
-                    ServerContextMenu(machine: machine)
-                } else if !chosen.isEmpty {
-                    let machines = RayonStore.shared.machines.map(\.id).filter(chosen.contains)
-                    Button("Open \(machines.count) Terminals", systemImage: ServerTool.terminal.systemImage) {
-                        for machine in machines { AppRouter.shared.openTerminal(machine: machine) }
-                    }
-                    MoveToFolderMenu(machines: machines)
-                    Section {
-                        Button("Delete \(machines.count) Servers…", systemImage: "trash", role: .destructive) {
-                            ServerActions.delete(machines)
-                        }
-                    }
+                if chosen.isEmpty {
+                    ServersBackgroundContextMenu(
+                        importSSHConfig: importSSHConfig,
+                        folderControls: collapseControls
+                    )
+                } else {
+                    ServerSelectionContextMenu(chosen: chosen)
                 }
             } primaryAction: { chosen in
                 for machine in chosen { ServerTool.terminal.show(machine) }
             }
         }
 
-        private func identityName(_ machine: RDMachine) -> String {
+        private func expandedBinding(for groupID: String) -> Binding<Bool> {
+            Binding(
+                get: { !searchText.isEmpty || !collapsedFolderIDs.contains(groupID) },
+                set: { expanded in
+                    if expanded {
+                        collapsedFolderIDs.remove(groupID)
+                    } else {
+                        collapsedFolderIDs.insert(groupID)
+                    }
+                }
+            )
+        }
+    }
+
+    enum ServerIdentityDisplay {
+        static func name(for machine: RDMachine, in usernames: [RDIdentity.ID: String]) -> String {
             guard let uid = machine.associatedIdentity else {
                 return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
             }
-            guard let username = identityUsernames[uid], !username.isEmpty else {
+            guard let username = usernames[uid], !username.isEmpty else {
                 return String(localized: "Missing")
             }
             return machine.sshUsernameOverride ?? username
@@ -296,7 +430,7 @@
 
     /// Primary `Terminal` button plus compact bordered icon buttons for `Files`,
     /// `Monitor`, and `Desktop`, fitting every tool cleanly even at 940×600.
-    private struct ServerToolButtons: View {
+    struct ServerToolButtons: View {
         let machine: RDMachine
 
         var body: some View {
@@ -322,7 +456,7 @@
     }
 
     /// Mounted only on UU Remote rows so SSH rows never subscribe to `UURemoteAccount`.
-    private struct UUDeviceStatus: View {
+    struct UUDeviceStatus: View {
         let machine: RDMachine
         @ObservedObject private var account = UURemoteAccount.shared
 
@@ -338,7 +472,7 @@
     }
 
     /// Mounted only on UU Remote rows to disable tools when signed out or offline.
-    private struct UUDeviceReachable<Content: View>: View {
+    struct UUDeviceReachable<Content: View>: View {
         let deviceID: String
         @ViewBuilder let content: Content
         @ObservedObject private var account = UURemoteAccount.shared

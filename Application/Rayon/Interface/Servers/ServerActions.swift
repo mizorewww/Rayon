@@ -148,6 +148,31 @@ struct ServerContextMenu: View {
     }
 }
 
+/// Context menu for one or several selected servers in List or Icon view.
+struct ServerSelectionContextMenu: View {
+    let chosen: Set<RDMachine.ID>
+
+    @ViewBuilder var body: some View {
+        if chosen.count == 1, let machine = chosen.first {
+            ServerContextMenu(machine: machine)
+        } else if !chosen.isEmpty {
+            let machines = RayonStore.shared.machines.map(\.id).filter(chosen.contains)
+            Button("Open \(machines.count) Terminals", systemImage: ServerTool.terminal.systemImage) {
+                ServerActions.openTerminals(machines)
+            }
+            Button("New Folder with Selection (\(machines.count) Items)…", systemImage: "folder.badge.plus") {
+                FolderActions.newFolder(moving: machines)
+            }
+            MoveToFolderMenu(machines: machines)
+            Section {
+                Button("Delete \(machines.count) Servers…", systemImage: "trash", role: .destructive) {
+                    ServerActions.delete(machines)
+                }
+            }
+        }
+    }
+}
+
 extension ServerTool {
     /// The menu item that opens the tool.
     var openTitle: LocalizedStringResource {

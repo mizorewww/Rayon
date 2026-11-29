@@ -6,11 +6,12 @@
 import RayonModule
 import SwiftUI
 
-/// A folder of servers as the Servers page lists it; "" names Default.
+/// A folder of servers as the Servers page lists it; "" names Default (`folder == nil`).
 struct ServerGroup: Identifiable {
     let name: String
+    let folder: RDFolder?
     let machines: [RDMachine]
-    var id: String { name }
+    var id: String { folder?.id.uuidString ?? "__default__" }
 }
 
 extension RayonStore {
@@ -28,15 +29,19 @@ extension RayonStore {
         }
         // One group per name: folders of the same name from two devices
         // would list their servers twice.
-        var names: [String] = []
+        var entries: [(name: String, folder: RDFolder?)] = []
         var seen = Set<String>()
-        for folder in folders where seen.insert(folder.name).inserted { names.append(folder.name) }
+        for folder in folders where seen.insert(folder.name).inserted {
+            entries.append((folder.name, folder))
+        }
         // A server whose folder is gone is with the default ones.
-        if inside[""] != nil, seen.insert("").inserted { names.append("") }
-        return names.compactMap { name in
-            let machines = inside[name]?.sorted(using: order) ?? []
+        if inside[""] != nil, seen.insert("").inserted {
+            entries.append(("", nil))
+        }
+        return entries.compactMap { entry in
+            let machines = inside[entry.name]?.sorted(using: order) ?? []
             if machines.isEmpty, !search.isEmpty { return nil }
-            return ServerGroup(name: name, machines: machines)
+            return ServerGroup(name: entry.name, folder: entry.folder, machines: machines)
         }
     }
 }
@@ -104,6 +109,7 @@ final class ServerGroupCache {
             guard group.machines.contains(where: { replacements[$0.id] != nil }) else { return group }
             return ServerGroup(
                 name: group.name,
+                folder: group.folder,
                 machines: group.machines.map { replacements[$0.id] ?? $0 }
             )
         }
