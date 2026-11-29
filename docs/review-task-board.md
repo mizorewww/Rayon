@@ -35,8 +35,8 @@
   - [x] **1C (`AUDIT-WHEELS`)**: Full inventory of remaining hand-rolled wheels vs Apple SDKs / `../FlowDown` / mature libraries
   - [x] **1D (`AUDIT-LOC-ABSTRACTIONS`)**: LOC slimming opportunities, over-abstraction, over-testing, and over-defensiveness audit
 - [x] **Phase 2**: Synthesize Atomic Execution Backlog & Multi-Dimensional Reviewer Rubric
-- [ ] **Phase 3**: Execute Atomic Refactoring & Optimization Waves (Subagents + Atomic Commit + Immediate Push per item)
-- [ ] **Phase 4**: Independent Subagent `cua-driver` UI/UX + Performance + Code Review Loop (repeat fix -> commit -> push -> re-verify until 0 issues)
+- [x] **Phase 3**: Execute Atomic Refactoring & Optimization Waves (Subagents + Atomic Commit + Immediate Push per item)
+- [x] **Phase 4**: Independent Subagent `cua-driver` UI/UX + Performance + Code Review Loop (repeat fix -> commit -> push -> re-verify until 0 issues)
 
 ---
 
@@ -836,7 +836,7 @@ All **83 test files (`11,674` LOC)** across `Foundation/*/Tests/**`, `Applicatio
 | **T32** | W9 | `shell`, `settings`, `servers` | Activate sidebar routes in two phases (`< 2 ms` synchronous Frame-0 header/toolbar/highlight commit + cancellable Frame-1 table/grid mount, removing `.rxPageTransition` full-page `opacity: 0` blanking), keep `ServerGroupCache.shared` warm across route switches & render flat `ServersTable` rows when no folders exist, and eliminate 120 Hz Settings sidebar open/reopen flicker (`VStack` Frame-0 sidebar layout, settled initial reveal, and `orderOut` warm window reuse on close) | `User Feedback` | `DONE` | `ce5eb0d9` | `YES` |
 | **T33** | W10 | `shell`, `settings`, `design`, `monitor` | Eliminate first-open Settings window blink (`alphaValue: 0 -> 1` & `.defaultLaunchBehavior(.suppressed)`), replace adaptive grid reflows & `DeferredMountGate` with synchronous `DeterministicGrid` column calculation, and host macOS places, sessions, and unified toolbar slots in AppKit keep-alive `NSView.isHidden` decks with 120 Hz CoreAnimation entrance-first cold reveals, warm `< 2 ms` subtree swaps, and paused background observers | `User Feedback` | `DONE` | `401cca5e` | `YES` |
 | **T34** | R4 | `macos`, `shell`, `terminal`, `files`, `editor`, `servers` | Compact `Terminal`, `Files`, and `Editor` toolbars with `ToolbarActionGroup` capsules and `.fit`-distributed `ServerToolSwitcher`, add live multi-item `NSMenu` `menuFormRepresentation` & prune dead `.principal` branches in `KeepAliveDeck` (`[R4-01]`), drive `ToolbarSlotNSView` + `KeepAliveToolbarSlot` sizing via Auto Layout constraints & coordinated `ShellDeckStore` frame updates with zero manual `frame.size` mutation (`[R4-02]`), and style `ServerToolButtons` via `backgroundProminence` + `.tint(nil)` + `158 pt` `Tools` column min-width for crisp white-on-indigo selected rows (`[R4-03]`) | `R4-01`..`R4-03` | `DONE` | `6c9314f8` | `YES` |
-| **T35** | R5 | `macos`, `shell`, `servers`, `files`, `design` | Re-measure `ToolbarSlotNSView` on in-place SwiftUI geometry/layout changes and re-anchor `NSToolbarItemViewer` post-frame, enumerate all `ToolbarActionGroup`, `ToolbarOverflowItemView`, and recursive Accessibility actions in `ToolbarOverflowMenuController`, lock unified toolbar `displayMode = .iconOnly` with KVO-guarded `"Tools"` / `"Actions"` labels (`[R5-01]`), widen `ServersTable` `Tools` column (`min: 172, ideal: 176, max: 186`, `ServersTableColumns.v4`) with tighter `ServerToolButtons` spacing so `Desktop` sits inside `940×600` row selection (`[R5-02]`), and adapt `RXTag` & `FileTable` `FileRowIcon` to `backgroundProminence == .increased` (`[R5-03]`) | `R5-01`..`R5-03` | `DONE` | _self_ | `YES` |
+| **T35** | R5 | `macos`, `shell`, `servers`, `files`, `design` | Re-measure `ToolbarSlotNSView` on in-place SwiftUI geometry/layout changes and re-anchor `NSToolbarItemViewer` post-frame, enumerate all `ToolbarActionGroup`, `ToolbarOverflowItemView`, and recursive Accessibility actions in `ToolbarOverflowMenuController`, lock unified toolbar `displayMode = .iconOnly` with KVO-guarded `"Tools"` / `"Actions"` labels (`[R5-01]`), widen `ServersTable` `Tools` column (`min: 172, ideal: 176, max: 186`, `ServersTableColumns.v4`) with tighter `ServerToolButtons` spacing so `Desktop` sits inside `940×600` row selection (`[R5-02]`), and adapt `RXTag` & `FileTable` `FileRowIcon` to `backgroundProminence == .increased` (`[R5-03]`) | `R5-01`..`R5-03` | `DONE` | `395e2b42` | `YES` |
 
 <!-- END SECTION: EXECUTION-BACKLOG -->
 
@@ -871,7 +871,8 @@ All **83 test files (`11,674` LOC)** across `Foundation/*/Tests/**`, `Applicatio
 - **Round 2 (Post-R1-Fixes Full Review — Commit `02f084a4`)**: **`CHANGES_REQUESTED` (6 issues: 3 `P1`, 3 `P2` — resolved in `T28` `1834a641` & `T30` `cee4de11`)**
 - **Round 3 (Final Full-Spectrum Review — Commit `9a7e15ab`)**: **`CHANGES_REQUESTED` (6 issues: 1 `P0`, 3 `P1`, 2 `P2` — addressed in `T31` `1fa9caa1`, `T32` `ce5eb0d9` & `T33` `401cca5e`)**
 - **Round 4 (Post-T31..T33 Full-Spectrum Review — Commit `401cca5e`)**: **`CHANGES_REQUESTED` (3 issues: 2 `P1`, 1 `P2` — addressed in `T34` `6c9314f8`)**
-- **Round 5 (Post-T34 Independent Full-Spectrum Review — Commit `6c9314f8`)**: **`CHANGES_REQUESTED` (3 issues: 1 `P1`, 2 `P2` — addressed in `T35`)**
+- **Round 5 (Post-T34 Independent Full-Spectrum Review — Commit `6c9314f8`)**: **`CHANGES_REQUESTED` (3 issues: 1 `P1`, 2 `P2` — addressed in `T35` `395e2b42`)**
+- **Round 6 (Post-T35 Independent Full-Spectrum Review — Commit `395e2b42`)**: **`PASS (0 issues)`**
 
 ---
 
@@ -1411,6 +1412,52 @@ All benchmarks executed sequentially inside `rayon-qa` macOS 26 VM (`RAYON_BENCH
 - **`[R5-03]` (Focused selected-row contrast on `RXTag` and `FileTable` `FileRowIcon`)**:
   - Updated `RXTag` (`Status.swift`) and extracted `FileRowIcon` (`FileTable+macOS.swift`) to read `@Environment(\.backgroundProminence)`: when `.increased`, `RXTag` renders `.white` foreground over `Color.white.opacity(0.20)` pill fill and `FileRowIcon` renders `.white` (directories) / `.white.opacity(0.85)` (files).
   - Verified visually in `rayon-qa` across Light Mode (focused indigo + unfocused `#DCDCDC` grey) and Dark Mode on `Port Forward` (`RXTag("Listen local")`) and `Files` (`apt` folder row): crisp `> 8:1` white-on-indigo contrast when focused, automatically reverting to dark/accent ink when unfocused or unselected.
+
+---
+
+### Round 6 Full-Spectrum Audit Report (`395e2b42` vs Round 5 `6c9314f8` & Baseline `a582eea2`)
+
+- **VERDICT**: **`PASS (0 issues)`** (`0` `P0`, `0` `P1`, `0` `P2`)
+
+#### 1. Build, Test, License, Localization & Code Hygiene Gate Summary
+
+| Gate | Command / Check | Result | Notes |
+| :--- | :--- | :---: | :--- |
+| **macOS Debug Build (VM ad-hoc)** | `CODE_SIGN_IDENTITY=- make build-macos` | **PASS** | Pushed to `rayon-qa` (`192.168.64.2`), registered via `lsregister`, `BuildInfo.plist` `GitCommit = 395e2b4244` verified |
+| **iOS Simulator Build** | `make build-ios` | **PASS** | Zero errors across shared & `+iOS` views |
+| **All 8 Swift Package Test Suites + Privacy Check** | `make test` | **PASS** | Zero failures (`Logger`, `MachineStatus`, `MachineStatusView`, `RayonEditor`, `RayonModule`, `RayonSSH`, `RayonTerminal`, `Telemetry` + 6 privacy manifests) |
+| **Dependency License Audit** | `make scan-license` | **PASS** | Every pinned `Package.resolved` URL accounted for |
+| **String Catalog Audit** | `make check-localization` | **PASS** | `0` problems across all 9 `.xcstrings` catalogs (with both macOS & iOS `.stringsdata` built) |
+| **Commit Diff, Lifecycle & Concurrency Audit (`6c9314f8..395e2b42`)** | `Prod: 316 files / 55,355 LOC`, `Test: 76 files / 10,091 LOC` (`65,446` total) | **PASS** | `0` `@unchecked Sendable`, `0` `nonisolated(unsafe)`, `0` `usleep`, `0` `Timer.scheduledTimer`, `0` view-body `?? RDMachine()` sentinels, `0` Auto Layout / KVO / SwiftUI runtime stderr warnings; `NSKeyValueObservation`s on `NSToolbarItem.menuFormRepresentation` & `label` guard re-entrancy via `isApplyingItemMetadata` and capture `[weak self]` with automatic `deinit` invalidation; `CFRunLoopObserver` at `.beforeWaiting` (`CFIndex.max`) is non-repeating (`repeats == false`), removes itself on first fire, and captures `[weak self]`; `ToolbarHostingView.layout()` caches `lastObservedSize` and defers refresh via `scheduleSizeRefresh()` (`isSizeRefreshScheduled`); `ToolbarOverflowItemView` overrides `hitTest -> nil` & `isAccessibilityElement -> false`, and `ToolbarOverflowMenuController` captures `weak slotView` / `segmented` / `button` / `element` / `sourceMenu` |
+
+#### 2. Quantitative Performance & Idle CPU Sanity (`rayon-qa`, Zero Concurrent Host Load)
+
+| Operation | Baseline (`ms`) | Round 5 (`6c9314f8`) (`ms`) | Round 6 (`395e2b42`) (`ms`) | Verdict |
+| :--- | ---: | ---: | ---: | :---: |
+| **`page monitor` (`KeepAliveDeck` warm `n=3`)** | `409.11` | `64.15` | **`60.34`** (`52.69` longest) | **6.8× faster than Baseline** |
+| **`page snippets` (`KeepAliveDeck` warm `n=3`)** | `154.80` | `41.92` | **`46.48`** (`46.41` longest) | **3.3× faster than Baseline** |
+| **`page home` / `dashboard` / `desktops` / `forwards` (`KeepAliveDeck` warm `n=3`)** | `84.9` / `120.2` / `218.8` / `214.0` | `61.3` / `62.9` / `88.1` / `81.3` | **`67.95` / `70.89` / `73.05` / `77.50`** | **1.3×–3.0× faster than Baseline** |
+| **`page files` / `identities` / `servers` / `terminal` (`KeepAliveDeck` warm `n=3`)** | `197.0` / `271.9` / `313.9` / `164.0` | `87.7` / `60.9` / `92.1` / `88.0` | **`80.28` / `81.65` / `99.85` / `105.44`** | **1.6×–3.3× faster than Baseline** |
+| **`change on forwards` / `home` / `monitor` / `files` / `snippets` / `dashboard` / `identities` / `terminal` / `desktops`** | `14.6–37.9` | `1.66–11.78` | **`1.06–6.78`** | **All `< 7 ms` (`< 0.5 frame`)** |
+| **`change on servers` (200 rows, 10 folders, List mode)** | `64.05` | `15.52` / `19.76` | **`13.49`** | **4.7× faster than Baseline (`< 1 frame`)** |
+| **`1 ms` `sample` on Idle `Servers` (all 10 routes + toolbars warm)** | — | — | **`769 / 769` (`100.0%`) in `mach_msg2_trap`** | **`0` `ToolbarSlot` / KVO / `ghostty_surface_draw` samples** |
+| **`1 ms` `sample` on Idle `Dashboard` (all 10 routes + toolbars warm)** | — | — | **`767 / 767` (`100.0%`) in `mach_msg2_trap`** | **`0` `ToolbarSlot` / KVO / `ghostty_surface_draw` samples** |
+
+#### 3. Independent Live `cua-driver` GUI, Accessibility & `lldb` Verification (`940×600` & `1024×678`, Light + Dark Mode)
+
+24 live window/desktop/sheet PNG screenshots and AX trees were captured in `rayon-qa` and visually inspected via `read_file`:
+
+- **`[R5-01]` (`PASS` — In-Place Dynamic Toolbar Reflow, Real Click Hit-Testing, `.iconOnly` & Complete `menuFormRepresentation`)**:
+  - **Bidirectional in-place `false -> true -> false -> true` `Reconnect` reflow at `940×600` (`940×652` frame)**: Opened `Terminal` from `Servers` on a 5-tool VNC server (`aaa-5tool`, `127.0.0.1:22229` against a `2.5s` TCP hold socket) with all 5 `ServerToolSwitcher` segments mounted (`Terminal | Files | Editor | Monitor | Desktop`). Verified all 4 states without changing routes: (1) `context.closed == false` (`0` `Reconnect`, `[A− | A+]` + `[×]`), (2) in-place SSH failure `false -> true` (`1` `Reconnect` dynamically inserted), (3) real mouse click on `Reconnect` `(852, 26)` flipping `true -> false` (`0` `Reconnect`, `[A− | A+]` gliding back rightward), and (4) second in-place failure `false -> true` (`1` `Reconnect`). Across all 4 states, `Close Tab` (`×`) stayed **100% unclipped inside the `8.0 pt` right margin (`x = 881..932` inside `940`)** with **`0` `[»]` overflow items**.
+  - **`Servers` `FolderToolbarMenu` & `RedactionMenu` real click & visual alignment**: Verified in both Light Mode and Dark Mode at `940×652` and `1024×678` that both `38×30` Liquid Glass menu capsules align cleanly with adjacent toolbar controls and open their pop-up `NSMenu`s (`New Folder…` / `Import ~/.ssh/config…` / `Link UU Remote Account…` and `✓ Show Everything` / `Hide Addresses` / `Hide Names and Addresses`) on real mouse clicks with zero hit-test interference from `ToolbarOverflowItemAnchor`.
+  - **`ToolbarAction` & `ToolbarActionGroup` real mouse click verification**: Verified real mouse clicks on `Split Right`, `Smaller Text`, `Larger Text`, `Reconnect`, `Close Tab` (`×`), and `Close Files` (`×`).
+  - **Live `NSToolbar` inspection via `lldb`**: Verified across `Terminal`, `Files`, `Editor`, `Servers`, and `Home` that `toolbar.displayMode == .iconOnly` (`2`), `allowsUserCustomization == false`, `NSToolbarItem.label` reports `"Tools"` / `"Actions"` when active and `""` on `1×1` empty slots (never stale `"Group"` / `"Close Editor"`), and `menuFormRepresentation` enumerates all 6 `Terminal` leading actions, all 4 `Terminal` trailing actions (including `Reconnect`), both `Files` leading actions, all 5 `Files` trailing actions, all 5 `Editor` trailing actions, and `Servers`'s full `New Folder` + `Privacy` nested submenus with live checkmark states and zero duplicates.
+- **`[R5-02]` (`PASS` — `ServersTable` 4-Tool Row Selection Fit & Clickability at `940×600` & `1024×678`)**:
+  - Focus-selected 4-tool VNC row `server-040` (`rack 4`) in `Servers` List View at both `940×652` and `1024×678` in Light Mode and Dark Mode: all 4 buttons (`Terminal`, `Files`, `Monitor`, `Desktop` `🖥`) sit **100% inside the indigo `NSTableRowView` selection highlight** with crisp white-on-indigo labels/icons, clean trailing indigo margin to the right of `Desktop`, and **zero horizontal scrollbar**; verified clicking `Files` and `Terminal` directly on the selected row opens the respective session cleanly.
+- **`[R5-03]` (`PASS` — `backgroundProminence` Adaptation on `RXTag` & `FileRowIcon` Without Outside-Table Side Effects)**:
+  - **`Port Forward` (`RXTag`)**: Verified in Light Mode (focused `#3B36AC` indigo vs unfocused `#DCDCDC` grey) and Dark Mode that focused selected rows render crisp `.white` text over `Color.white.opacity(0.20)` tag pill fill, while unfocused selected rows and unselected rows render standard `.rxInkSecondary` over `Color.rxSurfaceSunken`.
+  - **`Files` (`FileRowIcon` via `RAYON_PREVIEW_FILES=1`)**: Verified on **both** directory rows (`apt`) and regular file rows (`alternatives.log`) in Light Mode (focused & unfocused) and Dark Mode that focused selected rows render crisp `.white` (folders) and `.white.opacity(0.85)` (regular files) symbols, reverting to `Color.rxAccent` and `.secondary` when unfocused or unselected.
+  - **Outside-table `backgroundProminence == .standard` sanity**: Verified `Dashboard`, `New Identity` / `New Server` / `Edit Server` modal sheets, `Settings › About` / `Keyboard`, and `Settings › About › Libraries` (`"MIT"` and `CryptoSwift` `"Zlib"` badges) in Light and Dark Mode remain unaffected.
 
 <!-- END SECTION: QA-REVIEW-LOG -->
 
