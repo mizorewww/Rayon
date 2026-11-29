@@ -95,30 +95,7 @@ private struct RXRise: ViewModifier {
     }
 }
 
-// MARK: - Route Arrival & Tactile Card Hover
-
-private struct RXPageTransition: ViewModifier {
-    let yOffset: CGFloat
-    @State private var appeared = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        let settled = appeared || reduceMotion
-        content
-            .opacity(settled ? 1 : 0)
-            .offset(y: settled ? 0 : yOffset)
-            .onAppear {
-                guard !appeared else { return }
-                if reduceMotion {
-                    appeared = true
-                } else {
-                    withAnimation(.easeOut(duration: 0.18)) {
-                        appeared = true
-                    }
-                }
-            }
-    }
-}
+// MARK: - Tactile Card Hover
 
 private struct RXCardHover: ViewModifier {
     let hovered: Bool
@@ -149,12 +126,6 @@ public extension View {
     /// Glides content in with a subtle fade and 6pt rise during page entrance.
     func rxRise(_ index: Int = 0) -> some View {
         modifier(RXRise(index: index))
-    }
-
-    /// Immediate appear-only route settle with zero outgoing empty gap.
-    /// Pass `yOffset: 0` for pages backed by AppKit `Table` or `Form`.
-    func rxPageTransition(yOffset: CGFloat = 4) -> some View {
-        modifier(RXPageTransition(yOffset: yOffset))
     }
 
     /// Tactile card hover feedback: luminous accent border, soft shadow bloom,

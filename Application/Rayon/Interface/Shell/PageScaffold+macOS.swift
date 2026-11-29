@@ -9,34 +9,70 @@
     import RayonModule
     import SwiftUI
 
+    @MainActor
+    final class DeferredMountGate {
+        private var workItem: DispatchWorkItem?
+
+        func schedule(_ action: @escaping @MainActor () -> Void) {
+            workItem?.cancel()
+            let item = DispatchWorkItem {
+                MainActor.assumeIsolated {
+                    action()
+                }
+            }
+            workItem = item
+            DispatchQueue.main.async(execute: item)
+        }
+
+        func cancel() {
+            workItem?.cancel()
+            workItem = nil
+        }
+    }
+
     struct PageScaffold<Leading: View, Trailing: View, Header: View, Content: View>: View {
         let scrolls: Bool
+        let defersContent: Bool
         let search: Binding<String>?
         let searchPrompt: LocalizedStringResource
         let primary: ToolbarAction?
         let leading: Leading
         let trailing: Trailing
         let header: Header
-        let content: Content
+        let content: () -> Content
+
+        @State private var isContentReady = false
+        @State private var mountGate = DeferredMountGate()
 
         init(
             scrolls: Bool = true,
+            defersContent: Bool = (Header.self != EmptyView.self),
             search: Binding<String>? = nil,
             searchPrompt: LocalizedStringResource = "Search",
             primary: ToolbarAction? = nil,
             @ViewBuilder leading: () -> Leading,
             @ViewBuilder trailing: () -> Trailing,
             @ViewBuilder header: () -> Header,
-            @ViewBuilder content: () -> Content
+            @ViewBuilder content: @escaping () -> Content
         ) {
             self.scrolls = scrolls
+            self.defersContent = defersContent
             self.search = search
             self.searchPrompt = searchPrompt
             self.primary = primary
             self.leading = leading()
             self.trailing = trailing()
             self.header = header()
-            self.content = content()
+            self.content = content
+        }
+
+        @ViewBuilder private var bodyContent: some View {
+            if !defersContent || isContentReady {
+                content()
+            } else {
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
 
         var body: some View {
@@ -45,7 +81,7 @@
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             header
-                            content
+                            bodyContent
                                 .padding(.top, Header.self == EmptyView.self ? 0 : RX.Space.s6)
                         }
                         .padding(.horizontal, RX.Space.s6)
@@ -57,7 +93,7 @@
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         header
-                        content
+                        bodyContent
                             .padding(.top, Header.self == EmptyView.self ? 0 : RX.Space.s6)
                             .frame(maxHeight: .infinity, alignment: .top)
                     }
@@ -69,6 +105,14 @@
             }
             .modifier(PageToolbar(leading: leading, trailing: trailing, primary: primary))
             .modifier(OptionalSearch(text: search, prompt: searchPrompt))
+            .onAppear {
+                if defersContent, !isContentReady {
+                    mountGate.schedule { isContentReady = true }
+                }
+            }
+            .onDisappear {
+                mountGate.cancel()
+            }
         }
     }
 
@@ -80,10 +124,11 @@
             primary: ToolbarAction? = nil,
             @ViewBuilder leading: () -> Leading,
             @ViewBuilder trailing: () -> Trailing,
-            @ViewBuilder content: () -> Content
+            @ViewBuilder content: @escaping () -> Content
         ) {
             self.init(
                 scrolls: scrolls,
+                defersContent: false,
                 search: search,
                 searchPrompt: searchPrompt,
                 primary: primary,

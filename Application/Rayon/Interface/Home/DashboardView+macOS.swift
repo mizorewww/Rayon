@@ -17,6 +17,8 @@
         @ObservedObject private var terminals = TerminalManager.shared
         @ObservedObject private var monitors = MonitorCenter.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
+        @State private var isGridReady = false
+        @State private var mountGate = DeferredMountGate()
 
         var body: some View {
             ScrollView {
@@ -27,6 +29,14 @@
             .scrollContentBackground(.hidden)
             .rxStaggerScope()
             .pageToolbar(leading: {}, trailing: {})
+            .onAppear {
+                if !isGridReady {
+                    mountGate.schedule { isGridReady = true }
+                }
+            }
+            .onDisappear {
+                mountGate.cancel()
+            }
         }
 
         @ViewBuilder var serversSection: some View {
@@ -42,38 +52,41 @@
                 .frame(maxWidth: 640)
                 .rxCard()
             } else {
-                let connectedIDs = Set(
-                    terminals.sessionContexts.lazy
-                        .filter { $0.remoteType == .machine && !$0.closed }
-                        .map(\.machine.id)
-                )
-                let sessionsByMachine = Dictionary(
-                    monitors.sessions.map { ($0.machine.id, $0) },
-                    uniquingKeysWith: { first, _ in first }
-                )
-                let identityNames = store.identityUsernames
                 VStack(alignment: .leading, spacing: RX.Space.s3) {
                     SectionTitle("Servers")
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 310), spacing: RX.Space.s4)],
-                        spacing: RX.Space.s4
-                    ) {
-                        ForEach(Array(store.machines.enumerated()), id: \.element.id) { index, machine in
-                            ServerTile(
-                                machine: machine,
-                                identityName: Self.identityName(for: machine, in: identityNames),
-                                redaction: redaction,
-                                isConnected: connectedIDs.contains(machine.id),
-                                monitorSession: sessionsByMachine[machine.id]
-                            )
-                            .equatable()
-                            .rxRise(index)
-                            .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if isGridReady {
+                        let connectedIDs = Set(
+                            terminals.sessionContexts.lazy
+                                .filter { $0.remoteType == .machine && !$0.closed }
+                                .map(\.machine.id)
+                        )
+                        let sessionsByMachine = Dictionary(
+                            monitors.sessions.map { ($0.machine.id, $0) },
+                            uniquingKeysWith: { first, _ in first }
+                        )
+                        let identityNames = store.identityUsernames
+                        LazyVGrid(
+                            columns: [GridItem(.adaptive(minimum: 310), spacing: RX.Space.s4)],
+                            spacing: RX.Space.s4
+                        ) {
+                            ForEach(Array(store.machines.enumerated()), id: \.element.id) { index, machine in
+                                ServerTile(
+                                    machine: machine,
+                                    identityName: Self.identityName(for: machine, in: identityNames),
+                                    redaction: redaction,
+                                    isConnected: connectedIDs.contains(machine.id),
+                                    monitorSession: sessionsByMachine[machine.id]
+                                )
+                                .equatable()
+                                .rxRise(index)
+                                .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                            }
+                            NewServerTile()
+                                .rxRise(store.machines.count)
                         }
-                        NewServerTile()
-                            .rxRise(store.machines.count)
+                        .animation(.rxMove, value: store.machines.map(\.id))
                     }
-                    .animation(.rxMove, value: store.machines.map(\.id))
                 }
             }
         }

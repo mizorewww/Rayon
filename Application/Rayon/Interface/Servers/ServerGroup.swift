@@ -52,6 +52,8 @@ extension RayonStore {
 /// existing server's folder, search match, and sort keys are unchanged.
 @MainActor
 final class ServerGroupCache {
+    static let shared = ServerGroupCache()
+
     private var lastMachines: [RDMachine] = []
     private var lastFolders: [RDFolder] = []
     private var lastSearch = ""
