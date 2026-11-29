@@ -166,10 +166,6 @@ public extension RDIdentity {
     }
 
     static func detectKeyAlgorithm(publicKey: String, privateKey: String) -> String? {
-        let source = publicKey.isEmpty ? privateKey : publicKey
-        for (marker, name) in [("ssh-ed25519", "ed25519"), ("ecdsa-sha2", "ecdsa"), ("ssh-rsa", "rsa"), ("BEGIN RSA", "rsa"), ("BEGIN EC", "ecdsa")] {
-            if source.contains(marker) { return name }
-        }
-        return nil
+        TelemetryReport.KeyType.detect(publicKey: publicKey, privateKey: privateKey)?.rawValue
     }
 }
