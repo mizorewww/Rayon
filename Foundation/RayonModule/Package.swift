@@ -31,7 +31,7 @@ let package = Package(
         .package(name: "RayonDesign", path: "../RayonDesign"),
         .package(name: "RayonEditor", path: "../RayonEditor"),
         .package(name: "RayonTerminal", path: "../RayonTerminal"),
-        .package(url: "https://github.com/mizorewww/UURemoteKit.git", from: "0.4.0"),
+        .package(url: "https://github.com/mizorewww/UURemoteKit.git", from: "0.4.1"),
         .package(url: "https://github.com/royalapplications/royalvnc.git", revision: "090b96eddeee183e9fec293c5cd881d302a4349d"),
     ],
     targets: [

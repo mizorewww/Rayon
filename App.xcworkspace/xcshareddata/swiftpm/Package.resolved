@@ -1,5 +1,5 @@
 {
-  "originHash" : "9a6a0067fadd6cc5723055c9573f7ed0de0e8fcac36468ada7115fa6805d7747",
+  "originHash" : "b40389f4e0f8ee11aa4a167a9e80b314008a4f5d8999a1bd38cabebdc54aab79",
   "pins" : [
     {
       "identity" : "alertcontroller",
@@ -408,8 +408,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/mizorewww/UURemoteKit.git",
       "state" : {
-        "revision" : "940182f6fd1e536633195c5ceafdcec6aafc256d",
-        "version" : "0.4.0"
+        "revision" : "4f378cf37245e9a0d7c5043962e718fa5dee4587",
+        "version" : "0.4.1"
       }
     },
     {
