@@ -3,10 +3,11 @@
 //  Rayon
 //
 //  Folders of servers: making, renaming and deleting them, moving servers
-//  between them, and the header each one has on the Servers page. A folder
-//  linked to a UU Remote account shows the account and refreshes from it.
+//  between them (from menus or drag-and-drop), and the header and context menu
+//  each folder has on the Servers page.
 //
 
+import RayonDesign
 import RayonModule
 import SwiftUI
 
@@ -23,7 +24,8 @@ enum FolderActions {
             let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { return }
             let folder = store.createFolder(named: name)
-            store.moveServers(servers, toFolder: folder.id)
+            let movable = servers.filter { store.machine($0)?.uuManaged != true }
+            store.moveServers(movable, toFolder: folder.id)
         }
     }
 
@@ -82,6 +84,61 @@ enum FolderActions {
             RayonUtil.presentModalSheet(rootView: UURemoteAccountSheet())
         #endif
     }
+
+    // MARK: - Drag & Drop
+
+    /// Linked folders are populated from UU Remote rather than manual moves.
+    static func canAcceptDrop(folder: RDFolder?) -> Bool {
+        folder?.isLinked != true
+    }
+
+    /// Encodes one dragged server or every selected server when dragging inside
+    /// a multi-selection.
+    static func dragPayload(
+        for machine: RDMachine.ID,
+        in selection: Set<RDMachine.ID>,
+        ordered: [RDMachine.ID] = []
+    ) -> String {
+        guard selection.contains(machine), selection.count > 1 else {
+            return machine.uuidString
+        }
+        let ids = ordered.isEmpty ? Array(selection) : ordered.filter(selection.contains)
+        return (ids.isEmpty ? [machine] : ids).map(\.uuidString).joined(separator: "\n")
+    }
+
+    /// Parses one or more `RDMachine.ID` UUIDs from dropped string payloads.
+    static func droppedMachineIDs(from payloads: [String]) -> [RDMachine.ID] {
+        var seen = Set<RDMachine.ID>()
+        var result: [RDMachine.ID] = []
+        for payload in payloads {
+            for token in payload.split(whereSeparator: \.isWhitespace) {
+                if let id = UUID(uuidString: String(token)), seen.insert(id).inserted {
+                    result.append(id)
+                }
+            }
+        }
+        return result
+    }
+
+    /// Moves dropped servers into `name` (`""` moves to Default / `nil`).
+    @discardableResult
+    static func moveDroppedServers(_ payloads: [String], toFolderNamed name: String) -> Bool {
+        let store = RayonStore.shared
+        let destination: RDFolder.ID?
+        if name.isEmpty {
+            destination = nil
+        } else {
+            guard let folder = store.folder(named: name), !folder.isLinked else { return false }
+            destination = folder.id
+        }
+        let movable = droppedMachineIDs(from: payloads).filter { id in
+            guard let machine = store.machine(id), !machine.uuManaged else { return false }
+            return machine.folderId != destination
+        }
+        guard !movable.isEmpty else { return false }
+        store.moveServers(movable, toFolder: destination)
+        return true
+    }
 }
 
 /// "Move to Folder" for the servers' menu; a checkmark on the folder they
@@ -113,44 +170,84 @@ struct MoveToFolderMenu: View {
     private func isIn(_ folder: RDFolder.ID?) -> Binding<Bool> {
         Binding(
             get: { machines.allSatisfy { store.machine($0)?.folderId == folder } },
-            set: { _ in store.moveServers(machines, toFolder: folder) }
+            set: { _ in
+                let movable = machines.filter { store.machine($0)?.uuManaged != true }
+                store.moveServers(movable, toFolder: folder)
+            }
         )
     }
 }
 
-/// A folder's header on the Servers page: name and count; for a linked
-/// folder, the account; its actions in a menu.
+/// A folder's header on the Servers page: Finder-tinted folder icon, name,
+/// server count badge, UU Remote account status when linked, drag-and-drop
+/// target, and full folder actions menu.
 struct FolderHeader: View {
     let name: String
-    let count: Int
-    private var store: RayonStore { .shared }
-    @ObservedObject private var account = UURemoteAccount.shared
+    let folder: RDFolder?
+    let machines: [RDMachine.ID]
+    var isExpanded: Binding<Bool>? = nil
+    @State private var isDropTargeted = false
+
+    private var acceptsDrop: Bool {
+        FolderActions.canAcceptDrop(folder: folder)
+    }
 
     var body: some View {
-        let folder = store.folder(named: name)
         HStack(spacing: RX.Space.s2) {
-            Label(name.isEmpty ? "Default" : "\(name)", systemImage: folder?.isLinked == true ? "link" : "folder")
-                .lineLimit(1)
-            Text("\(count)")
-                .monospacedDigit()
-                .foregroundStyle(.rxInkSecondary)
-            if case .uuRemote = folder?.source {
-                let signedIn = account.isLoggedIn && folder == account.folder(store: store)
-                Text(signedIn ? (account.nickname.isEmpty ? "Signed in" : "\(account.nickname)") : "Signed out")
-                    .foregroundStyle(signedIn ? Color.rxInkSecondary : Color.rxWarning)
-                    .lineLimit(1)
-                    .textCase(nil)
+            #if os(iOS)
+                if let isExpanded {
+                    Button {
+                        withAnimation(.rxQuick) { isExpanded.wrappedValue.toggle() }
+                    } label: {
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.rxInkSecondary)
+                            .rotationEffect(.degrees(isExpanded.wrappedValue ? 90 : 0))
+                            .frame(width: 20, height: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isExpanded.wrappedValue ? "Collapse Folder" : "Expand Folder")
+                }
+            #endif
+            Image(systemName: folder?.isLinked == true ? "link" : "folder.fill")
+                .foregroundStyle(folder?.isLinked == true ? Color.rxInkSecondary : Color.rxAccent)
+            Group {
+                if name.isEmpty {
+                    Text("Default")
+                } else {
+                    Text(verbatim: name)
+                }
             }
-            if count == 0 {
+            .foregroundStyle(.rxInk)
+            .lineLimit(1)
+            .textCase(nil)
+
+            Text("\(machines.count)")
+                .font(.caption.weight(.medium).monospacedDigit())
+                .foregroundStyle(.rxInkSecondary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background(Capsule().fill(Color.rxSurfaceSunken))
+
+            if let folder, case .uuRemote = folder.source {
+                UUFolderAccountBadge(folder: folder)
+            }
+            if machines.isEmpty {
                 Text(folder?.isLinked == true ? "No desktop devices on the account" : "Empty — move servers here from their menu")
                     .foregroundStyle(.rxInkSecondary)
                     .lineLimit(1)
                     .textCase(nil)
             }
-            Spacer()
-            if !name.isEmpty {
+            Spacer(minLength: RX.Space.s1)
+            if !name.isEmpty || !machines.isEmpty {
                 Menu {
-                    FolderMenuItems(name: name)
+                    FolderMenuItems(
+                        name: name,
+                        folder: folder,
+                        machines: machines,
+                        isExpanded: isExpanded
+                    )
                 } label: {
                     Label("Folder Actions", systemImage: "ellipsis.circle")
                         .labelStyle(.iconOnly)
@@ -160,37 +257,129 @@ struct FolderHeader: View {
                 #endif
             }
         }
+        .padding(.vertical, 2)
+        .padding(.horizontal, 4)
+        .background(
+            RoundedRectangle(cornerRadius: RX.Radius.sm, style: .continuous)
+                .fill(isDropTargeted && acceptsDrop ? Color.rxAccentFill : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: RX.Radius.sm, style: .continuous)
+                .strokeBorder(Color.rxAccent.opacity(isDropTargeted && acceptsDrop ? 0.85 : 0), lineWidth: 1.5)
+                .allowsHitTesting(false)
+        )
         #if os(iOS)
-            .font(.footnote.weight(.semibold))
+        .font(.footnote.weight(.semibold))
         #endif
-            .contextMenu { if !name.isEmpty { FolderMenuItems(name: name) } }
+        .contentShape(Rectangle())
+        .dropDestination(for: String.self) { items, _ in
+            FolderActions.moveDroppedServers(items, toFolderNamed: name)
+        } isTargeted: { targeted in
+            isDropTargeted = targeted && acceptsDrop
+        }
+        .contextMenu {
+            FolderMenuItems(
+                name: name,
+                folder: folder,
+                machines: machines,
+                isExpanded: isExpanded
+            )
+        }
     }
 }
 
-/// For a linked folder, its account and Refresh Devices; Rename and Delete.
-struct FolderMenuItems: View {
-    let name: String
+/// Mounted only for UU Remote linked folders so local folders never subscribe to `UURemoteAccount`.
+struct UUFolderAccountBadge: View {
+    let folder: RDFolder
     private var store: RayonStore { .shared }
     @ObservedObject private var account = UURemoteAccount.shared
 
     var body: some View {
-        let folder = store.folder(named: name)
-        if case .uuRemote = folder?.source {
-            Section {
-                Button(account.isLoggedIn ? "UU Remote Account…" : "Sign In…", systemImage: "person.crop.circle") {
-                    FolderActions.linkUURemote()
+        let signedIn = account.isLoggedIn && folder == account.folder(store: store)
+        Text(signedIn ? (account.nickname.isEmpty ? String(localized: "Signed in") : account.nickname) : String(localized: "Signed out"))
+            .foregroundStyle(signedIn ? Color.rxInkSecondary : Color.rxWarning)
+            .lineLimit(1)
+            .textCase(nil)
+    }
+}
+
+/// Finder-style folder context menu shared across List headers, Icon View tiles,
+/// the Icon View path bar, and iOS folder sections.
+struct FolderMenuItems: View {
+    let name: String
+    var folder: RDFolder? = nil
+    var machines: [RDMachine.ID]? = nil
+    var openFolder: (() -> Void)? = nil
+    var isExpanded: Binding<Bool>? = nil
+    private var store: RayonStore { .shared }
+
+    var body: some View {
+        let resolvedFolder = folder ?? (name.isEmpty ? nil : store.folder(named: name))
+        let machinesInFolder = machines ?? store.machines(inFolder: resolvedFolder?.id).map(\.id)
+
+        if let openFolder {
+            Button("Open Folder", systemImage: "folder", action: openFolder)
+        }
+        if resolvedFolder?.isLinked != true {
+            if name.isEmpty {
+                Button("New Server…", systemImage: "plus.circle") {
+                    ServerActions.create()
                 }
-                if account.isLoggedIn, folder == account.folder(store: store) {
-                    Button("Refresh Devices", systemImage: "arrow.clockwise") {
-                        Task { await FolderActions.refreshLinked() }
-                    }
+            } else {
+                Button("New Server in \"\(name)\"…", systemImage: "plus.circle") {
+                    ServerActions.create(inFolder: name)
                 }
             }
         }
-        Button("Rename…", systemImage: "pencil") { FolderActions.rename(name) }
-        // A linked folder goes with its account: deleting it signs out.
-        Button(folder?.isLinked == true ? "Remove Folder and Sign Out…" : "Delete Folder…", systemImage: "trash", role: .destructive) {
-            FolderActions.delete(name)
+        if !machinesInFolder.isEmpty {
+            Button("Open All Terminals (\(machinesInFolder.count))", systemImage: "terminal") {
+                ServerActions.openTerminals(machinesInFolder)
+            }
+        }
+        if let isExpanded {
+            Button(
+                isExpanded.wrappedValue ? "Collapse Folder" : "Expand Folder",
+                systemImage: isExpanded.wrappedValue ? "chevron.down" : "chevron.right"
+            ) {
+                withAnimation(.rxQuick) {
+                    isExpanded.wrappedValue.toggle()
+                }
+            }
+        }
+        if let resolvedFolder, case .uuRemote = resolvedFolder.source {
+            Divider()
+            UUFolderMenuItems(folder: resolvedFolder)
+        }
+        if !name.isEmpty {
+            Divider()
+            Button("Rename Folder…", systemImage: "pencil") {
+                FolderActions.rename(name)
+            }
+            // A linked folder goes with its account: deleting it signs out.
+            Button(
+                resolvedFolder?.isLinked == true ? "Remove Folder and Sign Out…" : "Delete Folder…",
+                systemImage: "trash",
+                role: .destructive
+            ) {
+                FolderActions.delete(name)
+            }
+        }
+    }
+}
+
+private struct UUFolderMenuItems: View {
+    let folder: RDFolder
+    private var store: RayonStore { .shared }
+    @ObservedObject private var account = UURemoteAccount.shared
+
+    var body: some View {
+        Button(account.isLoggedIn ? "UU Remote Account…" : "Sign In…", systemImage: "person.crop.circle") {
+            FolderActions.linkUURemote()
+        }
+        if account.isLoggedIn, folder == account.folder(store: store) {
+            Button("Refresh Devices", systemImage: "arrow.clockwise") {
+                Task { await FolderActions.refreshLinked() }
+            }
         }
     }
 }

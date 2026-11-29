@@ -2,12 +2,13 @@
 //  ServersView+iOS.swift
 //  Rayon
 //
-//  Servers in their folders, with redaction, folders, ssh_config import and
-//  Batch Startup.
+//  Servers in their collapsible Finder-style folders, with drag-and-drop,
+//  folder actions, redaction, ssh_config import and Batch Startup.
 //
 
 #if os(iOS)
     import MachineStatusView
+    import RayonDesign
     import RayonModule
     import SwiftUI
 
@@ -18,6 +19,7 @@
         @State private var searchKey = ""
         @State private var sshConfigSource: SSHConfigSource?
         @State private var groupCache = ServerGroupCache()
+        @State private var collapsedFolderIDs = Set<String>()
 
         var body: some View {
             let groups = groupCache.groups(in: store, matching: searchKey)
@@ -52,7 +54,7 @@
                             }
                         }
                         ForEach(groups) { group in
-                            Section {
+                            Section(isExpanded: expandedBinding(for: group.id)) {
                                 ForEach(group.machines) { machine in
                                     ServerListRow(
                                         machine: machine,
@@ -61,7 +63,12 @@
                                     .rxListRow()
                                 }
                             } header: {
-                                FolderHeader(name: group.name, count: group.machines.count)
+                                FolderHeader(
+                                    name: group.name,
+                                    folder: group.folder,
+                                    machines: group.machines.map(\.id),
+                                    isExpanded: expandedBinding(for: group.id)
+                                )
                             }
                         }
                     }
@@ -85,6 +92,16 @@
                         }
                         Divider()
                         Button("New Folder…", systemImage: "folder.badge.plus") { FolderActions.newFolder() }
+                        if !store.folders.isEmpty {
+                            Button("Expand All Folders", systemImage: "arrow.up.left.and.arrow.down.right") {
+                                withAnimation(.rxQuick) { collapsedFolderIDs.removeAll() }
+                            }
+                            .disabled(collapsedFolderIDs.isEmpty)
+                            Button("Collapse All Folders", systemImage: "arrow.down.right.and.arrow.up.left") {
+                                withAnimation(.rxQuick) { collapsedFolderIDs = Set(groups.map(\.id)) }
+                            }
+                            .disabled(!groups.contains { !collapsedFolderIDs.contains($0.id) })
+                        }
                         Button(UURemoteAccount.shared.isLoggedIn ? "UU Remote Account…" : "Link UU Remote Account…", systemImage: "link") {
                             FolderActions.linkUURemote()
                         }
@@ -107,6 +124,19 @@
                 }
             }
             .sshConfigImporter($sshConfigSource)
+        }
+
+        private func expandedBinding(for groupID: String) -> Binding<Bool> {
+            Binding(
+                get: { !searchKey.isEmpty || !collapsedFolderIDs.contains(groupID) },
+                set: { expanded in
+                    if expanded {
+                        collapsedFolderIDs.remove(groupID)
+                    } else {
+                        collapsedFolderIDs.insert(groupID)
+                    }
+                }
+            )
         }
     }
 
@@ -160,6 +190,7 @@
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .draggable(machine.id.uuidString)
             .contextMenu { ServerContextMenu(machine: machine.id) }
             .swipeActions {
                 Button(role: .destructive) {

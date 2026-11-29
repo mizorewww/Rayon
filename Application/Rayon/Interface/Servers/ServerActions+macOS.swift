@@ -17,9 +17,16 @@
             AppRouter.shared.present { _ in ServerEditor(machine: machine) }
         }
 
-        /// New Server, filled in from `template`.
-        static func create(from template: RDMachine? = nil) {
-            AppRouter.shared.present { _ in ServerEditor(template: template) }
+        /// New Server, filled in from `template` or placed in `folder`.
+        static func create(from template: RDMachine? = nil, inFolder folder: String = "") {
+            AppRouter.shared.present { _ in ServerEditor(template: template, initialFolder: folder) }
+        }
+
+        /// Opens a terminal for each server in order.
+        static func openTerminals(_ machines: [RDMachine.ID]) {
+            for machine in machines {
+                AppRouter.shared.openTerminal(machine: machine)
+            }
         }
     }
 
