@@ -38,5 +38,6 @@ final class LibraryNoticeTests: XCTestCase {
         XCTAssertTrue(rayon.text.hasPrefix("MIT License"))
         XCTAssertEqual(mac.first { $0.name == "SwiftNIO" }?.license, "Apache-2.0")
         XCTAssertEqual(mac.first { $0.name == "WCDB" }?.license, "BSD-3-Clause, MIT")
+        XCTAssertEqual(mac.first { $0.name == "CryptoSwift" }?.license, "Zlib")
     }
 }
