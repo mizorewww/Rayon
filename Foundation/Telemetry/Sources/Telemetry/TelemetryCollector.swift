@@ -75,6 +75,7 @@ actor TelemetryCollector {
     private let initialSyncDelay: Duration
     private let debounceSyncDelay: Duration
     private let sendingAllowed: @Sendable () -> Bool
+    private let onDidSend: (@Sendable (TelemetryReport) -> Void)?
 
     private(set) var level: TelemetryLevel = .off
     private var environment: TelemetryEnvironment?
@@ -87,6 +88,8 @@ actor TelemetryCollector {
     private var scheduledSync: Task<Void, Never>?
     private var scheduledSyncIsInitial = false
 
+    var hasScheduledSync: Bool { scheduledSync != nil }
+
     init(
         root: URL,
         sender: TelemetrySender,
@@ -94,7 +97,8 @@ actor TelemetryCollector {
         coinFlip: @escaping @Sendable () -> Bool = { Double.random(in: 0 ..< 1) < TelemetryCollector.detailedSampleRate },
         initialSyncDelay: Duration = TelemetryCollector.defaultInitialSyncDelay,
         debounceSyncDelay: Duration = TelemetryCollector.defaultDebounceSyncDelay,
-        sendingAllowed: @escaping @Sendable () -> Bool = { Telemetry.sendingAllowed }
+        sendingAllowed: @escaping @Sendable () -> Bool = { Telemetry.sendingAllowed },
+        onDidSend: (@Sendable (TelemetryReport) -> Void)? = nil
     ) {
         queue = TelemetryQueue(root: root)
         dayFile = root.appending(path: "today.json")
@@ -105,6 +109,7 @@ actor TelemetryCollector {
         self.initialSyncDelay = initialSyncDelay
         self.debounceSyncDelay = debounceSyncDelay
         self.sendingAllowed = sendingAllowed
+        self.onDidSend = onDidSend
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
 
@@ -371,14 +376,23 @@ actor TelemetryCollector {
     func flush(allowed: Bool) async {
         guard allowed, level > .off, !sending else { return }
         sending = true
-        defer { sending = false }
+        var latestSent: TelemetryReport?
+        defer {
+            sending = false
+            if let latestSent {
+                onDidSend?(latestSent)
+            }
+        }
         while true {
             let batch = Array(queue.entries().prefix(Self.batchSize))
             guard !batch.isEmpty else { return }
             do {
                 let accepted = try await sender.send(batch.map(\.report))
                 queue.remove(batch)
-                if accepted, let last = batch.last { queue.recordSent(last.report) }
+                if accepted, let last = batch.last {
+                    queue.recordSent(last.report)
+                    latestSent = last.report
+                }
                 failures = 0
             } catch {
                 failures += 1
