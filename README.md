@@ -11,7 +11,7 @@ built on [Ghostty](https://ghostty.org), SFTP file transfer and a live resource
 monitor, side by side for every server.
 
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
-![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-lightgrey)
+![Platform](https://img.shields.io/badge/platform-macOS%2015%2B-lightgrey)
 ![Swift](https://img.shields.io/badge/Swift-6.2-orange)
 
 <picture>
@@ -22,10 +22,11 @@ monitor, side by side for every server.
 ## Install
 
 ```sh
-brew install --cask mizorewww/tap/rayon
+brew install --cask mizorewww/tap/rayon          # Stable
+brew install --cask mizorewww/tap/rayon@nightly  # Nightly
 ```
 
-Requires macOS 13 or later. The app is universal, signed and notarized. You can also
+Requires macOS 15 or later. The app is universal, signed and notarized. You can also
 download the disk image from [Releases](https://github.com/mizorewww/Rayon/releases).
 
 ## Features
