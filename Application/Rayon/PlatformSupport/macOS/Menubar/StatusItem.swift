@@ -252,10 +252,10 @@
                     }
                     .padding(RX.Space.s3)
                 }
+                .scrollContentBackground(.hidden)
                 .frame(height: 560)
             }
             .frame(width: Self.width)
-            .background(RXWindowBackground().ignoresSafeArea())
         }
 
         var header: some View {

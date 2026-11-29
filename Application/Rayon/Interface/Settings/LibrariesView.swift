@@ -57,7 +57,11 @@ struct LibrariesView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                .background(Color.rxSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.rxHairline, lineWidth: 0.75)
+                )
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
                 .padding(.bottom, 6)
@@ -66,10 +70,12 @@ struct LibrariesView: View {
                     NavigationLink(value: library) {
                         LibraryRow(library: library)
                     }
+                    .rxListRow()
                 }
                 .scrollContentBackground(.hidden)
                 .overlay { emptySearch }
             }
+            .containerBackground(.ultraThinMaterial, for: .window)
             .navigationTitle("Libraries")
             .navigationDestination(for: LibraryNotice.self) { LibraryLicenseView(library: $0) }
         #else
@@ -154,7 +160,13 @@ private struct LibraryLicenseView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
-        .navigationTitle(library.name)
+        .scrollContentBackground(.hidden)
+        #if os(macOS)
+            .containerBackground(.ultraThinMaterial, for: .window)
+        #else
+            .background(RXBackdrop().ignoresSafeArea())
+        #endif
+            .navigationTitle(library.name)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif

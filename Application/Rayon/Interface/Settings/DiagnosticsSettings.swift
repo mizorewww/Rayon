@@ -87,12 +87,8 @@ struct TelemetryReportsSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(RX.Space.s4)
         }
-        .background(Color.rxSurface)
-        .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                .strokeBorder(Color.rxHairline, lineWidth: 1)
-        )
+        .scrollContentBackground(.hidden)
+        .rxCardChrome(radius: RX.Radius.lg)
         #if os(iOS)
             .padding(RX.Space.s4)
         #endif
@@ -199,12 +195,8 @@ struct PrivacyPolicySheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(RX.Space.s4)
         }
-        .background(Color.rxSurface)
-        .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                .strokeBorder(Color.rxHairline, lineWidth: 1)
-        )
+        .scrollContentBackground(.hidden)
+        .rxCardChrome(radius: RX.Radius.lg)
         #if os(iOS)
             .padding(RX.Space.s4)
         #endif

@@ -23,6 +23,7 @@
                     .padding(RX.Space.s6)
                     .frame(maxWidth: .infinity)
             }
+            .scrollContentBackground(.hidden)
         }
 
         @ViewBuilder var serversSection: some View {
@@ -274,7 +275,7 @@
                 )
                 .background(
                     RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
-                        .fill(Color.rxAccent.opacity(hovered ? 0.06 : 0))
+                        .fill(hovered ? Color.rxAccentFill : Color.rxSurface.opacity(0.45))
                 )
                 .contentShape(Rectangle())
             }

@@ -34,6 +34,7 @@
                 .padding(.vertical, RX.Space.s4)
                 .frame(maxWidth: .infinity, minHeight: viewportHeight)
             }
+            .scrollContentBackground(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 max(0, geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom)
@@ -116,13 +117,27 @@
                     .padding(.leading, RX.Space.s5)
                     .padding(.trailing, RX.Space.s2)
                     .frame(height: 56)
-                    .background(
-                        Capsule()
-                            .fill(Color.rxSurface)
-                            .overlay(Capsule().strokeBorder(focused ? Color.clear : Color.rxHairline, lineWidth: 0.5))
-                            .overlay(Capsule().strokeBorder(Color.rxAccent.opacity(focused ? 0.5 : 0), lineWidth: 1.5))
-                            .shadow(color: .black.opacity(focused ? 0.12 : 0.06), radius: focused ? 14 : 10, y: 4)
-                    )
+                    .background {
+                        ZStack {
+                            Capsule()
+                                .fill(Color.rxSurface)
+                                .shadow(color: .black.opacity(focused ? 0.14 : 0.07), radius: focused ? 16 : 12, y: 4)
+                            if focused {
+                                Capsule()
+                                    .strokeBorder(Color.rxAccent.opacity(0.55), lineWidth: 1.5)
+                            } else {
+                                Capsule()
+                                    .strokeBorder(
+                                        LinearGradient(
+                                            colors: [Color.white.opacity(0.32), Color.rxHairline],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        ),
+                                        lineWidth: 0.75
+                                    )
+                            }
+                        }
+                    }
 
                     if let suggestion {
                         Button {

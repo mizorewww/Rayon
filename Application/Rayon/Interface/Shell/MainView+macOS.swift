@@ -19,8 +19,6 @@
                     .navigationSplitViewColumnWidth(min: 200, ideal: RX.sidebarWidth, max: 280)
             } detail: {
                 ZStack {
-                    RXWindowBackground()
-                        .ignoresSafeArea()
                     // Only the page in front is mounted. What outlives it — a
                     // terminal's surface, a desktop's connection, a folder's
                     // history, the editor's files — is in the session models.
@@ -35,6 +33,7 @@
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .containerBackground(.ultraThinMaterial, for: .window)
             }
             .frame(minWidth: MainWindow.minimumSize.width, minHeight: MainWindow.minimumSize.height)
             .tint(.rxAccent)

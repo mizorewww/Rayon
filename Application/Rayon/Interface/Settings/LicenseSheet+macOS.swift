@@ -20,12 +20,8 @@
                 BundledDocumentTextView(document: document)
                     .padding(RX.Space.s4)
             }
-            .background(Color.rxSurface)
-            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                    .strokeBorder(Color.rxHairline, lineWidth: 1)
-            )
+            .scrollContentBackground(.hidden)
+            .rxCardChrome(radius: RX.Radius.lg)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: close)
@@ -46,12 +42,8 @@
                     BundledDocumentTextView(document: .agreement)
                         .padding(RX.Space.s4)
                 }
-                .background(Color.rxSurface)
-                .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                        .strokeBorder(Color.rxHairline, lineWidth: 1)
-                )
+                .scrollContentBackground(.hidden)
+                .rxCardChrome(radius: RX.Radius.lg)
                 Toggle("I have read and agree to the license", isOn: $agreed)
                     .rxCheckboxToggle()
                     .font(.rxBody)

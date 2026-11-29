@@ -115,11 +115,7 @@ struct UURemoteSessionPickerSheet: View {
     var body: some View {
         content
             #if os(macOS)
-            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                    .strokeBorder(Color.rxHairline, lineWidth: 1)
-            )
+            .rxCardChrome(radius: RX.Radius.lg)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -196,6 +192,7 @@ struct UURemoteSessionPickerSheet: View {
                             Button("End Session…", role: .destructive) { ending = session }
                         }
                 }
+                .scrollContentBackground(.hidden)
                 .contextMenu(forSelectionType: UUTerminalSession.ID.self) { _ in
                 } primaryAction: { chosen in
                     if let id = chosen.first { finish(.resume(id)) }

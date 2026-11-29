@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// A card on the window: solid `surface`, a hairline edge and a soft shadow.
-/// Content is never glass; that is for the controls floating above it.
+/// A semi-transparent layered card floating over the translucent window body,
+/// with a top-lit specular glass edge and soft ambient drop shadow.
 struct RXCardBackground: View {
     var radius: CGFloat = RX.Radius.card
     var fill: Color = .rxSurface
@@ -14,26 +14,59 @@ struct RXCardBackground: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        shape
-            .fill(fill)
-            .overlay(shape.strokeBorder(Color.rxHairline, lineWidth: 0.5))
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.2 : 0.05), radius: 8, x: 0, y: 3)
+        let isDark = colorScheme == .dark
+        #if os(macOS)
+            shape
+                .fill(fill)
+                .shadow(color: .black.opacity(isDark ? 0.24 : 0.06), radius: 12, x: 0, y: 4)
+        #else
+            shape
+                .fill(.ultraThinMaterial)
+                .overlay(shape.fill(fill))
+                .shadow(color: .black.opacity(isDark ? 0.22 : 0.05), radius: 10, x: 0, y: 3)
+        #endif
+    }
+}
+
+/// Top-lit specular glass border drawn above clipped card content so inner fills
+/// never obscure the card's rim.
+struct RXCardBorder: View {
+    var radius: CGFloat = RX.Radius.card
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let isDark = colorScheme == .dark
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .strokeBorder(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(isDark ? 0.18 : 0.76),
+                        Color.rxHairline,
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 0.75
+            )
+            .allowsHitTesting(false)
     }
 }
 
 public extension View {
-    /// Places the view on a `surface` card with `radius-card` and `shadow-card`.
+    /// Places the view on a semi-transparent `surface` card with `radius-card` and `shadow-card`.
     /// - Parameter padding: inner padding, `space-4` by default; pass 8 for flush lists.
     func rxCard(padding: CGFloat = RX.Space.s4) -> some View {
         self
             .padding(padding)
             .background(RXCardBackground())
+            .overlay(RXCardBorder())
     }
 
     /// Card chrome without inner padding, clipped to the card shape.
     func rxCardChrome(radius: CGFloat = RX.Radius.card) -> some View {
         clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .background(RXCardBackground(radius: radius))
+            .overlay(RXCardBorder(radius: radius))
     }
 }
 

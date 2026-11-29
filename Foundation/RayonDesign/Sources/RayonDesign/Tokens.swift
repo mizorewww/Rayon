@@ -129,15 +129,19 @@ extension ShapeStyle where Self == Color {
 }
 
 enum RXPalette {
-    static let window = Color(rxLight: 0xEEF0_F5FF, dark: 0x1B1C_1FFF)
-    static let surface = Color(rxLight: 0xFFFF_FFFF, dark: 0x2627_2BFF)
-    static let surfaceSunken = Color(rxLight: 0xF1F2_F5FF, dark: 0x1F20_23FF)
-    static let pill = Color(rxLight: 0xE3E5_EBFF, dark: 0x2F31_35FF)
-    static let hairline = Color(rxLight: 0xE3E5_EAFF, dark: 0x3A3B_40FF)
-    static let controlBorder = Color(rxLight: 0x8A8D_96FF, dark: 0x7678_7FFF)
-    static let ink = Color(rxLight: 0x1D1D_1FFF, dark: 0xF5F5_F7FF)
-    static let inkSecondary = Color(rxLight: 0x5F61_68FF, dark: 0xA1A3_AAFF)
-    static let inkTertiary = Color(rxLight: 0x7073_80FF, dark: 0x8A8D_96FF)
+    static let window = Color(rxLight: 0xECEF_F6FF, dark: 0x1617_1CFF)
+    #if os(macOS)
+        static let surface = Color(rxLight: 0xFFFF_FF94, dark: 0x2A2D_378A)
+    #else
+        static let surface = Color(rxLight: 0xFFFF_FF5C, dark: 0x2629_3366)
+    #endif
+    static let surfaceSunken = Color(rxLight: 0x1014_2613, dark: 0x0708_0E59)
+    static let pill = Color(rxLight: 0xFFFF_FFA8, dark: 0x2E31_3D99)
+    static let hairline = Color(rxLight: 0x1216_261C, dark: 0xFFFF_FF1F)
+    static let controlBorder = Color(rxLight: 0x1216_2647, dark: 0xFFFF_FF42)
+    static let ink = Color(rxLight: 0x1617_1DFF, dark: 0xF5F6_FAFF)
+    static let inkSecondary = Color(rxLight: 0x5053_5EFF, dark: 0xACAF_BAFF)
+    static let inkTertiary = Color(rxLight: 0x686C_7AFF, dark: 0x8C90_9EFF)
     static let accent = Color(rxLight: 0x4B49_C8FF, dark: 0x8583_FFFF)
     static let onAccent = Color(rxLight: 0xFFFF_FFFF, dark: 0xFFFF_FFFF)
     static let series2 = Color(rxLight: 0x3B94_D6FF, dark: 0x6CBC_F2FF)
@@ -147,8 +151,8 @@ enum RXPalette {
     static let successHalo = Color(rxLight: 0x24A1_4826, dark: 0x34D1_5833)
     static let warning = Color(rxLight: 0xA864_00FF, dark: 0xFFB3_40FF)
     static let danger = Color(rxLight: 0xD930_25FF, dark: 0xFF69_61FF)
-    static let rowSelected = Color(rxLight: 0xE4E4_F7FF, dark: 0x3434_5AFF)
-    static let rowHover = Color(rxLight: 0xF4F5_F8FF, dark: 0x2C2D_32FF)
+    static let rowSelected = Color(rxLight: 0x4B49_C824, dark: 0x8583_FF33)
+    static let rowHover = Color(rxLight: 0x1216_260E, dark: 0xFFFF_FF12)
     static let terminalBackground = Color(rxLight: 0x1617_1AFF, dark: 0x1213_16FF)
     static let terminalForeground = Color(rxLight: 0xE6E7_EAFF, dark: 0xE6E7_EAFF)
 }

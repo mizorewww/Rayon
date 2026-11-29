@@ -82,7 +82,7 @@ struct CategoryPage: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+                    .rxCardChrome(radius: RX.Radius.lg)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
                 }
