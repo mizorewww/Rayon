@@ -174,7 +174,7 @@
                 popover = pop
             }
             guard let popover, let button = statusItem.button else { return }
-            popover.appearance = NSApp.appearance ?? NSApp.effectiveAppearance
+            popover.appearance = NSApp.appearance
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
             outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
                 MainActor.assumeIsolated {

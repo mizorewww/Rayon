@@ -32,8 +32,6 @@
         var body: some View {
             PageScaffold(
                 scrolls: false,
-                search: $browser.filter,
-                searchPrompt: "Filter this folder",
                 primary: ToolbarAction(
                     "Download",
                     systemImage: "arrow.down.doc",
@@ -67,10 +65,40 @@
             } header: {
                 VStack(alignment: .leading, spacing: RX.Space.s2) {
                     PageTitle(redaction == .all ? "File Transfer" : "\(context.machine.name)", subtitle: "\(subtitle)")
-                    FolderBreadcrumb(url: context.currentUrl) { path in
-                        context.navigate(path: path)
+                    HStack(spacing: RX.Space.s3) {
+                        FolderBreadcrumb(url: context.currentUrl) { path in
+                            context.navigate(path: path)
+                        }
+                        .disabled(busy || !context.connected)
+                        Spacer(minLength: RX.Space.s2)
+                        HStack(spacing: 6) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            TextField("Filter this folder", text: $browser.filter)
+                                .textFieldStyle(.plain)
+                                .font(.callout)
+                            if !browser.filter.isEmpty {
+                                Button {
+                                    browser.filter = ""
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Clear")
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .frame(width: 176, height: RX.controlHeight)
+                        .background(Color.rxSurface, in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                                .strokeBorder(Color.rxHairline, lineWidth: 0.75)
+                        )
+                        .disabled(!context.connected)
                     }
-                    .disabled(busy || !context.connected)
                 }
             } content: {
                 VStack(spacing: RX.Space.s4) {

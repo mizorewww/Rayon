@@ -131,14 +131,16 @@
                 ToolbarAction("New Terminal Tab", systemImage: "plus") {
                     openAnotherTab()
                 }
-                ToolbarAction("Split Right (⌘D)", systemImage: "rectangle.split.2x1") {
-                    splitWithNewOrExisting(orientation: .horizontal)
-                }
-                ToolbarAction("Split Down (⌘⇧D)", systemImage: "rectangle.split.1x2") {
-                    splitWithNewOrExisting(orientation: .vertical)
-                }
-                ToolbarAction("Split with Server… (⌥⌘D)", systemImage: "square.grid.2x2") {
-                    splitWithServer()
+                ControlGroup {
+                    ToolbarAction("Split Right (⌘D)", systemImage: "rectangle.split.2x1") {
+                        splitWithNewOrExisting(orientation: .horizontal)
+                    }
+                    ToolbarAction("Split Down (⌘⇧D)", systemImage: "rectangle.split.1x2") {
+                        splitWithNewOrExisting(orientation: .vertical)
+                    }
+                    ToolbarAction("Split with Server… (⌥⌘D)", systemImage: "square.grid.2x2") {
+                        splitWithServer()
+                    }
                 }
                 ToolbarAction("Find in Terminal (⌘F)", systemImage: "magnifyingglass") {
                     withAnimation(.rxQuick) { showSearch.toggle() }
@@ -147,11 +149,13 @@
                     withAnimation(.rxMove) { showSnippetDrawer.toggle() }
                 }
             } trailing: {
-                ToolbarAction("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
-                    adjustFontSize(-1)
-                }
-                ToolbarAction("Larger Text (⌘+)", systemImage: "textformat.size.larger", isEnabled: fontSize < 30) {
-                    adjustFontSize(1)
+                ControlGroup {
+                    ToolbarAction("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
+                        adjustFontSize(-1)
+                    }
+                    ToolbarAction("Larger Text (⌘+)", systemImage: "textformat.size.larger", isEnabled: fontSize < 30) {
+                        adjustFontSize(1)
+                    }
                 }
                 ToolbarAction("Close Tab", systemImage: "xmark") {
                     TerminalSessionActions.close(context)

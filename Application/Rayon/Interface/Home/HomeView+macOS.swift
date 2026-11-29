@@ -45,6 +45,7 @@
                     HomeBackdrop().ignoresSafeArea()
                 }
             }
+            .pageToolbar(leading: {}, trailing: {})
         }
     }
 

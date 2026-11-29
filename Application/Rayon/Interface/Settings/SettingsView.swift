@@ -78,8 +78,7 @@ struct SettingsView: View {
                         if let title = section.title {
                             Section(title) { rows(section) }
                         } else {
-                            Divider()
-                            rows(section)
+                            Section { rows(section) }
                         }
                     }
                 }
@@ -101,7 +100,7 @@ struct SettingsView: View {
                     }
                     // Outside the page's identity, so its terminal outlives page switches.
                     .terminalPreview(isShown: search.isEmpty && selected.previews)
-                    .containerBackground(.ultraThinMaterial, for: .window)
+                    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                     .navigationTitle(search.isEmpty ? selected.title : String(localized: "Search"))
                     // On the page itself: what is pushed over it has the
                     // stack's own Back in their place.
@@ -117,10 +116,11 @@ struct SettingsView: View {
                     }
                     .navigationDestination(for: LibrariesPage.self) { _ in LibrariesView() }
                 }
+                .background(RXWindowBackground().ignoresSafeArea())
             }
-            // In the sidebar, as System Settings has it: it stays put when
-            // the sidebar is hidden and shown.
-            .searchable(text: $search, placement: .sidebar, prompt: "Search")
+            // In the sidebar while on Settings pages; hidden when Libraries (which
+            // has its own dedicated library filter field) or a license is pushed.
+            .modifier(SidebarSettingsSearch(isPresented: pushed.isEmpty, text: $search))
             .onChange(of: navigation.selection) { pushed = NavigationPath() }
             .onChange(of: search) { if !search.isEmpty { pushed = NavigationPath() } }
         }
@@ -195,6 +195,21 @@ struct SettingsView: View {
         }
     #endif
 }
+
+#if os(macOS)
+    private struct SidebarSettingsSearch: ViewModifier {
+        let isPresented: Bool
+        @Binding var text: String
+
+        func body(content: Content) -> some View {
+            if isPresented {
+                content.searchable(text: $text, placement: .sidebar, prompt: "Search")
+            } else {
+                content
+            }
+        }
+    }
+#endif
 
 /// A page: Rayon's groups, then on a terminal page its settings. `open`
 /// shows a terminal subpage on the Mac.

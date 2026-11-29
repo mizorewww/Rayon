@@ -14,7 +14,7 @@ import SwiftUI
 
         public func makeNSView(context _: Context) -> NSVisualEffectView {
             let view = NSVisualEffectView()
-            view.material = .popover
+            view.material = .underWindowBackground
             view.blendingMode = .behindWindow
             view.state = .followsWindowActiveState
             return view

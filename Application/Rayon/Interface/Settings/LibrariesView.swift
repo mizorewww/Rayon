@@ -75,7 +75,8 @@ struct LibrariesView: View {
                 .scrollContentBackground(.hidden)
                 .overlay { emptySearch }
             }
-            .containerBackground(.ultraThinMaterial, for: .window)
+            .background(RXWindowBackground().ignoresSafeArea())
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .navigationTitle("Libraries")
             .navigationDestination(for: LibraryNotice.self) { LibraryLicenseView(library: $0) }
         #else
@@ -162,7 +163,8 @@ private struct LibraryLicenseView: View {
         }
         .scrollContentBackground(.hidden)
         #if os(macOS)
-            .containerBackground(.ultraThinMaterial, for: .window)
+            .background(RXWindowBackground().ignoresSafeArea())
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         #else
             .background(RXBackdrop().ignoresSafeArea())
         #endif

@@ -87,6 +87,7 @@ private struct FontFamilyList: View {
         .padding()
         .multilineTextAlignment(.leading)
         .frame(minWidth: 300, idealWidth: 330, minHeight: 260, idealHeight: 330)
+        .background(.regularMaterial)
     }
 
     private func row(name: String, title: String) -> some View {
@@ -384,6 +385,7 @@ private struct CodepointRangePicker: View {
             }
             .multilineTextAlignment(.leading)
             .padding()
+            .background(.regularMaterial)
         }
     }
 }

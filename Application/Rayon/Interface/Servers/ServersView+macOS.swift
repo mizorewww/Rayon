@@ -173,7 +173,7 @@
         @ObservedObject private var monitors = MonitorCenter.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
         /// Which columns are shown, their order and widths.
-        @SceneStorage("ServersTableColumns") private var columns = TableColumnCustomization<RDMachine>()
+        @SceneStorage("ServersTableColumns.v2") private var columns = TableColumnCustomization<RDMachine>()
 
         var body: some View {
             let sessionsByMachine = Dictionary(
@@ -193,7 +193,7 @@
                         }
                     }
                 }
-                .width(min: 92, ideal: 135)
+                .width(min: 84, ideal: 104)
                 .customizationID("name")
 
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
@@ -206,7 +206,7 @@
                             .truncationMode(.middle)
                     }
                 }
-                .width(min: 92, ideal: 135)
+                .width(min: 86, ideal: 108)
                 .customizationID("address")
 
                 TableColumn("Identity") { machine in
@@ -214,7 +214,7 @@
                         .foregroundStyle(machine.associatedIdentity == nil ? Color.rxInkSecondary : Color.rxInk)
                         .lineLimit(1)
                 }
-                .width(min: 62, ideal: 84, max: 140)
+                .width(min: 52, ideal: 66, max: 130)
                 .customizationID("identity")
 
                 TableColumn("CPU") { machine in
@@ -228,7 +228,7 @@
                         }
                     }
                 }
-                .width(min: 48, ideal: 58, max: 84)
+                .width(min: 40, ideal: 44, max: 56)
                 .customizationID("cpu")
 
                 TableColumn("Last used", value: \.lastConnection) { machine in
@@ -236,7 +236,7 @@
                         .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)
                 }
-                .width(min: 72, ideal: 94, max: 136)
+                .width(min: 62, ideal: 76, max: 110)
                 .customizationID("lastUsed")
 
                 TableColumn("Tools") { machine in
@@ -251,7 +251,7 @@
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .width(min: 168, ideal: 176)
+                .width(min: 152, ideal: 156, max: 168)
                 .customizationID("tools")
             } rows: {
                 ForEach(groups) { group in

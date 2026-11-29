@@ -136,6 +136,7 @@
                         }
                     }
                 }
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             } else {
                 content.toolbar {
                     if Leading.self != EmptyView.self {
@@ -159,6 +160,7 @@
                         }
                     }
                 }
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             }
         }
     }
@@ -232,6 +234,12 @@
             private static func clearCorners(in view: NSView) {
                 if let table = view as? NSTableView, table.headerView != nil {
                     table.cornerView = nil
+                    if table.columnAutoresizingStyle != .uniformColumnAutoresizingStyle {
+                        table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+                        if let clipWidth = table.enclosingScrollView?.contentSize.width, clipWidth > 0, table.bounds.width > clipWidth {
+                            table.sizeToFit()
+                        }
+                    }
                 }
                 for subview in view.subviews {
                     clearCorners(in: subview)
