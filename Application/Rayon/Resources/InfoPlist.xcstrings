@@ -123,6 +123,47 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rayon doesn’t use the microphone. A remote desktop component it includes can reach it, so iOS asks for this text; Rayon never asks for microphone access."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rayon 不使用麦克风。它所含的远程桌面组件可以调用麦克风，因此 iOS 要求提供此说明；Rayon 从不请求麦克风权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rayon 不使用麥克風。它所含的遠端桌面元件可以呼叫麥克風，因此 iOS 要求提供此說明；Rayon 從不要求麥克風權限。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rayon はマイクを使用しません。含まれているリモートデスクトップ用コンポーネントがマイクを扱えるため iOS がこの説明を求めますが、Rayon がマイクへのアクセスを求めることはありません。"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rayon n’utilise pas le microphone. Un composant de bureau à distance qu’il contient peut y accéder, d’où ce texte exigé par iOS ; Rayon ne demande jamais l’accès au microphone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rayon no usa el micrófono. Un componente de escritorio remoto que incluye puede acceder a él, por eso iOS pide este texto; Rayon nunca solicita acceso al micrófono."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
