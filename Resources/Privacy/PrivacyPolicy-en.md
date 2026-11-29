@@ -1,6 +1,6 @@
 # Rayon Privacy Policy
 
-_Last updated: November 28, 2026_
+_Last updated: November 29, 2026_
 
 Rayon is an SSH and server client. Your servers, identities, keys, passwords, snippets, port forwards, files and terminal sessions stay on your devices, and in your own iCloud account if you turn on iCloud Sync. Nobody else can read them, including the Rayon developers.
 
@@ -23,10 +23,10 @@ At any level, Rayon never sends: server names, addresses, ports or user names; p
 
 ## 3. How the data is kept
 
-- Reports carry **no identifier** of you, your device or your installation. Each report has a random number used only to drop a duplicate if it is sent twice; it is deleted within three days.
+- Reports carry **no identifier** of you, your device or your installation. Today's usage report uses a single-day random number only so that updated ranges from the same day adjust that day's totals without double-counting (and retried crash reports are counted once); your device discards it when the day ends and the server deletes it after three days, so days can never be linked.
 - The server **never reads or stores your IP address** or browser/user-agent string, and keeps no request logs.
-- Dates are kept to the day. Each report is added into daily totals as soon as it arrives and is then discarded. Crash and hang items are kept for **90 days** for diagnosis, then deleted.
-- Totals of fewer than **10** reports are never shown or exported.
+- Dates are kept to the day. Reports contain only coarse daily ranges and categories and are folded into daily totals on arrival rather than stored as a raw event stream. Crash and hang items are kept for **90 days** for diagnosis, then deleted.
+- Exported aggregate feeds omit small cells below the configured threshold (10 reports by default).
 - Because nothing identifies you, a report cannot be linked to you afterwards. The data is not used to track you, is not sold, and is not shared except with the processor below.
 
 ## 4. Who processes it

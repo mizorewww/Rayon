@@ -1,6 +1,6 @@
 # Política de privacidad de Rayon
 
-_Última actualización: 28 de noviembre de 2026_
+_Última actualización: 29 de noviembre de 2026_
 
 _Si las versiones de esta política en distintos idiomas difieren, prevalece la versión en inglés._
 
@@ -25,10 +25,10 @@ En ningún nivel envía Rayon: nombres, direcciones, puertos ni nombres de usuar
 
 ## 3. Cómo se conservan los datos
 
-- Los informes **no llevan ningún identificador** tuyo, de tu dispositivo ni de tu instalación. Cada informe lleva un número aleatorio que se usa solo para descartar un duplicado si se envía dos veces; se elimina en un plazo de tres días.
+- Los informes **no llevan ningún identificador** tuyo, de tu dispositivo ni de tu instalación. El informe de uso del día emplea un número aleatorio válido solo durante ese día únicamente para actualizar los intervalos de esa jornada sin contar dos veces (y descartar duplicados al reintentar informes de fallos); tu dispositivo lo descarta al terminar el día y el servidor lo elimina al cabo de tres días, de modo que nunca pueden vincularse distintos días entre sí.
 - El servidor **nunca lee ni guarda tu dirección IP** ni la cadena del navegador/User-Agent, y no conserva registros de solicitudes.
-- Las fechas se guardan con precisión de día. Cada informe se suma a los totales diarios en cuanto llega y después se descarta. Los elementos de fallos y bloqueos se conservan **90 días** para su diagnóstico y después se eliminan.
-- Los totales de menos de **10** informes nunca se muestran ni se exportan.
+- Las fechas se guardan con precisión de día. Los informes contienen únicamente intervalos y categorías diarios aproximados y se suman a los totales diarios al llegar, sin guardarse como un flujo bruto de eventos. Los elementos de fallos y bloqueos se conservan **90 días** para su diagnóstico y después se eliminan.
+- Las exportaciones agregadas omiten las celdas pequeñas por debajo del umbral configurado (10 informes de forma predeterminada).
 - Como nada te identifica, un informe no puede vincularse contigo después. Los datos no se usan para rastrearte, no se venden y no se comparten salvo con el encargado del tratamiento indicado a continuación.
 
 ## 4. Quién los trata

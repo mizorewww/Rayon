@@ -1,6 +1,6 @@
 # Politique de confidentialité de Rayon
 
-_Dernière mise à jour : 28 novembre 2026_
+_Dernière mise à jour : 29 novembre 2026_
 
 _En cas de divergence entre les versions linguistiques de cette politique, la version anglaise prévaut._
 
@@ -25,10 +25,10 @@ Quel que soit le niveau, Rayon n’envoie jamais : les noms, adresses, ports ou 
 
 ## 3. Comment les données sont conservées
 
-- Les rapports ne comportent **aucun identifiant** de vous, de votre appareil ou de votre installation. Chaque rapport porte un nombre aléatoire servant uniquement à écarter un doublon s’il est envoyé deux fois ; il est supprimé dans un délai de trois jours.
+- Les rapports ne comportent **aucun identifiant** de vous, de votre appareil ou de votre installation. Le rapport d’utilisation du jour utilise un nombre aléatoire limité à cette seule journée, uniquement pour mettre à jour les tranches de ce jour-là sans double comptage (et écarter les doublons en cas de nouvel envoi d’un rapport de plantage) ; votre appareil l’efface à la fin de la journée et le serveur le supprime au bout de trois jours, de sorte que deux journées ne peuvent jamais être reliées entre elles.
 - Le serveur **ne lit ni ne conserve jamais votre adresse IP** ni la chaîne du navigateur/User-Agent, et ne tient aucun journal des requêtes.
-- Les dates sont conservées au jour près. Chaque rapport est ajouté aux totaux quotidiens dès son arrivée, puis supprimé. Les éléments relatifs aux plantages et aux blocages sont conservés **90 jours** à des fins de diagnostic, puis supprimés.
-- Les totaux portant sur moins de **10** rapports ne sont jamais affichés ni exportés.
+- Les dates sont conservées au jour près. Les rapports ne contiennent que des tranches et catégories quotidiennes grossières et sont intégrés aux totaux quotidiens dès leur arrivée, sans conservation d’un flux brut d’événements. Les éléments relatifs aux plantages et aux blocages sont conservés **90 jours** à des fins de diagnostic, puis supprimés.
+- Les flux agrégés exportés omettent les petites cellules inférieures au seuil configuré (10 rapports par défaut).
 - Comme rien ne vous identifie, un rapport ne peut pas vous être rattaché par la suite. Les données ne servent pas à vous suivre, ne sont pas vendues et ne sont partagées qu’avec le sous-traitant indiqué ci-dessous.
 
 ## 4. Qui les traite

@@ -39,10 +39,19 @@ public struct TelemetryQueue: Sendable {
 
     func enqueue(_ report: TelemetryReport) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let data = try Self.encoder().encode(report)
+        // Same-day usage updates reuse the day's nonce: replace any unsent
+        // pending file for that nonce in place so at most one file waits for it.
+        let matching = entries().filter { $0.report.nonce == report.nonce }
+        if let first = matching.first {
+            try data.write(to: first.file, options: .atomic)
+            remove(Array(matching.dropFirst()))
+            return
+        }
         // Names sort in the order the reports were made.
         let stamp = String(format: "%015llu", UInt64(Date().timeIntervalSince1970 * 1000))
         let file = directory.appending(path: "\(stamp)-\(report.nonce.uuidString).json")
-        try Self.encoder().encode(report).write(to: file, options: .atomic)
+        try data.write(to: file, options: .atomic)
         let files = self.files()
         for stale in files.dropLast(Self.capacity) {
             try? FileManager.default.removeItem(at: stale)

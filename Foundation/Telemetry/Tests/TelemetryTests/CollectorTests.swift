@@ -168,6 +168,44 @@ final class CollectorTests: XCTestCase {
         XCTAssertEqual(TelemetrySender.backoff(afterFailures: 3), .seconds(240))
         XCTAssertEqual(TelemetrySender.backoff(afterFailures: 30), .seconds(6 * 3600))
     }
+
+    func testInitialPresenceAndDebouncedSameDaySync() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubProtocol.self]
+        let collector = TelemetryCollector(
+            root: root,
+            sender: TelemetrySender(endpoint: URL(string: "https://telemetry.test/v1/reports")!, configuration: configuration),
+            now: { [clock] in clock.date },
+            coinFlip: { false },
+            initialSyncDelay: .milliseconds(30),
+            debounceSyncDelay: .milliseconds(50),
+            sendingAllowed: { true }
+        )
+        await collector.configure(environment: Samples.environment, snapshot: .empty, level: .usage)
+        await collector.rollOver(snapshot: TelemetrySnapshot(savedHosts: 2, identities: 1, keyTypes: [.ed25519], iCloudSyncEnabled: false, customTheme: false, redactionMode: .none))
+
+        // Within the initial delay, today's presence report is queued and sent automatically.
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertEqual(StubProtocol.bodies.count, 1)
+        let rawFirst = await collector.lastSent()
+        let firstSent = try XCTUnwrap(rawFirst)
+        XCTAssertEqual(firstSent.usage?.counts[.terminalSessionsOpened], .zero)
+
+        // Opening 6 terminals changes the bucket (0 -> 6), triggering a debounced update with the same nonce.
+        for _ in 0 ..< 6 { await collector.record(.feature(.terminalSessionsOpened)) }
+        try await Task.sleep(for: .milliseconds(90))
+        XCTAssertEqual(StubProtocol.bodies.count, 2)
+        let rawSecond = await collector.lastSent()
+        let secondSent = try XCTUnwrap(rawSecond)
+        XCTAssertEqual(secondSent.nonce, firstSent.nonce)
+        XCTAssertEqual(secondSent.usage?.counts[.terminalSessionsOpened], .some)
+
+        // Opening 2 more terminals (6 -> 8) stays in bucket .some, so nothing is queued or sent.
+        await collector.record(.feature(.terminalSessionsOpened))
+        await collector.record(.feature(.terminalSessionsOpened))
+        try await Task.sleep(for: .milliseconds(90))
+        XCTAssertEqual(StubProtocol.bodies.count, 2)
+    }
 }
 
 final class StubProtocol: URLProtocol {

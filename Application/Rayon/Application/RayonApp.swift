@@ -45,7 +45,10 @@ struct RayonApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Telemetry.shared.wake() }
                     // iOS may end the app in the background without a word.
-                    if phase == .background { TerminalSettings.shared.flush() }
+                    if phase == .background {
+                        TerminalSettings.shared.flush()
+                        Telemetry.shared.flush()
+                    }
                 }
         }
         #if os(macOS)
