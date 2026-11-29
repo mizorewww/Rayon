@@ -71,6 +71,7 @@ public struct RXTag: View {
     let text: LocalizedStringResource
     let systemImage: String?
     let style: Style
+    @Environment(\.backgroundProminence) private var backgroundProminence
 
     public init(_ text: LocalizedStringResource, systemImage: String? = nil, style: Style = .neutral) {
         self.text = text
@@ -79,6 +80,7 @@ public struct RXTag: View {
     }
 
     public var body: some View {
+        let emphasized = backgroundProminence == .increased
         HStack(spacing: 4) {
             if let systemImage {
                 Image(systemName: systemImage)
@@ -88,12 +90,12 @@ public struct RXTag: View {
                 .font(.rxCaption)
                 .lineLimit(1)
         }
-        .foregroundStyle(foreground)
+        .foregroundStyle(emphasized ? .white : foreground)
         .padding(.horizontal, 6)
         .frame(height: 20)
         .background(
             RoundedRectangle(cornerRadius: RX.Radius.sm, style: .continuous)
-                .fill(style == .accent ? Color.rxAccentFill : Color.rxSurfaceSunken)
+                .fill(emphasized ? Color.white.opacity(0.20) : (style == .accent ? Color.rxAccentFill : Color.rxSurfaceSunken))
         )
     }
 

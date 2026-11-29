@@ -276,13 +276,34 @@
                     Label(account.isLoggedIn ? "UU Remote Account…" : "Link UU Remote Account…", systemImage: "link")
                 }
             } label: {
-                Label("New Folder", systemImage: "folder.badge.plus")
-                    .labelStyle(.iconOnly)
+                Image(systemName: "folder.badge.plus")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.rxInk)
+                    .frame(width: 30, height: 28)
             }
-            .menuStyle(.button)
-            .rxToolbarButton()
+            .menuIndicator(.hidden)
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .padding(.horizontal, 4)
+            .frame(height: 30)
+            .modifier(ToolbarGroupChrome())
             .help("Make a folder, or fill one from a UU Remote account")
             .accessibilityLabel("New Folder")
+            .background(
+                ToolbarOverflowItemAnchor(
+                    title: String(localized: "New Folder"),
+                    systemImage: "folder.badge.plus",
+                    submenuBuilder: { [isLoggedIn = account.isLoggedIn] in
+                        [
+                            .item("New Folder…") { FolderActions.newFolder() },
+                            .item("Import ~/.ssh/config…", invoke: importSSHConfig),
+                            isLoggedIn
+                                ? .item("UU Remote Account…") { FolderActions.linkUURemote() }
+                                : .item("Link UU Remote Account…") { FolderActions.linkUURemote() },
+                        ]
+                    }
+                )
+            )
         }
     }
 
@@ -300,19 +321,34 @@
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                Label {
-                    Text("Privacy")
-                } icon: {
-                    Image(systemName: redaction == .none ? "eye" : "eye.slash")
-                        .accessibilityLabel("Privacy")
-                }
-                .labelStyle(.iconOnly)
+                Image(systemName: redaction == .none ? "eye" : "eye.slash")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.rxInk)
+                    .frame(width: 30, height: 28)
+                    .accessibilityLabel("Privacy")
             }
-            .menuStyle(.button)
-            .rxToolbarButton()
+            .menuIndicator(.hidden)
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .padding(.horizontal, 4)
+            .frame(height: 30)
+            .modifier(ToolbarGroupChrome())
             .help(redaction.tooltip)
             .accessibilityLabel("Privacy")
             .accessibilityValue(redaction.tooltip)
+            .background(
+                ToolbarOverflowItemAnchor(
+                    title: String(localized: "Privacy"),
+                    systemImage: redaction == .none ? "eye" : "eye.slash",
+                    submenuBuilder: {
+                        [
+                            .item("Show Everything", isSelected: redaction == .none) { redaction = .none },
+                            .item("Hide Addresses", isSelected: redaction == .sensitive) { redaction = .sensitive },
+                            .item("Hide Names and Addresses", isSelected: redaction == .all) { redaction = .all },
+                        ]
+                    }
+                )
+            )
         }
     }
 
@@ -377,7 +413,7 @@
                         }
                     }
                 }
-                .width(min: 68, ideal: 84)
+                .width(min: 62, ideal: 78)
                 .customizationID("name")
 
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
@@ -390,7 +426,7 @@
                             .truncationMode(.middle)
                     }
                 }
-                .width(min: 78, ideal: 92)
+                .width(min: 72, ideal: 86)
                 .customizationID("address")
 
                 TableColumn("Identity") { machine in
@@ -420,7 +456,7 @@
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                .width(min: 52, ideal: 62, max: 98)
+                .width(min: 48, ideal: 58, max: 98)
                 .customizationID("lastUsed")
 
                 TableColumn("Tools") { machine in
@@ -434,9 +470,10 @@
                         }
                     }
                     .tint(nil)
+                    .padding(.trailing, 2)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .width(min: 158, ideal: 162, max: 172)
+                .width(min: 172, ideal: 176, max: 186)
                 .customizationID("tools")
             } rows: {
                 if !hasFolders, groups.count == 1, groups[0].name.isEmpty {
@@ -511,7 +548,7 @@
 
         var body: some View {
             let emphasized = backgroundProminence == .increased
-            HStack(spacing: 3) {
+            HStack(spacing: 2) {
                 Button { ServerTool.terminal.show(machine.id) } label: {
                     Text(ServerTool.terminal.title)
                         .foregroundStyle(emphasized ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))

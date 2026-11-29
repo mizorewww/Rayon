@@ -747,30 +747,44 @@
 
         var body: some View {
             let size = role == .leading ? deckStore.leadingToolbarSize : deckStore.trailingToolbarSize
-            KeepAliveToolbarRepresentable(role: role, deckStore: deckStore)
+            KeepAliveToolbarRepresentable(role: role, size: size, deckStore: deckStore)
                 .frame(width: size.width, height: size.height)
         }
     }
 
     private struct KeepAliveToolbarRepresentable: NSViewRepresentable {
         let role: ToolbarSlotRole
+        let size: CGSize
         let deckStore: ShellDeckStore
 
         func makeNSView(context _: Context) -> ToolbarSlotNSView {
-            ToolbarSlotNSView(role: role, deckStore: deckStore)
+            let view = ToolbarSlotNSView(role: role, deckStore: deckStore)
+            view.didCommitWrapperSize(size)
+            return view
         }
 
         func updateNSView(_ nsView: ToolbarSlotNSView, context _: Context) {
+            nsView.didCommitWrapperSize(size)
             nsView.needsLayout = true
         }
     }
 
     private final class ToolbarHostingView<Content: View>: NSHostingView<Content> {
         var onSizeInvalidated: (() -> Void)?
+        private var lastObservedSize = CGSize.zero
 
         override func invalidateIntrinsicContentSize() {
             super.invalidateIntrinsicContentSize()
             onSizeInvalidated?()
+        }
+
+        override func layout() {
+            super.layout()
+            let ideal = intrinsicContentSize
+            if ideal != lastObservedSize {
+                lastObservedSize = ideal
+                onSizeInvalidated?()
+            }
         }
     }
 
@@ -787,9 +801,16 @@
         private var entries: [DeckKey: Entry] = [:]
         private var activeKey: DeckKey?
         private var currentSize = NSSize(width: 1, height: 1)
+        private(set) var lastSyncedToolbarSize = CGSize.zero
         private var scheduledRoute: Route?
         private var isFlushScheduled = false
+        private var isSizeRefreshScheduled = false
         private var isToolbarSyncScheduled = false
+        private var isPostCommitObserverScheduled = false
+        private var isApplyingItemMetadata = false
+        private var isMetadataReassertScheduled = false
+        private weak var observedToolbarItem: NSToolbarItem?
+        private var toolbarItemObservations: [NSKeyValueObservation] = []
         private weak var cachedToolbarItem: NSToolbarItem?
         private weak var cachedToolbar: NSToolbar?
         private lazy var overflowController = ToolbarOverflowMenuController(slotView: self)
@@ -834,20 +855,84 @@
         private var resolvedToolbarItem: NSToolbarItem? {
             if let window, let toolbar = window.toolbar {
                 cachedToolbar = toolbar
+                let expectedID = role == .leading ? "leading" : "trailing"
                 if let found = toolbar.items.first(where: { item in
+                    if item.itemIdentifier.rawValue == expectedID { return true }
                     guard let itemView = item.view else { return false }
                     return isDescendant(of: itemView)
                 }) {
                     cachedToolbarItem = found
+                    observeToolbarItemIfNeeded(found)
                     return found
                 }
             }
+            if let cachedToolbarItem {
+                observeToolbarItemIfNeeded(cachedToolbarItem)
+            }
             return cachedToolbarItem
+        }
+
+        private func observeToolbarItemIfNeeded(_ item: NSToolbarItem) {
+            guard observedToolbarItem !== item else { return }
+            observedToolbarItem = item
+            toolbarItemObservations.removeAll()
+            // SwiftUI's `AppKitToolbarItem` re-synthesizes `label` and
+            // `menuFormRepresentation` whenever `ToolbarItemHostingView.layout()`
+            // flushes `ViewGraph` outputs. Observing KVO lets us re-apply our
+            // multi-item overflow menu and clean label without touching layout.
+            toolbarItemObservations.append(
+                item.observe(\.menuFormRepresentation, options: [.new]) { [weak self] _, _ in
+                    MainActor.assumeIsolated {
+                        guard let self, !self.isApplyingItemMetadata else { return }
+                        self.scheduleMetadataReassert()
+                    }
+                }
+            )
+            toolbarItemObservations.append(
+                item.observe(\.label, options: [.new]) { [weak self] _, _ in
+                    MainActor.assumeIsolated {
+                        guard let self, !self.isApplyingItemMetadata else { return }
+                        self.scheduleMetadataReassert()
+                    }
+                }
+            )
+        }
+
+        private func scheduleMetadataReassert() {
+            guard !isMetadataReassertScheduled else { return }
+            isMetadataReassertScheduled = true
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.isMetadataReassertScheduled = false
+                    self.applyToolbarItemMetadata()
+                }
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
+
+        private func applyToolbarItemMetadata() {
+            configureToolbarAppearance()
+            guard let item = resolvedToolbarItem else { return }
+            isApplyingItemMetadata = true
+            defer { isApplyingItemMetadata = false }
+            let label = slotLabel
+            if item.label != label {
+                item.label = label
+            }
+            if item.paletteLabel != label {
+                item.paletteLabel = label
+            }
+            let menuItem = overflowController.makeMenuFormRepresentation(for: role)
+            if item.menuFormRepresentation !== menuItem {
+                item.menuFormRepresentation = menuItem
+            }
         }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             _ = resolvedToolbarItem
+            configureToolbarAppearance()
             scheduleToolbarSync()
         }
 
@@ -864,6 +949,25 @@
             if let activeKey, let entry = entries[activeKey], !entry.hostingView.isHidden {
                 entry.hostingView.frame = bounds
             }
+        }
+
+        /// Called from `KeepAliveToolbarRepresentable` once SwiftUI commits
+        /// `.frame(width: size.width, height: size.height)` onto the outer toolbar
+        /// wrapper so in-place dynamic slot growth (such as `Terminal`'s
+        /// `Reconnect` button appearing without a route transition) immediately
+        /// re-layouts `NSToolbarItemViewer` and keeps the trailing margin intact.
+        func didCommitWrapperSize(_ size: CGSize) {
+            guard lastSyncedToolbarSize != size else { return }
+            lastSyncedToolbarSize = size
+            if widthConstraint.constant != size.width {
+                widthConstraint.constant = size.width
+            }
+            if heightConstraint.constant != size.height {
+                heightConstraint.constant = size.height
+            }
+            invalidateIntrinsicContentSize()
+            invalidateEnclosingToolbarLayout(performLayoutNow: false)
+            schedulePostFrameToolbarInvalidation()
         }
 
         private func bindRouterAndSessions() {
@@ -985,11 +1089,27 @@
             }
         }
 
+        private func scheduleSizeRefresh() {
+            guard !isSizeRefreshScheduled else { return }
+            isSizeRefreshScheduled = true
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.isSizeRefreshScheduled = false
+                    self.refreshActiveSize()
+                }
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
+
         private func refreshActiveSize() {
             guard let activeKey, let entry = entries[activeKey], !entry.hostingView.isHidden else { return }
-            let fitted = entry.hostingView.fittingSize
+            entry.hostingView.layoutSubtreeIfNeeded()
+            let intrinsic = entry.hostingView.intrinsicContentSize
+            let fitted = (intrinsic.width > 0 && intrinsic.height > 0) ? intrinsic : entry.hostingView.fittingSize
             let clamped = NSSize(width: max(1, ceil(fitted.width)), height: max(1, ceil(fitted.height)))
             updateSize(clamped)
+            scheduleToolbarSync()
             needsLayout = true
         }
 
@@ -1017,40 +1137,107 @@
             CFRunLoopWakeUp(CFRunLoopGetMain())
         }
 
+        private func schedulePostFrameToolbarInvalidation() {
+            guard !isPostCommitObserverScheduled else { return }
+            isPostCommitObserverScheduled = true
+            // CoreAnimation's implicit transaction commits in `.beforeWaiting` at
+            // order 2_000_000 (where SwiftUI's `ToolbarBridge` also updates
+            // `AppKitToolbarItem`). Running a one-shot observer at `CFIndex.max`
+            // executes in the same frame strictly after `ToolbarBridge` finishes.
+            let activities = CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.exit.rawValue
+            let observer = CFRunLoopObserverCreateWithHandler(nil, activities, false, CFIndex.max) { [weak self] observer, _ in
+                if let observer {
+                    CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
+                }
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.isPostCommitObserverScheduled = false
+                    self.invalidateEnclosingToolbarLayout(performLayoutNow: true)
+                }
+            }
+            if let observer {
+                CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+                CFRunLoopWakeUp(CFRunLoopGetMain())
+            }
+        }
+
+        private func configureToolbarAppearance() {
+            if let toolbar = window?.toolbar ?? cachedToolbar {
+                if toolbar.displayMode != .iconOnly {
+                    toolbar.displayMode = .iconOnly
+                }
+                if toolbar.allowsUserCustomization {
+                    toolbar.allowsUserCustomization = false
+                }
+            }
+        }
+
+        private var slotLabel: String {
+            guard activeKey != nil else { return "" }
+            return role == .leading ? String(localized: "Tools") : String(localized: "Actions")
+        }
+
+        private func invalidateEnclosingToolbarLayout(performLayoutNow: Bool) {
+            configureToolbarAppearance()
+            let item = resolvedToolbarItem
+            if performLayoutNow {
+                layoutSubtreeIfNeeded()
+            }
+            if let itemView = item?.view {
+                itemView.invalidateIntrinsicContentSize()
+                itemView.needsLayout = true
+                if performLayoutNow {
+                    itemView.layoutSubtreeIfNeeded()
+                }
+                itemView.superview?.invalidateIntrinsicContentSize()
+                itemView.superview?.needsLayout = true
+                itemView.superview?.superview?.invalidateIntrinsicContentSize()
+                itemView.superview?.superview?.needsLayout = true
+                if performLayoutNow {
+                    itemView.superview?.superview?.layoutSubtreeIfNeeded()
+                }
+            }
+            (window?.toolbar ?? cachedToolbar)?.validateVisibleItems()
+            if performLayoutNow {
+                applyToolbarItemMetadata()
+            }
+        }
+
         private func syncToolbarState(route: Route?) {
             deckStore.setToolbarSize(currentSize, for: role)
             if let route, deckStore.activeToolbarRoute != route {
                 deckStore.activeToolbarRoute = route
             }
-            if let item = resolvedToolbarItem {
-                item.menuFormRepresentation = overflowController.makeMenuFormRepresentation(for: role)
-                item.view?.layoutSubtreeIfNeeded()
-                item.view?.invalidateIntrinsicContentSize()
-                item.view?.superview?.needsLayout = true
-            }
-            (window?.toolbar ?? cachedToolbar)?.validateVisibleItems()
+            invalidateEnclosingToolbarLayout(performLayoutNow: true)
+            schedulePostFrameToolbarInvalidation()
         }
 
         private func makeEntry(for key: DeckKey, initialRoute: Route) -> Entry {
             let state = DeckSlotState(route: initialRoute, isVisible: true)
-            let view = ToolbarSlotContent(role: role, state: state, deckStore: deckStore)
-                .environment(RayonStore.shared)
-                .tint(.rxAccent)
-            let host = ToolbarHostingView(rootView: AnyView(view))
-            host.sizingOptions = [.intrinsicContentSize]
-            host.onSizeInvalidated = { [weak self, key] in
+            let onInvalidate: () -> Void = { [weak self, key] in
                 MainActor.assumeIsolated {
                     guard let self, self.activeKey == key else { return }
-                    self.refreshActiveSize()
+                    self.scheduleSizeRefresh()
                 }
             }
+            let view = ToolbarSlotContent(
+                role: role,
+                state: state,
+                deckStore: deckStore,
+                onSizeInvalidated: onInvalidate
+            )
+            .environment(RayonStore.shared)
+            .tint(.rxAccent)
+            let host = ToolbarHostingView(rootView: AnyView(view))
+            host.sizingOptions = [.intrinsicContentSize]
+            host.onSizeInvalidated = onInvalidate
             return Entry(hostingView: host, slotState: state)
         }
     }
 
     /// Builds a complete multi-item `menuFormRepresentation` for `KeepAliveToolbarSlot`
-    /// so `NSToolbar`'s `[»]` overflow menu exposes every live button and segment
-    /// instead of collapsing a custom-view `NSToolbarItem` into a single item.
+    /// so `NSToolbar`'s `[»]` overflow menu exposes every live button, capsule segment,
+    /// and menu instead of collapsing a custom-view `NSToolbarItem` into a single item.
     @MainActor
     private final class ToolbarOverflowMenuController: NSObject, NSMenuDelegate {
         private struct CollectedAction {
@@ -1066,20 +1253,21 @@
 
         private weak var slotView: ToolbarSlotNSView?
         private var handlers: [Int: () -> Void] = [:]
+        private(set) var currentMenuItem: NSMenuItem?
 
         init(slotView: ToolbarSlotNSView) {
             self.slotView = slotView
         }
 
         func makeMenuFormRepresentation(for role: ToolbarSlotRole) -> NSMenuItem? {
-            guard let slotView, let host = slotView.activeHostingView else { return nil }
-            var actions: [CollectedAction] = []
-            collectActions(in: host, coordinateSpace: slotView, into: &actions)
-            guard !actions.isEmpty else { return nil }
-
-            actions.sort {
-                if abs($0.minX - $1.minX) > 0.5 { return $0.minX < $1.minX }
-                return $0.order < $1.order
+            guard let slotView, let host = slotView.activeHostingView else {
+                currentMenuItem = nil
+                return nil
+            }
+            let actions = sortedActions(in: host, coordinateSpace: slotView)
+            guard !actions.isEmpty else {
+                currentMenuItem = nil
+                return nil
             }
 
             if actions.count == 1, let single = actions.first, single.submenuItems == nil {
@@ -1091,6 +1279,7 @@
                 item.image = single.image
                 item.isEnabled = single.isEnabled
                 item.state = single.state
+                currentMenuItem = item
                 return item
             }
 
@@ -1102,6 +1291,7 @@
 
             let parent = NSMenuItem(title: menuTitle, action: nil, keyEquivalent: "")
             parent.submenu = submenu
+            currentMenuItem = parent
             return parent
         }
 
@@ -1111,13 +1301,32 @@
                 handlers.removeAll()
                 return
             }
+            populate(menu, with: sortedActions(in: host, coordinateSpace: slotView))
+        }
+
+        private func sortedActions(in host: NSView, coordinateSpace: NSView) -> [CollectedAction] {
             var actions: [CollectedAction] = []
-            collectActions(in: host, coordinateSpace: slotView, into: &actions)
+            var handledObjects = Set<ObjectIdentifier>()
+            var handledRects: [CGRect] = []
+            collectViewActions(
+                in: host,
+                coordinateSpace: coordinateSpace,
+                handledObjects: &handledObjects,
+                handledRects: &handledRects,
+                into: &actions
+            )
+            collectAccessibilityActions(
+                from: host,
+                coordinateSpace: coordinateSpace,
+                handledObjects: handledObjects,
+                handledRects: &handledRects,
+                into: &actions
+            )
             actions.sort {
                 if abs($0.minX - $1.minX) > 0.5 { return $0.minX < $1.minX }
                 return $0.order < $1.order
             }
-            populate(menu, with: actions)
+            return actions
         }
 
         private func populate(_ menu: NSMenu, with actions: [CollectedAction]) {
@@ -1168,16 +1377,67 @@
             handlers[sender.tag]?()
         }
 
-        private func collectActions(in view: NSView, coordinateSpace: NSView, into out: inout [CollectedAction]) {
+        private func collectViewActions(
+            in view: NSView,
+            coordinateSpace: NSView,
+            handledObjects: inout Set<ObjectIdentifier>,
+            handledRects: inout [CGRect],
+            into out: inout [CollectedAction]
+        ) {
             guard !view.isHidden, view.alphaValue > 0.01 else { return }
-            if view is NSTextField { return }
+
+            if let anchor = view as? ToolbarOverflowItemView {
+                Self.markSubtreeHandled(anchor, into: &handledObjects)
+                guard let title = Self.firstNonEmpty(anchor.itemTitle) else { return }
+                let localRect = coordinateSpace.convert(anchor.bounds, from: anchor)
+                if localRect.width > 0 {
+                    handledRects.append(localRect)
+                }
+                let image = anchor.itemSystemImage.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+                if let submenuBuilder = anchor.itemSubmenuBuilder {
+                    let entries = submenuBuilder().map {
+                        (title: $0.title, isSeparator: $0.isSeparator, isEnabled: $0.isEnabled, state: $0.state, invoke: $0.invoke)
+                    }
+                    out.append(CollectedAction(
+                        minX: localRect.minX,
+                        order: out.count,
+                        title: title,
+                        image: image,
+                        isEnabled: anchor.itemEnabled,
+                        state: anchor.itemState,
+                        submenuItems: entries,
+                        invoke: nil
+                    ))
+                } else if let action = anchor.itemAction {
+                    out.append(CollectedAction(
+                        minX: localRect.minX,
+                        order: out.count,
+                        title: title,
+                        image: image,
+                        isEnabled: anchor.itemEnabled,
+                        state: anchor.itemState,
+                        submenuItems: nil,
+                        invoke: action
+                    ))
+                }
+                return
+            }
+
+            if view is NSTextField {
+                Self.markSubtreeHandled(view, into: &handledObjects)
+                let localRect = coordinateSpace.convert(view.bounds, from: view)
+                if localRect.width > 0 { handledRects.append(localRect) }
+                return
+            }
 
             if let segmented = view as? NSSegmentedControl {
-                let minX = coordinateSpace.convert(segmented.bounds, from: segmented).minX
+                Self.markSubtreeHandled(segmented, into: &handledObjects)
+                let localRect = coordinateSpace.convert(segmented.bounds, from: segmented)
+                if localRect.width > 0 { handledRects.append(localRect) }
                 let axChildren = segmented.accessibilityChildren() ?? []
                 for index in 0 ..< segmented.segmentCount {
-                    let axChild = index < axChildren.count ? axChildren[index] : nil
-                    let axLabel = (axChild as? any NSAccessibilityProtocol)?.accessibilityLabel()
+                    let axChild = index < axChildren.count ? (axChildren[index] as AnyObject) : nil
+                    let axLabel = axChild?.accessibilityLabel?()
                         ?? segmented.image(forSegment: index)?.accessibilityDescription
                     guard let title = Self.firstNonEmpty(
                         segmented.label(forSegment: index),
@@ -1186,24 +1446,16 @@
                     ) else { continue }
                     let enabled = segmented.isEnabled && segmented.isEnabled(forSegment: index)
                     let state: NSControl.StateValue = (segmented.trackingMode == .selectOne && segmented.selectedSegment == index) ? .on : .off
-                    let axObject = axChild as AnyObject?
                     out.append(CollectedAction(
-                        minX: minX,
+                        minX: localRect.minX,
                         order: index,
                         title: title,
                         image: segmented.image(forSegment: index),
                         isEnabled: enabled,
                         state: state,
                         submenuItems: nil,
-                        invoke: { [weak segmented, weak axObject] in
-                            if let pressable = axObject as? any NSAccessibilityButton,
-                               pressable.accessibilityPerformPress()
-                            {
-                                return
-                            }
-                            if let pressable = axObject as? any NSAccessibilityProtocol,
-                               pressable.accessibilityPerformPress()
-                            {
+                        invoke: { [weak segmented, weak axChild] in
+                            if axChild?.accessibilityPerformPress?() == true {
                                 return
                             }
                             guard let segmented, index < segmented.segmentCount else { return }
@@ -1216,10 +1468,13 @@
             }
 
             if let popUp = view as? NSPopUpButton, let popupMenu = popUp.menu {
-                let minX = coordinateSpace.convert(popUp.bounds, from: popUp).minX
+                Self.markSubtreeHandled(popUp, into: &handledObjects)
+                let localRect = coordinateSpace.convert(popUp.bounds, from: popUp)
+                guard !Self.overlapsHandledRect(localRect, in: handledRects) else { return }
+                if localRect.width > 0 { handledRects.append(localRect) }
                 let title = Self.firstNonEmpty(popUp.title, popUp.accessibilityLabel(), popUp.toolTip) ?? String(localized: "More")
                 out.append(CollectedAction(
-                    minX: minX,
+                    minX: localRect.minX,
                     order: out.count,
                     title: title,
                     image: popUp.image,
@@ -1232,12 +1487,15 @@
             }
 
             if let button = view as? NSButton {
+                Self.markSubtreeHandled(button, into: &handledObjects)
                 guard button.bounds.width >= 20 else { return }
-                let minX = coordinateSpace.convert(button.bounds, from: button).minX
+                let localRect = coordinateSpace.convert(button.bounds, from: button)
+                guard !Self.overlapsHandledRect(localRect, in: handledRects) else { return }
+                if localRect.width > 0 { handledRects.append(localRect) }
                 guard let title = Self.firstNonEmpty(button.title, button.accessibilityLabel(), button.toolTip) else { return }
                 if let buttonMenu = button.menu, !buttonMenu.items.isEmpty {
                     out.append(CollectedAction(
-                        minX: minX,
+                        minX: localRect.minX,
                         order: out.count,
                         title: title,
                         image: button.image,
@@ -1248,7 +1506,7 @@
                     ))
                 } else {
                     out.append(CollectedAction(
-                        minX: minX,
+                        minX: localRect.minX,
                         order: out.count,
                         title: title,
                         image: button.image,
@@ -1264,7 +1522,130 @@
             }
 
             for subview in view.subviews {
-                collectActions(in: subview, coordinateSpace: coordinateSpace, into: &out)
+                collectViewActions(
+                    in: subview,
+                    coordinateSpace: coordinateSpace,
+                    handledObjects: &handledObjects,
+                    handledRects: &handledRects,
+                    into: &out
+                )
+            }
+        }
+
+        /// Walks `NSHostingView`'s Accessibility hierarchy recursively (sorted
+        /// left-to-right by `accessibilityFrame().minX`) to pick up SwiftUI-hosted
+        /// `AXButton` / `AXPopUpButton` / `AXCheckBox` / `AXMenuButton` elements
+        /// that have no AppKit `NSButton` view, deduplicating against `NSView`s.
+        private func collectAccessibilityActions(
+            from root: AnyObject,
+            coordinateSpace: NSView,
+            handledObjects: Set<ObjectIdentifier>,
+            handledRects: inout [CGRect],
+            into out: inout [CollectedAction]
+        ) {
+            guard !handledObjects.contains(ObjectIdentifier(root)) else { return }
+            guard let rawChildren = root.accessibilityChildren?(), !rawChildren.isEmpty else { return }
+
+            let children = rawChildren.map { $0 as AnyObject }.sorted { lhs, rhs in
+                let lx = lhs.accessibilityFrame?().minX ?? 0
+                let rx = rhs.accessibilityFrame?().minX ?? 0
+                return lx < rx
+            }
+
+            for element in children {
+                guard !handledObjects.contains(ObjectIdentifier(element)) else { continue }
+                if let parent = element.accessibilityParent?() as AnyObject?,
+                   handledObjects.contains(ObjectIdentifier(parent))
+                {
+                    continue
+                }
+
+                let role = element.accessibilityRole?()
+                if role == .textField {
+                    continue
+                }
+
+                if let role, Self.actionableAccessibilityRoles.contains(role) {
+                    let axFrame = element.accessibilityFrame?() ?? .zero
+                    let localRect = Self.convertAccessibilityRect(axFrame, to: coordinateSpace)
+                    if localRect.width > 0, localRect.width < 18 || localRect.height < 16 {
+                        continue
+                    }
+                    if localRect != .zero, Self.overlapsHandledRect(localRect, in: handledRects) {
+                        continue
+                    }
+                    guard let title = Self.firstNonEmpty(
+                        element.accessibilityLabel?(),
+                        element.accessibilityTitle?(),
+                        element.accessibilityHelp?()
+                    ) else { continue }
+                    let isEnabled = element.isAccessibilityEnabled?() ?? true
+                    let isChecked = ((element as? any NSAccessibilityProtocol)?.accessibilityValue() as? NSNumber)?.intValue == 1
+                    let state: NSControl.StateValue = isChecked ? .on : .off
+                    if localRect != .zero {
+                        handledRects.append(localRect)
+                    }
+                    out.append(CollectedAction(
+                        minX: localRect.minX,
+                        order: out.count,
+                        title: title,
+                        image: nil,
+                        isEnabled: isEnabled,
+                        state: state,
+                        submenuItems: nil,
+                        invoke: { [weak element] in
+                            _ = element?.accessibilityPerformPress?()
+                        }
+                    ))
+                    continue
+                }
+
+                collectAccessibilityActions(
+                    from: element,
+                    coordinateSpace: coordinateSpace,
+                    handledObjects: handledObjects,
+                    handledRects: &handledRects,
+                    into: &out
+                )
+            }
+        }
+
+        private static let actionableAccessibilityRoles: Set<NSAccessibility.Role> = [
+            .button,
+            .popUpButton,
+            .menuButton,
+            .checkBox,
+            .radioButton,
+        ]
+
+        private static func convertAccessibilityRect(_ axFrame: CGRect, to coordinateSpace: NSView) -> CGRect {
+            guard axFrame != .zero else { return .zero }
+            guard let window = coordinateSpace.window else { return axFrame }
+            let windowRect = window.convertFromScreen(axFrame)
+            return coordinateSpace.convert(windowRect, from: nil)
+        }
+
+        private static func overlapsHandledRect(_ candidate: CGRect, in rects: [CGRect]) -> Bool {
+            guard candidate.width > 0 else { return false }
+            let mid = CGPoint(x: candidate.midX, y: candidate.midY)
+            return rects.contains { existing in
+                guard existing.width > 0 else { return false }
+                if existing.insetBy(dx: -2, dy: -4).contains(mid) { return true }
+                let overlapX = min(existing.maxX, candidate.maxX) - max(existing.minX, candidate.minX)
+                return overlapX > min(existing.width, candidate.width) * 0.5
+            }
+        }
+
+        private static func markSubtreeHandled(_ view: NSView, into handledObjects: inout Set<ObjectIdentifier>) {
+            handledObjects.insert(ObjectIdentifier(view))
+            if let control = view as? NSControl, let cell = control.cell {
+                handledObjects.insert(ObjectIdentifier(cell))
+            }
+            for child in view.accessibilityChildren() ?? [] {
+                handledObjects.insert(ObjectIdentifier(child as AnyObject))
+            }
+            for subview in view.subviews {
+                markSubtreeHandled(subview, into: &handledObjects)
             }
         }
 
@@ -1302,13 +1683,22 @@
         let role: ToolbarSlotRole
         let state: DeckSlotState
         let deckStore: ShellDeckStore
+        let onSizeInvalidated: () -> Void
 
         var body: some View {
-            switch role {
-            case .leading:
-                ShellLeadingToolbar(route: state.route, deckStore: deckStore)
-            case .trailing:
-                ShellTrailingToolbar(route: state.route, deckStore: deckStore)
+            Group {
+                switch role {
+                case .leading:
+                    ShellLeadingToolbar(route: state.route, deckStore: deckStore)
+                case .trailing:
+                    ShellTrailingToolbar(route: state.route, deckStore: deckStore)
+                }
+            }
+            .fixedSize()
+            .onGeometryChange(for: CGSize.self) { proxy in
+                proxy.size
+            } action: { _ in
+                onSizeInvalidated()
             }
         }
     }
