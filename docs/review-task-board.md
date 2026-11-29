@@ -837,6 +837,8 @@ All **83 test files (`11,674` LOC)** across `Foundation/*/Tests/**`, `Applicatio
 | **T33** | W10 | `shell`, `settings`, `design`, `monitor` | Eliminate first-open Settings window blink (`alphaValue: 0 -> 1` & `.defaultLaunchBehavior(.suppressed)`), replace adaptive grid reflows & `DeferredMountGate` with synchronous `DeterministicGrid` column calculation, and host macOS places, sessions, and unified toolbar slots in AppKit keep-alive `NSView.isHidden` decks with 120 Hz CoreAnimation entrance-first cold reveals, warm `< 2 ms` subtree swaps, and paused background observers | `User Feedback` | `DONE` | `401cca5e` | `YES` |
 | **T34** | R4 | `macos`, `shell`, `terminal`, `files`, `editor`, `servers` | Compact `Terminal`, `Files`, and `Editor` toolbars with `ToolbarActionGroup` capsules and `.fit`-distributed `ServerToolSwitcher`, add live multi-item `NSMenu` `menuFormRepresentation` & prune dead `.principal` branches in `KeepAliveDeck` (`[R4-01]`), drive `ToolbarSlotNSView` + `KeepAliveToolbarSlot` sizing via Auto Layout constraints & coordinated `ShellDeckStore` frame updates with zero manual `frame.size` mutation (`[R4-02]`), and style `ServerToolButtons` via `backgroundProminence` + `.tint(nil)` + `158 pt` `Tools` column min-width for crisp white-on-indigo selected rows (`[R4-03]`) | `R4-01`..`R4-03` | `DONE` | `6c9314f8` | `YES` |
 | **T35** | R5 | `macos`, `shell`, `servers`, `files`, `design` | Re-measure `ToolbarSlotNSView` on in-place SwiftUI geometry/layout changes and re-anchor `NSToolbarItemViewer` post-frame, enumerate all `ToolbarActionGroup`, `ToolbarOverflowItemView`, and recursive Accessibility actions in `ToolbarOverflowMenuController`, lock unified toolbar `displayMode = .iconOnly` with KVO-guarded `"Tools"` / `"Actions"` labels (`[R5-01]`), widen `ServersTable` `Tools` column (`min: 172, ideal: 176, max: 186`, `ServersTableColumns.v4`) with tighter `ServerToolButtons` spacing so `Desktop` sits inside `940×600` row selection (`[R5-02]`), and adapt `RXTag` & `FileTable` `FileRowIcon` to `backgroundProminence == .increased` (`[R5-03]`) | `R5-01`..`R5-03` | `DONE` | `395e2b42` | `YES` |
+| **T36** | W11 | `telemetry`, `server`, `docs` | Detect key types from OpenSSH private keys without public keys (`d78d4077`), support same-day nonce bucket diffing and unthresholded (`minimumCount = 1`) Cloudflare Worker dashboard (`d24b0206`), and coalesce same-day usage reports while updating all bundled privacy policies (`90f5edf5`) | `User Request` | `DONE` | `d78d4077`, `d24b0206`, `90f5edf5` | `YES` |
+| **T37** | Release | `release`, `macos`, `ci` | Bump version to `3.1` (`Build 56`, `fea3d7b4`), verify `make scan-license` & `make check-localization` (`0` issues), install Release `3.1` to `/Applications/Rayon.app`, and tag/push `v3.1` (`rayon-qa` README screenshot refresh deferred until next host reboot clears macOS `Virtualization.framework` 2-VM slot lease) | `Release v3.1` | `DONE` | `fea3d7b4` | `YES` |
 
 <!-- END SECTION: EXECUTION-BACKLOG -->
 
@@ -1458,6 +1460,18 @@ All benchmarks executed sequentially inside `rayon-qa` macOS 26 VM (`RAYON_BENCH
   - **`Port Forward` (`RXTag`)**: Verified in Light Mode (focused `#3B36AC` indigo vs unfocused `#DCDCDC` grey) and Dark Mode that focused selected rows render crisp `.white` text over `Color.white.opacity(0.20)` tag pill fill, while unfocused selected rows and unselected rows render standard `.rxInkSecondary` over `Color.rxSurfaceSunken`.
   - **`Files` (`FileRowIcon` via `RAYON_PREVIEW_FILES=1`)**: Verified on **both** directory rows (`apt`) and regular file rows (`alternatives.log`) in Light Mode (focused & unfocused) and Dark Mode that focused selected rows render crisp `.white` (folders) and `.white.opacity(0.85)` (regular files) symbols, reverting to `Color.rxAccent` and `.secondary` when unfocused or unselected.
   - **Outside-table `backgroundProminence == .standard` sanity**: Verified `Dashboard`, `New Identity` / `New Server` / `Edit Server` modal sheets, `Settings › About` / `Keyboard`, and `Settings › About › Libraries` (`"MIT"` and `CryptoSwift` `"Zlib"` badges) in Light and Dark Mode remain unaffected.
+
+---
+
+### Post-Round-6 Telemetry Live-Sync (`T36`) & `v3.1` Release (`T37`)
+
+- **`T36` (`d78d4077`, `d24b0206`, `90f5edf5`)**:
+  - `d78d4077`: Detected SSH key types directly from unencrypted OpenSSH private-key headers when no separate public key is stored.
+  - `d24b0206`: Added same-day per-nonce bucket diffing and deployed the unthresholded (`minimumCount = 1`) Cloudflare D1 telemetry Worker.
+  - `90f5edf5`: Coalesced same-day usage reports on-device and updated bundled/App Store privacy policy documents across all locales.
+- **`T37` (`fea3d7b4`, Tag `v3.1`)**:
+  - Bumped `Configuration/Version.xcconfig` to `MARKETING_VERSION = 3.1` and `CURRENT_PROJECT_VERSION = 56`, verified `make scan-license` and `make check-localization` (`0` issues), installed universal signed `Release` `3.1` (`Build 56`) to `/Applications/Rayon.app`, and pushed `main` + tag `v3.1` to trigger `.github/workflows/release.yml`.
+  - Note: `rayon-qa` VM hit macOS `Virtualization.framework`'s per-host 2-VM slot lease after repeated headless QA runs and was reset to `--display 1024x768`; repo-only `Resources/Screenshots/*.jpg` refresh can follow on `main` after the next host macOS reboot without re-cutting `3.1`.
 
 <!-- END SECTION: QA-REVIEW-LOG -->
 
