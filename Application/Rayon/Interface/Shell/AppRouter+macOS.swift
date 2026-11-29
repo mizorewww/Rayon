@@ -266,26 +266,8 @@
             return TerminalManager.shared.sessionContexts.first { $0.id == id }
         }
 
-        /// Resolves a server from the store or, for an unsaved/ephemeral session,
-        /// from whichever active session owns `id`.
         func machine(for id: RDMachine.ID) -> RDMachine? {
-            if let saved = RayonStore.shared.machine(id) { return saved }
-            if let terminal = TerminalManager.shared.sessionContexts.first(where: { $0.remoteType == .machine && $0.machine.id == id }) {
-                return terminal.machine
-            }
-            if let transfer = FileTransferManager.shared.transfers.first(where: { $0.machine.id == id }) {
-                return transfer.machine
-            }
-            if let editor = EditorCenter.shared.workspaces.first(where: { $0.context.machine.id == id }) {
-                return editor.context.machine
-            }
-            if let monitor = MonitorCenter.shared.session(for: id) {
-                return monitor.machine
-            }
-            if let desktop = RemoteDesktopManager.shared.session(for: id) {
-                return desktop.machine
-            }
-            return nil
+            ActiveSessionDirectory.machine(for: id)
         }
 
         /// Who a session page belongs to.

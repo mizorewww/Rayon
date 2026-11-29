@@ -21,15 +21,7 @@
         @State private var searchText = ""
 
         private var servers: [RDMachine] {
-            let all = store.machines.filter(\.hasRemoteDesktop)
-            let sorted = all.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            guard !searchText.isEmpty else { return sorted }
-            let key = searchText.lowercased()
-            return sorted.filter {
-                $0.name.lowercased().contains(key)
-                    || $0.remoteAddress.lowercased().contains(key)
-                    || $0.uuDeviceAlias.lowercased().contains(key)
-            }
+            store.remoteDesktopServers(matching: searchText)
         }
 
         var body: some View {
@@ -242,7 +234,7 @@
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let session {
-                    SessionPhaseLabel(session: session)
+                    RemoteDesktopSessionPhaseLabel(session: session)
                 }
                 Button("Edit") { ServerActions.edit(machine.id) }
                     .buttonStyle(.borderless)
@@ -274,24 +266,6 @@
         private var target: String {
             machine.remoteDesktopTarget(uuDevice: uuDevice)
         }
-    }
-
-    /// The phase of an open desktop as a dot and a word.
-    private struct SessionPhaseLabel: View {
-        @ObservedObject var session: RemoteDesktopSession
-
-        var body: some View {
-            HStack(spacing: RX.Space.s1) {
-                StatusDot(status, size: .small)
-                Text(title)
-                    .font(.rxHelp)
-                    .foregroundStyle(.rxInkSecondary)
-            }
-        }
-
-        private var status: RXStatus { session.phaseStatus }
-
-        private var title: String { session.phaseTitle }
     }
 
 #endif

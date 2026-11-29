@@ -94,8 +94,7 @@
         private var title: String {
             switch owner {
             case let .server(id):
-                let name = AppRouter.shared.machine(for: id)?.name ?? ""
-                return name.isEmpty ? String(localized: "Server") : name
+                return ActiveSessionDirectory.serverTitle(for: id)
             case let .command(id):
                 return terminals.sessionContexts.first { $0.id == id }?.displayName ?? String(localized: "Terminal")
             case .local:

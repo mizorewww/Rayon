@@ -133,34 +133,45 @@ final class RayonTerminalSession: Sendable {
     }
 
     @MainActor func platformView() -> PlatformTerminalView {
-        if let presentation { return presentation.view }
-        let presentation = TerminalPresentation(session: self)
-        self.presentation = presentation
-        return presentation.view
+        ensurePresentation().view
     }
 
     @MainActor func applyFontSize(preferConfigured: Bool) { presentation?.applyFontSize(preferConfigured: preferConfigured) }
 
     @MainActor func setActive(_ active: Bool, focus: Bool = true) {
-        let view = platformView()
+        let presentation = ensurePresentation()
+        presentation.setDesiredFocus(active && focus)
+        let view = presentation.view
         view.setSurfaceVisible(active)
         #if os(macOS)
             if active, focus {
-                // After SwiftUI has shown the page, so the view is in its window.
-                DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
-            } else if !active, view.window?.firstResponder === view {
-                view.window?.makeFirstResponder(nil)
+                DispatchQueue.main.async { _ = view.acquireProgrammaticFocus() }
+            } else {
+                if view.window?.firstResponder === view {
+                    view.window?.makeFirstResponder(nil)
+                }
+                _ = view.resignFirstResponder()
             }
         #elseif targetEnvironment(macCatalyst)
             if active, focus {
                 DispatchQueue.main.async { view.becomeFirstResponder() }
-            } else if !active, view.isFirstResponder {
-                view.resignFirstResponder()
+            } else {
+                _ = view.resignFirstResponder()
             }
         #else
-            // Taking focus would raise the software keyboard; only let it go.
-            if !active, view.isFirstResponder { view.resignFirstResponder() }
+            // Taking focus automatically would raise the software keyboard;
+            // resigning unfocused panes still switches their cursor to hollow.
+            if !active || !focus {
+                _ = view.resignFirstResponder()
+            }
         #endif
+    }
+
+    @MainActor private func ensurePresentation() -> TerminalPresentation {
+        if let presentation { return presentation }
+        let created = TerminalPresentation(session: self)
+        presentation = created
+        return created
     }
 }
 
@@ -175,6 +186,7 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
     private var hasExplicitSessionFontSize = false
     private var lastAppliedFontSize: Double?
     private var didAttach = false
+    private var desiredFocus = false
 
     // SSH workers may release the last session reference. Ghostty's coordinator
     // requires main-actor teardown, including destruction of this view's fields.
@@ -242,11 +254,25 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         }
     }
 
+    func setDesiredFocus(_ focused: Bool) {
+        desiredFocus = focused
+    }
+
     func terminalDidAttachSurface(_ surface: TerminalSurface) {
         if !didAttach {
             lastAppliedFontSize = nil
             applyConfiguredFontSize()
             didAttach = true
+        }
+        // Ghostty creates surfaces with `focused = true`; synchronize with
+        // the pane's actual focus state so unfocused split panes render
+        // hollow cursors immediately on attach.
+        if desiredFocus {
+            #if os(macOS)
+                DispatchQueue.main.async { [weak view] in _ = view?.acquireProgrammaticFocus() }
+            #endif
+        } else {
+            _ = view.resignFirstResponder()
         }
     }
 

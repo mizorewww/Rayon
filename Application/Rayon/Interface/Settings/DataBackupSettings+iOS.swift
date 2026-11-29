@@ -241,7 +241,7 @@
                 Text("Servers, identities, snippets, port forwards, folders and known host keys in one file. With passwords and keys, the file is protected by a password.")
             }
             .sheet(isPresented: $choosingExport) {
-                BackupExportForm { includeSecrets, password in
+                BackupExportSheet { includeSecrets, password in
                     choosingExport = false
                     guard let includeSecrets else { return }
                     Task {
@@ -327,49 +327,6 @@
     }
 
     /// What goes in a backup, and the password that protects it.
-    private struct BackupExportForm: View {
-        /// Nil when cancelled; else whether passwords and keys go in, and the
-        /// password.
-        let onComplete: (Bool?, String?) -> Void
-
-        @State private var includeSecrets = true
-        @State private var password = ""
-        @State private var confirmation = ""
-
-        var body: some View {
-            NavigationStack {
-                Form {
-                    Section {
-                        Toggle("Include passwords and keys", isOn: $includeSecrets)
-                    } footer: {
-                        Text("Passwords and keys go in only with a password; without it, the file cannot be opened.")
-                    }
-                    if includeSecrets {
-                        Section {
-                            SecureField("Password", text: $password)
-                            SecureField("Confirm password", text: $confirmation)
-                        } footer: {
-                            if !confirmation.isEmpty, password != confirmation {
-                                Text("The passwords differ.")
-                            }
-                        }
-                    }
-                }
-                .navigationTitle("Export Backup")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { onComplete(nil, nil) }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Export") { onComplete(includeSecrets, includeSecrets ? password : nil) }
-                            .disabled(includeSecrets && (password.isEmpty || password != confirmation))
-                    }
-                }
-            }
-        }
-    }
-
     private struct PreferencesRow: View {
         @State private var exportDocument: BackupDocument?
         @State private var importing = false

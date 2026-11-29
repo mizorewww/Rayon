@@ -34,6 +34,17 @@ public struct RXAppIcon: View {
 }
 
 public enum RXAppVersion {
+    public static var shortVersion: String {
+        let unknown = String(localized: "Unknown", bundle: .module)
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? unknown
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? unknown
+        #if DEBUG
+            return "\(short) (\(build)) · Debug"
+        #else
+            return "\(short) (\(build))"
+        #endif
+    }
+
     /// "Version: 1.3 Build: 4", the line at the foot of Home.
     public static var text: String {
         let info = Bundle.main.infoDictionary

@@ -17,16 +17,6 @@ struct AboutSettings: View {
         @State private var previewsLibraries = ProcessInfo.processInfo.environment["RAYON_PREVIEW_LIBRARIES"] != nil
     #endif
 
-    private static let version: String = {
-        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? String(localized: "Unknown")
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? String(localized: "Unknown")
-        #if DEBUG
-            return "\(short) (\(build)) · Debug"
-        #else
-            return "\(short) (\(build))"
-        #endif
-    }()
-
     /// The commit this copy was built from, read once from `BuildInfo.plist`.
     private static let commit: String = {
         guard let url = Bundle.main.url(forResource: "BuildInfo", withExtension: "plist"),
@@ -38,7 +28,7 @@ struct AboutSettings: View {
 
     var body: some View {
         LabeledContent("Version") {
-            Text(Self.version)
+            Text(RXAppVersion.shortVersion)
                 .monospacedDigit()
                 .textSelection(.enabled)
         }

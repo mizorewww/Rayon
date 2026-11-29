@@ -130,13 +130,7 @@
     @MainActor
     enum SessionDirectory {
         static func hasSession(_ machine: RDMachine.ID, _ tool: ServerTool) -> Bool {
-            switch tool {
-            case .terminal: TerminalManager.shared.sessionContexts.contains { $0.remoteType == .machine && $0.machine.id == machine }
-            case .files: FileTransferManager.shared.transfers.contains { $0.machine.id == machine }
-            case .editor: EditorCenter.shared.workspaces.contains { $0.context.machine.id == machine }
-            case .monitor: MonitorCenter.shared.session(for: machine) != nil
-            case .desktop: RemoteDesktopManager.shared.session(for: machine) != nil
-            }
+            ActiveSessionDirectory.hasSession(machine, tool)
         }
 
         /// Servers and Quick Connect commands with something open, in the order
@@ -159,30 +153,13 @@
         }
 
         static func machine(for id: RDMachine.ID) -> RDMachine? {
-            if let saved = RayonStore.shared.machine(id) { return saved }
-            if let terminal = TerminalManager.shared.sessionContexts.first(where: { $0.remoteType == .machine && $0.machine.id == id }) {
-                return terminal.machine
-            }
-            if let transfer = FileTransferManager.shared.transfers.first(where: { $0.machine.id == id }) {
-                return transfer.machine
-            }
-            if let editor = EditorCenter.shared.workspaces.first(where: { $0.context.machine.id == id }) {
-                return editor.context.machine
-            }
-            if let monitor = MonitorCenter.shared.session(for: id) {
-                return monitor.machine
-            }
-            if let desktop = RemoteDesktopManager.shared.session(for: id) {
-                return desktop.machine
-            }
-            return nil
+            ActiveSessionDirectory.machine(for: id)
         }
 
         static func title(of owner: SessionOwner) -> String {
             switch owner {
             case let .server(machine):
-                let name = Self.machine(for: machine)?.name ?? ""
-                return name.isEmpty ? String(localized: "Server") : name
+                return ActiveSessionDirectory.serverTitle(for: machine)
             case let .command(key):
                 return TerminalManager.shared.sessionContexts.first { $0.tabGroupKey == key }?.displayName ?? String(localized: "Terminal")
             }
@@ -204,17 +181,7 @@
                     TerminalManager.shared.closeSession(withContextID: terminal.id)
                 }
             case let .server(machine):
-                for terminal in TerminalManager.shared.sessionContexts where terminal.remoteType == .machine && terminal.machine.id == machine {
-                    TerminalManager.shared.closeSession(withContextID: terminal.id)
-                }
-                for workspace in EditorCenter.shared.workspaces where workspace.context.machine.id == machine {
-                    EditorCenter.shared.end(workspace.id)
-                }
-                for context in FileTransferManager.shared.transfers where context.machine.id == machine {
-                    FileTransferSessionActions.close(context)
-                }
-                if let session = MonitorCenter.shared.session(for: machine) { MonitorCenter.shared.end(session.id) }
-                if let session = RemoteDesktopManager.shared.session(for: machine) { RemoteDesktopManager.shared.end(session.id) }
+                ActiveSessionDirectory.closeServerSessions(machine)
             }
         }
     }

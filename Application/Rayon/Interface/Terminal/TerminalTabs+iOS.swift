@@ -5,10 +5,10 @@
 //  The tabs of a server's terminals, as on the Mac: tabs split together sit
 //  in one pill with a badge that switches the split between side by side
 //  and stacked; a tab is dragged to reorder, or onto the terminal to split.
-//  And the snippets to insert into or run in the terminal in front.
 //
 
 #if os(iOS)
+    import RayonDesign
     import RayonModule
     import SwiftUI
     import UniformTypeIdentifiers
@@ -44,7 +44,7 @@
                 if current.remoteType != .local {
                     Button(action: newTab) {
                         Image(systemName: "plus")
-                            .font(.system(size: 15))
+                            .font(.callout)
                             .frame(width: 32, height: 32)
                             .contentShape(Rectangle())
                     }
@@ -63,17 +63,18 @@
         ) -> some View {
             let isActiveGroup = items.contains { $0.context.id == current.id }
             HStack(spacing: 2) {
-                // The split badge: orientation and pane count; tap to switch.
                 Button {
                     if let firstID = items.first?.context.id {
-                        withAnimation(.snappy(duration: 0.18)) { terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next) }
+                        withAnimation(.snappy(duration: 0.18)) {
+                            terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next)
+                        }
                     }
                 } label: {
                     HStack(spacing: 3) {
                         Image(systemName: group.orientation.systemImage + ".fill")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                         Text("\(items.count)")
-                            .font(.system(size: 11, weight: .bold).monospacedDigit())
+                            .font(.caption2.weight(.bold).monospacedDigit())
                     }
                     .foregroundStyle(isActiveGroup ? Color.rxAccent : Color.rxInkSecondary)
                     .padding(.horizontal, 7)
@@ -141,28 +142,6 @@
         }
     }
 
-    /// Reorders while a tab is dragged across the others.
-    private struct TerminalTabDropDelegate: DropDelegate {
-        let targetID: TerminalContext.ID
-        @Binding var draggedID: TerminalContext.ID?
-
-        func dropEntered(info _: DropInfo) {
-            guard let draggedID, draggedID != targetID else { return }
-            withAnimation(.snappy(duration: 0.18)) {
-                TerminalManager.shared.moveSession(fromID: draggedID, toID: targetID)
-            }
-        }
-
-        func dropUpdated(info _: DropInfo) -> DropProposal? {
-            DropProposal(operation: .move)
-        }
-
-        func performDrop(info _: DropInfo) -> Bool {
-            draggedID = nil
-            return true
-        }
-    }
-
     private struct TerminalTab: View {
         @ObservedObject var context: TerminalContext
         let selected: Bool
@@ -181,6 +160,7 @@
         }
 
         var body: some View {
+            let showsClose = selected || visibleInSplit
             HStack(spacing: 4) {
                 Button(action: select) {
                     HStack(spacing: 6) {
@@ -191,12 +171,12 @@
                         }
                         if context.closed {
                             Image(systemName: "bolt.slash")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.rxWarning)
                         }
                         Text(title)
-                            .font(.system(size: 13, weight: selected ? .semibold : (visibleInSplit ? .medium : .regular)))
-                            .foregroundStyle(selected || visibleInSplit ? Color.rxInk : Color.rxInkSecondary)
+                            .font(.footnote.weight(selected ? .semibold : (visibleInSplit ? .medium : .regular)))
+                            .foregroundStyle(showsClose ? Color.rxInk : Color.rxInkSecondary)
                             .lineLimit(1)
                             .frame(maxWidth: 160)
                     }
@@ -207,21 +187,23 @@
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
 
-                if selected || visibleInSplit {
-                    Button {
-                        TerminalSessionActions.close(context)
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.rxInkSecondary)
-                            .frame(width: 22, height: 22)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close \(title)")
+                // Constant-width close slot so selecting tabs never shifts sibling tab widths.
+                Button {
+                    TerminalSessionActions.close(context)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.rxInkSecondary)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .opacity(showsClose ? 1 : 0)
+                .allowsHitTesting(showsClose)
+                .accessibilityHidden(!showsClose)
+                .accessibilityLabel("Close \(title)")
             }
-            .padding(.trailing, selected || visibleInSplit ? 4 : 12)
+            .padding(.trailing, 6)
             .frame(height: inSplitGroup ? 28 : 32)
             .background {
                 if selected {
@@ -254,117 +236,6 @@
                 }
                 Button(role: .destructive) { TerminalSessionActions.close(context) } label: {
                     Label("Close Session", systemImage: "xmark")
-                }
-            }
-        }
-    }
-
-    // MARK: - Snippets
-
-    /// The saved snippets: Insert types one into the terminal in front, Run
-    /// sends it with a return. Beside the terminal on iPad, a sheet on iPhone.
-    struct TerminalSnippetPanel: View {
-        @ObservedObject var context: TerminalContext
-        var inSheet = false
-        let onClose: () -> Void
-
-        @ObservedObject var store = RayonStore.shared
-        @State private var filter = ""
-
-        private var snippets: [RDSnippet] {
-            store.snippets(matching: filter)
-        }
-
-        var body: some View {
-            if inSheet {
-                list
-                    .searchable(text: $filter, prompt: "Filter snippets")
-                    .navigationTitle("Snippets")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done", action: onClose)
-                        }
-                    }
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text("Snippets")
-                            .font(.headline)
-                            .foregroundStyle(.rxInk)
-                        Spacer()
-                        Button(action: onClose) {
-                            Image(systemName: "xmark")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.rxInkSecondary)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Close Snippets")
-                    }
-                    .padding(.horizontal, RX.Space.s3)
-                    .frame(height: 40)
-                    Hairline()
-                    TextField("Filter snippets", text: $filter)
-                        .textFieldStyle(.roundedBorder)
-                        .textInputAutocapitalization(.never)
-                        .disableAutocorrection(true)
-                        .padding(RX.Space.s2)
-                    Hairline()
-                    list
-                }
-                .rxCardChrome()
-            }
-        }
-
-        @ViewBuilder private var list: some View {
-            if snippets.isEmpty {
-                VStack(spacing: RX.Space.s2) {
-                    Text(store.snippets.isEmpty ? "No snippets saved" : "No matches")
-                        .font(.footnote)
-                        .foregroundStyle(.rxInkSecondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding()
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: RX.Space.s2) {
-                        ForEach(snippets) { snippet in
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    Text(snippet.name)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.rxInk)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    Button("Insert") {
-                                        context.insertBuffer(snippet.code)
-                                        if inSheet { onClose() }
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                    .disabled(context.closed)
-                                    Button("Run") {
-                                        let code = snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n"
-                                        context.insertBuffer(code)
-                                        if inSheet { onClose() }
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.small)
-                                    .disabled(context.closed)
-                                }
-                                Text(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines))
-                                    .font(.rxCode)
-                                    .foregroundStyle(.rxInkSecondary)
-                                    .lineLimit(2)
-                            }
-                            .padding(RX.Space.s2)
-                            .background(
-                                RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
-                                    .fill(Color.primary.opacity(0.05))
-                            )
-                        }
-                    }
-                    .padding(RX.Space.s2)
                 }
             }
         }
