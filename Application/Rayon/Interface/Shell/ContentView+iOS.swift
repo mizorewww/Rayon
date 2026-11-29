@@ -112,7 +112,7 @@
             case session(SessionOwner)
         }
 
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @ObservedObject var terminals = TerminalManager.shared
         @ObservedObject var monitors = MonitorCenter.shared
         @ObservedObject var transfers = FileTransferManager.shared
@@ -126,10 +126,10 @@
                     Label("Home", systemImage: "house").tag(Route.home)
                     Label("Dashboard", systemImage: "square.grid.2x2").tag(Route.dashboard)
                     Section("Manage") {
-                        row("Servers", "server.rack", .servers, badge: store.machines.count)
-                        row("Identities", "person", .identities, badge: store.identities.count)
-                        row("Snippets", "chevron.left.forwardslash.chevron.right", .snippets, badge: store.snippets.count)
-                        row("Remote Desktop", "display", .desktops, badge: store.machines.filter(\.hasRemoteDesktop).count)
+                        row("Servers", "server.rack", .servers, badge: store.machineCount)
+                        row("Identities", "person", .identities, badge: store.identityCount)
+                        row("Snippets", "chevron.left.forwardslash.chevron.right", .snippets, badge: store.snippetCount)
+                        row("Remote Desktop", "display", .desktops, badge: store.remoteDesktopCount)
                     }
                     let owners = SessionDirectory.owners
                     if !owners.isEmpty {
@@ -262,7 +262,7 @@
 
     /// Identities, Snippets, Remote Desktop, the UU Remote account, Settings and Logs.
     struct MoreView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @State private var openUUAccount = false
         #if DEBUG
             @State private var previewSettings = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS"] != nil
@@ -272,15 +272,15 @@
             List {
                 Section {
                     NavigationLink { IdentitiesView() } label: {
-                        moreRow("Identities", "person", count: store.identities.count)
+                        moreRow("Identities", "person", count: store.identityCount)
                     }
                     .rxListRow()
                     NavigationLink { SnippetsView() } label: {
-                        moreRow("Snippets", "chevron.left.forwardslash.chevron.right", count: store.snippets.count)
+                        moreRow("Snippets", "chevron.left.forwardslash.chevron.right", count: store.snippetCount)
                     }
                     .rxListRow()
                     NavigationLink { RemoteDesktopsView() } label: {
-                        moreRow("Remote Desktop", "display", count: store.machines.filter(\.hasRemoteDesktop).count)
+                        moreRow("Remote Desktop", "display", count: store.remoteDesktopCount)
                     }
                     .rxListRow()
                     Button { openUUAccount = true } label: {

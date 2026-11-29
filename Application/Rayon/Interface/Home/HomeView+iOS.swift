@@ -13,7 +13,7 @@
     import SwiftUI
 
     struct HomeView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.animatesHome) private var animatesHome
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
 
@@ -64,7 +64,7 @@
     /// Type `user@host:port` or a full ssh command and connect. Uses identities that authenticate automatically.
     /// A saved server's name, alone or after "ssh ", connects to that server.
     struct QuickConnectCard: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.remembersRecentCommands) private var remembersCommands
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
         @State private var command = ""
@@ -245,7 +245,7 @@
     /// A recent server or command as a chip; a tap connects.
     struct RecentRow: View {
         let record: RayonStore.RecentConnection
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
@@ -258,7 +258,7 @@
                             .font(.rxCode)
                     case let .machine(id):
                         Image(systemName: "server.rack")
-                        RedactableText(store.machine(id)?.name ?? String(localized: "Deleted server"), redacted: redaction == .all)
+                        RedactableText(store.machineSummary(for: id)?.name ?? String(localized: "Deleted server"), redacted: redaction == .all)
                             .font(.footnote)
                     }
                 }

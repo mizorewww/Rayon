@@ -12,7 +12,7 @@
     import SwiftUI
 
     struct PortForwardView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @ObservedObject var backend = PortForwardBackend.shared
 
@@ -28,6 +28,7 @@
         }
 
         var filtered: [RDPortForward] {
+            let summaries = store.machineSummaries
             let all = store.portForwards.sorted(using: sortOrder)
             guard !searchText.isEmpty else { return all }
             let key = searchText.lowercased()
@@ -35,7 +36,7 @@
                 $0.targetHost.lowercased().contains(key)
                     || String($0.targetPort).contains(key)
                     || String($0.bindPort).contains(key)
-                    || ($0.getMachineName() ?? "").lowercased().contains(key)
+                    || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").lowercased().contains(key)
             }
         }
 
@@ -79,7 +80,6 @@
             }
             .sheet(item: $editor) { target in
                 PortForwardEditor(forward: target.forward) { editor = nil }
-                    .environmentObject(RayonStore.shared)
             }
             // Edit › Delete… (⌘⌫) deletes the chosen forwards.
             .focusedSceneValue(\.deleteSelection, selection.isEmpty ? nil : { [selection] in PortForwardActions.delete(Array(selection)) })
@@ -98,8 +98,9 @@
                 }
                 .width(min: 52, ideal: 64, max: 90)
                 TableColumn("Through", value: \.machineName, comparator: .localizedStandard) { forward in
-                    RedactableText(forward.getMachineName() ?? String(localized: "No server"), redacted: redaction == .all)
-                        .foregroundStyle(forward.usingMachine == nil ? Color.rxInkSecondary : Color.rxInk)
+                    let name = forward.usingMachine.flatMap { store.machineSummary(for: $0)?.name }
+                    RedactableText(name ?? String(localized: "No server"), redacted: redaction == .all)
+                        .foregroundStyle(name == nil ? Color.rxInkSecondary : Color.rxInk)
                         .lineLimit(1)
                 }
                 .width(min: 84, ideal: 120)

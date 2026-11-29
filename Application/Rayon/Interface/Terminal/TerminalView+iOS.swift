@@ -23,7 +23,6 @@
 
         @State var interfaceToken = UUID()
 
-        @ObservedObject var store = RayonStore.shared
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
         @ObservedObject var terminals = TerminalManager.shared
 

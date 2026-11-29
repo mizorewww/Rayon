@@ -18,7 +18,6 @@
     struct EditorWorkspaceView: View {
         @ObservedObject var workspace: EditorWorkspace
         @ObservedObject var context: FileTransferContext
-        @ObservedObject var store = RayonStore.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace

@@ -14,7 +14,6 @@
     /// A server's monitor: facts, then the cards (one column on iPhone).
     struct MonitorView: View {
         @ObservedObject var session: MonitorSession
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace

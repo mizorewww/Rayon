@@ -149,9 +149,7 @@ struct SettingRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Text(title)
-                if settings.isSet(setting.key) {
-                    ModifiedMark()
-                }
+                ModifiedIndicator(key: setting.key)
                 if setting.deprecated != nil {
                     Text("Deprecated", bundle: .module).font(.caption).foregroundStyle(.orange)
                 }
@@ -161,6 +159,19 @@ struct SettingRow: View {
                 Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(3)
             }
         }
+    }
+}
+
+/// Fixed-footprint modified indicator so toggling between default and custom
+/// values flips opacity without invalidating the enclosing row's HStack layout.
+private struct ModifiedIndicator: View {
+    let key: String
+
+    var body: some View {
+        let isSet = TerminalSettings.shared.isSet(key)
+        ModifiedMark()
+            .opacity(isSet ? 1 : 0)
+            .accessibilityHidden(!isSet)
     }
 }
 

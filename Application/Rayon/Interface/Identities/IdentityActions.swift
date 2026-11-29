@@ -107,7 +107,7 @@ struct IdentityContextMenu: View {
 /// Username, how it signs in, and how many servers use it.
 struct IdentityRow: View {
     let identity: RDIdentity
-    @ObservedObject private var store = RayonStore.shared
+    private var store: RayonStore { .shared }
 
     var body: some View {
         HStack {

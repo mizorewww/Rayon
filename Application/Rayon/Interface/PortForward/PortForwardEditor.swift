@@ -14,7 +14,7 @@ struct PortForwardEditor: View {
     var onClose: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject var store: RayonStore
+    private var store: RayonStore { .shared }
     @State private var draftID = UUID()
     @State private var orientation: RDPortForward.ForwardOrientation = .listenLocal
     @State private var bindPort = ""

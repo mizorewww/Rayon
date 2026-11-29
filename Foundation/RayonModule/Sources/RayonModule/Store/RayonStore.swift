@@ -11,14 +11,33 @@
 
 import Combine
 import Foundation
-import Synchronization
 import Logger
+import Observation
+import Synchronization
 #if canImport(UIKit)
     import UIKit
 #endif
 
+@Observable
 @MainActor
-public final class RayonStore: ObservableObject {
+public final class RayonStore {
+    /// Lightweight per-server projection so sidebars, tool switchers and forward
+    /// lists only re-evaluate when a server's name or tool capability changes,
+    /// not when session metadata (`lastBanner`, `lastConnection`, terminfo) updates.
+    public struct MachineSummary: Equatable, Sendable {
+        public let id: RDMachine.ID
+        public let name: String
+        public let isUURemoteDevice: Bool
+        public let hasRemoteDesktop: Bool
+
+        public init(_ machine: RDMachine) {
+            id = machine.id
+            name = machine.name
+            isUURemoteDevice = machine.isUURemoteDevice
+            hasRemoteDesktop = machine.hasRemoteDesktop
+        }
+    }
+
     public static let shared: RayonStore = {
         let storage = RayonStorage.shared
         if storage.openProblem == nil {
@@ -30,11 +49,15 @@ public final class RayonStore: ObservableObject {
     }()
 
     /// Whether this store is the one the worker lookups read: `shared`.
-    var publishesWorkerSnapshot = false {
+    @ObservationIgnored var publishesWorkerSnapshot = false {
         didSet {
             if publishesWorkerSnapshot { syncWorkerSnapshot() }
         }
     }
+
+    /// Emits server IDs removed by `deleteMachines` or `reload` so menu-bar
+    /// status items close in O(1) without observing every server mutation.
+    @ObservationIgnored public let machinesDeleted = PassthroughSubject<Set<RDMachine.ID>, Never>()
 
     /// What the user must know at launch when the database is a newer
     /// version's or cannot be opened yet.
@@ -42,24 +65,35 @@ public final class RayonStore: ObservableObject {
         storage.openProblem
     }
 
-    public nonisolated let storage: RayonStorage
+    @ObservationIgnored public nonisolated let storage: RayonStorage
 
-    @Published public private(set) var machines: [RDMachine] = []
-    @Published public private(set) var identities: [RDIdentity] = []
+    public private(set) var machines: [RDMachine] = []
+    public private(set) var identities: [RDIdentity] = []
     /// Sorted by name.
-    @Published public private(set) var folders: [RDFolder] = []
-    @Published public private(set) var snippets: [RDSnippet] = []
-    @Published public private(set) var portForwards: [RDPortForward] = []
+    public private(set) var folders: [RDFolder] = []
+    public private(set) var snippets: [RDSnippet] = []
+    public private(set) var portForwards: [RDPortForward] = []
 
-    /// Where each record is in its list, plus associated-identity reference
-    /// counts, updated in O(1) on single-record saves and updates.
+    // Scalar and projected slices updated only on actual value change so
+    // views reading badges, counts or server names never wake on unrelated edits.
+    public private(set) var machineCount = 0
+    public private(set) var hasMachines = false
+    public private(set) var identityCount = 0
+    public private(set) var snippetCount = 0
+    public private(set) var portForwardCount = 0
+    public private(set) var remoteDesktopCount = 0
+    public private(set) var hasFolders = false
+    public private(set) var identityUsage: [RDIdentity.ID: Int] = [:]
+    public private(set) var identityUsernames: [RDIdentity.ID: String] = [:]
+    public private(set) var machineSummaries: [RDMachine.ID: MachineSummary] = [:]
+
+    /// Where each record is in its list, updated in O(1) on single-record saves and updates.
     private struct StoreIndex {
         var machines: [RDMachine.ID: Int] = [:]
         var identities: [RDIdentity.ID: Int] = [:]
         var folders: [RDFolder.ID: Int] = [:]
         var snippets: [RDSnippet.ID: Int] = [:]
         var portForwards: [RDPortForward.ID: Int] = [:]
-        var identityUsage: [RDIdentity.ID: Int] = [:]
 
         mutating func rebuild(
             machines: [RDMachine],
@@ -73,13 +107,12 @@ public final class RayonStore: ObservableObject {
             self.folders = RayonStore.positions(of: folders)
             self.snippets = RayonStore.positions(of: snippets)
             self.portForwards = RayonStore.positions(of: portForwards)
-            self.identityUsage = RayonStore.usage(of: machines)
         }
     }
 
-    private var index = StoreIndex()
+    @ObservationIgnored private var index = StoreIndex()
 
-    @Published public var recentRecord: [RecentConnection] {
+    public var recentRecord: [RecentConnection] {
         didSet { persistRecent() }
     }
 
@@ -103,6 +136,7 @@ public final class RayonStore: ObservableObject {
             snippets: snippets,
             portForwards: portForwards
         )
+        rebuildProjections()
         // The recent list follows its settings, wherever they are changed.
         AppSettings.remembersRecent.publisher
             .sink { [weak self] remembers in
@@ -131,9 +165,9 @@ public final class RayonStore: ObservableObject {
     }
 
     #if canImport(UIKit)
-        private var protectedDataObserver: (any NSObjectProtocol)?
+        @ObservationIgnored private var protectedDataObserver: (any NSObjectProtocol)?
     #endif
-    private var settingSubscriptions: Set<AnyCancellable> = []
+    @ObservationIgnored private var settingSubscriptions: Set<AnyCancellable> = []
 
     /// Reads everything from the database again, after it was changed from
     /// elsewhere (sync, a restored backup).
@@ -141,6 +175,7 @@ public final class RayonStore: ObservableObject {
         let loaded = storage.loadStoreRecords()
         let sortedFolders = Self.sorted(loaded.folders)
         let loadedRecent = loaded.recentConnections.compactMap(RecentConnection.init(record:))
+        let removedMachines = Set(machines.map(\.id)).subtracting(loaded.machines.map(\.id))
         if machines != loaded.machines { machines = loaded.machines }
         if identities != loaded.identities { identities = loaded.identities }
         if folders != sortedFolders { folders = sortedFolders }
@@ -154,7 +189,11 @@ public final class RayonStore: ObservableObject {
             snippets: snippets,
             portForwards: portForwards
         )
+        rebuildProjections()
         syncWorkerSnapshot()
+        if !removedMachines.isEmpty {
+            machinesDeleted.send(removedMachines)
+        }
     }
 
     // MARK: - State
@@ -162,7 +201,7 @@ public final class RayonStore: ObservableObject {
     /// Not a setting: whether this device's user accepted the license.
     static let licenseAgreedKey = "licenseAgreed"
 
-    @Published public var licenseAgreed: Bool {
+    public var licenseAgreed: Bool {
         didSet { UserDefaults.standard.set(licenseAgreed, forKey: Self.licenseAgreedKey) }
     }
 }
@@ -174,8 +213,16 @@ public extension RayonStore {
         index.machines[id].map { machines[$0] }
     }
 
+    func machineSummary(for id: RDMachine.ID) -> MachineSummary? {
+        machineSummaries[id]
+    }
+
     func identity(_ id: RDIdentity.ID) -> RDIdentity? {
         index.identities[id].map { identities[$0] }
+    }
+
+    func identityUsername(for id: RDIdentity.ID) -> String? {
+        identityUsernames[id]
     }
 
     func snippet(_ id: RDSnippet.ID) -> RDSnippet? {
@@ -193,7 +240,7 @@ public extension RayonStore {
 
     /// How many servers sign in with the identity.
     func serverCount(using identity: RDIdentity.ID) -> Int {
-        index.identityUsage[identity] ?? 0
+        identityUsage[identity] ?? 0
     }
 
     /// The identity the server signs in with; nil when it has none or the
@@ -298,7 +345,7 @@ public extension RayonStore {
     @discardableResult
     func save(_ snippet: RDSnippet) -> Bool {
         persist(snippet, known: self.snippet(snippet.id)) { saved in
-            Self.upsert(saved, in: &snippets, positions: &index.snippets)
+            applySnippet(saved)
         }
     }
 
@@ -309,7 +356,7 @@ public extension RayonStore {
             return false
         }
         return persist(forward, known: portForward(forward.id)) { saved in
-            Self.upsert(saved, in: &portForwards, positions: &index.portForwards)
+            applyPortForward(saved)
         }
     }
 
@@ -321,12 +368,13 @@ public extension RayonStore {
     func deleteMachines(_ ids: [RDMachine.ID]) {
         let idSet = Set(ids)
         guard remove(RDMachine.self, ids: ids, idSet: idSet, from: &machines, positions: &index.machines) else { return }
-        index.identityUsage = Self.usage(of: machines)
+        rebuildMachineProjections()
         if publishesWorkerSnapshot {
             Self.workerSnapshot.withLock { snapshot in
                 for id in idSet { snapshot.machines.removeValue(forKey: id) }
             }
         }
+        machinesDeleted.send(idSet)
         let filteredRecent = recentRecord.filter {
             if case let .machine(id) = $0 { return !idSet.contains(id) }
             return true
@@ -339,6 +387,10 @@ public extension RayonStore {
     func deleteIdentities(_ ids: [RDIdentity.ID]) {
         let idSet = Set(ids)
         guard remove(RDIdentity.self, ids: ids, idSet: idSet, from: &identities, positions: &index.identities) else { return }
+        if identities.count != identityCount { identityCount = identities.count }
+        var updatedNames = identityUsernames
+        for id in idSet { updatedNames.removeValue(forKey: id) }
+        if updatedNames != identityUsernames { identityUsernames = updatedNames }
         if publishesWorkerSnapshot {
             Self.workerSnapshot.withLock { snapshot in
                 for id in idSet { snapshot.identities.removeValue(forKey: id) }
@@ -347,15 +399,19 @@ public extension RayonStore {
     }
 
     func deleteSnippets(_ ids: [RDSnippet.ID]) {
-        remove(RDSnippet.self, ids: ids, idSet: Set(ids), from: &snippets, positions: &index.snippets)
+        guard remove(RDSnippet.self, ids: ids, idSet: Set(ids), from: &snippets, positions: &index.snippets) else { return }
+        if snippets.count != snippetCount { snippetCount = snippets.count }
     }
 
     func deletePortForwards(_ ids: [RDPortForward.ID]) {
-        remove(RDPortForward.self, ids: ids, idSet: Set(ids), from: &portForwards, positions: &index.portForwards)
+        guard remove(RDPortForward.self, ids: ids, idSet: Set(ids), from: &portForwards, positions: &index.portForwards) else { return }
+        if portForwards.count != portForwardCount { portForwardCount = portForwards.count }
     }
 
     func removeFolders(_ ids: [RDFolder.ID]) {
-        remove(RDFolder.self, ids: ids, idSet: Set(ids), from: &folders, positions: &index.folders)
+        guard remove(RDFolder.self, ids: ids, idSet: Set(ids), from: &folders, positions: &index.folders) else { return }
+        let nonEmpty = !folders.isEmpty
+        if nonEmpty != hasFolders { hasFolders = nonEmpty }
     }
 
     /// Records that the identity signed a session in, at most once a minute.
@@ -389,34 +445,63 @@ public extension RayonStore {
 }
 
 extension RayonStore {
-    @discardableResult
-    private static func upsert<T: Identifiable & Equatable>(
-        _ item: T,
-        in list: inout [T],
-        positions: inout [T.ID: Int]
-    ) -> T? {
-        if let position = positions[item.id] {
-            let previous = list[position]
-            if previous != item {
-                list[position] = item
-            }
-            return previous
-        }
-        positions[item.id] = list.count
-        list.append(item)
-        return nil
+    private func rebuildProjections() {
+        rebuildMachineProjections()
+        if identities.count != identityCount { identityCount = identities.count }
+        let nextUsernames = Dictionary(identities.map { ($0.id, $0.username) }, uniquingKeysWith: { first, _ in first })
+        if nextUsernames != identityUsernames { identityUsernames = nextUsernames }
+        if snippets.count != snippetCount { snippetCount = snippets.count }
+        if portForwards.count != portForwardCount { portForwardCount = portForwards.count }
+        let foldersNonEmpty = !folders.isEmpty
+        if foldersNonEmpty != hasFolders { hasFolders = foldersNonEmpty }
+    }
+
+    private func rebuildMachineProjections() {
+        if machines.count != machineCount { machineCount = machines.count }
+        let machinesNonEmpty = !machines.isEmpty
+        if machinesNonEmpty != hasMachines { hasMachines = machinesNonEmpty }
+        let desktopCount = machines.reduce(into: 0) { if $1.hasRemoteDesktop { $0 += 1 } }
+        if desktopCount != remoteDesktopCount { remoteDesktopCount = desktopCount }
+        let nextUsage = Self.usage(of: machines)
+        if nextUsage != identityUsage { identityUsage = nextUsage }
+        let nextSummaries = Dictionary(machines.map { ($0.id, MachineSummary($0)) }, uniquingKeysWith: { first, _ in first })
+        if nextSummaries != machineSummaries { machineSummaries = nextSummaries }
     }
 
     private func applyMachine(_ saved: RDMachine) {
-        let previous = Self.upsert(saved, in: &machines, positions: &index.machines)
+        let previous: RDMachine?
+        if let position = index.machines[saved.id] {
+            let current = machines[position]
+            if current == saved { return }
+            machines[position] = saved
+            previous = current
+        } else {
+            index.machines[saved.id] = machines.count
+            machines.append(saved)
+            previous = nil
+        }
+        if machines.count != machineCount { machineCount = machines.count }
+        let nonEmpty = !machines.isEmpty
+        if nonEmpty != hasMachines { hasMachines = nonEmpty }
+        let prevDesktop = previous?.hasRemoteDesktop == true
+        let nextDesktop = saved.hasRemoteDesktop
+        if prevDesktop != nextDesktop {
+            remoteDesktopCount += nextDesktop ? 1 : -1
+        }
+        let nextSummary = MachineSummary(saved)
+        if machineSummaries[saved.id] != nextSummary {
+            machineSummaries[saved.id] = nextSummary
+        }
         if previous?.associatedIdentity != saved.associatedIdentity {
+            var updatedUsage = identityUsage
             if let old = previous?.associatedIdentity {
-                let remaining = (index.identityUsage[old] ?? 1) - 1
-                index.identityUsage[old] = remaining > 0 ? remaining : nil
+                let remaining = (updatedUsage[old] ?? 1) - 1
+                updatedUsage[old] = remaining > 0 ? remaining : nil
             }
             if let current = saved.associatedIdentity {
-                index.identityUsage[current, default: 0] += 1
+                updatedUsage[current, default: 0] += 1
             }
+            identityUsage = updatedUsage
         }
         if publishesWorkerSnapshot {
             Self.workerSnapshot.withLock { $0.machines[saved.id] = saved }
@@ -424,9 +509,45 @@ extension RayonStore {
     }
 
     private func applyIdentity(_ saved: RDIdentity) {
-        Self.upsert(saved, in: &identities, positions: &index.identities)
+        let previous: RDIdentity?
+        if let position = index.identities[saved.id] {
+            let current = identities[position]
+            if current == saved { return }
+            identities[position] = saved
+            previous = current
+        } else {
+            index.identities[saved.id] = identities.count
+            identities.append(saved)
+            previous = nil
+        }
+        if identities.count != identityCount { identityCount = identities.count }
+        if previous?.username != saved.username || previous == nil {
+            identityUsernames[saved.id] = saved.username
+        }
         if publishesWorkerSnapshot {
             Self.workerSnapshot.withLock { $0.identities[saved.id] = saved }
+        }
+    }
+
+    private func applySnippet(_ saved: RDSnippet) {
+        if let position = index.snippets[saved.id] {
+            guard snippets[position] != saved else { return }
+            snippets[position] = saved
+        } else {
+            index.snippets[saved.id] = snippets.count
+            snippets.append(saved)
+            snippetCount = snippets.count
+        }
+    }
+
+    private func applyPortForward(_ saved: RDPortForward) {
+        if let position = index.portForwards[saved.id] {
+            guard portForwards[position] != saved else { return }
+            portForwards[position] = saved
+        } else {
+            index.portForwards[saved.id] = portForwards.count
+            portForwards.append(saved)
+            portForwardCount = portForwards.count
         }
     }
 
@@ -440,6 +561,8 @@ extension RayonStore {
         }
         folders = Self.sorted(updated)
         index.folders = Self.positions(of: folders)
+        let nonEmpty = !folders.isEmpty
+        if nonEmpty != hasFolders { hasFolders = nonEmpty }
     }
 
     private func persist<T: StoredRecord>(_ record: T, known: T?, apply: (T) -> Void) -> Bool {

@@ -35,7 +35,7 @@
 
     /// The window: a tab bar on iPhone, a sidebar on iPad.
     struct RootView: View {
-        @EnvironmentObject var store: RayonStore
+        var store: RayonStore { .shared }
 
         var body: some View {
             ContentView()

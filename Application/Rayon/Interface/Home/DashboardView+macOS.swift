@@ -13,9 +13,10 @@
     import SwiftUI
 
     struct DashboardView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @ObservedObject private var terminals = TerminalManager.shared
         @ObservedObject private var monitors = MonitorCenter.shared
+        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
             ScrollView {
@@ -28,7 +29,7 @@
         }
 
         @ViewBuilder var serversSection: some View {
-            if store.machines.isEmpty {
+            if !store.hasMachines {
                 ContentUnavailableView {
                     Label("Save a server to reach it in one click", systemImage: "server.rack")
                 } description: {
@@ -49,6 +50,7 @@
                     monitors.sessions.map { ($0.machine.id, $0) },
                     uniquingKeysWith: { first, _ in first }
                 )
+                let identityNames = store.identityUsernames
                 VStack(alignment: .leading, spacing: RX.Space.s3) {
                     SectionTitle("Servers")
                     LazyVGrid(
@@ -58,9 +60,12 @@
                         ForEach(Array(store.machines.enumerated()), id: \.element.id) { index, machine in
                             ServerTile(
                                 machine: machine,
+                                identityName: Self.identityName(for: machine, in: identityNames),
+                                redaction: redaction,
                                 isConnected: connectedIDs.contains(machine.id),
                                 monitorSession: sessionsByMachine[machine.id]
                             )
+                            .equatable()
                             .rxRise(index)
                             .transition(.opacity.combined(with: .scale(scale: 0.97)))
                         }
@@ -71,6 +76,16 @@
                 }
             }
         }
+
+        private static func identityName(for machine: RDMachine, in usernames: [RDIdentity.ID: String]) -> String {
+            guard let uid = machine.associatedIdentity else {
+                return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
+            }
+            guard let username = usernames[uid], !username.isEmpty else {
+                return String(localized: "Missing")
+            }
+            return machine.sshUsernameOverride ?? username
+        }
     }
 
     // MARK: - Tiles
@@ -78,15 +93,30 @@
     private let serverTileHeight: CGFloat = 168
 
     /// A server at a glance: name, address, state, CPU and memory while monitored,
-    /// and its actions. Singleton observation is hoisted to `DashboardView` so
-    /// only the affected tile re-renders on live state changes.
-    struct ServerTile: View {
+    /// and its actions. Singleton and store observation are hoisted to `DashboardView`
+    /// so non-displayed field edits (`lastBanner`) skip all tiles in O(1).
+    struct ServerTile: View, Equatable {
         let machine: RDMachine
+        let identityName: String
+        let redaction: RDMachine.RedactedLevel
         let isConnected: Bool
         let monitorSession: MonitorSession?
-        @EnvironmentObject var store: RayonStore
-        @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var hovered = false
+
+        nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.isConnected == rhs.isConnected
+                && lhs.redaction == rhs.redaction
+                && lhs.identityName == rhs.identityName
+                && lhs.monitorSession === rhs.monitorSession
+                && lhs.machine.id == rhs.machine.id
+                && lhs.machine.name == rhs.machine.name
+                && lhs.machine.remoteAddress == rhs.machine.remoteAddress
+                && lhs.machine.remotePort == rhs.machine.remotePort
+                && lhs.machine.lastConnection == rhs.machine.lastConnection
+                && lhs.machine.remoteDesktopProtocol == rhs.machine.remoteDesktopProtocol
+                && lhs.machine.vncPort == rhs.machine.vncPort
+                && lhs.machine.uuDeviceID == rhs.machine.uuDeviceID
+        }
 
         var body: some View {
             if machine.isUURemoteDevice {
@@ -202,16 +232,6 @@
 
         private func connect() {
             ServerTool.terminal.show(machine.id)
-        }
-
-        private var identityName: String {
-            guard let uid = machine.associatedIdentity else {
-                return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
-            }
-            guard let identity = store.identity(uid), !identity.username.isEmpty else {
-                return String(localized: "Missing")
-            }
-            return machine.sshLoginUsername(identity: identity)
         }
 
         private func infoRow(_ title: LocalizedStringResource, _ value: String) -> some View {

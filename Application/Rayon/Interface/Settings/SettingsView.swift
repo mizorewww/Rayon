@@ -91,7 +91,6 @@ struct SettingsView: View {
                         if search.isEmpty {
                             // A new page starts at its top; its rows are all new anyway.
                             SettingsPageView(page: selected) { navigation.go($0.id) }
-                                .rxPageTransition(yOffset: 0)
                                 .id(selected)
                         } else {
                             SettingsSearchResults(query: search) { id in
@@ -124,7 +123,6 @@ struct SettingsView: View {
             .searchable(text: $search, placement: .sidebar, prompt: "Search")
             .onChange(of: navigation.selection) { pushed = NavigationPath() }
             .onChange(of: search) { if !search.isEmpty { pushed = NavigationPath() } }
-            .frame(minWidth: 720, minHeight: 480)
         }
 
         private func rows(_ section: SettingsSection) -> some View {

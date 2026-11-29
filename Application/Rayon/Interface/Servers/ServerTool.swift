@@ -56,9 +56,18 @@ enum ServerTool: CaseIterable, Identifiable {
         allCases.filter { $0 != .desktop || machine.hasRemoteDesktop }
     }
 
+    static func available(for summary: RayonStore.MachineSummary) -> [ServerTool] {
+        allCases.filter { $0 != .desktop || summary.hasRemoteDesktop }
+    }
+
     /// The tooltip for this tool on `machine`.
     func help(for machine: RDMachine) -> LocalizedStringResource {
         if self == .terminal, machine.isUURemoteDevice { return "Open a terminal session on the device through UU Remote" }
+        return help
+    }
+
+    func help(for summary: RayonStore.MachineSummary) -> LocalizedStringResource {
+        if self == .terminal, summary.isUURemoteDevice { return "Open a terminal session on the device through UU Remote" }
         return help
     }
 }

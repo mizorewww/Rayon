@@ -14,7 +14,7 @@
     import SwiftUI
 
     struct SidebarView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @ObservedObject var router = AppRouter.shared
         @ObservedObject var terminals = TerminalManager.shared
         @ObservedObject var monitors = MonitorCenter.shared
@@ -50,11 +50,11 @@
                 place(.dashboard, "Dashboard", systemImage: "square.grid.2x2")
 
                 Section("Manage") {
-                    place(.servers, "Servers", systemImage: "server.rack", badge: store.machines.count)
-                    place(.identities, "Identities", systemImage: "person.badge.key", badge: store.identities.count)
-                    place(.snippets, "Snippets", systemImage: "chevron.left.forwardslash.chevron.right", badge: store.snippets.count)
-                    place(.portForward, "Port Forward", systemImage: "arrow.left.arrow.right", badge: store.portForwards.count)
-                    place(.desktops, "Remote Desktop", systemImage: "display", badge: store.machines.filter(\.hasRemoteDesktop).count)
+                    place(.servers, "Servers", systemImage: "server.rack", badge: store.machineCount)
+                    place(.identities, "Identities", systemImage: "person.badge.key", badge: store.identityCount)
+                    place(.snippets, "Snippets", systemImage: "chevron.left.forwardslash.chevron.right", badge: store.snippetCount)
+                    place(.portForward, "Port Forward", systemImage: "arrow.left.arrow.right", badge: store.portForwardCount)
+                    place(.desktops, "Remote Desktop", systemImage: "display", badge: store.remoteDesktopCount)
                 }
 
                 let owners = router.openOwners
@@ -81,15 +81,12 @@
     /// name, then small symbols for the tools that are open.
     private struct OwnerSidebarRow: View {
         let owner: SessionOwner
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @ObservedObject var terminals = TerminalManager.shared
         @ObservedObject var transfers = FileTransferManager.shared
         @ObservedObject var editors = EditorCenter.shared
         @ObservedObject var monitors = MonitorCenter.shared
         @ObservedObject var desktops = RemoteDesktopManager.shared
-
-        private var routes: [Route] { AppRouter.shared.routes(of: owner) }
 
         private var title: String {
             switch owner {
@@ -110,7 +107,7 @@
             }
         }
 
-        private var openTools: [ServerTool] {
+        private static func openTools(for routes: [Route]) -> [ServerTool] {
             ServerTool.allCases.filter { tool in
                 routes.contains { route in
                     switch (tool, route) {
@@ -122,15 +119,17 @@
         }
 
         var body: some View {
+            let ownerRoutes = AppRouter.shared.routes(of: owner)
+            let tools = Self.openTools(for: ownerRoutes)
             Label {
                 HStack(spacing: RX.Space.s2) {
                     RedactableText(title, redacted: owner != .local && redaction == .all)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    if case .server = owner, !openTools.isEmpty {
+                    if case .server = owner, !tools.isEmpty {
                         Spacer(minLength: 0)
                         HStack(spacing: 3) {
-                            ForEach(openTools) { tool in
+                            ForEach(tools) { tool in
                                 Image(systemName: tool.systemImage)
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
@@ -143,11 +142,11 @@
                 Image(systemName: iconName)
             }
             .accessibilityElement(children: .combine)
-            .help("\(openTools.map { String(localized: $0.title) }.formatted(.list(type: .and))) open")
-            .contextMenu { menu }
+            .help("\(tools.map { String(localized: $0.title) }.formatted(.list(type: .and))) open")
+            .contextMenu { menu(for: ownerRoutes) }
         }
 
-        @ViewBuilder var menu: some View {
+        @ViewBuilder private func menu(for routes: [Route]) -> some View {
             ForEach(routes, id: \.self) { route in
                 switch route {
                 case let .terminal(id):

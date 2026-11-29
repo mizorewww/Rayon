@@ -12,10 +12,19 @@ import SwiftUI
 
 @MainActor
 enum ActiveSessionDirectory {
+    static func machineSummary(for id: RDMachine.ID) -> RayonStore.MachineSummary? {
+        if let saved = RayonStore.shared.machineSummary(for: id) { return saved }
+        return ephemeralMachine(for: id).map(RayonStore.MachineSummary.init)
+    }
+
     /// Resolves a server from `RayonStore` or, for an unsaved/ephemeral session,
     /// from whichever active session owns `id`.
     static func machine(for id: RDMachine.ID) -> RDMachine? {
         if let saved = RayonStore.shared.machine(id) { return saved }
+        return ephemeralMachine(for: id)
+    }
+
+    private static func ephemeralMachine(for id: RDMachine.ID) -> RDMachine? {
         if let terminal = TerminalManager.shared.sessionContexts.first(where: { $0.remoteType == .machine && $0.machine.id == id }) {
             return terminal.machine
         }
@@ -35,7 +44,7 @@ enum ActiveSessionDirectory {
     }
 
     static func serverTitle(for id: RDMachine.ID) -> String {
-        let name = machine(for: id)?.name ?? ""
+        let name = machineSummary(for: id)?.name ?? ""
         return name.isEmpty ? String(localized: "Server") : name
     }
 

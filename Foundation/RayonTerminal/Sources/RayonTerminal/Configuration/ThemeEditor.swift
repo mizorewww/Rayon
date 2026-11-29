@@ -234,14 +234,15 @@ struct PaletteEditor: View {
     @Environment(\.colorScheme) private var scheme
     @State private var showsAll = false
 
-    private static let columns = [GridItem(.adaptive(minimum: 190), spacing: 8)]
+    private static let baseColumns = [GridItem(.adaptive(minimum: 190), spacing: 8)]
+    private static let extendedColumns = [GridItem(.adaptive(minimum: 165), spacing: 8)]
 
     var body: some View {
         let overrides = settings.paletteOverrides
         let isDark = scheme == .dark
         VStack(alignment: .leading, spacing: 8) {
             Toggle(.init("Show all 256 colors", bundle: .module), isOn: $showsAll)
-            LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: Self.baseColumns, alignment: .leading, spacing: 6) {
                 ForEach(0 ..< 16, id: \.self) { index in
                     paletteCell(index: index, override: overrides[index], isDark: isDark)
                 }
@@ -249,9 +250,9 @@ struct PaletteEditor: View {
             if showsAll {
                 Divider()
                 ScrollView {
-                    LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 6) {
+                    LazyVGrid(columns: Self.extendedColumns, alignment: .leading, spacing: 6) {
                         ForEach(16 ..< 256, id: \.self) { index in
-                            paletteCell(index: index, override: overrides[index], isDark: isDark)
+                            extendedPaletteCell(index: index, override: overrides[index], isDark: isDark)
                         }
                     }
                     .padding(.vertical, 2)
@@ -268,6 +269,28 @@ struct PaletteEditor: View {
                 effective: settings.effectivePalette(index, dark: isDark),
                 value: override,
                 title: String(localized: "Color \(index)", bundle: .module)
+            ) { settings.setPalette(index, $0) }
+            Button { settings.setPalette(index, nil) } label: {
+                Label(.init("Reset Color \(index)", bundle: .module), systemImage: "arrow.counterclockwise")
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .disabled(override == nil)
+        }
+    }
+
+    /// Extended 16–255 cells display a lightweight swatch + hex readout without
+    /// instantiating 240 AppKit `NSTextField`s; clicking opens the picker + hex field popover.
+    private func extendedPaletteCell(index: Int, override: String?, isDark: Bool) -> some View {
+        let effective = settings.effectivePalette(index, dark: isDark)
+        return HStack(spacing: 6) {
+            Text("\(index)").monospacedDigit().foregroundStyle(.secondary).frame(width: 28, alignment: .trailing)
+            ColorSwatchButton(
+                effective: effective,
+                title: String(localized: "Color \(index)", bundle: .module),
+                showHexLabel: true,
+                displayText: override ?? effective,
+                onReset: override == nil ? nil : { settings.setPalette(index, nil) }
             ) { settings.setPalette(index, $0) }
             Button { settings.setPalette(index, nil) } label: {
                 Label(.init("Reset Color \(index)", bundle: .module), systemImage: "arrow.counterclockwise")

@@ -13,7 +13,6 @@
 
     struct RemoteDesktopPage: View {
         @ObservedObject var session: RemoteDesktopSession
-        @EnvironmentObject var store: RayonStore
 
         /// Like a terminal: the remote screen takes the whole page. Its name is
         /// in the sidebar and the tool switcher; its state on the stage's bar.

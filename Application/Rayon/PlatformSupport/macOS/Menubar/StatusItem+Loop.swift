@@ -21,12 +21,11 @@
                 }
                 .store(in: &cancellables)
 
-            RayonStore.shared.$machines
-                .dropFirst()
+            RayonStore.shared.machinesDeleted
                 .receive(on: RunLoop.main)
-                .sink { [weak self] machines in
+                .sink { [weak self] removedIDs in
                     MainActor.assumeIsolated {
-                        guard let self, !machines.contains(where: { $0.id == self.machine.id }) else { return }
+                        guard let self, removedIDs.contains(self.machine.id) else { return }
                         self.closeThisItem()
                     }
                 }

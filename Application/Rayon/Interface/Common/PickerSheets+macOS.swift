@@ -24,7 +24,7 @@
         /// nil when cancelled.
         let onComplete: (Choice?) -> Void
 
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @ObservedObject private var terminals = TerminalManager.shared
         @ObservedObject private var uuAccount = UURemoteAccount.shared

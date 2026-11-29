@@ -19,7 +19,7 @@ struct ServerPicker: View {
     let onComplete: @MainActor ([RDMachine.ID]) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var store = RayonStore.shared
+    private var store: RayonStore { .shared }
     @ObservedObject private var uuAccount = UURemoteAccount.shared
     @AppSetting(AppSettings.serverRedaction) private var redaction
     @State private var selection = Set<RDMachine.ID>()

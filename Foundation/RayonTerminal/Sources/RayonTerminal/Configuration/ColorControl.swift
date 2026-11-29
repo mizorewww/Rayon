@@ -1,6 +1,9 @@
 import BlossomColorPicker
 import GhosttyTerminal
 import SwiftUI
+#if os(macOS)
+    import AppKit
+#endif
 
 /// A color setting: a lightweight color swatch button that mounts
 /// `BlossomColorPicker` lazily inside a popover only when clicked, paired with
@@ -13,7 +16,6 @@ struct ColorControl: View {
     var presets: [Setting.Option] = []
     let title: String
     let set: (String) -> Void
-    @State private var showingPicker = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -39,6 +41,9 @@ struct ColorControl: View {
 struct ColorSwatchButton: View {
     let effective: String
     let title: String
+    var showHexLabel = false
+    var displayText: String? = nil
+    var onReset: (() -> Void)? = nil
     let set: (String) -> Void
     @State private var showingPopover = false
 
@@ -46,15 +51,26 @@ struct ColorSwatchButton: View {
         Button {
             showingPopover = true
         } label: {
-            Circle()
-                .fill(Color(configHex: effective))
-                .frame(width: 22, height: 22)
-                .overlay(Circle().strokeBorder(Color.primary.opacity(0.22), lineWidth: 0.75))
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color(configHex: effective))
+                    .frame(width: 22, height: 22)
+                    .overlay(Circle().strokeBorder(Color.primary.opacity(0.22), lineWidth: 0.75))
+                if showHexLabel {
+                    Text(displayText ?? effective)
+                        .font(.callout.monospaced())
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .frame(width: 74, alignment: .leading)
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+        .accessibilityValue(displayText ?? effective)
         .popover(isPresented: $showingPopover) {
-            LazyColorPickerPopover(effective: effective, title: title, set: set)
+            LazyColorPickerPopover(effective: effective, title: title, onReset: onReset, set: set)
         }
     }
 }
@@ -62,21 +78,30 @@ struct ColorSwatchButton: View {
 private struct LazyColorPickerPopover: View {
     let effective: String
     let title: String
+    let onReset: (() -> Void)?
     let set: (String) -> Void
     @Environment(\.self) private var environment
     @State private var draftColor: Color
 
-    init(effective: String, title: String, set: @escaping (String) -> Void) {
+    init(effective: String, title: String, onReset: (() -> Void)? = nil, set: @escaping (String) -> Void) {
         self.effective = effective
         self.title = title
+        self.onReset = onReset
         self.set = set
         _draftColor = State(initialValue: Color(configHex: effective))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.headline)
+            HStack {
+                Text(title)
+                    .font(.headline)
+                Spacer(minLength: 8)
+                if let onReset {
+                    Button(.init("Reset", bundle: .module), action: onReset)
+                        .controlSize(.small)
+                }
+            }
             HStack(spacing: 10) {
                 BlossomColorPicker(initialColor: draftColor, onDismiss: { color in
                     draftColor = color
@@ -102,6 +127,7 @@ private struct LazyColorPickerPopover: View {
         }
         .padding(12)
         .multilineTextAlignment(.leading)
+        .background(.regularMaterial)
     }
 
     private func commitColor(_ color: Color) {
@@ -155,6 +181,25 @@ struct CommitField: View {
     }
 
     var body: some View {
+        #if os(macOS)
+            if let width {
+                FixedWidthCommitField(
+                    prompt: prompt,
+                    text: text,
+                    width: width,
+                    monospaced: monospaced,
+                    commit: commit
+                )
+                .frame(width: width, height: 22)
+            } else {
+                standardField
+            }
+        #else
+            standardField
+        #endif
+    }
+
+    private var standardField: some View {
         // The prompt given as one too: in a Mac form the title is the
         // row's label, hidden here, and an empty field showed nothing.
         TextField(prompt, text: $draft, prompt: Text(prompt))
@@ -174,3 +219,95 @@ struct CommitField: View {
             #endif
     }
 }
+
+#if os(macOS)
+    /// Rounded-bezel `NSTextField` with a constant intrinsic footprint so programmatic
+    /// stepper/preset updates never invalidate parent `Form` or `NSHostingView.minSize()`.
+    private struct FixedWidthCommitField: NSViewRepresentable {
+        let prompt: String
+        let text: String
+        let width: CGFloat
+        let monospaced: Bool
+        let commit: (String) -> Void
+        @Environment(\.isEnabled) private var isEnabled
+
+        final class Field: NSTextField {
+            var fixedWidth: CGFloat = 90
+
+            override var intrinsicContentSize: NSSize {
+                NSSize(width: fixedWidth, height: 22)
+            }
+
+            override func invalidateIntrinsicContentSize() {
+                // Width and height are fixed; suppress upward layout invalidation on string edits.
+            }
+        }
+
+        final class Coordinator: NSObject, NSTextFieldDelegate {
+            var parent: FixedWidthCommitField
+
+            init(_ parent: FixedWidthCommitField) {
+                self.parent = parent
+            }
+
+            func controlTextDidEndEditing(_ obj: Notification) {
+                guard let field = obj.object as? NSTextField else { return }
+                let typed = field.stringValue
+                if typed != parent.text {
+                    parent.commit(typed)
+                }
+            }
+
+            func control(_ control: NSControl, textView _: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+                guard commandSelector == #selector(NSResponder.insertNewline(_:)),
+                      let field = control as? NSTextField
+                else { return false }
+                let typed = field.stringValue
+                if typed != parent.text {
+                    parent.commit(typed)
+                }
+                field.window?.makeFirstResponder(nil)
+                return true
+            }
+        }
+
+        func makeCoordinator() -> Coordinator {
+            Coordinator(self)
+        }
+
+        func makeNSView(context: Context) -> Field {
+            let field = Field(frame: NSRect(x: 0, y: 0, width: width, height: 22))
+            field.fixedWidth = width
+            field.bezelStyle = .roundedBezel
+            field.isBezeled = true
+            field.drawsBackground = true
+            field.usesSingleLineMode = true
+            field.lineBreakMode = .byTruncatingTail
+            field.cell?.wraps = false
+            field.cell?.isScrollable = true
+            field.delegate = context.coordinator
+            apply(to: field)
+            field.stringValue = text
+            return field
+        }
+
+        func updateNSView(_ field: Field, context: Context) {
+            context.coordinator.parent = self
+            field.fixedWidth = width
+            apply(to: field)
+            if field.currentEditor() == nil, field.stringValue != text {
+                field.stringValue = text
+            }
+        }
+
+        private func apply(to field: Field) {
+            let targetFont = monospaced
+                ? NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+                : NSFont.systemFont(ofSize: NSFont.systemFontSize)
+            if field.font != targetFont { field.font = targetFont }
+            if field.placeholderString != prompt { field.placeholderString = prompt }
+            if field.isEnabled != isEnabled { field.isEnabled = isEnabled }
+            field.setAccessibilityTitle(prompt)
+        }
+    }
+#endif
