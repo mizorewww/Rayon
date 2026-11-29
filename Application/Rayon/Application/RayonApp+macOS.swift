@@ -210,7 +210,7 @@
 
         private var quitConfirmed = false
         private var quitAsked = false
-        private var terminating = false
+        private(set) var terminating = false
 
         func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
             if quitConfirmed {

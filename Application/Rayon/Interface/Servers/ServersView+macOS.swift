@@ -108,7 +108,7 @@
         let importSSHConfig: () -> Void
 
         private var store: RayonStore { .shared }
-        @State private var groupCache = ServerGroupCache()
+        private var groupCache: ServerGroupCache { .shared }
         @State private var collapsedFolderIDs = Set<String>()
 
         var body: some View {
@@ -371,19 +371,26 @@
                 .width(min: 140, ideal: 146, max: 162)
                 .customizationID("tools")
             } rows: {
-                ForEach(groups) { group in
-                    Section(isExpanded: expandedBinding(for: group.id)) {
-                        ForEach(group.machines) { machine in
-                            TableRow(machine)
-                                .draggable(machine.id.uuidString)
+                if !hasFolders, groups.count == 1, groups[0].name.isEmpty {
+                    ForEach(groups[0].machines) { machine in
+                        TableRow(machine)
+                            .draggable(machine.id.uuidString)
+                    }
+                } else {
+                    ForEach(groups) { group in
+                        Section(isExpanded: expandedBinding(for: group.id)) {
+                            ForEach(group.machines) { machine in
+                                TableRow(machine)
+                                    .draggable(machine.id.uuidString)
+                            }
+                        } header: {
+                            FolderHeader(
+                                name: group.name,
+                                folder: group.folder,
+                                machines: group.machines.map(\.id),
+                                isExpanded: expandedBinding(for: group.id)
+                            )
                         }
-                    } header: {
-                        FolderHeader(
-                            name: group.name,
-                            folder: group.folder,
-                            machines: group.machines.map(\.id),
-                            isExpanded: expandedBinding(for: group.id)
-                        )
                     }
                 }
             }

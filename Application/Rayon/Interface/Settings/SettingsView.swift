@@ -68,29 +68,29 @@ struct SettingsView: View {
 
         private var content: some View {
             NavigationSplitView {
-                List(selection: Binding(get: { search.isEmpty ? selected.sidebarPage.id : nil }, set: { id in
-                    guard let id else { return }
-                    search = ""
-                    navigation.go(id)
-                })) {
-                    ForEach(SettingsPage.sections) { section in
-                        Section(section.title) { rows(section) }
-                    }
-                }
-                .listStyle(.sidebar)
-                .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
                     SettingsSidebarSearchField(
                         text: searchBinding,
                         prompt: pushed.isEmpty ? "Search" : "Search libraries"
                     )
-                }
-                .background(
-                    SidebarOutlineReclickObserver {
-                        guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
-                        navigation.go(selected.sidebarPage.id)
-                        pushed = NavigationPath()
+                    List(selection: Binding(get: { search.isEmpty ? selected.sidebarPage.id : nil }, set: { id in
+                        guard let id else { return }
+                        search = ""
+                        navigation.go(id)
+                    })) {
+                        ForEach(SettingsPage.sections) { section in
+                            Section(section.title) { rows(section) }
+                        }
                     }
-                )
+                    .listStyle(.sidebar)
+                    .background(
+                        SidebarOutlineReclickObserver {
+                            guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
+                            navigation.go(selected.sidebarPage.id)
+                            pushed = NavigationPath()
+                        }
+                    )
+                }
                 .transaction { $0.disablesAnimations = true }
                 .navigationSplitViewColumnWidth(min: 200, ideal: 215, max: 280)
             } detail: {

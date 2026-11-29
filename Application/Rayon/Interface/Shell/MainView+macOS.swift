@@ -29,12 +29,8 @@
                     // the page going away (and its toolbar) left at once.
                     if router.route.isSession {
                         SessionPage(route: router.route)
-                    } else if router.route.usesCardStagger {
-                        place
-                            .id(router.route)
                     } else {
                         place
-                            .rxPageTransition(yOffset: router.route.usesAppKitTable ? 0 : 4)
                             .id(router.route)
                     }
                 }
@@ -96,45 +92,25 @@
             case let .transfer(id):
                 if let context = transfers.transfers.first(where: { $0.id == id }) {
                     FileTransferPage(context: context)
-                        .rxPageTransition(yOffset: 0)
                         .id(id)
                 }
             case let .editor(id):
                 if let workspace = editors.workspaces.first(where: { $0.id == id }) {
                     EditorPage(workspace: workspace)
-                        .rxPageTransition(yOffset: 0)
                         .id(id)
                 }
             case let .monitor(id):
                 if let session = monitors.sessions.first(where: { $0.id == id }) {
                     MonitorPage(session: session)
-                        .rxPageTransition(yOffset: 4)
                         .id(id)
                 }
             case let .desktop(id):
                 if let session = desktops.sessions.first(where: { $0.id == id }) {
                     RemoteDesktopPage(session: session)
-                        .rxPageTransition(yOffset: 0)
                         .id(id)
                 }
             default:
                 EmptyView()
-            }
-        }
-    }
-
-    private extension Route {
-        var usesAppKitTable: Bool {
-            switch self {
-            case .servers, .identities, .portForward, .transfer: true
-            default: false
-            }
-        }
-
-        var usesCardStagger: Bool {
-            switch self {
-            case .dashboard, .snippets, .desktops: true
-            default: false
             }
         }
     }
