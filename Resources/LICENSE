@@ -57,6 +57,10 @@ SOFTWARE.
 This license file includes the licenses of the frameworks and dependencies
 built into the application; they follow below.
 
+The Rayon repository was transferred on GitHub by its original author, Lakr
+Aream (@Lakr233), who also authorized mizorewww to use all associated artwork,
+icons, and visual assets.
+
 We are also using the cat image from menubar_runcat, check on their website for
 licenses. By the time we create this project, it is using Apache License 2.0.
 
