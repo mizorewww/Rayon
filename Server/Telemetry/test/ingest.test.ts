@@ -87,6 +87,82 @@ describe("ingest", () => {
     expect(row?.count).toBe(1);
   });
 
+  it("updates changed buckets in place for a same-day usage nonce without double-counting", async () => {
+    const first = withNonce(samples[0], 42);
+    first.diagnostics = [];
+    first.usage!.counts.terminalSessionsOpened = 1;
+    expect((await post({ reports: [first] })).status).toBe(200);
+
+    const cell = async (metric: string, bucket: string) =>
+      await env.DB.prepare("SELECT count FROM aggregates WHERE metric = ? AND bucket = ?").bind(metric, bucket).first<{ count: number }>();
+    expect((await cell("reports", "usage"))?.count).toBe(1);
+    expect((await cell("usage.counts.terminalSessionsOpened", "1"))?.count).toBe(1);
+    expect(await cell("usage.counts.terminalSessionsOpened", "6")).toBeNull();
+
+    // Later on the same day, terminalSessionsOpened moves from bucket 1 to bucket 6.
+    const updated = clone(first);
+    updated.usage!.counts.terminalSessionsOpened = 6;
+    expect((await post({ reports: [updated] })).status).toBe(200);
+
+    expect((await cell("reports", "usage"))?.count).toBe(1);
+    expect(await cell("usage.counts.terminalSessionsOpened", "1")).toBeNull();
+    expect((await cell("usage.counts.terminalSessionsOpened", "6"))?.count).toBe(1);
+
+    // An exact retry of the updated report is a no-op.
+    const beforeRetry = await dump();
+    expect((await post({ reports: [updated] })).status).toBe(200);
+    expect(await dump()).toBe(beforeRetry);
+  });
+
+  it("moves a day's report cleanly across a mid-day appVersion upgrade", async () => {
+    const morning = withNonce(samples[0], 77);
+    morning.diagnostics = [];
+    morning.appVersion = "2.8.0";
+    morning.usage!.counts.terminalSessionsOpened = 1;
+    expect((await post({ reports: [morning] })).status).toBe(200);
+
+    const afternoon = clone(morning);
+    afternoon.appVersion = "3.0.0";
+    afternoon.usage!.counts.terminalSessionsOpened = 6;
+    expect((await post({ reports: [afternoon] })).status).toBe(200);
+
+    const oldRows = await env.DB.prepare("SELECT COUNT(*) AS n FROM aggregates WHERE app_version = '2.8.0'").first<{ n: number }>();
+    expect(oldRows?.n).toBe(0);
+    const totalReports = await env.DB.prepare("SELECT SUM(count) AS n FROM aggregates WHERE metric = 'reports' AND bucket = 'usage'").first<{ n: number }>();
+    expect(totalReports?.n).toBe(1);
+    const newVersion = await env.DB.prepare("SELECT count FROM aggregates WHERE app_version = '3.0.0' AND metric = 'reports' AND bucket = 'usage'").first<{ count: number }>();
+    expect(newVersion?.count).toBe(1);
+    const newSessions = await env.DB.prepare("SELECT count FROM aggregates WHERE app_version = '3.0.0' AND metric = 'usage.counts.terminalSessionsOpened' AND bucket = '6'").first<{ count: number }>();
+    expect(newSessions?.count).toBe(1);
+  });
+
+  it("pins late updates to the nonce's original UTC day and skips legacy null-snapshot nonces", async () => {
+    const initial = withNonce(samples[0], 88);
+    initial.diagnostics = [];
+    initial.usage!.counts.terminalSessionsOpened = 1;
+    expect((await post({ reports: [initial] })).status).toBe(200);
+    // Simulate the nonce having been created just before UTC midnight yesterday.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE aggregates SET day = '2026-11-28'"),
+      env.DB.prepare("UPDATE nonces SET day = '2026-11-28' WHERE nonce = ?").bind(initial.nonce),
+    ]);
+
+    const lateFlush = clone(initial);
+    lateFlush.usage!.counts.terminalSessionsOpened = 6;
+    expect((await post({ reports: [lateFlush] })).status).toBe(200);
+    const days = await env.DB.prepare("SELECT DISTINCT day FROM aggregates").all<{ day: string }>();
+    expect(days.results).toEqual([{ day: "2026-11-28" }]);
+    const updatedCell = await env.DB.prepare("SELECT count FROM aggregates WHERE day = '2026-11-28' AND metric = 'usage.counts.terminalSessionsOpened' AND bucket = '6'").first<{ count: number }>();
+    expect(updatedCell?.count).toBe(1);
+
+    // Pre-0005 nonces have snapshot = NULL and stay one-shot.
+    const legacy = withNonce(samples[0], 89);
+    await env.DB.prepare("INSERT INTO nonces (nonce, day, snapshot) VALUES (?, '2026-11-28', NULL)").bind(legacy.nonce).run();
+    const snapshotBefore = await dump();
+    expect((await post({ reports: [legacy] })).status).toBe(200);
+    expect(await dump()).toBe(snapshotBefore);
+  });
+
   it.each<[string, (r: Sample) => void]>([
     ["an unknown key", (r) => (r.hostname = "db.example.com")],
     ["an unknown nested key", (r) => ((r.usage as Record<string, unknown>).lastHost = "10.0.0.1")],
@@ -180,6 +256,15 @@ describe("read", () => {
     // Nine reports of 5.2.0 and one of 4.9.0: neither version reaches ten, so both fold into "other".
     expect(rows.find((r) => r.metric === "reports")).toMatchObject({ appVersion: "other", bucket: "usage", count: 10 });
     expect(rows.some((r) => r.metric === "usage.counts.editorOpened" && r.bucket === "101")).toBe(false);
+
+    // Passing ?min=1 reveals single-report cells when explicitly requested.
+    const unthresholded = await read("/v1/aggregates?min=1");
+    expect(unthresholded.status).toBe(200);
+    const full = (await unthresholded.json()) as { minimumCount: number; rows: { appVersion: string; metric: string; bucket: string; count: number }[] };
+    expect(full.minimumCount).toBe(1);
+    expect(full.rows).toContainEqual(expect.objectContaining({ appVersion: "4.9.0", metric: "reports", bucket: "usage", count: 1 }));
+    expect((await read("/v1/aggregates?min=0")).status).toBe(400);
+    expect((await read("/v1/aggregates?min=abc")).status).toBe(400);
   });
 
   it("lists crash items", async () => {
