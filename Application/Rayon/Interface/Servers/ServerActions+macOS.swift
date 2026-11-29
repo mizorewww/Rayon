@@ -68,16 +68,18 @@
     }
 
     /// Subscribes only to the active `MonitorSession` of a single row or tile
-    /// so non-monitored servers never observe `MonitorCenter.shared`.
+    /// while the page is visible so non-monitored servers and hidden pages never
+    /// redraw on background monitor rounds.
     struct MonitorSessionReader<Content: View>: View {
         let session: MonitorSession?
         @ViewBuilder let content: (ServerLiveState) -> Content
+        @Environment(\.isPageVisible) private var isPageVisible
 
         var body: some View {
-            if let session {
+            if let session, isPageVisible {
                 ActiveReader(session: session, content: content)
             } else {
-                content(ServerLiveState(cpu: nil, memory: nil))
+                content(ServerLiveState.of(session))
             }
         }
 

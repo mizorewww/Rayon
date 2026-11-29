@@ -19,68 +19,15 @@
         case icons
     }
 
-    struct ServersView: View {
-        private var store: RayonStore { .shared }
-        @AppSetting(AppSettings.serverRedaction) private var redaction
-        @AppStorage("servers.displayMode") private var displayMode: ServersDisplayMode = .list
+    @MainActor
+    @Observable
+    final class ServersPageModel {
+        var searchText = ""
+        var selection = Set<RDMachine.ID>()
+        var sortOrder = [KeyPathComparator(\RDMachine.name, comparator: .localizedStandard)]
+        var openedFolderID: RDFolder.ID?
 
-        @State private var searchText = ""
-        @State private var selection = Set<RDMachine.ID>()
-        @State private var sortOrder = [KeyPathComparator(\RDMachine.name, comparator: .localizedStandard)]
-        @State private var openedFolderID: RDFolder.ID?
-
-        var body: some View {
-            PageScaffold(
-                scrolls: false,
-                search: $searchText,
-                searchPrompt: "Search servers",
-                primary: ToolbarAction("New Server", systemImage: "plus", primary: true) {
-                    createServer()
-                }
-            ) {
-                Picker("View", selection: $displayMode) {
-                    Image(systemName: "list.bullet")
-                        .accessibilityLabel("List")
-                        .help("Show servers in a list")
-                        .tag(ServersDisplayMode.list)
-                    Image(systemName: "square.grid.2x2")
-                        .accessibilityLabel("Folders")
-                        .help("Show servers in folders")
-                        .tag(ServersDisplayMode.icons)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .help("Switch between list and folder views")
-            } trailing: {
-                FolderToolbarMenu(importSSHConfig: importSSHConfigFromToolbar)
-                RedactionMenu()
-                Button { AppRouter.shared.openTerminals() } label: {
-                    Label("Open Terminals…", systemImage: "rectangle.stack.badge.plus")
-                }
-                .help("Pick several servers and open a terminal on each")
-                .disabled(!store.hasMachines)
-            } header: {
-                VStack(alignment: .leading, spacing: RX.Space.s3) {
-                    PageTitle("Servers")
-                    if redaction != .none {
-                        RedactionBanner()
-                    }
-                }
-            } content: {
-                ServersContent(
-                    displayMode: displayMode,
-                    searchText: searchText,
-                    selection: $selection,
-                    sortOrder: $sortOrder,
-                    openedFolderID: $openedFolderID,
-                    importSSHConfig: importSSHConfigFromToolbar
-                )
-            }
-            .focusedSceneValue(\.deleteSelection, selection.isEmpty ? nil : { ServerActions.delete(Array(selection)) })
-        }
-
-        private func createServer() {
+        func createServer(displayMode: ServersDisplayMode, store: RayonStore = .shared) {
             if displayMode == .icons,
                let openedFolderID,
                let folder = store.folder(openedFolderID),
@@ -92,27 +39,140 @@
             }
         }
 
-        private func importSSHConfigFromToolbar() {
+        func importSSHConfig(into store: RayonStore = .shared) {
             OpenSSHConfigFilePicker.importFromPanel(into: store)
         }
     }
 
+    struct ServersLeadingToolbar: View {
+        @AppStorage("servers.displayMode") private var displayMode: ServersDisplayMode = .list
+
+        var body: some View {
+            Picker("View", selection: $displayMode) {
+                Image(systemName: "list.bullet")
+                    .accessibilityLabel("List")
+                    .help("Show servers in a list")
+                    .tag(ServersDisplayMode.list)
+                Image(systemName: "square.grid.2x2")
+                    .accessibilityLabel("Folders")
+                    .help("Show servers in folders")
+                    .tag(ServersDisplayMode.icons)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .help("Switch between list and folder views")
+        }
+    }
+
+    struct ServersTrailingToolbar: View {
+        @Bindable var model: ServersPageModel
+        private var store: RayonStore { .shared }
+        @AppStorage("servers.displayMode") private var displayMode: ServersDisplayMode = .list
+
+        var body: some View {
+            HStack(spacing: 6) {
+                ToolbarSearchField(text: $model.searchText, prompt: "Search servers")
+                FolderToolbarMenu(importSSHConfig: { model.importSSHConfig() })
+                RedactionMenu()
+                ToolbarAction(
+                    "Open Terminals…",
+                    systemImage: "rectangle.stack.badge.plus",
+                    isEnabled: store.hasMachines,
+                    help: "Pick several servers and open a terminal on each"
+                ) {
+                    AppRouter.shared.openTerminals()
+                }
+                ToolbarAction("New Server", systemImage: "plus", primary: true) {
+                    model.createServer(displayMode: displayMode)
+                }
+            }
+        }
+    }
+
+    struct ServersRouteChrome: View {
+        let model: ServersPageModel
+
+        var body: some View {
+            Color.clear
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .focusedSceneValue(\.deleteSelection, model.selection.isEmpty ? nil : { [selection = model.selection] in
+                    ServerActions.delete(Array(selection))
+                })
+        }
+    }
+
+    struct ServersView: View {
+        @Bindable var model: ServersPageModel
+        @Binding var columns: TableColumnCustomization<RDMachine>
+        @AppSetting(AppSettings.serverRedaction) private var redaction
+        @AppStorage("servers.displayMode") private var displayMode: ServersDisplayMode = .list
+
+        var body: some View {
+            PageCanvas(scrolls: false) {
+                VStack(alignment: .leading, spacing: RX.Space.s3) {
+                    PageTitle("Servers")
+                    if redaction != .none {
+                        RedactionBanner()
+                    }
+                }
+            } content: {
+                ServersContent(
+                    displayMode: displayMode,
+                    searchText: model.searchText,
+                    selection: $model.selection,
+                    sortOrder: $model.sortOrder,
+                    openedFolderID: $model.openedFolderID,
+                    columns: $columns,
+                    importSSHConfig: { model.importSSHConfig() }
+                )
+            }
+        }
+    }
+
     /// Isolates `store.machines` / `store.folders` observation inside the page
-    /// content so server updates never rebuild `PageScaffold` or `NSToolbarView`.
+    /// content and freezes subscriptions while hidden in `KeepAliveDeck`.
     private struct ServersContent: View {
         let displayMode: ServersDisplayMode
         let searchText: String
         @Binding var selection: Set<RDMachine.ID>
         @Binding var sortOrder: [KeyPathComparator<RDMachine>]
         @Binding var openedFolderID: RDFolder.ID?
+        @Binding var columns: TableColumnCustomization<RDMachine>
         let importSSHConfig: () -> Void
 
         private var store: RayonStore { .shared }
         private var groupCache: ServerGroupCache { .shared }
+        @Environment(\.isPageVisible) private var isPageVisible
         @State private var collapsedFolderIDs = Set<String>()
+        @State private var snapshotBox = PageSnapshotBox<Snapshot>()
+
+        private struct Snapshot {
+            let hasMachines: Bool
+            let hasFolders: Bool
+            let groups: [ServerGroup]
+            let identityUsernames: [RDIdentity.ID: String]
+        }
 
         var body: some View {
-            if !store.hasMachines, !store.hasFolders {
+            let snapshot: Snapshot = {
+                if isPageVisible || snapshotBox.value == nil {
+                    let hasMachines = store.hasMachines
+                    let hasFolders = store.hasFolders
+                    let fresh = Snapshot(
+                        hasMachines: hasMachines,
+                        hasFolders: hasFolders,
+                        groups: (!hasMachines && !hasFolders) ? [] : groupCache.groups(in: store, matching: searchText, sortedBy: sortOrder),
+                        identityUsernames: (!hasMachines && !hasFolders) ? [:] : store.identityUsernames
+                    )
+                    snapshotBox.value = fresh
+                    return fresh
+                }
+                return snapshotBox.value!
+            }()
+
+            if !snapshot.hasMachines, !snapshot.hasFolders {
                 ContentUnavailableView {
                     Label("No servers yet", systemImage: "server.rack")
                 } actions: {
@@ -125,17 +185,18 @@
                     ServersBackgroundContextMenu(importSSHConfig: importSSHConfig)
                 }
             } else {
-                let groups = groupCache.groups(in: store, matching: searchText, sortedBy: sortOrder)
+                let groups = snapshot.groups
                 switch displayMode {
                 case .list:
                     ServersTable(
                         groups: groups,
-                        hasFolders: store.hasFolders,
+                        hasFolders: snapshot.hasFolders,
                         searchText: searchText,
-                        identityUsernames: store.identityUsernames,
+                        identityUsernames: snapshot.identityUsernames,
                         selection: $selection,
                         sortOrder: $sortOrder,
                         collapsedFolderIDs: $collapsedFolderIDs,
+                        columns: $columns,
                         importSSHConfig: importSSHConfig
                     )
                     .overlay {
@@ -148,7 +209,7 @@
                         groups: groups,
                         searchText: searchText,
                         sortOrder: sortOrder,
-                        identityUsernames: store.identityUsernames,
+                        identityUsernames: snapshot.identityUsernames,
                         selection: $selection,
                         openedFolderID: $openedFolderID,
                         importSSHConfig: importSSHConfig
@@ -216,8 +277,12 @@
                 }
             } label: {
                 Label("New Folder", systemImage: "folder.badge.plus")
+                    .labelStyle(.iconOnly)
             }
+            .menuStyle(.button)
+            .rxToolbarButton()
             .help("Make a folder, or fill one from a UU Remote account")
+            .accessibilityLabel("New Folder")
         }
     }
 
@@ -241,7 +306,10 @@
                     Image(systemName: redaction == .none ? "eye" : "eye.slash")
                         .accessibilityLabel("Privacy")
                 }
+                .labelStyle(.iconOnly)
             }
+            .menuStyle(.button)
+            .rxToolbarButton()
             .help(redaction.tooltip)
             .accessibilityLabel("Privacy")
             .accessibilityValue(redaction.tooltip)
@@ -279,11 +347,10 @@
         @Binding var selection: Set<RDMachine.ID>
         @Binding var sortOrder: [KeyPathComparator<RDMachine>]
         @Binding var collapsedFolderIDs: Set<String>
+        @Binding var columns: TableColumnCustomization<RDMachine>
         let importSSHConfig: () -> Void
         @ObservedObject private var monitors = MonitorCenter.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
-        /// Which columns are shown, their order and widths.
-        @SceneStorage("ServersTableColumns.v3") private var columns = TableColumnCustomization<RDMachine>()
 
         var body: some View {
             let sessionsByMachine = Dictionary(

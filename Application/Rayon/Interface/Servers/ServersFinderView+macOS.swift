@@ -98,66 +98,73 @@
                     }
             } else {
                 GeometryReader { proxy in
-                    ScrollView {
-                        ZStack(alignment: .topLeading) {
-                            Color.clear
-                                .contentShape(Rectangle())
-                                .onTapGesture(perform: clearSelection)
-                                .contextMenu {
-                                    ServersBackgroundContextMenu(importSSHConfig: importSSHConfig)
-                                }
+                    if proxy.size.width > 0 {
+                        let folderColumns = DeterministicGrid.columns(
+                            for: proxy.size.width,
+                            minimum: 204,
+                            maximum: 280,
+                            spacing: RX.Space.s3
+                        )
+                        ScrollView {
+                            ZStack(alignment: .topLeading) {
+                                Color.clear
+                                    .contentShape(Rectangle())
+                                    .onTapGesture(perform: clearSelection)
+                                    .contextMenu {
+                                        ServersBackgroundContextMenu(importSSHConfig: importSSHConfig)
+                                    }
 
-                            VStack(alignment: .leading, spacing: RX.Space.s5) {
-                                if !folderItems.isEmpty {
-                                    VStack(alignment: .leading, spacing: RX.Space.s2) {
-                                        if !serverItems.isEmpty {
-                                            CapsLabel("Folders")
-                                        }
-                                        LazyVGrid(
-                                            columns: [GridItem(.adaptive(minimum: 204, maximum: 280), spacing: RX.Space.s3)],
-                                            alignment: .leading,
-                                            spacing: RX.Space.s3
-                                        ) {
-                                            ForEach(Array(folderItems.enumerated()), id: \.element.folder.id) { index, item in
-                                                FinderFolderTile(
-                                                    folder: item.folder,
-                                                    machines: item.machines,
-                                                    isSelected: selectedFolderID == item.folder.id,
-                                                    onSelect: {
-                                                        selectedFolderID = item.folder.id
-                                                        selection.removeAll()
-                                                    },
-                                                    onOpen: {
-                                                        openFolder(item.folder.id)
-                                                    }
-                                                )
-                                                .rxRise(index)
+                                VStack(alignment: .leading, spacing: RX.Space.s5) {
+                                    if !folderItems.isEmpty {
+                                        VStack(alignment: .leading, spacing: RX.Space.s2) {
+                                            if !serverItems.isEmpty {
+                                                CapsLabel("Folders")
+                                            }
+                                            LazyVGrid(
+                                                columns: folderColumns,
+                                                alignment: .leading,
+                                                spacing: RX.Space.s3
+                                            ) {
+                                                ForEach(folderItems, id: \.folder.id) { item in
+                                                    FinderFolderTile(
+                                                        folder: item.folder,
+                                                        machines: item.machines,
+                                                        isSelected: selectedFolderID == item.folder.id,
+                                                        onSelect: {
+                                                            selectedFolderID = item.folder.id
+                                                            selection.removeAll()
+                                                        },
+                                                        onOpen: {
+                                                            openFolder(item.folder.id)
+                                                        }
+                                                    )
+                                                }
                                             }
                                         }
                                     }
-                                }
 
-                                if !serverItems.isEmpty {
-                                    VStack(alignment: .leading, spacing: RX.Space.s2) {
-                                        if !folderItems.isEmpty {
-                                            CapsLabel(searchText.isEmpty ? "Default" : "Matching Servers")
+                                    if !serverItems.isEmpty {
+                                        VStack(alignment: .leading, spacing: RX.Space.s2) {
+                                            if !folderItems.isEmpty {
+                                                CapsLabel(searchText.isEmpty ? "Default" : "Matching Servers")
+                                            }
+                                            serverGrid(
+                                                width: proxy.size.width,
+                                                items: serverItems,
+                                                orderedIDs: orderedServerIDs,
+                                                connectedIDs: connectedIDs,
+                                                sessionsByMachine: sessionsByMachine
+                                            )
                                         }
-                                        serverGrid(
-                                            items: serverItems,
-                                            orderedIDs: orderedServerIDs,
-                                            connectedIDs: connectedIDs,
-                                            sessionsByMachine: sessionsByMachine,
-                                            offsetIndex: folderItems.count
-                                        )
                                     }
                                 }
+                                .padding(.bottom, RX.Space.s4)
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
                             }
-                            .padding(.bottom, RX.Space.s4)
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                            .frame(minHeight: proxy.size.height, alignment: .topLeading)
                         }
-                        .frame(minHeight: proxy.size.height, alignment: .topLeading)
+                        .scrollContentBackground(.hidden)
                     }
-                    .scrollContentBackground(.hidden)
                 }
             }
         }
@@ -191,48 +198,50 @@
                 let items = machines.map { FinderServerItem(machine: $0, folderBadge: nil) }
                 let orderedIDs = machines.map(\.id)
                 GeometryReader { proxy in
-                    ScrollView {
-                        ZStack(alignment: .topLeading) {
-                            Color.clear
-                                .contentShape(Rectangle())
-                                .onTapGesture(perform: clearSelection)
-                                .contextMenu {
-                                    ServersBackgroundContextMenu(
-                                        openedFolder: folder,
-                                        importSSHConfig: importSSHConfig
-                                    )
-                                }
+                    if proxy.size.width > 0 {
+                        ScrollView {
+                            ZStack(alignment: .topLeading) {
+                                Color.clear
+                                    .contentShape(Rectangle())
+                                    .onTapGesture(perform: clearSelection)
+                                    .contextMenu {
+                                        ServersBackgroundContextMenu(
+                                            openedFolder: folder,
+                                            importSSHConfig: importSSHConfig
+                                        )
+                                    }
 
-                            serverGrid(
-                                items: items,
-                                orderedIDs: orderedIDs,
-                                connectedIDs: connectedIDs,
-                                sessionsByMachine: sessionsByMachine,
-                                offsetIndex: 0
-                            )
-                            .padding(.bottom, RX.Space.s4)
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                                serverGrid(
+                                    width: proxy.size.width,
+                                    items: items,
+                                    orderedIDs: orderedIDs,
+                                    connectedIDs: connectedIDs,
+                                    sessionsByMachine: sessionsByMachine
+                                )
+                                .padding(.bottom, RX.Space.s4)
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
+                            }
+                            .frame(minHeight: proxy.size.height, alignment: .topLeading)
                         }
-                        .frame(minHeight: proxy.size.height, alignment: .topLeading)
+                        .scrollContentBackground(.hidden)
                     }
-                    .scrollContentBackground(.hidden)
                 }
             }
         }
 
         private func serverGrid(
+            width: CGFloat,
             items: [FinderServerItem],
             orderedIDs: [RDMachine.ID],
             connectedIDs: Set<RDMachine.ID>,
-            sessionsByMachine: [RDMachine.ID: MonitorSession],
-            offsetIndex: Int
+            sessionsByMachine: [RDMachine.ID: MonitorSession]
         ) -> some View {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 256), spacing: RX.Space.s3)],
+                columns: DeterministicGrid.columns(for: width, minimum: 256, spacing: RX.Space.s3),
                 alignment: .leading,
                 spacing: RX.Space.s3
             ) {
-                ForEach(Array(items.enumerated()), id: \.element.machine.id) { index, item in
+                ForEach(items, id: \.machine.id) { item in
                     let machine = item.machine
                     FinderServerTile(
                         machine: machine,
@@ -264,7 +273,6 @@
                             openFolder(folderID)
                         }
                     )
-                    .rxRise(offsetIndex + index)
                 }
             }
         }

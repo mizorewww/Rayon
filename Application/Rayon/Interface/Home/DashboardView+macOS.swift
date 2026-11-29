@@ -13,34 +13,49 @@
     import SwiftUI
 
     struct DashboardView: View {
+        static let minimumTileWidth: CGFloat = 310
+        static let tileHeight: CGFloat = 168
+
         private var store: RayonStore { .shared }
         @ObservedObject private var terminals = TerminalManager.shared
         @ObservedObject private var monitors = MonitorCenter.shared
+        @Environment(\.isPageVisible) private var isPageVisible
         @AppSetting(AppSettings.serverRedaction) private var redaction
-        @State private var isGridReady = false
-        @State private var mountGate = DeferredMountGate()
+        @State private var snapshotBox = PageSnapshotBox<Snapshot>()
+
+        private struct Snapshot {
+            let machines: [RDMachine]
+            let identityNames: [RDIdentity.ID: String]
+        }
 
         var body: some View {
-            ScrollView {
-                serversSection
-                    .padding(RX.Space.s6)
-                    .frame(maxWidth: .infinity)
-            }
-            .scrollContentBackground(.hidden)
-            .rxStaggerScope()
-            .pageToolbar(leading: {}, trailing: {})
-            .onAppear {
-                if !isGridReady {
-                    mountGate.schedule { isGridReady = true }
+            GeometryReader { proxy in
+                if proxy.size.width > 0 {
+                    let contentWidth = max(0, proxy.size.width - RX.Space.s6 * 2)
+                    ScrollView {
+                        serversSection(width: contentWidth)
+                            .padding(RX.Space.s6)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollContentBackground(.hidden)
                 }
-            }
-            .onDisappear {
-                mountGate.cancel()
             }
         }
 
-        @ViewBuilder var serversSection: some View {
-            if !store.hasMachines {
+        @ViewBuilder private func serversSection(width: CGFloat) -> some View {
+            let snapshot: Snapshot = {
+                if isPageVisible || snapshotBox.value == nil {
+                    let fresh = Snapshot(
+                        machines: store.machines,
+                        identityNames: store.identityUsernames
+                    )
+                    snapshotBox.value = fresh
+                    return fresh
+                }
+                return snapshotBox.value!
+            }()
+
+            if snapshot.machines.isEmpty {
                 ContentUnavailableView {
                     Label("Save a server to reach it in one click", systemImage: "server.rack")
                 } description: {
@@ -52,40 +67,35 @@
                 .frame(maxWidth: 640)
                 .rxCard()
             } else {
+                let connectedIDs = Set(
+                    terminals.sessionContexts.lazy
+                        .filter { $0.remoteType == .machine && !$0.closed }
+                        .map(\.machine.id)
+                )
+                let sessionsByMachine = Dictionary(
+                    monitors.sessions.map { ($0.machine.id, $0) },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                let columns = DeterministicGrid.columns(
+                    for: width,
+                    minimum: Self.minimumTileWidth,
+                    spacing: RX.Space.s4
+                )
                 VStack(alignment: .leading, spacing: RX.Space.s3) {
                     SectionTitle("Servers")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if isGridReady {
-                        let connectedIDs = Set(
-                            terminals.sessionContexts.lazy
-                                .filter { $0.remoteType == .machine && !$0.closed }
-                                .map(\.machine.id)
-                        )
-                        let sessionsByMachine = Dictionary(
-                            monitors.sessions.map { ($0.machine.id, $0) },
-                            uniquingKeysWith: { first, _ in first }
-                        )
-                        let identityNames = store.identityUsernames
-                        LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: 310), spacing: RX.Space.s4)],
-                            spacing: RX.Space.s4
-                        ) {
-                            ForEach(Array(store.machines.enumerated()), id: \.element.id) { index, machine in
-                                ServerTile(
-                                    machine: machine,
-                                    identityName: Self.identityName(for: machine, in: identityNames),
-                                    redaction: redaction,
-                                    isConnected: connectedIDs.contains(machine.id),
-                                    monitorSession: sessionsByMachine[machine.id]
-                                )
-                                .equatable()
-                                .rxRise(index)
-                                .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                            }
-                            NewServerTile()
-                                .rxRise(store.machines.count)
+                    LazyVGrid(columns: columns, spacing: RX.Space.s4) {
+                        ForEach(snapshot.machines) { machine in
+                            ServerTile(
+                                machine: machine,
+                                identityName: Self.identityName(for: machine, in: snapshot.identityNames),
+                                redaction: redaction,
+                                isConnected: connectedIDs.contains(machine.id),
+                                monitorSession: sessionsByMachine[machine.id]
+                            )
+                            .equatable()
                         }
-                        .animation(.rxMove, value: store.machines.map(\.id))
+                        NewServerTile()
                     }
                 }
             }

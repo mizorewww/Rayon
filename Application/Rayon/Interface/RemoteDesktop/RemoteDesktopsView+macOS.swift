@@ -12,23 +12,34 @@
     import RayonModule
     import SwiftUI
 
-    struct RemoteDesktopsView: View {
-        @State private var searchText = ""
+    @MainActor
+    @Observable
+    final class RemoteDesktopsPageModel {
+        var searchText = ""
+    }
+
+    struct RemoteDesktopsTrailingToolbar: View {
+        @Bindable var model: RemoteDesktopsPageModel
 
         var body: some View {
-            PageScaffold(
-                search: $searchText,
-                searchPrompt: "Search desktops",
-                primary: ToolbarAction("New Server", systemImage: "plus", primary: true) {
+            HStack(spacing: 6) {
+                ToolbarSearchField(text: $model.searchText, prompt: "Search desktops")
+                ToolbarAction("UU Remote Account", systemImage: "person.crop.circle") { FolderActions.linkUURemote() }
+                ToolbarAction("New Server", systemImage: "plus", primary: true) {
                     ServerActions.create()
                 }
-            ) {
-            } trailing: {
-                ToolbarAction("UU Remote Account", systemImage: "person.crop.circle") { FolderActions.linkUURemote() }
-            } header: {
+            }
+        }
+    }
+
+    struct RemoteDesktopsView: View {
+        @Bindable var model: RemoteDesktopsPageModel
+
+        var body: some View {
+            PageCanvas {
                 PageTitle("Remote Desktop", subtitle: "VNC, macOS Screen Sharing and NetEase UU Remote")
             } content: {
-                RemoteDesktopsContent(searchText: searchText)
+                RemoteDesktopsContent(searchText: model.searchText)
             }
         }
     }
@@ -36,33 +47,57 @@
     private struct RemoteDesktopsContent: View {
         let searchText: String
         private var store: RayonStore { .shared }
+        @Environment(\.isPageVisible) private var isPageVisible
         @ObservedObject private var desktops = RemoteDesktopManager.shared
         @ObservedObject private var account = UURemoteAccount.shared
         @ObservedObject private var nearby = VNCDiscovery.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
+        @State private var snapshotBox = PageSnapshotBox<Snapshot>()
 
-        private var servers: [RDMachine] {
-            store.remoteDesktopServers(matching: searchText)
+        private struct Snapshot {
+            let remoteDesktopCount: Int
+            let servers: [RDMachine]
+            let allMachines: [RDMachine]
+            let uuFolderName: String
         }
 
         var body: some View {
+            let snapshot: Snapshot = {
+                if isPageVisible || snapshotBox.value == nil {
+                    let fresh = Snapshot(
+                        remoteDesktopCount: store.remoteDesktopCount,
+                        servers: store.remoteDesktopServers(matching: searchText),
+                        allMachines: store.machines,
+                        uuFolderName: account.folder(store: store)?.name ?? "UU Remote"
+                    )
+                    snapshotBox.value = fresh
+                    return fresh
+                }
+                return snapshotBox.value!
+            }()
+
             VStack(alignment: .leading, spacing: RX.Space.s6) {
-                serversCard
-                    .rxRise(0)
-                nearbyCard
-                    .rxRise(1)
-                uuCard
-                    .rxRise(2)
+                serversCard(snapshot: snapshot)
+                nearbyCard(snapshot: snapshot)
+                uuCard(snapshot: snapshot)
             }
-            .rxStaggerScope()
-            .onAppear { nearby.start() }
+            .onAppear {
+                if isPageVisible { nearby.start() }
+            }
+            .onChange(of: isPageVisible) { _, visible in
+                if visible {
+                    nearby.start()
+                } else {
+                    nearby.stop()
+                }
+            }
             .onDisappear { nearby.stop() }
         }
 
         // MARK: - Servers
 
-        @ViewBuilder private var serversCard: some View {
-            if store.remoteDesktopCount == 0 {
+        @ViewBuilder private func serversCard(snapshot: Snapshot) -> some View {
+            if snapshot.remoteDesktopCount == 0 {
                 ContentUnavailableView {
                     Label("No remote desktops", systemImage: "display")
                 } description: {
@@ -73,7 +108,7 @@
                 }
                 .frame(maxWidth: .infinity)
                 .rxCard()
-            } else if servers.isEmpty {
+            } else if snapshot.servers.isEmpty {
                 ContentUnavailableView.search(text: searchText)
                     .frame(maxWidth: .infinity)
                     .rxCard()
@@ -81,7 +116,7 @@
                 VStack(alignment: .leading, spacing: 0) {
                     CardHead("Servers")
                         .padding(.horizontal, RX.Space.s3)
-                    ForEach(servers) { machine in
+                    ForEach(snapshot.servers) { machine in
                         // The session `openDesktop` would show: same server, same protocol.
                         DesktopServerRow(
                             machine: machine,
@@ -100,7 +135,7 @@
         // MARK: - Nearby
 
         /// Bonjour `_rfb._tcp`: Macs with Screen Sharing on, and VNC servers.
-        private var nearbyCard: some View {
+        private func nearbyCard(snapshot: Snapshot) -> some View {
             VStack(alignment: .leading, spacing: RX.Space.s2) {
                 CardHead("Nearby")
                     .padding(.horizontal, RX.Space.s3)
@@ -121,7 +156,7 @@
                     .frame(height: RX.tableRowHeight)
                 } else {
                     ForEach(nearby.hosts) { host in
-                        NearbyHostRow(host: host)
+                        NearbyHostRow(host: host, saved: snapshot.allMachines.first(where: host.matches))
                             .transition(.opacity)
                     }
                 }
@@ -133,7 +168,7 @@
         // MARK: - UU Remote
 
         /// The account, and where its devices are: a folder on Servers.
-        private var uuCard: some View {
+        private func uuCard(snapshot: Snapshot) -> some View {
             VStack(alignment: .leading, spacing: RX.Space.s2) {
                 CardHead("UU Remote")
                     .padding(.horizontal, RX.Space.s3)
@@ -151,7 +186,7 @@
                                 .foregroundStyle(.rxDanger)
                         } else {
                             Text(account.isLoggedIn
-                                ? "\(UURemoteAccount.deviceCount(account.desktopDevices.count)), in the \"\(account.folder(store: store)?.name ?? "UU Remote")\" folder on Servers"
+                                ? "\(UURemoteAccount.deviceCount(account.desktopDevices.count)), in the \"\(snapshot.uuFolderName)\" folder on Servers"
                                 : "Sign in, and the account's devices appear in a folder on Servers.")
                                 .font(.rxHelp)
                                 .foregroundStyle(.rxInkSecondary)
@@ -169,8 +204,8 @@
                 .padding(.vertical, RX.Space.s2)
             }
             .rxCard(padding: RX.Space.s2)
-            .task(id: account.isLoggedIn) {
-                if account.isLoggedIn { try? await account.refreshDevices() }
+            .task(id: account.isLoggedIn && isPageVisible) {
+                if account.isLoggedIn, isPageVisible { try? await account.refreshDevices() }
             }
         }
     }
@@ -179,12 +214,11 @@
     /// which saves it and opens the editor for the account to sign in with.
     private struct NearbyHostRow: View {
         let host: VNCDiscoveredHost
-        private var store: RayonStore { .shared }
+        let saved: RDMachine?
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var hovered = false
 
         var body: some View {
-            let saved = store.machines.first(where: host.matches)
             HStack(spacing: RX.Space.s3) {
                 Image(systemName: "macbook.and.iphone")
                     .font(.title3)

@@ -9,216 +9,100 @@
     import RayonModule
     import SwiftUI
 
+    extension EnvironmentValues {
+        /// Whether a keep-alive hosted page is currently on screen in the main window.
+        /// Hidden pages pause background animations, terminal display links, and store
+        /// subscriptions while retaining their warm AppKit view hierarchies.
+        @Entry var isPageVisible = true
+    }
+
+    /// Holds the last rendered data snapshot of a keep-alive page so hidden pages
+    /// return cached data without subscribing to `@Observable` store mutations.
     @MainActor
-    final class DeferredMountGate {
-        private var workItem: DispatchWorkItem?
-
-        func schedule(_ action: @escaping @MainActor () -> Void) {
-            workItem?.cancel()
-            let item = DispatchWorkItem {
-                MainActor.assumeIsolated {
-                    action()
-                }
-            }
-            workItem = item
-            DispatchQueue.main.async(execute: item)
-        }
-
-        func cancel() {
-            workItem?.cancel()
-            workItem = nil
-        }
+    final class PageSnapshotBox<Value> {
+        var value: Value?
     }
 
-    struct PageScaffold<Leading: View, Trailing: View, Header: View, Content: View>: View {
-        let scrolls: Bool
-        let defersContent: Bool
-        let search: Binding<String>?
-        let searchPrompt: LocalizedStringResource
-        let primary: ToolbarAction?
-        let leading: Leading
-        let trailing: Trailing
-        let header: Header
-        let content: () -> Content
-
-        @State private var isContentReady = false
-        @State private var mountGate = DeferredMountGate()
-
-        init(
-            scrolls: Bool = true,
-            defersContent: Bool = (Header.self != EmptyView.self),
-            search: Binding<String>? = nil,
-            searchPrompt: LocalizedStringResource = "Search",
-            primary: ToolbarAction? = nil,
-            @ViewBuilder leading: () -> Leading,
-            @ViewBuilder trailing: () -> Trailing,
-            @ViewBuilder header: () -> Header,
-            @ViewBuilder content: @escaping () -> Content
-        ) {
-            self.scrolls = scrolls
-            self.defersContent = defersContent
-            self.search = search
-            self.searchPrompt = searchPrompt
-            self.primary = primary
-            self.leading = leading()
-            self.trailing = trailing()
-            self.header = header()
-            self.content = content
-        }
-
-        @ViewBuilder private var bodyContent: some View {
-            if !defersContent || isContentReady {
-                content()
-            } else {
-                Color.clear
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-
-        var body: some View {
-            Group {
-                if scrolls {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            header
-                            bodyContent
-                                .padding(.top, Header.self == EmptyView.self ? 0 : RX.Space.s6)
-                        }
-                        .padding(.horizontal, RX.Space.s6)
-                        .padding(.top, RX.Space.s3)
-                        .padding(.bottom, RX.Space.s6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .scrollContentBackground(.hidden)
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        header
-                        bodyContent
-                            .padding(.top, Header.self == EmptyView.self ? 0 : RX.Space.s6)
-                            .frame(maxHeight: .infinity, alignment: .top)
-                    }
-                    .padding(.horizontal, RX.Space.s6)
-                    .padding(.top, RX.Space.s3)
-                    .padding(.bottom, RX.Space.s6)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                }
-            }
-            .modifier(PageToolbar(leading: leading, trailing: trailing, primary: primary))
-            .modifier(OptionalSearch(text: search, prompt: searchPrompt))
-            .onAppear {
-                if defersContent, !isContentReady {
-                    mountGate.schedule { isContentReady = true }
-                }
-            }
-            .onDisappear {
-                mountGate.cancel()
-            }
-        }
-    }
-
-    extension PageScaffold where Header == EmptyView {
-        init(
-            scrolls: Bool = true,
-            search: Binding<String>? = nil,
-            searchPrompt: LocalizedStringResource = "Search",
-            primary: ToolbarAction? = nil,
-            @ViewBuilder leading: () -> Leading,
-            @ViewBuilder trailing: () -> Trailing,
-            @ViewBuilder content: @escaping () -> Content
-        ) {
-            self.init(
-                scrolls: scrolls,
-                defersContent: false,
-                search: search,
-                searchPrompt: searchPrompt,
-                primary: primary,
-                leading: leading,
-                trailing: trailing,
-                header: { EmptyView() },
-                content: content
+    /// Computes exact flexible column counts from measured container width so card
+    /// grids never mount at provisional widths or reflow columns after appearing.
+    enum DeterministicGrid {
+        static func columns(
+            for availableWidth: CGFloat,
+            minimum: CGFloat,
+            maximum: CGFloat = .infinity,
+            spacing: CGFloat,
+            alignment: Alignment = .top
+        ) -> [GridItem] {
+            let count = max(1, Int((availableWidth + spacing) / (minimum + spacing)))
+            return Array(
+                repeating: GridItem(.flexible(minimum: 0, maximum: maximum), spacing: spacing, alignment: alignment),
+                count: count
             )
         }
     }
 
-    extension View {
-        func pageToolbar<Leading: View, Trailing: View>(
-            primary: ToolbarAction? = nil,
-            @ViewBuilder leading: () -> Leading,
-            @ViewBuilder trailing: () -> Trailing
-        ) -> some View {
-            modifier(PageToolbar(leading: leading(), trailing: trailing(), primary: primary))
+    /// The scrollable or fixed content layout of a macOS page, hosted inside
+    /// `KeepAliveDeck` while the active route's toolbar lives on the outer split detail.
+    struct PageCanvas<Header: View, Content: View>: View {
+        let scrolls: Bool
+        let header: Header
+        let content: Content
+
+        init(
+            scrolls: Bool = true,
+            @ViewBuilder header: () -> Header,
+            @ViewBuilder content: () -> Content
+        ) {
+            self.scrolls = scrolls
+            self.header = header()
+            self.content = content()
         }
-    }
 
-    private struct PageToolbar<Leading: View, Trailing: View>: ViewModifier {
-        let leading: Leading
-        let trailing: Trailing
-        let primary: ToolbarAction?
-        @Environment(\.serverToolSwitch) private var toolSwitch
-
-        func body(content: Content) -> some View {
-            if #available(macOS 26.0, *) {
-                content.toolbar {
-                    if Leading.self != EmptyView.self {
-                        ToolbarItemGroup(placement: .navigation) { leading }
+        var body: some View {
+            if scrolls {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        content
+                            .padding(.top, Header.self == EmptyView.self ? 0 : RX.Space.s6)
                     }
-                    if let toolSwitch {
-                        ToolbarItem(placement: .principal) {
-                            ServerToolSwitcher(machine: toolSwitch.machine, current: toolSwitch.current)
-                        }
-                    } else {
-                        ToolbarSpacer(.flexible)
-                    }
-                    if Trailing.self != EmptyView.self {
-                        ToolbarItemGroup(placement: .automatic) { trailing }
-                    }
-                    if Trailing.self != EmptyView.self, primary != nil {
-                        ToolbarSpacer(.fixed)
-                    }
-                    if let primary {
-                        ToolbarItem(placement: .primaryAction) {
-                            primary
-                        }
-                    }
+                    .padding(.horizontal, RX.Space.s6)
+                    .padding(.top, RX.Space.s3)
+                    .padding(.bottom, RX.Space.s6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .scrollContentBackground(.hidden)
             } else {
-                content.toolbar {
-                    if Leading.self != EmptyView.self {
-                        ToolbarItemGroup(placement: .navigation) { leading }
-                    }
-                    if let toolSwitch {
-                        ToolbarItem(placement: .principal) {
-                            ServerToolSwitcher(machine: toolSwitch.machine, current: toolSwitch.current)
-                        }
-                    } else {
-                        ToolbarItem(placement: .principal) {
-                            Spacer()
-                        }
-                    }
-                    if Trailing.self != EmptyView.self {
-                        ToolbarItemGroup(placement: .automatic) { trailing }
-                    }
-                    if let primary {
-                        ToolbarItem(placement: .primaryAction) {
-                            primary
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    content
+                        .padding(.top, Header.self == EmptyView.self ? 0 : RX.Space.s6)
+                        .frame(maxHeight: .infinity, alignment: .top)
                 }
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .padding(.horizontal, RX.Space.s6)
+                .padding(.top, RX.Space.s3)
+                .padding(.bottom, RX.Space.s6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
     }
 
-    private struct OptionalSearch: ViewModifier {
-        let text: Binding<String>?
-        let prompt: LocalizedStringResource
+    extension PageCanvas where Header == EmptyView {
+        init(
+            scrolls: Bool = true,
+            @ViewBuilder content: () -> Content
+        ) {
+            self.init(scrolls: scrolls, header: { EmptyView() }, content: content)
+        }
+    }
 
-        func body(content: Content) -> some View {
-            if let text {
-                content.searchable(text: text, placement: .toolbar, prompt: Text(prompt))
+    extension View {
+        @ViewBuilder
+        func rxToolbarButton() -> some View {
+            if #available(macOS 26.0, *) {
+                buttonStyle(.glass).tint(nil)
             } else {
-                content
+                buttonStyle(.bordered).tint(nil)
             }
         }
     }
@@ -228,13 +112,22 @@
         let systemImage: String
         var primary = false
         var isEnabled = true
+        var help: LocalizedStringResource?
         let action: () -> Void
 
-        init(_ title: LocalizedStringResource, systemImage: String, primary: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void) {
+        init(
+            _ title: LocalizedStringResource,
+            systemImage: String,
+            primary: Bool = false,
+            isEnabled: Bool = true,
+            help: LocalizedStringResource? = nil,
+            action: @escaping () -> Void
+        ) {
             self.title = title
             self.systemImage = systemImage
             self.primary = primary
             self.isEnabled = isEnabled
+            self.help = help
             self.action = action
         }
 
@@ -242,17 +135,62 @@
             if primary {
                 Button(action: action) {
                     Label(title, systemImage: systemImage)
+                        .labelStyle(.iconOnly)
                 }
                 .rxPrimaryAction()
                 .disabled(!isEnabled)
-                .help(title)
+                .help(help ?? title)
+                .accessibilityLabel(title)
             } else {
                 Button(action: action) {
                     Label(title, systemImage: systemImage)
+                        .labelStyle(.iconOnly)
                 }
+                .rxToolbarButton()
                 .disabled(!isEnabled)
-                .help(title)
+                .help(help ?? title)
+                .accessibilityLabel(title)
             }
+        }
+    }
+
+    /// Persistent inline toolbar search capsule that swaps bindings in < 0.2 ms
+    /// without inserting or removing an `NSSearchToolbarItem` on route changes.
+    struct ToolbarSearchField: View {
+        @Binding var text: String
+        let prompt: LocalizedStringResource
+
+        var body: some View {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.callout)
+                    .foregroundStyle(.rxInkSecondary)
+                    .accessibilityHidden(true)
+                TextField(String(localized: prompt), text: $text, prompt: Text(prompt))
+                    .textFieldStyle(.plain)
+                    .font(.callout)
+                if !text.isEmpty {
+                    Button {
+                        text = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.rxInkSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear")
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(width: 168, height: 28)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color.rxSurface)
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .strokeBorder(Color.rxHairline, lineWidth: 0.75)
+            )
         }
     }
 
@@ -266,28 +204,33 @@
         }
     }
 
-    private struct TableCornerCleaner: NSViewRepresentable {
+    struct TableCornerCleaner: NSViewRepresentable {
+        @MainActor
+        static func clean(in view: NSView) {
+            if let table = view as? NSTableView, table.headerView != nil {
+                table.cornerView = nil
+                if table.columnAutoresizingStyle != .uniformColumnAutoresizingStyle {
+                    table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+                    if let clipWidth = table.enclosingScrollView?.contentSize.width, clipWidth > 0, table.bounds.width > clipWidth {
+                        table.sizeToFit()
+                    }
+                }
+            }
+            for subview in view.subviews {
+                clean(in: subview)
+            }
+        }
+
         final class ProbeView: NSView {
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
                 DispatchQueue.main.async { [weak self] in
-                    guard let root = self?.window?.contentView else { return }
-                    Self.clearCorners(in: root)
-                }
-            }
-
-            private static func clearCorners(in view: NSView) {
-                if let table = view as? NSTableView, table.headerView != nil {
-                    table.cornerView = nil
-                    if table.columnAutoresizingStyle != .uniformColumnAutoresizingStyle {
-                        table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-                        if let clipWidth = table.enclosingScrollView?.contentSize.width, clipWidth > 0, table.bounds.width > clipWidth {
-                            table.sizeToFit()
-                        }
+                    guard let self else { return }
+                    var root: NSView = self
+                    while let parent = root.superview, !(parent is NSSplitView) {
+                        root = parent
                     }
-                }
-                for subview in view.subviews {
-                    clearCorners(in: subview)
+                    TableCornerCleaner.clean(in: root)
                 }
             }
         }

@@ -13,7 +13,6 @@
     import SwiftUI
 
     struct HomeView: View {
-        @AppSetting(AppSettings.animatesHome) private var animatesHome
         @State private var viewportHeight: CGFloat = 0
 
         var body: some View {
@@ -40,12 +39,6 @@
             } action: { _, height in
                 viewportHeight = height
             }
-            .background {
-                if animatesHome {
-                    HomeBackdrop().ignoresSafeArea()
-                }
-            }
-            .pageToolbar(leading: {}, trailing: {})
         }
     }
 
@@ -58,24 +51,45 @@
     /// the way `ssh myserver` reads a Host from ~/.ssh/config.
     struct QuickConnectHero: View {
         private var store: RayonStore { .shared }
+        @Environment(\.isPageVisible) private var isPageVisible
         @AppSetting(AppSettings.remembersRecentCommands) private var remembersCommands
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
         @State private var command = ""
         @State private var suggestion: String?
+        @State private var snapshotBox = PageSnapshotBox<Snapshot>()
         @FocusState private var focused: Bool
+
+        private struct Snapshot {
+            let savedServer: RDMachine?
+            let hasAutoAuthIdentity: Bool
+            let recentCommands: [RayonStore.RecentConnection]
+        }
 
         var parsed: SSHCommandReader? {
             SSHCommandReader(quickConnect: command)
         }
 
         /// The saved server the input names, when it is not a `user@host`.
-        var savedServer: RDMachine? {
-            parsed == nil ? store.machine(matchingQuickConnect: command) : nil
+        private func resolveSavedServer(for parsed: SSHCommandReader?) -> RDMachine? {
+            guard !command.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+            return parsed == nil ? store.machine(matchingQuickConnect: command) : nil
         }
 
         var body: some View {
             let parsed = parsed
-            let savedServer = savedServer
+            let snapshot: Snapshot = {
+                if isPageVisible || snapshotBox.value == nil {
+                    let fresh = Snapshot(
+                        savedServer: resolveSavedServer(for: parsed),
+                        hasAutoAuthIdentity: !store.identitiesForAutoAuth.isEmpty,
+                        recentCommands: store.recentRecord.filter(\.isCommand)
+                    )
+                    snapshotBox.value = fresh
+                    return fresh
+                }
+                return snapshotBox.value!
+            }()
+            let savedServer = snapshot.savedServer
             let canConnect = parsed != nil || savedServer != nil
             VStack(spacing: RX.Space.s2) {
                 RXAppIcon(size: 108)
@@ -201,7 +215,7 @@
                         ? "Keep the commands typed here under Recent"
                         : "Turn on “Remember recent servers” in Settings to keep commands")
 
-                if store.identitiesForAutoAuth.isEmpty {
+                if !snapshot.hasAutoAuthIdentity {
                     HStack(spacing: RX.Space.s2) {
                         Image(systemName: "exclamationmark.triangle")
                         Text("Quick Connect signs in with identities set to “Authenticate automatically”. You have none yet.")
@@ -234,13 +248,13 @@
                 .help("Open a local shell on this Mac (⌥⌘T)")
                 .padding(.top, RX.Space.s2)
 
-                if remembersRecent, store.recentRecord.contains(where: \.isCommand) {
+                if remembersRecent, !snapshot.recentCommands.isEmpty {
                     VStack(spacing: RX.Space.s2) {
                         CapsLabel("Recent")
                         RXFlowLayout(spacing: RX.Space.s2, alignment: .center) {
                             // Saved servers are on Dashboard; Recent keeps the
                             // Quick Connect commands, which have nowhere else.
-                            ForEach(store.recentRecord.filter(\.isCommand)) { record in
+                            ForEach(snapshot.recentCommands) { record in
                                 RecentChip(record: record)
                             }
                         }
@@ -250,15 +264,16 @@
                 }
             }
             .frame(maxWidth: .infinity)
-            // Focus is taken once the field is in the window, a turn after
-            // it appears.
-            .task { focused = true }
+            .task { if isPageVisible { focused = true } }
+            .onChange(of: isPageVisible) { _, visible in
+                focused = visible
+            }
         }
 
         func connect() {
             if let parsed {
                 AppRouter.shared.openTerminal(command: parsed)
-            } else if let savedServer {
+            } else if let savedServer = resolveSavedServer(for: nil) {
                 ServerTool.terminal.show(savedServer.id)
             } else {
                 return

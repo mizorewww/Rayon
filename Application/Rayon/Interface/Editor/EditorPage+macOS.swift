@@ -13,43 +13,127 @@
     import SwiftUI
     import UniformTypeIdentifiers
 
-    struct EditorPage: View {
+    @MainActor
+    @Observable
+    final class EditorPageModel {
+        var openPrompt = false
+    }
+
+    struct EditorTrailingToolbar: View {
+        @ObservedObject var workspace: EditorWorkspace
+        let model: EditorPageModel
+        @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines
+
+        var body: some View {
+            if let current = workspace.current {
+                EditorDocumentTrailingToolbar(workspace: workspace, current: current, model: model, wrapsLines: $wrapsLines)
+            } else {
+                bar(canSave: false, canReload: false, saveAction: nil)
+            }
+        }
+
+        fileprivate func bar(canSave: Bool, canReload: Bool, saveAction: (() -> Void)?) -> some View {
+            HStack(spacing: 4) {
+                ToolbarAction("Open File…", systemImage: "doc.badge.plus") { model.openPrompt = true }
+                ToolbarAction(wrapsLines ? "Don't Wrap Lines" : "Wrap Lines", systemImage: wrapsLines ? "text.justify.leading" : "text.word.spacing") {
+                    wrapsLines.toggle()
+                }
+                ToolbarAction("Reload from Server", systemImage: "arrow.clockwise", isEnabled: canReload) {
+                    if let current = workspace.current { EditorSessionActions.reloadDocument(current) }
+                }
+                ToolbarAction("Close Editor", systemImage: "xmark") { EditorSessionActions.close(workspace) }
+                ToolbarAction("Save", systemImage: "square.and.arrow.down", primary: true, isEnabled: canSave) {
+                    saveAction?()
+                }
+            }
+        }
+    }
+
+    private struct EditorDocumentTrailingToolbar: View {
+        @ObservedObject var workspace: EditorWorkspace
+        @ObservedObject var current: EditorDocument
+        let model: EditorPageModel
+        @Binding var wrapsLines: Bool
+
+        var body: some View {
+            EditorTrailingToolbar(workspace: workspace, model: model).bar(
+                canSave: current.isEdited && !current.saving,
+                canReload: current.phase != .loading,
+                saveAction: { current.save() }
+            )
+        }
+    }
+
+    struct EditorRouteChrome: View {
         @ObservedObject var workspace: EditorWorkspace
         @ObservedObject var context: FileTransferContext
-        @AppSetting(AppSettings.serverRedaction) private var redaction
+        @Bindable var model: EditorPageModel
 
-        @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines
-        @State private var openPrompt = false
-        @State private var draggedDocumentID: EditorDocument.ID?
-
-        init(workspace: EditorWorkspace) {
+        init(workspace: EditorWorkspace, model: EditorPageModel) {
             self.workspace = workspace
             context = workspace.context
+            self.model = model
         }
 
         private var current: EditorDocument? { workspace.current }
 
         var body: some View {
-            PageScaffold(
-                scrolls: false,
-                primary: ToolbarAction(
-                    "Save",
-                    systemImage: "square.and.arrow.down",
-                    primary: true,
-                    isEnabled: current?.isEdited == true && current?.saving == false
-                ) {
-                    current?.save()
+            if let current {
+                EditorDocumentChrome(workspace: workspace, context: context, current: current, model: model)
+            } else {
+                chromeBody(canSave: false, saveAction: nil)
+            }
+        }
+
+        fileprivate func chromeBody(canSave: Bool, saveAction: (() -> Void)?) -> some View {
+            Color.clear
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .focusedSceneValue(\.editorCommands, EditorCommandActions(
+                    save: canSave ? saveAction : nil,
+                    openFile: { model.openPrompt = true },
+                    closeFile: current.map { document in { workspace.close(document) } }
+                ))
+                .sheet(isPresented: $model.openPrompt) {
+                    OpenRemoteFileSheet(folder: context.currentDir) { path in
+                        workspace.open(path: path)
+                    }
                 }
-            ) {
-            } trailing: {
-                ToolbarAction("Open File…", systemImage: "doc.badge.plus") { openPrompt = true }
-                ToolbarAction(wrapsLines ? "Don't Wrap Lines" : "Wrap Lines", systemImage: wrapsLines ? "text.justify.leading" : "text.word.spacing") {
-                    wrapsLines.toggle()
-                }
-                ToolbarAction("Reload from Server", systemImage: "arrow.clockwise") { reload() }
-                    .disabled(current == nil || current?.phase == .loading)
-                ToolbarAction("Close Editor", systemImage: "xmark") { EditorSessionActions.close(workspace) }
-            } header: {
+        }
+    }
+
+    private struct EditorDocumentChrome: View {
+        @ObservedObject var workspace: EditorWorkspace
+        @ObservedObject var context: FileTransferContext
+        @ObservedObject var current: EditorDocument
+        @Bindable var model: EditorPageModel
+
+        var body: some View {
+            EditorRouteChrome(workspace: workspace, model: model).chromeBody(
+                canSave: current.isEdited && !current.saving,
+                saveAction: { current.save() }
+            )
+        }
+    }
+
+    struct EditorPage: View {
+        @ObservedObject var workspace: EditorWorkspace
+        @ObservedObject var context: FileTransferContext
+        @Bindable var model: EditorPageModel
+        @AppSetting(AppSettings.serverRedaction) private var redaction
+        @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines
+        @State private var draggedDocumentID: EditorDocument.ID?
+
+        init(workspace: EditorWorkspace, model: EditorPageModel) {
+            self.workspace = workspace
+            context = workspace.context
+            self.model = model
+        }
+
+        private var current: EditorDocument? { workspace.current }
+
+        var body: some View {
+            PageCanvas(scrolls: false) {
                 PageTitle(redaction == .all ? "Editor" : "\(context.machine.name)", subtitle: "\(subtitle)")
             } content: {
                 Group {
@@ -60,7 +144,7 @@
                             } description: {
                                 Text("Double-click a text file in Files, or open one by its path.")
                             } actions: {
-                                Button("Open File…") { openPrompt = true }
+                                Button("Open File…") { model.openPrompt = true }
                                     .buttonStyle(.borderedProminent)
                             }
                             .frame(maxWidth: .infinity)
@@ -75,17 +159,6 @@
                 }
                 .animation(.easeOut(duration: 0.18), value: workspace.documents.isEmpty)
             }
-            .focusedSceneValue(\.editorCommands, EditorCommandActions(
-                save: current?.isEdited == true && current?.saving == false ? { current?.save() } : nil,
-                openFile: { openPrompt = true },
-                closeFile: current.map { document in { workspace.close(document) } }
-            ))
-            .sheet(isPresented: $openPrompt) {
-                OpenRemoteFileSheet(folder: context.currentDir) { path in
-                    workspace.open(path: path)
-                }
-            }
-            .serverToolSwitcher(machine: context.machine.id, current: .editor)
         }
 
         private var subtitle: String {
@@ -151,11 +224,6 @@
                     withAnimation(.rxMove) { proxy.scrollTo(selected) }
                 }
             }
-        }
-
-        private func reload() {
-            guard let current else { return }
-            EditorSessionActions.reloadDocument(current)
         }
     }
 

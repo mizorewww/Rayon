@@ -53,47 +53,49 @@ extension EnvironmentValues {
     }
 }
 
-private struct RXStaggerScope: ViewModifier {
-    @State private var gate = RXStaggerGate()
+#if !os(macOS)
+    private struct RXStaggerScope: ViewModifier {
+        @State private var gate = RXStaggerGate()
 
-    func body(content: Content) -> some View {
-        content
-            .environment(\.rxStaggerGate, gate)
-            .task {
-                try? await Task.sleep(for: .milliseconds(380))
-                gate.close()
-            }
-    }
-}
-
-private struct RXRise: ViewModifier {
-    private static let maxStaggeredItems = 6
-
-    let index: Int
-    @State private var shown = false
-    @Environment(\.rxStaggerGate) private var gate
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        let skipEntrance = reduceMotion || index >= Self.maxStaggeredItems || !(gate?.allowsEntrance(for: index) ?? true)
-        let visible = shown || skipEntrance
-        content
-            .compositingGroup()
-            .opacity(visible ? 1 : 0)
-            .offset(y: visible ? 0 : 5)
-            .onAppear {
-                guard !shown else { return }
-                if skipEntrance {
-                    shown = true
-                    return
+        func body(content: Content) -> some View {
+            content
+                .environment(\.rxStaggerGate, gate)
+                .task {
+                    try? await Task.sleep(for: .milliseconds(380))
+                    gate.close()
                 }
-                gate?.markSeen(index)
-                withAnimation(.rxArrive.delay(Double(max(index, 0)) * 0.018)) {
-                    shown = true
-                }
-            }
+        }
     }
-}
+
+    private struct RXRise: ViewModifier {
+        private static let maxStaggeredItems = 6
+
+        let index: Int
+        @State private var shown = false
+        @Environment(\.rxStaggerGate) private var gate
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        func body(content: Content) -> some View {
+            let skipEntrance = reduceMotion || index >= Self.maxStaggeredItems || !(gate?.allowsEntrance(for: index) ?? true)
+            let visible = shown || skipEntrance
+            content
+                .compositingGroup()
+                .opacity(visible ? 1 : 0)
+                .offset(y: visible ? 0 : 5)
+                .onAppear {
+                    guard !shown else { return }
+                    if skipEntrance {
+                        shown = true
+                        return
+                    }
+                    gate?.markSeen(index)
+                    withAnimation(.rxArrive.delay(Double(max(index, 0)) * 0.018)) {
+                        shown = true
+                    }
+                }
+        }
+    }
+#endif
 
 // MARK: - Tactile Card Hover
 
@@ -117,15 +119,26 @@ private struct RXCardHover: ViewModifier {
 }
 
 public extension View {
-    /// Scopes staggered `.rxRise` animations to initial page appearance so lazy
-    /// cells created while scrolling never flicker or replay entrance motion.
+    /// Scopes staggered `.rxRise` animations to initial page appearance on iOS.
+    /// On macOS, `KeepAliveDeck` animates the fully laid-out page as one GPU layer
+    /// so individual cards never render partially invisible or shift layout.
+    @ViewBuilder
     func rxStaggerScope() -> some View {
-        modifier(RXStaggerScope())
+        #if os(macOS)
+            self
+        #else
+            modifier(RXStaggerScope())
+        #endif
     }
 
-    /// Glides content in with a subtle fade and 6pt rise during page entrance.
+    /// Glides content in with a subtle fade and 5pt rise on iOS page entrance.
+    @ViewBuilder
     func rxRise(_ index: Int = 0) -> some View {
-        modifier(RXRise(index: index))
+        #if os(macOS)
+            self
+        #else
+            modifier(RXRise(index: index))
+        #endif
     }
 
     /// Tactile card hover feedback: luminous accent border, soft shadow bloom,
