@@ -822,7 +822,10 @@ All **83 test files (`11,674` LOC)** across `Foundation/*/Tests/**`, `Applicatio
 | **T18** | W5 | `servers`, `files` | Hoist `MonitorCenter`, `TerminalManager`, and `UURemoteAccount` observation out of per-row views ($O(1)$ row invalidation + cached group sorting), fix `Servers`/`Files`/`Identities`/`Port Forward` table column sizing & card clipping at `940×600`–`1024×678`, and unify `Dashboard` & `Snippets` tile button bars | `UI-PERF-08`, `VM-UI-10`, `VM-UI-13` | `DONE` | `bfdf821f` | `YES` |
 | **T19** | W5 | `ui` | Fix `TerminalPage` Snippets drawer toolbar jump (inline filter field), theme Terminal find bar & inactive split-pane cursors, stabilize iOS tab close widths, support `Include` in OpenSSH config import, and unify duplicated `+macOS`/`+iOS` Terminal, Editor, Batch Run, Remote Desktop, Backup, UU Picker, ActiveSessionDirectory, PortForwardEditor, and BundledDocumentSheet code | `VM-UI-08`, `VM-UI-14`, `UI-PERF-06`, `W30`, `S01–S10` | `DONE` | `88497db1` | `YES` |
 | **T20** | W6 | `design`, `shell`, `settings` | Make main and Settings windows genuinely translucent (`.containerBackground(.ultraThinMaterial, for: .window)` + `.scrollContentBackground(.hidden)`) and float all cards, tables, pills, and sheet surfaces as semi-transparent alpha layers with top-lit specular glass borders and soft ambient drop shadows | `VM-UI-02`, `VM-UI-10`, `User Request A` | `DONE` | `6e75ac7c` | `YES` |
-| **T21** | W6 | `motion`, `design`, `ui` | Restore and polish smooth, zero-twitch motion across the app: scroll-safe `.rxRise` entrance stagger, `.rxPageTransition` route arrival, `.rxCardHover` tactile lift/glow, live numeric/bar transitions (keeping monotonic `Sparkline` IDs), fixed-height Quick Connect pill animations, and smooth Terminal/Editor bar & tab transitions | `UI-PERF-05`, `User Request B` | `DONE` | _self_ | `YES` |
+| **T21** | W6 | `motion`, `design`, `ui` | Restore and polish smooth, zero-twitch motion across the app: scroll-safe `.rxRise` entrance stagger, `.rxPageTransition` route arrival, `.rxCardHover` tactile lift/glow, live numeric/bar transitions (keeping monotonic `Sparkline` IDs), fixed-height Quick Connect pill animations, and smooth Terminal/Editor bar & tab transitions | `UI-PERF-05`, `User Request B` | `DONE` | `ea711c6e` | `YES` |
+| **T22** | R1 | `module`, `design`, `ui` | Migrate `RayonStore` to fine-grained `@Observable` slices, drop unused store observers & `PageScaffold` toolbar invalidations, give Settings `CommitField` a constant intrinsic footprint (eliminating `NSHostingView.minSize()` on `edit text`), remove Settings subpage opacity wash-out, GPU-composite `.rxRise` cards, and render extended 256-color palette cells lazily without inline `NSTextField`s | `R1-05`, `R1-06` | `DONE` | _self_ | `YES` |
+| **T23** | R1 | `design`, `ui` | Restore calm `.underWindowBackground` window material with comfortably semi-transparent layered cards, fit `Servers` & `Files` tables/toolbars at `940×600`, add `.regularMaterial` & compact width to `FontPicker`/`ThemeGallery` popovers, remove duplicate `Libraries` search bar & phantom sidebar `AXRow`, make `MenubarPopoverView` track dynamic Light/Dark appearance, and eliminate nested `.editorSheet` bottom borders & stale `[>>]` toolbar chevrons | `R1-01`..`R1-04`, `R1-07`, `R1-08`, `User Feedback` | `PENDING` | — | — |
+| **T24** | R1 | `about`, `scripts` | Match Zlib license headers in `Workflow/Scripts/libraries.py` and regenerate `Resources/Libraries.json` so `CryptoSwift` displays its `Zlib` badge in `About › Libraries` | `R1-09` | `PENDING` | — | — |
 
 <!-- END SECTION: EXECUTION-BACKLOG -->
 
@@ -853,6 +856,169 @@ All **83 test files (`11,674` LOC)** across `Foundation/*/Tests/**`, `Applicatio
 ### Review Rounds Log
 
 - **Round 0 (Baseline — Subagent 1A)**: Recorded quantitative `Bench` + `sample` baseline and 15 live UI/UX/animation defect clusters (`[VM-UI-01]`..`[VM-UI-15]`) in Section 1A.
-- **Round 1 (Post-Implementation Full Review)**: `PENDING`
+- **Round 1 (Post-Implementation Full Review — Commit `ea711c6e`)**: **`CHANGES_REQUESTED` (9 issues: 6 `P1`, 3 `P2`)**
+
+---
+
+### Round 1 Full-Spectrum Audit Report (`ea711c6e` vs Baseline `a582eea2`)
+
+#### 1. Build, Test, License & Localization Gate Summary (Dimension A & E)
+
+| Gate | Command | Result | Notes |
+| :--- | :--- | :---: | :--- |
+| **macOS Debug Build (VM ad-hoc)** | `CODE_SIGN_IDENTITY=- make build-macos` | **PASS** | Pushed to `rayon-qa` (`192.168.64.2`) & registered via `lsregister` |
+| **iOS Simulator Build** | `make build-ios` | **PASS** | Zero errors |
+| **All 8 Swift Package Test Suites + Privacy Check** | `make test` | **PASS** | Zero failures across `Logger`, `MachineStatus`, `MachineStatusView`, `RayonEditor`, `RayonModule`, `RayonSSH`, `RayonTerminal`, `Telemetry` |
+| **Dependency License Audit** | `make scan-license` | **PASS** | Every pinned `Package.resolved` URL accounted for (`CryptoSwift` Zlib badge regex gap noted in `[R1-09]`) |
+| **String Catalog Audit** | `make check-localization` | **PASS** | 0 problems across all 8 `.xcstrings` catalogs |
+| **De-Wheeling Leftover Dirs (`W01`)** | `Foundation/Keychain`, `Foundation/SymbolPicker`, `External`, root `DerivedData` | **PASS** | All removed; `git status` clean (only untracked `.playwright-mcp/` left untouched) |
+
+#### 2. Quantitative Performance Benchmarks: Baseline (`a582eea2`) vs Round 1 (`ea711c6e`) (Dimension B)
+
+All benchmarks executed inside `rayon-qa` macOS 26.2 VM (`RAYON_BENCH_*`, 1 warmup round + `n=3` measured rounds; zero concurrent host load):
+
+##### 2a. Settings Window (`RAYON_BENCH_SETTINGS=3`)
+
+| Operation | Baseline Mean (`ms`) | Round 1 Mean (`ms`) | Round 1 Max (`ms`) | Delta | Verdict |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| **`open settings` (cold window + sidebar + General)** | `435.72` | **`376.19`** | `376.19` | **−13.7%** | Improved |
+| `page general` | `123.17` | **`123.22`** | `130.45` | `0.0%` | Parity |
+| `page connection` | `73.83` | **`70.30`** | `74.09` | **−4.8%** | Improved |
+| `page text` | `117.49` | **`111.99`** | `124.75` | **−4.7%** | Improved |
+| `page keyboard` (`53` bindings) | `176.10` | **`128.66`** | `134.60` | **−26.9%** | **Major win** |
+| `page advanced` | `165.83` | **`122.49`** | `135.04` | **−26.1%** | **Major win** |
+| `page colors` / `colors/palette` / `colors/find` | `153.9` / `114.4` / `59.5` | `173.2` / `143.7` / `94.5` | `176.0` / `146.9` / `99.8` | `+12%`..`+59%` | Regressed busy (`[R1-06]` `.rxPageTransition`) |
+| `page text/metrics` / `cursor` / `window` / `input/mouse` | `142.6` / `112.3` / `101.6` / `104.7` | `167.4` / `136.5` / `134.5` / `147.6` | `181.6` / `138.9` / `145.8` / `150.8` | `+17%`..`+41%` | Regressed busy (`[R1-06]` `.rxPageTransition`) |
+| **`edit advanced` (`font-size` step)** | `20.74` | **`0.28`** | `1.00` | **74.1× faster** | **Eliminated** |
+| **`edit keyboard` (`font-size` step)** | `13.97` | **`0.44`** | `1.04` | **31.8× faster** | **Eliminated** |
+| **`edit colors` / `cursor` / `window` / `input`** | `8.29–12.51` | **`0.33–0.64`** | `0.45–1.89` | **19×–35× faster** | **Eliminated** |
+| **`edit text` (`font-size` step on `Text` page)** | `15.21` | **`30.06`** | `33.70` | **+97.6% (1.98× slower)** | **REGRESSED (`[R1-06]`)** |
+
+##### 2b. Main Window (`RAYON_BENCH_SEED=1 RAYON_BENCH_PAGES=3`, 200 servers / 40 groups / 30 identities / 80 snippets / 40 forwards) & SFTP (`RAYON_BENCH_FILES`)
+
+| Operation | Baseline Busy (`ms`) | R1 Busy (`ms`) | Baseline Longest Hang (`ms`) | R1 Longest Hang (`ms`) | Verdict |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| `enter home` (`RAYON_BENCH_HOME=5`) | `254.44` | **`249.08`** | `240.50` | **`112.37` (−53.3%)** | **Hang halved** |
+| `page monitor` | `409.11` | **`330.30`** | `339.02` | **`201.90` (−40.4%)** | **Major win** |
+| `page servers` (200 rows) | `313.93` | **`268.72`** | `311.33` | **`220.52` (−29.2%)** | **Major win** |
+| `page identities` (30 rows) | `271.93` | **`192.91`** | `264.16` | **`149.74` (−43.3%)** | **Major win** |
+| `page forwards` (40 rows) | `213.95` | **`201.03`** | `211.86` | **`165.77` (−21.8%)** | Improved |
+| `page files` | `197.02` | **`198.59`** | `174.86` | **`142.67` (−18.4%)** | Improved |
+| `page terminal` | `163.96` | **`163.68`** | `122.75` | `130.06` | Parity |
+| `page desktops` / `snippets` / `dashboard` / `home` | `218.8` / `154.8` / `120.2` / `84.9` | `349.8` / `305.3` / `273.4` / `177.2` | `217.2` / `116.4` / `77.2` / `51.6` | `155.9` / `113.4` / `116.0` / `72.9` | Longest down/flat; multi-frame `.rxRise` shadow busy inflated (`[R1-06]`) |
+| **`change on monitor` (1-server `lastBanner` update)** | `17.02` | **`125.59`** | — | `72.18` | **REGRESSED 7.4× (`[R1-05]`)** |
+| **`change on desktops` / `forwards` / `servers`** | `34.6` / `37.9` / `64.1` | **`85.0` / `70.1` / `83.0`** | — | `83.7` / `66.1` / `82.6` | **REGRESSED 1.3×–2.5× (`[R1-05]`)** |
+| **`change on snippets` / `files` / `dashboard` / `identities` / `home`** | `14.6–26.9` | **`39.9–60.3`** | — | `39.7–59.7` | **REGRESSED 2.0×–2.7× (`[R1-05]`)** |
+| `show 1000` SFTP items | `99.36` | **`101.20`** | — | — | Parity |
+| `show 5000` SFTP items | `102.67` | **`86.47` (−15.8%)** | — | — | **Improved ($O(1)$ viewport)** |
+
+##### 2c. Interactive `cua-driver` Latencies & `1 ms` `sample` Profiling
+
+| Interactive Action (`cua-driver` in `rayon-qa`) | Baseline Total (`ms`) | R1 Default (`ms`) | R1 `wait=none` (`ms`) | R1 `post_snap` (`ms`) | AX Count (Before -> After) |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| Toggle `Show all 256 colors` (`Colors › Palette`) | `1,556.7` | **`1,332.7`** | **`1,203.6`** | `124.5` | `135` -> **`122`** |
+| Open `Colors › Palette` | `1,447.8` | **`1,395.2`** | **`1,078.8`** | `143.6` | `122` -> **`113`** |
+| Open `Text › Features` | `1,350.5` | **`1,190.3`** | **`842.8`** | `137.4` | `110` -> **`109`** |
+| Open `About › Libraries` | `1,235.2` | **`1,064.8`** | — | `151.1` | `125` |
+| Open `ThemeGallery` popover | `1,070.3` | **`890.2`** | **`880.6`** | `126.9` | `122` -> **`94`** |
+| Open `FontPicker` popover | `1,037.1` | **`940.9`** | **`825.9`** | `94.7` | **`69`** |
+| Settings Search (`"color"` `post_snap`) | `251.1` (`post_snap`) | — | — | **`134.4` (−46.5%)** | `120` -> **`93`** |
+| **`sample` `ghostty_surface_draw` on `About` (preview hidden)** | Continuous 60 Hz | **0 samples** | — | — | **Verified paused (`T14`)** |
+
+---
+
+#### 3. Live `cua-driver` UI/UX, Translucency, Dark/Light Mode & Motion Verification Summary (Dimensions C & D)
+
+45 live screenshots + AX snapshots were inspected across Light Mode, Dark Mode, `1024×678`, `940×600`, `720×480`, and over a vivid multi-color desktop backdrop:
+
+- **Status of Original 15 Baseline UI Defect Clusters (`[VM-UI-01]`..`[VM-UI-15]`)**:
+  - **`FIXED` (11 / 15)**:
+    - `[VM-UI-01]` `TerminalPreview`: Properly aligned to `Form` card margins, compact height (`132 pt`), continuous `┌───┬───┐` box-drawing glyphs with zero vertical split, and `SharedDisplayLink` verified at `0` samples when hidden/collapsed.
+    - `[VM-UI-02]` `Keyboard` Settings: Duplicate bottom `Restore Defaults…` removed, white square top-right table header corner eliminated, `ShortcutRecorder` (`Type Shortcut` / `Esc`) and `ActionPickerPopover` work cleanly.
+    - `[VM-UI-04]` `CommitField` & `PairEditor`: Rounded field borders added on numeric/percentage inputs; `[🔗]` lock button centered vertically between paired rows.
+    - `[VM-UI-05]` Conditional gating & `Color theme`: `Thickening amount` disabled when `Thicken strokes` is off; `Color theme` displays inline chevron button (`Rayon (Default) ⌄`).
+    - `[VM-UI-07]` Settings window geometry: Green zoom button disabled (`AXEnabled: false`), minimum size `720×480` enforced cleanly.
+    - `[VM-UI-08]` `TerminalPage` Snippets drawer: Search moved inline inside drawer; opening/closing drawer shifts window toolbar items by **`0.0 pt`**. Inactive split pane shows unfocused hollow cursor; `⌘F` find bar matches terminal theme.
+    - `[VM-UI-11]` `HomeView`: Fits `1024×678` with `TelemetryNoticeCard` visible and **zero vertical scrollbar**; `"Dismiss"` AX label exposed; Quick Connect parses `root@10.0.0.8:2222 -J bastion` into `User` / `Host` / `Port` / `Jump` pills without vertical hero shift.
+    - `[VM-UI-12]` `SidebarView`: Native `AXOutline` role, keyboard Down/Up navigation works, and `Sessions` rows render non-blank fallback titles (`SFTP` / `Editor` verified via `extra/files` & `extra/editor` hooks).
+    - `[VM-UI-13]` `Dashboard` tiles: Consistent bottom capsule toolbars across 3-tool and 4-tool tiles; hover state clean.
+    - `[VM-UI-14]` `Remote Desktop`: Single clean `"Connecting"` status card (`ContentUnavailableView` style) with `Cancel` button — 4× `"Connecting"` repetition eliminated.
+    - `[VM-UI-15]` `Menubar` popover: Initial purple focus ring on gear button eliminated (`focusable(false)`). *(Note: dynamic Dark->Light appearance update bug found and logged as `[R1-07]`.)*
+  - **`PARTIAL / REGRESSED` (4 / 15)**:
+    - `[VM-UI-03]` `FontPicker` & `ThemeGallery` popovers: `.leading` search alignment and non-overlapping `Preview` placement are fixed, **but** removing `List` background without adding `.regularMaterial` causes severe background text bleed-through in `FontPicker`, and `ThemeGallery` (`460 pt`) overflows the right window edge (`[R1-03]`).
+    - `[VM-UI-06]` Settings `Libraries` & Sidebar `AXRow`: Search section compactness (`Show <Category>`) is fixed, **but** `About › Libraries` still shows two simultaneous search bars (`Search` + `Search libraries`) and `Divider()` in `SettingsView` sidebar still creates an empty `[15] AXRow` above `About` (`[R1-04]`).
+    - `[VM-UI-09]` Modal `.editorSheet`s: `180 pt` blank void on `New Identity` and clipped rows on `New Port Forward` are fixed, **but** scrolling sheets (`New Server`, `New Snippet`) still draw a double nested bottom-corner border above the footer toolbar (`[R1-08]`).
+    - `[VM-UI-10]` `Servers` & `Files` tables: `Identities` and `Port Forward` fit cleanly at `940×600`, **but** `Servers` and `Files` still overflow horizontally at `1024×678` and clip `Files`/`Monitor`/`Desktop` tool buttons completely off-screen at `940×600` (`[R1-02]`).
+- **Translucency (`T20`) & Dark/Light Mode**:
+  - Vivid desktop color bands visibly blur through the sidebar, window canvas, and layered semi-transparent cards (`RXSurface` / `.rxCard` / `.rxTableCard`) with crisp contrast in both Light and Dark modes — **except** for the top `52 pt` detail toolbar band, which renders as a 100% opaque `#FFFFFF` / `#1E1E1E` rectangle cutting across both Main Window and Settings Window (`[R1-01]`).
+- **Motion (`T21`)**:
+  - `Motion.swift` respects `accessibilityReduceMotion`, `RiseModifier` uses `@State private var appeared` so lazy scroll-back never replays, `Sparkline` uses monotonic `Sample.id` without vertical wave morphing, and Quick Connect pill slot height (`26 pt`) eliminates hero shift. Remaining motion issues (`SettingsPageView` fade wash-out and uncomposited `.rxRise` shadow cost) are captured in `[R1-06]`.
+
+---
+
+#### 4. Code Quality, De-Wheeling & LOC Summary (Dimension E)
+
+| Metric | Baseline (`a582eea2`) | Round 1 (`ea711c6e`) | Net Change |
+| :--- | ---: | ---: | ---: |
+| **Production Code (`.swift`/`.c`/`.h`/`.ts`)** | `332` files / `52,646` LOC | `314` files / `50,330` LOC | **−18 files / −2,316 LOC (−4.4%)** |
+| **Test Code** | `82` files / `11,655` LOC | `76` files / `10,089` LOC | **−6 files / −1,566 LOC (−13.4%)** |
+| **Total Tracked Code** | **`414` files / `64,301` LOC** | **`390` files / `60,419` LOC** | **−24 files / −3,882 LOC (−6.0%)** |
+
+- **Concurrency & Hygiene Checks**: `0` `@unchecked Sendable`, `0` `nonisolated(unsafe)`, `0` `usleep`, `0` `Timer.scheduledTimer`, `0` view-body `?? RDMachine()` sentinels, `100%` of user-facing settings and features preserved (`RoyalVNCKit`, `NIOSOCKS`, `NIOPosix` `SSHAgent`, `Citadel` SFTP/Ed25519, `libghostty-spm` `TerminalKey`/`TerminalColor`, native `ContentUnavailableView` & `Form(.grouped)`).
+
+---
+
+#### 5. Actionable Defect Backlog for Round 1 Fix Wave (`[R1-01]`..`[R1-09]`)
+
+1. **`[R1-01]` (`P1` — Window Translucency / HIG — `T20`)**: **100% Opaque `52 pt` Toolbar Slab Cuts Across Top of Both Main Window and Settings Window**
+   - **Files**: `Application/Rayon/Interface/Shell/MainView+macOS.swift:37`, `Application/Rayon/Interface/Settings/SettingsView.swift:105` (and pushed `LibrariesView.swift:78,165`).
+   - **Evidence**: Over a vivid desktop backdrop, `y = 30..82` across the entire detail column renders as solid `#FFFFFF` (Light) / `#1E1E1E` (Dark) with a hard seam above `HomeBackdrop`, `Dashboard`, `Files`, and every `Settings` pane.
+   - **Fix**: Apply `.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)` on `MainView` detail (`MainView+macOS.swift:37`) and `SettingsView`'s detail `NavigationStack` (`SettingsView.swift:105`) so the `.ultraThinMaterial` window backdrop extends seamlessly through the titlebar/toolbar.
+
+2. **`[R1-02]` (`P1` — Layout / Clipping — `[VM-UI-10]` Incomplete)**: **`Servers` and `Files` Tables Still Overflow Horizontally at `1024×678` and Clip Action Buttons Off-Screen at `940×600`**
+   - **Files**: `Application/Rayon/Interface/Servers/ServersView+macOS.swift:167-239`, `Application/Rayon/Interface/FileTransfer/FileTable+macOS.swift:20-67`, `Application/Rayon/Interface/FileTransfer/FileTransferPage+macOS.swift`, `Application/Rayon/Interface/Shell/PageScaffold+macOS.swift:233`.
+   - **Evidence**: AppKit adds `~17 pt` intercell spacing per column (`6 × 17 = 102 pt`) on top of `ideal` widths. `ServersTable` (`sum(ideal) = 682 + 102 = 784 pt > 752 pt` at `1024×678` and `>> 660 pt` at `940×600`) overlays a horizontal scrollbar at `1024×678` and clips `Files`, `Monitor`, and `Desktop` buttons completely off-screen at `940×600`. `FileTable` (`sum(ideal) = 644 + 102 = 746 pt`) similarly overflows at `1024×678` and clips `Permissions`/`Owner` + collapses toolbar `Search` into `[>>]` at `940×600`.
+   - **Fix**: Reduce column `min`/`ideal` widths so `sum(ideal) + 102 <= 650 pt` (`ServersTable`: `Name` `88/108`, `Address` `90/112`, `Identity` `52/66`, `CPU` `40/44`, `Last used` `62/76`, `Tools` `148/152`; `FileTable`: `Name` `120/148`, `Size` `48/58`, `Modified` `104/126`, `Kind` `50/60`, `Permissions` `68/74`, `Owner` `38/44`), bump `@SceneStorage("ServersTableColumns.v2")` so previously persisted wide columns reset, configure `table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle` in `TableCornerCleaner` (`PageScaffold+macOS.swift:233`), and compact `FileTransferPage` toolbar search width (`minWidth: 110, idealWidth: 145, maxWidth: 190`) so `940×600` has zero `[>>]` overflow.
+
+3. **`[R1-03]` (`P1` — Legibility / HIG — `[VM-UI-03]` Regression)**: **`FontPicker` Popover Bleeds Underlying Form Controls Behind Font Names & `ThemeGallery` Overflows Right Window Edge**
+   - **Files**: `Foundation/RayonTerminal/Sources/RayonTerminal/Configuration/FontEditors.swift:81-89`, `Foundation/RayonTerminal/Sources/RayonTerminal/Configuration/ThemeEditor.swift:181-183`.
+   - **Evidence**: Setting `.scrollContentBackground(.hidden)` on `FontFamilyList` without a popover material backing causes `Default ⌄`, the blue `Size` slider, and the purple `Thicken strokes` switch to bleed directly through `Andale Mono`, `Courier New`, and `Monaco` (violating Apple HIG `materials.md` popover legibility guidance). `ThemeGallery` (`idealWidth: 460`) also extends past the right border of the `720 pt` Settings window.
+   - **Fix**: Add `.background(.regularMaterial)` on `FontFamilyList` (`FontEditors.swift:89`) and `ThemeGallery` (`ThemeEditor.swift:183`), and narrow `ThemeGallery` to `minWidth: 340, idealWidth: 380, maxWidth: 420`.
+
+4. **`[R1-04]` (`P1` — UI / Accessibility — `[VM-UI-06]` Incomplete)**: **`About › Libraries` Still Renders Two Simultaneous Search Bars & Settings Sidebar Still Emits an Empty Phantom `[15] AXRow`**
+   - **Files**: `Application/Rayon/Interface/Settings/LibrariesView.swift:42-67`, `Application/Rayon/Interface/Settings/SettingsView.swift:81,124`.
+   - **Evidence**: Opening `About › Libraries` displays both `🔍 Search` (sidebar) and `🔍 Search libraries` (detail) side-by-side at `y = 96`. Meanwhile, `SettingsView.swift:81` places a raw `Divider()` inside `List(selection:).listStyle(.sidebar)`, which AppKit `NSOutlineView` exposes as an empty, keyboard-focusable `[15] AXRow` (`0` children) above `About`.
+   - **Fix**: Either hide `.searchable` on `SettingsView` when `!pushed.isEmpty` or route the single `.searchable` field to filter `LibrariesView` when `pushed.last == .libraries` (removing the duplicate inline bar); replace the standalone `Divider()` row in `SettingsView.swift:81` with a `Section` boundary (or non-row visual hairline) so zero empty `AXRow`s exist in the sidebar AX tree.
+
+5. **`[R1-05]` (`P1` — Performance Regression)**: **Single-Server Store Update (`change on <page>`) Regressed `1.3×–7.4×` (`14–64 ms` -> `40–126 ms`) Due to Unused `@EnvironmentObject` Declarations & Sidebar/Toolbar Invalidation**
+   - **Files**: `Application/Rayon/Interface/Monitor/MonitorPage+macOS.swift:16`, `Application/Rayon/Interface/Shell/SidebarView+macOS.swift:17,53-57,84-90`, `Foundation/RayonModule/Sources/RayonModule/Store/RayonStore.swift`.
+   - **Evidence**: `1 ms` `sample` during `store.updateMachine(target) { $0.lastBanner = ... }` caught `49 ms` inside `-[NSToolbarView _addView:]` triggered by `MonitorPage` declaring `@EnvironmentObject var store: RayonStore` (`MonitorPage+macOS.swift:16`) **without using `store` anywhere in `body`**, plus `16 ms` in `OwnerSidebarRow` (`SidebarView+macOS.swift:84`, which also declares an unused `@EnvironmentObject var store: RayonStore` and calls `openTools` -> `routes` 3× per row) and $O(N)$ `store.machines.filter(\.hasRemoteDesktop).count` in `SidebarView` (`SidebarView+macOS.swift:57`).
+   - **Fix**: Remove unused `@EnvironmentObject var store` from `MonitorPage+macOS.swift:16` and `OwnerSidebarRow` (`SidebarView+macOS.swift:84`), compute `routes` once per `OwnerSidebarRow.body`, track `remoteDesktopCount` incrementally in `RayonStore` ($O(1)$), and feed `SidebarView` an Equatable counts/badge snapshot (or `@Published private(set) var sidebarCounts: SidebarCounts` only mutated when counts actually change) so `lastBanner` / `lastConnectedAt` updates do not rebuild `SidebarView` or `NSToolbarView`.
+
+6. **`[R1-06]` (`P1` — Performance & Motion Regression)**: **`edit text` Regressed `2×` (`15.2 ms` -> `30.1 ms`), `.rxPageTransition` Washes Out Settings Panes & Inflates Subpage Switch Busy Time, and Uncomposited `.rxRise` Shadows Double `Dashboard`/`Snippets` Busy Time**
+   - **Files**: `Foundation/RayonTerminal/Sources/RayonTerminal/Configuration/ColorControl.swift:160-166`, `Application/Rayon/Interface/Settings/SettingsWindow+macOS.swift:26`, `Application/Rayon/Interface/Settings/SettingsView.swift:94`, `Foundation/RayonDesign/Sources/RayonDesign/Motion.swift:69-118`.
+   - **Evidence**:
+     1. `1 ms` `sample` on `edit text` (`30.06 ms` vs `0.28–0.64 ms` on every other page) shows `19 ms` in `NSHostingView.minSize()` -> `StackLayout.sizeChildrenIdeally`: updating `CommitField`'s `.roundedBorder` `NSTextField` invalidates intrinsic content size, bubbling up to `SettingsWindow` (`.windowResizability(.contentMinSize)`) and re-measuring the entire Settings `NavigationSplitView` + `Form` ideally.
+     2. `SettingsView.swift:94` applies `.rxPageTransition(yOffset: 0)` (`180 ms` opacity fade) to `SettingsPageView`, adding `+25–43 ms` main-thread busy time across 11 Settings subpages and producing a visibly washed-out ~35% opacity flash mid-switch.
+     3. Animating 11 individual `.rxRise` cards with live `.shadow(radius: 12)` without `.compositingGroup()` doubles `page dashboard` (`120` -> `273 ms`) and `page snippets` (`155` -> `305 ms`) main-thread busy time.
+   - **Fix**:
+     1. Give `CommitField` a fixed layout footprint (or set `hostingView.sizingOptions` on `SettingsWindow` after setting `window.contentMinSize = NSSize(width: 720, height: 480)`) so `NSTextField` edits never trigger `NSHostingView.minSize()` full-window ideal layout passes.
+     2. Remove `.rxPageTransition(yOffset: 0)` from `SettingsView.swift:94` so Settings panes switch instantaneously like native macOS System Settings.
+     3. Apply `.compositingGroup()` inside `RiseModifier` while animating (or cap staggered animation to the first `6` visible tiles) so GPU layer compositing handles card entrance without per-frame shadow rasterization on the main thread.
+
+7. **`[R1-07]` (`P2` — Appearance Bug)**: **`MenubarPopoverView` Pins `NSPopover.appearance` at First Open and Stays Stuck in Dark Mode After Switching macOS to Light Mode**
+   - **File**: `Application/Rayon/PlatformSupport/macOS/Menubar/StatusItem.swift:178`.
+   - **Evidence**: When `NSApp.appearance` is `nil` ("System"), `popover.appearance = NSApp.appearance ?? NSApp.effectiveAppearance` writes a static `NSAppearance(named: .darkAqua)` onto `NSPopover`, preventing macOS from dynamically updating the menubar popover when the OS switches to Light Mode.
+   - **Fix**: Change line 178 to `popover.appearance = NSApp.appearance`.
+
+8. **`[R1-08]` (`P2` — Modal Sheet & Toolbar Chrome — `[VM-UI-09]` Residual)**: **Double Nested Bottom-Corner Border on Scrolling `.editorSheet`s (`New Server`, `New Snippet`) & Stale `[>>]` Toolbar Overflow Chevron**
+   - **Files**: `Application/Rayon/Interface/Common/EditorForm.swift:98-116`, `Application/Rayon/Interface/Servers/ServerEditor.swift`, `Application/Rayon/Interface/Snippets/SnippetEditor.swift`, `Application/Rayon/Interface/Dashboard/DashboardView+macOS.swift`.
+   - **Evidence**: Wrapping `Form(.grouped)` inside `VStack(spacing: 0)` above `.toolbar` in `EditorSheetModifier` causes AppKit's bottom sheet bar to draw an inner curved border nested inside the outer sheet corners whenever content scrolls (`New Server` at `maxHeight: 500`, `New Snippet`). Additionally, navigating from an overflowed toolbar route to `Dashboard` leaves a phantom `[>>]` overflow button in the top-right titlebar.
+   - **Fix**: Make `Form(.grouped)` the direct root inside `EditorSheetModifier`'s `NavigationStack` (using `.safeAreaInset(edge: .top)` for the sheet title header) and increase `ServerEditor`/`SnippetEditor` `maxHeight` from `500` to `560`; ensure toolbar-free pages (`HomeView`, `DashboardView`) clear toolbar state cleanly alongside `[R1-02]`.
+
+9. **`[R1-09]` (`P2` — License Metadata Polish)**: **`CryptoSwift` Badge in `About › Libraries` Mislabelled `"No license file"` Despite Shipping Full Zlib License Text**
+   - **Files**: `Workflow/Scripts/libraries.py:27-31`, `Resources/Libraries.json`.
+   - **Evidence**: `T10` added `CryptoSwift 1.9.0` to `Resources/LICENSE` with its complete Zlib license (`This software is provided 'as-is'`), but `LICENSES` in `Workflow/Scripts/libraries.py` only matches `MIT`, `BSD-3-Clause`, and `Apache-2.0`, leaving `"license": null` in `Libraries.json` so `LibrariesView` renders a misleading `"No license file"` badge.
+   - **Fix**: Add `(re.compile(r"^This software is provided 'as-is'"), "Zlib")` to `LICENSES` in `Workflow/Scripts/libraries.py` and run `make sync-libraries`.
 
 <!-- END SECTION: QA-REVIEW-LOG -->

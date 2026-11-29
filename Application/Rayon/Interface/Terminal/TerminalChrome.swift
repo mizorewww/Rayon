@@ -245,7 +245,7 @@ struct TerminalSnippetPanel: View {
     var onOpenSnippetsManager: (() -> Void)?
     let onClose: () -> Void
 
-    @ObservedObject private var store = RayonStore.shared
+    private var store: RayonStore { .shared }
     @State private var filter = ""
 
     private var snippets: [RDSnippet] {

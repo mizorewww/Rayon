@@ -16,7 +16,6 @@
     struct EditorPage: View {
         @ObservedObject var workspace: EditorWorkspace
         @ObservedObject var context: FileTransferContext
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines

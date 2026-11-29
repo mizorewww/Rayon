@@ -17,7 +17,6 @@
     struct FileTransferPage: View {
         @ObservedObject var context: FileTransferContext
         @StateObject private var browser: FileBrowser
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         @State private var dropTargeted = false

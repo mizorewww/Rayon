@@ -164,7 +164,6 @@
                 } dismiss: { [weak self] in
                     self?.closePopover()
                 }
-                .environmentObject(RayonStore.shared)
 
                 let hosting = NSHostingController(rootView: content)
                 let pop = NSPopover()
@@ -220,7 +219,6 @@
 
     struct MenubarPopoverView: View {
         @ObservedObject var session: MonitorSession
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
         let remove: () -> Void
         let dismiss: () -> Void

@@ -15,13 +15,12 @@
     import SwiftUI
 
     struct ServersView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         @State private var searchText = ""
         @State private var selection = Set<RDMachine.ID>()
         @State private var sortOrder = [KeyPathComparator(\RDMachine.name, comparator: .localizedStandard)]
-        @State private var groupCache = ServerGroupCache()
 
         var body: some View {
             PageScaffold(
@@ -39,7 +38,7 @@
                     Label("Open Terminals…", systemImage: "rectangle.stack.badge.plus")
                 }
                 .help("Pick several servers and open a terminal on each")
-                .disabled(store.machines.isEmpty)
+                .disabled(!store.hasMachines)
             } header: {
                 VStack(alignment: .leading, spacing: RX.Space.s3) {
                     PageTitle("Servers")
@@ -48,30 +47,49 @@
                     }
                 }
             } content: {
-                if store.machines.isEmpty, store.folders.isEmpty {
-                    ContentUnavailableView {
-                        Label("No servers yet", systemImage: "server.rack")
-                    } actions: {
-                        Button("New Server") { ServerActions.create() }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .rxCard()
-                } else {
-                    let groups = groupCache.groups(in: store, matching: searchText, sortedBy: sortOrder)
-                    ServersTable(groups: groups, selection: $selection, sortOrder: $sortOrder)
-                        .overlay {
-                            if !searchText.isEmpty, groups.isEmpty {
-                                ContentUnavailableView.search(text: searchText)
-                            }
-                        }
-                }
+                ServersContent(searchText: searchText, selection: $selection, sortOrder: $sortOrder)
             }
             .focusedSceneValue(\.deleteSelection, selection.isEmpty ? nil : { ServerActions.delete(Array(selection)) })
         }
 
         private func importSSHConfigFromToolbar() {
             OpenSSHConfigFilePicker.importFromPanel(into: store)
+        }
+    }
+
+    /// Isolates `store.machines` / `store.folders` observation inside the page
+    /// content so server updates never rebuild `PageScaffold` or `NSToolbarView`.
+    private struct ServersContent: View {
+        let searchText: String
+        @Binding var selection: Set<RDMachine.ID>
+        @Binding var sortOrder: [KeyPathComparator<RDMachine>]
+        private var store: RayonStore { .shared }
+        @State private var groupCache = ServerGroupCache()
+
+        var body: some View {
+            if !store.hasMachines, !store.hasFolders {
+                ContentUnavailableView {
+                    Label("No servers yet", systemImage: "server.rack")
+                } actions: {
+                    Button("New Server") { ServerActions.create() }
+                        .buttonStyle(.borderedProminent)
+                }
+                .frame(maxWidth: .infinity)
+                .rxCard()
+            } else {
+                let groups = groupCache.groups(in: store, matching: searchText, sortedBy: sortOrder)
+                ServersTable(
+                    groups: groups,
+                    identityUsernames: store.identityUsernames,
+                    selection: $selection,
+                    sortOrder: $sortOrder
+                )
+                .overlay {
+                    if !searchText.isEmpty, groups.isEmpty {
+                        ContentUnavailableView.search(text: searchText)
+                    }
+                }
+            }
         }
     }
 
@@ -99,7 +117,6 @@
 
     /// None → Sensitive hides addresses → All hides names too.
     struct RedactionMenu: View {
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
@@ -127,7 +144,6 @@
 
     /// States that details are hidden and offers the way back.
     struct RedactionBanner: View {
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
@@ -151,9 +167,9 @@
 
     private struct ServersTable: View {
         let groups: [ServerGroup]
+        let identityUsernames: [RDIdentity.ID: String]
         @Binding var selection: Set<RDMachine.ID>
         @Binding var sortOrder: [KeyPathComparator<RDMachine>]
-        @EnvironmentObject var store: RayonStore
         @ObservedObject private var monitors = MonitorCenter.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
         /// Which columns are shown, their order and widths.
@@ -251,7 +267,7 @@
                 if chosen.count == 1, let machine = chosen.first {
                     ServerContextMenu(machine: machine)
                 } else if !chosen.isEmpty {
-                    let machines = store.machines.map(\.id).filter(chosen.contains)
+                    let machines = RayonStore.shared.machines.map(\.id).filter(chosen.contains)
                     Button("Open \(machines.count) Terminals", systemImage: ServerTool.terminal.systemImage) {
                         for machine in machines { AppRouter.shared.openTerminal(machine: machine) }
                     }
@@ -271,10 +287,10 @@
             guard let uid = machine.associatedIdentity else {
                 return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
             }
-            guard let identity = store.identity(uid), !identity.username.isEmpty else {
+            guard let username = identityUsernames[uid], !username.isEmpty else {
                 return String(localized: "Missing")
             }
-            return machine.sshLoginUsername(identity: identity)
+            return machine.sshUsernameOverride ?? username
         }
     }
 

@@ -10,7 +10,7 @@
     import SwiftUI
 
     struct IdentitiesView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @State private var searchText = ""
 
         private var groups: [(name: String, identities: [RDIdentity])] {

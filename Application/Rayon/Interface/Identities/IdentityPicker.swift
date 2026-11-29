@@ -14,7 +14,7 @@ struct IdentityPicker: View {
     let onComplete: (RDIdentity.ID?) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var store = RayonStore.shared
+    private var store: RayonStore { .shared }
     @State private var selection: RDIdentity.ID?
     @State private var creating = false
     @State private var sortOrder = [KeyPathComparator(\RDIdentity.username, comparator: .localizedStandard)]

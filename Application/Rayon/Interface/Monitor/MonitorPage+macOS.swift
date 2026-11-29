@@ -13,7 +13,6 @@
 
     struct MonitorPage: View {
         @ObservedObject var session: MonitorSession
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {

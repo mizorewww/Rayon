@@ -89,7 +89,7 @@ enum FolderActions {
 struct MoveToFolderMenu: View {
     let machines: [RDMachine.ID]
     // Not from the environment: a context menu may be built outside it.
-    @ObservedObject private var store = RayonStore.shared
+    private var store: RayonStore { .shared }
 
     var body: some View {
         Menu {
@@ -123,7 +123,7 @@ struct MoveToFolderMenu: View {
 struct FolderHeader: View {
     let name: String
     let count: Int
-    @ObservedObject private var store = RayonStore.shared
+    private var store: RayonStore { .shared }
     @ObservedObject private var account = UURemoteAccount.shared
 
     var body: some View {
@@ -170,7 +170,7 @@ struct FolderHeader: View {
 /// For a linked folder, its account and Refresh Devices; Rename and Delete.
 struct FolderMenuItems: View {
     let name: String
-    @ObservedObject private var store = RayonStore.shared
+    private var store: RayonStore { .shared }
     @ObservedObject private var account = UURemoteAccount.shared
 
     var body: some View {

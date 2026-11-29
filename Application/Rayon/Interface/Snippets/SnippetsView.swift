@@ -10,7 +10,7 @@ import RayonModule
 import SwiftUI
 
 struct SnippetsView: View {
-    @EnvironmentObject var store: RayonStore
+    private var store: RayonStore { .shared }
     @State private var searchText = ""
     @State private var groupFilter: String?
 

@@ -13,7 +13,7 @@ import SwiftUI
 
 @main
 struct RayonApp: App {
-    @StateObject private var store = RayonStore.shared
+    private let store = RayonStore.shared
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
         @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -41,7 +41,7 @@ struct RayonApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(store)
+                .environment(store)
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Telemetry.shared.wake() }
                     // iOS may end the app in the background without a word.

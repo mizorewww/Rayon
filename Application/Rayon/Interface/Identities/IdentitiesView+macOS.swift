@@ -11,7 +11,7 @@
     import SwiftUI
 
     struct IdentitiesView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @State private var searchText = ""
         @State private var selection = Set<RDIdentity.ID>()
         @State private var sortOrder = [KeyPathComparator(\RDIdentity.username, comparator: .localizedStandard)]

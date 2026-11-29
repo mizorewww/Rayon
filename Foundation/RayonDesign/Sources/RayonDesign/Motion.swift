@@ -14,7 +14,7 @@ public extension Animation {
     /// Interactive layout shifts: tabs, split panes, drawers and list mutations.
     static let rxMove = Animation.spring(response: 0.28, dampingFraction: 0.86)
     /// Staggered card and section entrance on initial page presentation.
-    static let rxArrive = Animation.spring(response: 0.32, dampingFraction: 0.88)
+    static let rxArrive = Animation.snappy(duration: 0.22)
 }
 
 // MARK: - Scroll-Safe Entrance Stagger
@@ -67,17 +67,20 @@ private struct RXStaggerScope: ViewModifier {
 }
 
 private struct RXRise: ViewModifier {
+    private static let maxStaggeredItems = 6
+
     let index: Int
     @State private var shown = false
     @Environment(\.rxStaggerGate) private var gate
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let skipEntrance = reduceMotion || !(gate?.allowsEntrance(for: index) ?? true)
+        let skipEntrance = reduceMotion || index >= Self.maxStaggeredItems || !(gate?.allowsEntrance(for: index) ?? true)
         let visible = shown || skipEntrance
         content
+            .compositingGroup()
             .opacity(visible ? 1 : 0)
-            .offset(y: visible ? 0 : 6)
+            .offset(y: visible ? 0 : 5)
             .onAppear {
                 guard !shown else { return }
                 if skipEntrance {
@@ -85,7 +88,7 @@ private struct RXRise: ViewModifier {
                     return
                 }
                 gate?.markSeen(index)
-                withAnimation(.rxArrive.delay(Double(min(max(index, 0), 10)) * 0.024)) {
+                withAnimation(.rxArrive.delay(Double(max(index, 0)) * 0.018)) {
                     shown = true
                 }
             }

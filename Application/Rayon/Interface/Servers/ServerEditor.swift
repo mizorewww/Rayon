@@ -17,7 +17,7 @@ struct ServerEditor: View {
     let machine: RDMachine.ID?
 
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var store = RayonStore.shared
+    private var store: RayonStore { .shared }
     @ObservedObject private var uuAccount = UURemoteAccount.shared
 
     @State private var draft: ServerDraft

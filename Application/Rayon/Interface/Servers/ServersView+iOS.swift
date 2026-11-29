@@ -12,7 +12,7 @@
     import SwiftUI
 
     struct ServersView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @ObservedObject var monitors = MonitorCenter.shared
         @State private var searchKey = ""

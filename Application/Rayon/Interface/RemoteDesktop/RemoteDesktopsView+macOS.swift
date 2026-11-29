@@ -13,16 +13,7 @@
     import SwiftUI
 
     struct RemoteDesktopsView: View {
-        @EnvironmentObject var store: RayonStore
-        @ObservedObject var desktops = RemoteDesktopManager.shared
-        @ObservedObject var account = UURemoteAccount.shared
-        @ObservedObject var nearby = VNCDiscovery.shared
-
         @State private var searchText = ""
-
-        private var servers: [RDMachine] {
-            store.remoteDesktopServers(matching: searchText)
-        }
 
         var body: some View {
             PageScaffold(
@@ -37,24 +28,41 @@
             } header: {
                 PageTitle("Remote Desktop", subtitle: "VNC, macOS Screen Sharing and NetEase UU Remote")
             } content: {
-                VStack(alignment: .leading, spacing: RX.Space.s6) {
-                    serversCard
-                        .rxRise(0)
-                    nearbyCard
-                        .rxRise(1)
-                    uuCard
-                        .rxRise(2)
-                }
-                .rxStaggerScope()
-                .onAppear { nearby.start() }
-                .onDisappear { nearby.stop() }
+                RemoteDesktopsContent(searchText: searchText)
             }
+        }
+    }
+
+    private struct RemoteDesktopsContent: View {
+        let searchText: String
+        private var store: RayonStore { .shared }
+        @ObservedObject private var desktops = RemoteDesktopManager.shared
+        @ObservedObject private var account = UURemoteAccount.shared
+        @ObservedObject private var nearby = VNCDiscovery.shared
+        @AppSetting(AppSettings.serverRedaction) private var redaction
+
+        private var servers: [RDMachine] {
+            store.remoteDesktopServers(matching: searchText)
+        }
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: RX.Space.s6) {
+                serversCard
+                    .rxRise(0)
+                nearbyCard
+                    .rxRise(1)
+                uuCard
+                    .rxRise(2)
+            }
+            .rxStaggerScope()
+            .onAppear { nearby.start() }
+            .onDisappear { nearby.stop() }
         }
 
         // MARK: - Servers
 
         @ViewBuilder private var serversCard: some View {
-            if store.machines.allSatisfy({ !$0.hasRemoteDesktop }) {
+            if store.remoteDesktopCount == 0 {
                 ContentUnavailableView {
                     Label("No remote desktops", systemImage: "display")
                 } description: {
@@ -75,9 +83,14 @@
                         .padding(.horizontal, RX.Space.s3)
                     ForEach(servers) { machine in
                         // The session `openDesktop` would show: same server, same protocol.
-                        DesktopServerRow(machine: machine, session: desktops.sessions.first {
-                            $0.machine.id == machine.id && $0.protocolType == machine.remoteDesktopProtocol
-                        })
+                        DesktopServerRow(
+                            machine: machine,
+                            redaction: redaction,
+                            session: desktops.sessions.first {
+                                $0.machine.id == machine.id && $0.protocolType == machine.remoteDesktopProtocol
+                            }
+                        )
+                        .equatable()
                     }
                 }
                 .rxCard(padding: RX.Space.s2)
@@ -166,7 +179,7 @@
     /// which saves it and opens the editor for the account to sign in with.
     private struct NearbyHostRow: View {
         let host: VNCDiscoveredHost
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var hovered = false
 
@@ -212,16 +225,36 @@
 
     /// A server with a desktop: name, protocol and target, whether it is open,
     /// and Open / Close.
-    private struct DesktopServerRow: View {
+    private struct DesktopServerRow: View, Equatable {
         let machine: RDMachine
-        @ObservedObject private var account = UURemoteAccount.shared
+        let redaction: RDMachine.RedactedLevel
         /// The open session, if any; observed so the dot follows its phase.
         let session: RemoteDesktopSession?
-        @EnvironmentObject var store: RayonStore
-        @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var hovered = false
 
+        nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.redaction == rhs.redaction
+                && lhs.session === rhs.session
+                && lhs.machine.id == rhs.machine.id
+                && lhs.machine.name == rhs.machine.name
+                && lhs.machine.remoteAddress == rhs.machine.remoteAddress
+                && lhs.machine.vncPort == rhs.machine.vncPort
+                && lhs.machine.remoteDesktopProtocol == rhs.machine.remoteDesktopProtocol
+                && lhs.machine.uuDeviceID == rhs.machine.uuDeviceID
+                && lhs.machine.uuDeviceAlias == rhs.machine.uuDeviceAlias
+        }
+
         var body: some View {
+            if machine.remoteDesktopProtocol == .uuRemote {
+                UUDesktopRowObserver(machine: machine) { target, offline in
+                    rowBody(target: target, offline: offline)
+                }
+            } else {
+                rowBody(target: machine.remoteDesktopTarget(uuDevice: nil), offline: false)
+            }
+        }
+
+        private func rowBody(target: String, offline: Bool) -> some View {
             HStack(spacing: RX.Space.s3) {
                 Image(systemName: machine.remoteDesktopProtocol == .uuRemote ? "globe.asia.australia" : "display")
                     .font(.title3)
@@ -254,7 +287,7 @@
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     // A UU device the account lists as offline has no desktop to show.
-                    .disabled(session == nil && uuDevice?.isOnline == false)
+                    .disabled(session == nil && offline)
             }
             .padding(.horizontal, RX.Space.s3)
             .frame(height: RX.tableRowHeight)
@@ -264,13 +297,16 @@
             .gesture(TapGesture(count: 2).onEnded { AppRouter.shared.openDesktop(machine: machine.id) })
             .contextMenu { ServerContextMenu(machine: machine.id) }
         }
+    }
 
-        private var uuDevice: UUDeviceInfo? {
-            account.devices.first { $0.deviceID == machine.uuDeviceID }
-        }
+    private struct UUDesktopRowObserver<Content: View>: View {
+        let machine: RDMachine
+        @ViewBuilder let content: (String, Bool) -> Content
+        @ObservedObject private var account = UURemoteAccount.shared
 
-        private var target: String {
-            machine.remoteDesktopTarget(uuDevice: uuDevice)
+        var body: some View {
+            let device = account.devices.first { $0.deviceID == machine.uuDeviceID }
+            content(machine.remoteDesktopTarget(uuDevice: device), device?.isOnline == false)
         }
     }
 

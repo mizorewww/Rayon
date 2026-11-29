@@ -18,12 +18,11 @@
         var body: some Scene {
             Window("Settings", id: Self.id) {
                 SettingsView()
-                    .environmentObject(RayonStore.shared)
+                    .environment(RayonStore.shared)
                     .background(SettingsWindowConfigurator())
             }
             .windowToolbarStyle(.unified)
             .defaultSize(width: 860, height: 640)
-            .windowResizability(.contentMinSize)
             .restorationBehavior(.disabled)
             // Settings… in the app menu opens it; the Window menu need not list it too.
             .commandsRemoved()
@@ -36,7 +35,9 @@
         }
     }
 
-    /// Disables the window Zoom button and full-screen behavior per macOS Settings HIG.
+    /// Enforces Settings window minimum size directly on `NSWindow` (avoiding
+    /// `.windowResizability(.contentMinSize)` full-window `NSHostingView.minSize()`
+    /// passes on field edits) and disables Zoom / full-screen per macOS HIG.
     private struct SettingsWindowConfigurator: NSViewRepresentable {
         final class ProbeView: NSView {
             override func viewDidMoveToWindow() {
@@ -46,6 +47,7 @@
 
             func configureWindow() {
                 guard let window else { return }
+                window.contentMinSize = NSSize(width: 720, height: 480)
                 window.standardWindowButton(.zoomButton)?.isEnabled = false
                 window.collectionBehavior.insert(.fullScreenNone)
             }

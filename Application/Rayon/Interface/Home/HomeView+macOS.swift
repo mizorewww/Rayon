@@ -13,7 +13,6 @@
     import SwiftUI
 
     struct HomeView: View {
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.animatesHome) private var animatesHome
         @State private var viewportHeight: CGFloat = 0
 
@@ -57,7 +56,7 @@
     /// it. A saved server's name, alone or after "ssh ", connects to that server,
     /// the way `ssh myserver` reads a Host from ~/.ssh/config.
     struct QuickConnectHero: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.remembersRecentCommands) private var remembersCommands
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
         @State private var command = ""
@@ -290,7 +289,7 @@
 
     /// The saved server a typed alias names, read back like a parsed command.
     private struct SavedServerTarget: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         let machine: RDMachine
 
         var body: some View {
@@ -340,7 +339,7 @@
     /// A recent server or command; one click connects.
     struct RecentChip: View {
         let record: RayonStore.RecentConnection
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var hovered = false
 
@@ -353,7 +352,7 @@
                 if title.hasPrefix("ssh ") { title.removeFirst("ssh ".count) }
                 return title
             case let .machine(id):
-                return store.machine(id)?.name ?? String(localized: "Deleted server")
+                return store.machineSummary(for: id)?.name ?? String(localized: "Deleted server")
             }
         }
 

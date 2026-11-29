@@ -16,7 +16,6 @@ struct RayonCommands: Commands {
     @FocusedValue(\.editorCommands) private var editor
     @FocusedValue(\.fileBrowserCommands) private var files
     @FocusedValue(\.deleteSelection) private var deleteSelection
-    @ObservedObject private var store = RayonStore.shared
     @AppSetting(AppSettings.terminalFontSize) private var fontSize
 
     var body: some Commands {

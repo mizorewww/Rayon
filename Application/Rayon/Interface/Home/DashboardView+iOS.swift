@@ -12,7 +12,7 @@
     import SwiftUI
 
     struct DashboardView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @ObservedObject var monitors = MonitorCenter.shared
         @State private var openNewServer = false
 

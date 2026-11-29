@@ -27,6 +27,9 @@
                     // the page going away (and its toolbar) left at once.
                     if router.route.isSession {
                         SessionPage(route: router.route)
+                    } else if router.route.usesCardStagger {
+                        place
+                            .id(router.route)
                     } else {
                         place
                             .rxPageTransition(yOffset: router.route.usesAppKitTable ? 0 : 4)
@@ -125,6 +128,13 @@
             default: false
             }
         }
+
+        var usesCardStagger: Bool {
+            switch self {
+            case .dashboard, .snippets, .desktops: true
+            default: false
+            }
+        }
     }
 
     extension View {
@@ -147,7 +157,7 @@
                     set: { if $0 == nil, let shown = router.sheet(in: anchor.window) { router.dismissSheet(shown.id) } }
                 )) { sheet in
                     sheet.content { router.dismissSheet(sheet.id) }
-                        .environmentObject(RayonStore.shared)
+                        .environment(RayonStore.shared)
                 }
                 // A sheet asked for with no window open goes to the first
                 // window shown, or the first on screen once it is asked for.

@@ -12,7 +12,7 @@
     import SwiftUI
 
     struct RemoteDesktopsView: View {
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @ObservedObject var desktops = RemoteDesktopManager.shared
         @ObservedObject var account = UURemoteAccount.shared
         @ObservedObject var nearby = VNCDiscovery.shared
@@ -178,7 +178,7 @@
     private struct NearbyHostRow: View {
         let host: VNCDiscoveredHost
         let edit: (RDMachine.ID) -> Void
-        @EnvironmentObject var store: RayonStore
+        private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
@@ -229,7 +229,6 @@
         let session: RemoteDesktopSession?
         let edit: () -> Void
         @ObservedObject private var account = UURemoteAccount.shared
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         private var uuDevice: UUDeviceInfo? {

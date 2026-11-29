@@ -43,17 +43,14 @@ extension RayonStore {
 
 /// Memoizes grouped and sorted server lists across view evaluations when
 /// unrelated state (`selection`, `redaction`, `MonitorCenter`, `UURemoteAccount`)
-/// invalidates the parent view.
+/// invalidates the parent view, and updates in O(N) without re-sorting when an
+/// existing server's folder, search match, and sort keys are unchanged.
 @MainActor
 final class ServerGroupCache {
-    private struct Key: Equatable {
-        let machines: [RDMachine]
-        let folders: [RDFolder]
-        let search: String
-        let order: [KeyPathComparator<RDMachine>]
-    }
-
-    private var lastKey: Key?
+    private var lastMachines: [RDMachine] = []
+    private var lastFolders: [RDFolder] = []
+    private var lastSearch = ""
+    private var lastOrder: [KeyPathComparator<RDMachine>] = []
     private var lastGroups: [ServerGroup] = []
 
     func groups(
@@ -61,13 +58,54 @@ final class ServerGroupCache {
         matching search: String,
         sortedBy order: [KeyPathComparator<RDMachine>] = [KeyPathComparator(\.name, comparator: .localizedStandard)]
     ) -> [ServerGroup] {
-        let key = Key(machines: store.machines, folders: store.folders, search: search, order: order)
-        if key == lastKey {
+        let machines = store.machines
+        let folders = store.folders
+        if machines == lastMachines, folders == lastFolders, search == lastSearch, order == lastOrder {
             return lastGroups
         }
+        if machines.count == lastMachines.count,
+           folders == lastFolders,
+           search == lastSearch,
+           order == lastOrder,
+           let patched = patchInPlace(from: lastMachines, to: machines, search: search, order: order)
+        {
+            lastMachines = machines
+            lastGroups = patched
+            return patched
+        }
         let computed = store.serverGroups(matching: search, sortedBy: order)
-        lastKey = key
+        lastMachines = machines
+        lastFolders = folders
+        lastSearch = search
+        lastOrder = order
         lastGroups = computed
         return computed
+    }
+
+    private func patchInPlace(
+        from previous: [RDMachine],
+        to current: [RDMachine],
+        search: String,
+        order: [KeyPathComparator<RDMachine>]
+    ) -> [ServerGroup]? {
+        var replacements: [RDMachine.ID: RDMachine] = [:]
+        for (old, updated) in zip(previous, current) {
+            guard old.id == updated.id else { return nil }
+            guard old != updated else { continue }
+            guard old.folderId == updated.folderId else { return nil }
+            if !search.isEmpty, old.isQualifiedForSearch(text: search) != updated.isQualifiedForSearch(text: search) {
+                return nil
+            }
+            guard order.allSatisfy({ $0.compare(old, updated) == .orderedSame }) else { return nil }
+            replacements[updated.id] = updated
+        }
+        guard !replacements.isEmpty else { return lastGroups }
+        return lastGroups.map { group in
+            guard group.machines.contains(where: { replacements[$0.id] != nil }) else { return group }
+            return ServerGroup(
+                name: group.name,
+                machines: group.machines.map { replacements[$0.id] ?? $0 }
+            )
+        }
     }
 }

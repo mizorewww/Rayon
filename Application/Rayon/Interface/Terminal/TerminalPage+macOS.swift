@@ -14,7 +14,6 @@
     struct TerminalPage: View {
         @ObservedObject var context: TerminalContext
         @ObservedObject var terminals = TerminalManager.shared
-        @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
 
         @State private var draggedTabID: TerminalContext.ID?

@@ -112,7 +112,7 @@
             guard onScreen[owner, default: 0] == 0, presenting.insert(owner).inserted else { return }
             let host = UIHostingController(rootView: DefaultModalPresenter {
                 ServerWorkspaceView(owner: owner)
-            }.environmentObject(RayonStore.shared))
+            }.environment(RayonStore.shared))
             host.modalTransitionStyle = .coverVertical
             host.modalPresentationStyle = UIDevice.current.userInterfaceIdiom == .phone ? .fullScreen : .formSheet
             host.preferredContentSize = preferredPopOverSize
@@ -204,7 +204,6 @@
         let owner: SessionOwner
 
         @ObservedObject var navigation = SessionNavigation.shared
-        @ObservedObject var store = RayonStore.shared
         @ObservedObject var terminals = TerminalManager.shared
         @ObservedObject var transfers = FileTransferManager.shared
         @ObservedObject var editors = EditorCenter.shared
@@ -214,8 +213,8 @@
 
         var body: some View {
             VStack(spacing: 0) {
-                if case let .server(machine) = owner, let read = SessionDirectory.machine(for: machine) {
-                    let tools = ServerTool.available(for: read)
+                if case let .server(machine) = owner, let summary = ActiveSessionDirectory.machineSummary(for: machine) {
+                    let tools = ServerTool.available(for: summary)
                     if tools.count > 1 { switcher(machine, tools) }
                 }
                 content

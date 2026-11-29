@@ -89,12 +89,12 @@
         let current: ServerTool
 
         @ViewBuilder var body: some View {
-            if let read = AppRouter.shared.machine(for: machine) {
-                let tools = ServerTool.available(for: read)
+            if let summary = ActiveSessionDirectory.machineSummary(for: machine) {
+                let tools = ServerTool.available(for: summary)
                 Picker("View", selection: Binding(get: { current }, set: { $0.show(machine) })) {
                     ForEach(tools) { tool in
                         Text(tool.title)
-                            .help(tool.help(for: read))
+                            .help(tool.help(for: summary))
                             .tag(tool)
                     }
                 }
