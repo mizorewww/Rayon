@@ -100,7 +100,7 @@ struct AboutSettings: View {
 struct AcknowledgementSettings: View {
     var body: some View {
         LabeledContent("Maintained by", value: "mizorewww")
-        acknowledgement("Originally created by", "Lakr Aream (@Lakr233) with @__oquery, @zlind0, @unixzii, @82flex and @xnth97. This version is not affiliated with or endorsed by them.")
+        acknowledgement("Originally created by", "Lakr Aream (@Lakr233) with @__oquery, @zlind0, @unixzii, @82flex and @xnth97. @Lakr233 transferred this repository on GitHub and authorized all of its artwork and assets to mizorewww.")
         #if os(macOS)
             acknowledgement("Terminal", "Ghostty, its configuration catalog and app icon presets (MIT, Ghostty contributors).")
         #else
