@@ -2,10 +2,11 @@
 //  TelemetryCollector.swift
 //  Telemetry
 //
-//  Adds up the day's events on the device, turns a finished day into one
-//  report, keeps the queue and sends it. Everything it stores lives in
-//  Application Support/<bundle id>/Telemetry, apart for the Debug and
-//  Release builds of the Mac app as the database is.
+//  Adds up the day's events on the device, keeps one coalesced bucketed report
+//  for today (identified only by a single-day random nonce, discarded when the
+//  day ends), keeps the queue and sends it. Everything it stores lives in
+//  Application Support/<bundle id>/Telemetry, apart for the Debug and Release
+//  builds of the Mac app as the database is.
 //
 
 import Foundation
@@ -21,9 +22,11 @@ public enum TelemetryEvent: Sendable {
 }
 
 actor TelemetryCollector {
-    /// One day's raw counts. They never leave the device; only buckets do.
+    /// One day's raw counts and its single-day nonce. Raw counts never leave
+    /// the device; only buckets do, and the nonce is replaced every calendar day.
     struct Day: Codable, Equatable {
         var day: Int
+        var nonce: UUID
         /// The level-3 coin flip for this day.
         var detailed: Bool
         var features: [TelemetryReport.Feature: Int] = [:]
@@ -33,11 +36,35 @@ actor TelemetryCollector {
         var latency: [TelemetryReport.LatencyBucket: Int] = [:]
         var remoteOS: [TelemetryReport.RemoteOSFamily: Int] = [:]
         var metrics: TelemetryReport.Metrics?
+        /// Last bucketed report queued for this day, so unchanged buckets are never re-sent.
+        var lastQueuedReport: TelemetryReport?
 
+        init(day: Int, nonce: UUID = UUID(), detailed: Bool) {
+            self.day = day
+            self.nonce = nonce
+            self.detailed = detailed
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            day = try container.decode(Int.self, forKey: .day)
+            nonce = try container.decodeIfPresent(UUID.self, forKey: .nonce) ?? UUID()
+            detailed = try container.decode(Bool.self, forKey: .detailed)
+            features = try container.decodeIfPresent([TelemetryReport.Feature: Int].self, forKey: .features) ?? [:]
+            portForwards = try container.decodeIfPresent([TelemetryReport.PortForwardKind: Int].self, forKey: .portForwards) ?? [:]
+            outcomes = try container.decodeIfPresent([TelemetryReport.ConnectionOutcome: Int].self, forKey: .outcomes) ?? [:]
+            authMethods = try container.decodeIfPresent(Set<TelemetryReport.AuthMethod>.self, forKey: .authMethods) ?? []
+            latency = try container.decodeIfPresent([TelemetryReport.LatencyBucket: Int].self, forKey: .latency) ?? [:]
+            remoteOS = try container.decodeIfPresent([TelemetryReport.RemoteOSFamily: Int].self, forKey: .remoteOS) ?? [:]
+            metrics = try container.decodeIfPresent(TelemetryReport.Metrics.self, forKey: .metrics)
+            lastQueuedReport = try container.decodeIfPresent(TelemetryReport.self, forKey: .lastQueuedReport)
+        }
     }
 
     static let detailedSampleRate = 0.1
     static let batchSize = 10
+    static let defaultInitialSyncDelay: Duration = .seconds(15)
+    static let defaultDebounceSyncDelay: Duration = .seconds(60)
 
     let queue: TelemetryQueue
     private let dayFile: URL
@@ -45,6 +72,9 @@ actor TelemetryCollector {
     private let sender: TelemetrySender
     private let now: @Sendable () -> Date
     private let coinFlip: @Sendable () -> Bool
+    private let initialSyncDelay: Duration
+    private let debounceSyncDelay: Duration
+    private let sendingAllowed: @Sendable () -> Bool
 
     private(set) var level: TelemetryLevel = .off
     private var environment: TelemetryEnvironment?
@@ -54,12 +84,17 @@ actor TelemetryCollector {
     private var sending = false
     private var failures = 0
     private var retry: Task<Void, Never>?
+    private var scheduledSync: Task<Void, Never>?
+    private var scheduledSyncIsInitial = false
 
     init(
         root: URL,
         sender: TelemetrySender,
         now: @escaping @Sendable () -> Date = Date.init,
-        coinFlip: @escaping @Sendable () -> Bool = { Double.random(in: 0 ..< 1) < TelemetryCollector.detailedSampleRate }
+        coinFlip: @escaping @Sendable () -> Bool = { Double.random(in: 0 ..< 1) < TelemetryCollector.detailedSampleRate },
+        initialSyncDelay: Duration = TelemetryCollector.defaultInitialSyncDelay,
+        debounceSyncDelay: Duration = TelemetryCollector.defaultDebounceSyncDelay,
+        sendingAllowed: @escaping @Sendable () -> Bool = { Telemetry.sendingAllowed }
     ) {
         queue = TelemetryQueue(root: root)
         dayFile = root.appending(path: "today.json")
@@ -67,6 +102,9 @@ actor TelemetryCollector {
         self.sender = sender
         self.now = now
         self.coinFlip = coinFlip
+        self.initialSyncDelay = initialSyncDelay
+        self.debounceSyncDelay = debounceSyncDelay
+        self.sendingAllowed = sendingAllowed
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
 
@@ -90,14 +128,21 @@ actor TelemetryCollector {
         level = newLevel
         guard newLevel < old else { return }
         retry?.cancel()
+        retry = nil
+        scheduledSync?.cancel()
+        scheduledSync = nil
+        scheduledSyncIsInitial = false
         queue.trim(to: newLevel)
         if newLevel < .usage {
             current = nil
             try? FileManager.default.removeItem(at: dayFile)
-        } else if newLevel < .detailed, var day = loadDay() {
+        } else if newLevel < .detailed, var day = current ?? loadDay() {
             day.latency = [:]
             day.remoteOS = [:]
             day.metrics = nil
+            if day.lastQueuedReport?.level == .detailed {
+                day.lastQueuedReport = nil
+            }
             save(day)
         }
     }
@@ -121,6 +166,7 @@ actor TelemetryCollector {
             day.remoteOS[family, default: 0] += 1
         }
         save(day)
+        scheduleSyncIfNeeded(for: day, initial: false)
     }
 
     func recordMetrics(_ metrics: TelemetryReport.Metrics) {
@@ -129,6 +175,7 @@ actor TelemetryCollector {
         guard day.detailed else { return }
         day.metrics = metrics
         save(day)
+        scheduleSyncIfNeeded(for: day, initial: false)
     }
 
     /// Queues one report for the crashes and hangs MetricKit delivered.
@@ -136,20 +183,47 @@ actor TelemetryCollector {
         guard level >= .crashReports, !diagnostics.isEmpty, let environment else { return }
         var report = TelemetryReport(level: level, environment: environment)
         report.diagnostics = diagnostics
-        enqueue(report)
+        _ = enqueue(report)
     }
 
-    /// Notes today as a day the app was used and turns a finished day into a report.
-    /// A finished day is described by the snapshot taken while it ran.
+    /// Notes today as a day the app was used, finishes any earlier day's report,
+    /// and schedules a short coalesced sync for today if today's buckets changed.
     func rollOver(snapshot: TelemetrySnapshot) {
-        defer { self.snapshot = snapshot }
-        guard level >= .usage else { return }
-        _ = today()
-        var days = loadActiveDays()
-        if days.insert(dayNumber()).inserted {
-            activeDays = days.filter { $0 > dayNumber() - 28 }
-            try? JSONEncoder().encode(activeDays).write(to: activeDaysFile, options: .atomic)
+        guard level >= .usage else {
+            self.snapshot = snapshot
+            return
         }
+        let day = today()
+        self.snapshot = snapshot
+        recordActiveDay(day.day)
+        scheduleSyncIfNeeded(for: day, initial: true)
+    }
+
+    /// Immediately queues today's report if any bucket changed since last queued, then sends.
+    func flushToday(snapshot newSnapshot: TelemetrySnapshot? = nil, allowed: Bool) async {
+        _ = enqueueTodayIfChanged(snapshot: newSnapshot)
+        await flush(allowed: allowed)
+    }
+
+    @discardableResult
+    func enqueueTodayIfChanged(snapshot newSnapshot: TelemetrySnapshot? = nil) -> Bool {
+        guard level >= .usage else {
+            if let newSnapshot { self.snapshot = newSnapshot }
+            return false
+        }
+        scheduledSync?.cancel()
+        scheduledSync = nil
+        scheduledSyncIsInitial = false
+        var day = today()
+        if let newSnapshot {
+            self.snapshot = newSnapshot
+        }
+        recordActiveDay(day.day)
+        guard let next = report(for: day), next != day.lastQueuedReport else { return false }
+        guard enqueue(next) else { return false }
+        day.lastQueuedReport = next
+        save(day)
+        return true
     }
 
     func resetActiveDays() {
@@ -164,26 +238,60 @@ actor TelemetryCollector {
         return calendar.dateComponents([.day], from: Date(timeIntervalSince1970: 0), to: calendar.startOfDay(for: now())).day ?? 0
     }
 
-    /// Today's counts; a stored earlier day is reported first.
+    private func recordActiveDay(_ number: Int) {
+        var days = loadActiveDays()
+        if days.insert(number).inserted {
+            activeDays = days.filter { $0 > number - 28 }
+            try? JSONEncoder().encode(activeDays).write(to: activeDaysFile, options: .atomic)
+        }
+    }
+
+    /// Today's counts; a stored earlier day is finalized first if its buckets changed.
     private func today() -> Day {
         let number = dayNumber()
         let stored = current ?? loadDay()
         if let stored, stored.day == number {
-            current = stored
+            if current == nil { save(stored) }
             return stored
         }
+        scheduledSync?.cancel()
+        scheduledSync = nil
+        scheduledSyncIsInitial = false
         // A day exists only when the app ran at level 2 or up on it.
-        if let stored, let report = report(for: stored) {
-            enqueue(report)
+        if let stored, let finalReport = report(for: stored), finalReport != stored.lastQueuedReport {
+            _ = enqueue(finalReport)
         }
         let day = Day(day: number, detailed: coinFlip())
         save(day)
         return day
     }
 
+    private func scheduleSyncIfNeeded(for day: Day, initial: Bool) {
+        guard level >= .usage, let next = report(for: day), next != day.lastQueuedReport else { return }
+        if !initial, scheduledSync != nil, scheduledSyncIsInitial {
+            return
+        }
+        scheduledSync?.cancel()
+        scheduledSyncIsInitial = initial
+        let delay = initial ? initialSyncDelay : debounceSyncDelay
+        scheduledSync = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await self?.syncToday()
+        }
+    }
+
+    private func syncToday() async {
+        scheduledSync = nil
+        scheduledSyncIsInitial = false
+        guard enqueueTodayIfChanged() else { return }
+        await flush(allowed: sendingAllowed())
+    }
+
     private func report(for day: Day) -> TelemetryReport? {
         guard let environment else { return nil }
         var report = TelemetryReport(level: level, environment: environment)
+        report.nonce = day.nonce
         let activeCount = loadActiveDays().filter { $0 > day.day - 28 && $0 <= day.day }.count
         report.usage = TelemetryReport.Usage(
             counts: .bucketed(day.features),
@@ -226,11 +334,14 @@ actor TelemetryCollector {
 
     // MARK: - Queue
 
-    private func enqueue(_ report: TelemetryReport) {
+    @discardableResult
+    private func enqueue(_ report: TelemetryReport) -> Bool {
         do {
             try queue.enqueue(report)
+            return true
         } catch {
             Logger.app.errorFile("telemetry: could not queue a report: \(error)")
+            return false
         }
     }
 
@@ -243,7 +354,16 @@ actor TelemetryCollector {
     }
 
     func deletePending() {
-        queue.remove(queue.entries())
+        scheduledSync?.cancel()
+        scheduledSync = nil
+        scheduledSyncIsInitial = false
+        let entries = queue.entries()
+        let removedNonces = Set(entries.map(\.report.nonce))
+        queue.remove(entries)
+        if var day = current ?? loadDay(), removedNonces.contains(day.nonce) {
+            day.lastQueuedReport = nil
+            save(day)
+        }
     }
 
     /// Sends the queue, ten reports per request, while `allowed` and the

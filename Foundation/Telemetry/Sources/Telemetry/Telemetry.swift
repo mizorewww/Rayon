@@ -10,6 +10,12 @@
 import Foundation
 import MetricKit
 import Observation
+#if canImport(AppKit)
+    import AppKit
+#endif
+#if canImport(UIKit)
+    import UIKit
+#endif
 
 @MainActor @Observable
 public final class Telemetry {
@@ -32,7 +38,7 @@ public final class Telemetry {
 
     @ObservationIgnored private var save: (TelemetryLevel?, Bool) -> Void = { _, _ in }
     @ObservationIgnored private var subscriber: TelemetrySubscriber?
-    @ObservationIgnored private var dayObserver: NSObjectProtocol?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
     init() {}
 
@@ -69,9 +75,7 @@ public final class Telemetry {
         self.choice = choice
         self.noticeShown = noticeShown
         self.save = save
-        dayObserver = NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { Telemetry.shared.wake() }
-        }
+        installObservers()
         Task {
             let region = await TelemetryEnvironment.Region.detect()
             let environment = await TelemetryEnvironment.current(region: region)
@@ -82,8 +86,38 @@ public final class Telemetry {
         }
     }
 
+    private func installObservers() {
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observers.removeAll()
+        let center = NotificationCenter.default
+        observers.append(
+            center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { Telemetry.shared.wake() }
+            }
+        )
+        #if canImport(AppKit)
+            for name in [NSApplication.willResignActiveNotification, NSApplication.willTerminateNotification] {
+                observers.append(
+                    center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                        MainActor.assumeIsolated { Telemetry.shared.flush() }
+                    }
+                )
+            }
+        #endif
+        #if canImport(UIKit)
+            observers.append(
+                center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated { Telemetry.shared.flush() }
+                }
+            )
+        #endif
+    }
+
     /// At launch, on coming to the foreground and when the day changes:
-    /// finishes a past day's report and sends what is queued.
+    /// finishes a past day's report, schedules today's coalesced presence sync,
+    /// and sends what is queued.
     public func wake() {
         guard region != nil else { return }
         let snapshot = snapshot()
@@ -93,13 +127,24 @@ public final class Telemetry {
         }
     }
 
+    /// On leaving the foreground or quitting: enqueues today's report if any
+    /// bucket changed since last queued, and sends pending reports.
+    public func flush(snapshot explicitSnapshot: TelemetrySnapshot? = nil) {
+        guard region != nil else { return }
+        let captured = explicitSnapshot ?? snapshot()
+        Task {
+            await Self.collector.flushToday(snapshot: captured, allowed: Self.sendingAllowed)
+        }
+    }
+
     public func setLevel(_ newLevel: TelemetryLevel) {
         choice = newLevel
         markNoticeShown()
         applySubscription()
+        let captured = snapshot()
         Task {
             await Self.collector.setLevel(newLevel)
-            await Self.collector.rollOver(snapshot: snapshot())
+            await Self.collector.rollOver(snapshot: captured)
         }
     }
 
@@ -112,8 +157,12 @@ public final class Telemetry {
 
     private func setCollectorLevel() {
         let level = level
+        let captured = snapshot()
         applySubscription()
-        Task { await Self.collector.setLevel(level) }
+        Task {
+            await Self.collector.setLevel(level)
+            await Self.collector.rollOver(snapshot: captured)
+        }
     }
 
     /// Level 0 removes the MetricKit subscriber; anything above adds it.
