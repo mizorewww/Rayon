@@ -35,8 +35,6 @@
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .rxClearToolbar()
-                .pageToolbarItems()
             }
             .frame(minWidth: MainWindow.minimumSize.width, minHeight: MainWindow.minimumSize.height)
             .tint(.rxAccent)

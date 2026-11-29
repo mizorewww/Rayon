@@ -158,12 +158,33 @@
             }
         }
 
+        static func machine(for id: RDMachine.ID) -> RDMachine? {
+            if let saved = RayonStore.shared.machine(id) { return saved }
+            if let terminal = TerminalManager.shared.sessionContexts.first(where: { $0.remoteType == .machine && $0.machine.id == id }) {
+                return terminal.machine
+            }
+            if let transfer = FileTransferManager.shared.transfers.first(where: { $0.machine.id == id }) {
+                return transfer.machine
+            }
+            if let editor = EditorCenter.shared.workspaces.first(where: { $0.context.machine.id == id }) {
+                return editor.context.machine
+            }
+            if let monitor = MonitorCenter.shared.session(for: id) {
+                return monitor.machine
+            }
+            if let desktop = RemoteDesktopManager.shared.session(for: id) {
+                return desktop.machine
+            }
+            return nil
+        }
+
         static func title(of owner: SessionOwner) -> String {
             switch owner {
             case let .server(machine):
-                RayonStore.shared.machine(machine)?.name ?? ""
+                let name = Self.machine(for: machine)?.name ?? ""
+                return name.isEmpty ? String(localized: "Server") : name
             case let .command(key):
-                TerminalManager.shared.sessionContexts.first { $0.tabGroupKey == key }?.displayName ?? String(localized: "Terminal")
+                return TerminalManager.shared.sessionContexts.first { $0.tabGroupKey == key }?.displayName ?? String(localized: "Terminal")
             }
         }
 
@@ -226,7 +247,7 @@
 
         var body: some View {
             VStack(spacing: 0) {
-                if case let .server(machine) = owner, let read = store.machine(machine) {
+                if case let .server(machine) = owner, let read = SessionDirectory.machine(for: machine) {
                     let tools = ServerTool.available(for: read)
                     if tools.count > 1 { switcher(machine, tools) }
                 }

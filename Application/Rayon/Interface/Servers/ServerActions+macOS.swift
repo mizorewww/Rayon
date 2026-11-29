@@ -93,7 +93,7 @@
         let current: ServerTool
 
         @ViewBuilder var body: some View {
-            if let read = RayonStore.shared.machine(machine) {
+            if let read = AppRouter.shared.machine(for: machine) {
                 let tools = ServerTool.available(for: read)
                 Picker("View", selection: Binding(get: { current }, set: { $0.show(machine) })) {
                     ForEach(tools) { tool in

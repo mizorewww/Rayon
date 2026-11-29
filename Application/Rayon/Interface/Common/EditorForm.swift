@@ -2,17 +2,16 @@
 //  EditorForm.swift
 //  Rayon
 //
-//  What the server, identity and snippet editors share: a labelled field
-//  for a Form, and the sheet they are shown in.
+//  Shared form fields and native modal sheet chrome for editors, pickers,
+//  prompts and document sheets across macOS and iOS.
 //
 
 import RayonDesign
 import SwiftUI
 
 /// A text field with its label leading the row and its text left-aligned.
-/// LabeledContent around a field whose own label is hidden: a labelled
-/// field in a grouped Form right-aligns its text on the Mac whatever its
-/// alignment, and shows only the prompt on iPhone and iPad.
+/// On macOS, `.roundedBorder` gives editable values inside grouped forms clear
+/// field affordance; on iOS, the grouped row itself frames the field.
 struct FormField: View {
     let title: LocalizedStringResource
     @Binding var text: String
@@ -34,7 +33,9 @@ struct FormField: View {
             field
                 .labelsHidden()
                 .multilineTextAlignment(.leading)
-            #if os(iOS)
+            #if os(macOS)
+                .textFieldStyle(.roundedBorder)
+            #else
                 .textInputAutocapitalization(code ? .never : nil)
             #endif
         } label: {
@@ -56,23 +57,106 @@ struct FormField: View {
 }
 
 extension View {
-    /// An editor's title, size and navigation bar. A Mac sheet has no
-    /// navigation bar, so its title heads the form; its Cancel and Save,
-    /// placed as the toolbar's cancellation and confirmation actions, sit
-    /// below it.
-    func editorSheet(_ title: LocalizedStringResource) -> some View {
+    /// Unified chrome for `.formStyle(.grouped)` modal sheets.
+    /// On macOS, fits the sheet tightly to the form's measured content height
+    /// up to `maxHeight` on translucent sheet material (no blank voids, mid-row
+    /// clipping, or opaque bottom-corner borders). On iOS, wraps in an inline
+    /// `NavigationStack`.
+    func editorSheet(
+        _ title: LocalizedStringResource,
+        width: CGFloat = 500,
+        minHeight: CGFloat = 88,
+        maxHeight: CGFloat = 490
+    ) -> some View {
+        modifier(EditorSheetModifier(title: title, width: width, minHeight: minHeight, maxHeight: maxHeight))
+    }
+
+    /// Unified chrome for non-`Form` modal sheets (tables, lists, documents,
+    /// and multi-pane tools) using the same header and native `.toolbar`
+    /// cancellation/confirmation bar.
+    func modalSheet(
+        _ title: LocalizedStringResource,
+        subtitle: String? = nil,
+        width: CGFloat = 540,
+        height: CGFloat? = nil
+    ) -> some View {
+        modifier(ModalSheetModifier(title: title, subtitle: subtitle, width: width, height: height))
+    }
+}
+
+private struct EditorSheetModifier: ViewModifier {
+    let title: LocalizedStringResource
+    let width: CGFloat
+    let minHeight: CGFloat
+    let maxHeight: CGFloat
+    #if os(macOS)
+        @State private var measuredHeight: CGFloat = 240
+    #endif
+
+    func body(content: Content) -> some View {
         #if os(macOS)
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(title)
                     .font(.headline)
-                    .padding(.top, RX.Space.s4)
-                self
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 18)
+                    .padding(.bottom, 2)
+                content
+                    .scrollContentBackground(.hidden)
+                    .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                        geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
+                    } action: { _, height in
+                        if height > 1 {
+                            measuredHeight = height
+                        }
+                    }
+                    .frame(height: min(max(measuredHeight, minHeight), maxHeight))
             }
-            .frame(width: 540)
-            .frame(minHeight: 360, idealHeight: 620)
+            .frame(width: width)
         #else
             NavigationStack {
-                navigationTitle(Text(title))
+                content
+                    .scrollContentBackground(.hidden)
+                    .background(RXBackdrop().ignoresSafeArea())
+                    .navigationTitle(Text(title))
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        #endif
+    }
+}
+
+private struct ModalSheetModifier: ViewModifier {
+    let title: LocalizedStringResource
+    let subtitle: String?
+    let width: CGFloat
+    let height: CGFloat?
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+            VStack(alignment: .leading, spacing: RX.Space.s3) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                content
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 14)
+            .frame(width: width, height: height)
+        #else
+            NavigationStack {
+                content
+                    .background(RXBackdrop().ignoresSafeArea())
+                    .navigationTitle(Text(title))
                     .navigationBarTitleDisplayMode(.inline)
             }
         #endif

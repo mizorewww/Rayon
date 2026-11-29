@@ -80,6 +80,7 @@ struct MonitorSettings: View {
     /// The NetEase UU Remote account behind the remote desktop feature.
     struct UURemoteSettings: View {
         @ObservedObject private var account = UURemoteAccount.shared
+        @State private var showsAccountSheet = false
 
         var body: some View {
             LabeledContent {
@@ -87,17 +88,23 @@ struct MonitorSettings: View {
                     if account.isLoggedIn {
                         Label(account.nickname.isEmpty ? "Signed in" : account.nickname, systemImage: "person.crop.circle")
                             .lineLimit(1)
-                        Button("Manage…") { openAccountSheet() }
+                        Button("Manage…") { showsAccountSheet = true }
                         Button("Sign Out") { account.logout() }
                     } else {
                         Text("Not signed in")
                             .foregroundStyle(.secondary)
-                        Button("Sign In…") { openAccountSheet() }
+                        Button("Sign In…") { showsAccountSheet = true }
                     }
                 }
             } label: {
                 Text("Account")
                 Text("Signs the built-in UU Remote client in with QR code, SMS or an imported token.")
+            }
+            .sheet(isPresented: $showsAccountSheet) {
+                UURemoteAccountSheet(onConnectDesktop: { machineID in
+                    showsAccountSheet = false
+                    AppRouter.shared.openDesktop(machine: machineID)
+                }, close: { showsAccountSheet = false })
             }
             if account.isLoggedIn {
                 LabeledContent {
@@ -112,15 +119,6 @@ struct MonitorSettings: View {
                     Text("Devices")
                     Text("Desktop devices on this account; add them as servers from the account panel.")
                 }
-            }
-        }
-
-        private func openAccountSheet() {
-            AppRouter.shared.present { dismiss in
-                UURemoteAccountSheet(onConnectDesktop: { machineID in
-                    dismiss()
-                    AppRouter.shared.openDesktop(machine: machineID)
-                }, close: dismiss)
             }
         }
     }

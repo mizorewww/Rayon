@@ -32,18 +32,6 @@ public extension View {
     func rxLinkButton() -> some View {
         buttonStyle(.plain).foregroundStyle(Color.rxAccent)
     }
-
-    /// Lets the window toolbar float over the page instead of drawing its own
-    /// background. Mac only: on iOS a bar without a background is Liquid
-    /// Glass over the page, which loses its text in Light mode.
-    @ViewBuilder
-    func rxClearToolbar() -> some View {
-        #if os(macOS)
-            toolbarBackground(.hidden, for: .windowToolbar)
-        #else
-            self
-        #endif
-    }
 }
 
 public extension View {

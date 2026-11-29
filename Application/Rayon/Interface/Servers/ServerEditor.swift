@@ -41,7 +41,7 @@ struct ServerEditor: View {
 
     var body: some View {
         Form {
-            Section("Name") {
+            Section {
                 FormField("Name", text: $draft.name, prompt: draft.trimmedAddress.isEmpty ? Text("prod-web-01") : Text(verbatim: draft.trimmedAddress))
                 FormField("Comment", text: $draft.comment, prompt: Text("Optional"))
             }
@@ -58,12 +58,15 @@ struct ServerEditor: View {
             }
             remoteDesktopSection
             identitySection
-            Section("Folder") {
+            Section {
                 LabeledContent("Folder") {
                     HStack {
                         TextField("Folder", text: $draft.folder, prompt: Text("Default"))
                             .labelsHidden()
                             .multilineTextAlignment(.leading)
+                        #if os(macOS)
+                            .textFieldStyle(.roundedBorder)
+                        #endif
                         if !existingFolders.isEmpty {
                             Menu {
                                 Button("Default") { draft.folder = "" }
@@ -126,7 +129,7 @@ struct ServerEditor: View {
                     .disabled(!draft.isValid || connecting)
             }
         }
-        .editorSheet(isNew ? "New Server" : "Edit Server")
+        .editorSheet(isNew ? "New Server" : "Edit Server", width: 520, maxHeight: 500)
         .sheet(isPresented: $picksIdentity) {
             IdentityPicker { picked in
                 guard let picked else { return }

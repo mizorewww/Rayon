@@ -9,6 +9,7 @@
 
 #if os(macOS)
     import Combine
+    import RayonDesign
     import RayonModule
     import RayonTerminal
     import SwiftUI
@@ -33,92 +34,88 @@
         var finished: Bool { completedCount >= machines.count }
 
         var body: some View {
-            SheetScaffold("Run \(snippet.name)") {
-                VStack(alignment: .leading, spacing: RX.Space.s3) {
-                    HStack(alignment: .top, spacing: RX.Space.s3) {
-                        serverList
-                            .frame(width: 220)
-                        output
-                    }
-                    .frame(height: 320)
+            VStack(alignment: .leading, spacing: RX.Space.s3) {
+                HStack(alignment: .top, spacing: RX.Space.s3) {
+                    serverList
+                        .frame(width: 220)
+                    output
+                }
+                HStack(spacing: RX.Space.s3) {
                     RXProgressBar(machines.isEmpty ? 1 : Double(completedCount) / Double(machines.count))
+                    Text("\(completedCount) of \(machines.count) finished")
+                        .font(.callout.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
                 }
-            } footer: {
-                Text("\(completedCount) of \(machines.count) finished")
-                    .font(.rxBody.monospacedDigit())
-                    .foregroundStyle(.rxInkSecondary)
-                Spacer()
+            }
+            .toolbar {
                 if !finished {
-                    Button("Stop") { context.stopAll() }
-                        .buttonStyle(.bordered)
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Stop") { context.stopAll() }
+                    }
                 }
-                Button("Done") {
-                    if finished {
-                        close()
-                    } else {
-                        Indicator.confirm(
-                            message: "Stop running \(snippet.name)?",
-                            confirmTitle: "Stop and Close",
-                            destructive: true,
-                            skippable: true
-                        ) { confirmed in
-                            guard confirmed else { return }
-                            context.stopAll()
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        if finished {
                             close()
+                        } else {
+                            Indicator.confirm(
+                                message: "Stop running \(snippet.name)?",
+                                confirmTitle: "Stop and Close",
+                                destructive: true,
+                                skippable: true
+                            ) { confirmed in
+                                guard confirmed else { return }
+                                context.stopAll()
+                                close()
+                            }
                         }
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
             }
-            .frame(width: 820)
+            .modalSheet("Run \(snippet.name)", width: 780, height: 460)
             .onAppear { context.start() }
         }
 
         var serverList: some View {
-            ScrollView {
-                VStack(spacing: 2) {
-                    ForEach(machines, id: \.self) { machine in
-                        let state = context.state(for: machine)
-                        Button {
-                            selection = machine
-                        } label: {
-                            HStack(spacing: RX.Space.s2) {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(context.names[machine] ?? String(localized: "Unknown server"))
-                                        .font(.rxBody)
-                                        .foregroundStyle(.rxInk)
-                                        .lineLimit(1)
-                                    stateLabel(state)
-                                }
-                                Spacer()
-                                duration(state)
-                                    .font(.callout.monospacedDigit())
-                                    .foregroundStyle(.rxInkSecondary)
-                            }
-                            .padding(.horizontal, RX.Space.s2)
-                            .frame(height: RX.tableRowHeight)
-                            .rxRowBackground(selected: selection == machine)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
+            List(machines, id: \.self, selection: $selection) { machine in
+                let state = context.state(for: machine)
+                HStack(spacing: RX.Space.s2) {
+                    stateIcon(state)
+                    Text(context.names[machine] ?? String(localized: "Unknown server"))
+                        .font(.rxBody)
+                        .lineLimit(1)
+                    Spacer()
+                    duration(state)
+                        .font(.callout.monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
-                .padding(RX.Space.s2)
+                .tag(RDMachine.ID?.some(machine))
             }
-            .background(
+            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+            .overlay(
                 RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
                     .strokeBorder(Color.rxHairline, lineWidth: 1)
             )
         }
 
         @ViewBuilder
-        func stateLabel(_ state: BatchSnippetExecContext.MachineState) -> some View {
+        func stateIcon(_ state: BatchSnippetExecContext.MachineState) -> some View {
             switch state {
-            case .waiting: EmptyView()
-            case .running: ProgressView().controlSize(.mini)
-            case .done: Image(systemName: "checkmark").foregroundStyle(.rxSuccess).accessibilityLabel("Done")
-            case .failed: Image(systemName: "xmark").foregroundStyle(.rxDanger).accessibilityLabel("Failed")
+            case .waiting:
+                Image(systemName: "clock")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityLabel("Waiting")
+            case .running:
+                ProgressView().controlSize(.mini)
+            case .done:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.rxSuccess)
+                    .accessibilityLabel("Done")
+            case .failed:
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.rxDanger)
+                    .accessibilityLabel("Failed")
             }
         }
 
@@ -142,9 +139,6 @@
         }
 
         @ViewBuilder var output: some View {
-            // One surface, for the selected server: hidden surfaces stacked
-            // under it kept covering it. A new surface replays that server's
-            // whole output.
             ZStack {
                 if let selection {
                     BatchOutputView(machine: selection)
@@ -152,6 +146,7 @@
                 }
             }
             .padding(RX.Space.s2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
                     .fill(Color.rxTerminalBackground)
@@ -177,8 +172,6 @@
 
         var body: some View {
             terminalView
-                // A task, unlike onReceive, keeps one subscription for the
-                // view's life, so an update never drops a throttled flush.
                 .task {
                     for await _ in context.outputChanges(for: machine).values {
                         flushPending()

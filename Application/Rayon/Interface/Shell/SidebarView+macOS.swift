@@ -2,14 +2,14 @@
 //  SidebarView+macOS.swift
 //  Rayon
 //
-//  Home, Dashboard · Manage · Sessions (one row per server with open sessions; the page's
-//  toolbar switches between its Terminal, Files and Monitor). Settings is a
-//  window of its own (⌘,). Drawn to the measurements of an AppKit source
-//  list, which UIKit's sidebar list does not share.
+//  Home, Dashboard · Manage · Sessions (one row per server with open sessions;
+//  the page's toolbar switches between its Terminal, Files, Editor, Monitor
+//  and Desktop). Settings is a window of its own (⌘,).
 //
 
 #if os(macOS)
     import MachineStatusView
+    import RayonDesign
     import RayonModule
     import SwiftUI
 
@@ -19,6 +19,7 @@
         @ObservedObject var terminals = TerminalManager.shared
         @ObservedObject var monitors = MonitorCenter.shared
         @ObservedObject var transfers = FileTransferManager.shared
+        @ObservedObject var editors = EditorCenter.shared
         @ObservedObject var desktops = RemoteDesktopManager.shared
 
         /// A place (Home, Servers…) or a server with open sessions. Selecting a
@@ -44,187 +45,40 @@
         }
 
         var body: some View {
-            let metrics = SidebarMetrics.current
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    place(.home, "Home", systemImage: "house")
-                    place(.dashboard, "Dashboard", systemImage: "square.grid.2x2")
+            List(selection: selection) {
+                place(.home, "Home", systemImage: "house")
+                place(.dashboard, "Dashboard", systemImage: "square.grid.2x2")
 
-                    SidebarHeader("Manage")
+                Section("Manage") {
                     place(.servers, "Servers", systemImage: "server.rack", badge: store.machines.count)
                     place(.identities, "Identities", systemImage: "person.badge.key", badge: store.identities.count)
                     place(.snippets, "Snippets", systemImage: "chevron.left.forwardslash.chevron.right", badge: store.snippets.count)
                     place(.portForward, "Port Forward", systemImage: "arrow.left.arrow.right", badge: store.portForwards.count)
                     place(.desktops, "Remote Desktop", systemImage: "display", badge: store.machines.filter(\.hasRemoteDesktop).count)
+                }
 
-                    let owners = router.openOwners
-                    if !owners.isEmpty {
-                        SidebarHeader("Sessions")
+                let owners = router.openOwners
+                if !owners.isEmpty {
+                    Section("Sessions") {
                         ForEach(owners, id: \.self) { owner in
-                            SidebarRow(isSelected: selection.wrappedValue == .owner(owner)) {
-                                selection.wrappedValue = .owner(owner)
-                            } label: {
-                                OwnerSidebarRow(owner: owner)
-                            }
+                            OwnerSidebarRow(owner: owner)
+                                .tag(Item.owner(owner))
                         }
                     }
                 }
-                .padding(.horizontal, SidebarMetrics.inset)
             }
-            .environment(\.sidebarMetrics, metrics)
+            .listStyle(.sidebar)
         }
 
         private func place(_ route: Route, _ title: LocalizedStringResource, systemImage: String, badge: Int = 0) -> some View {
-            SidebarRow(isSelected: selection.wrappedValue == .place(route)) {
-                selection.wrappedValue = .place(route)
-            } label: {
-                SidebarLabel(title, systemImage: systemImage, badge: badge)
-            }
+            Label(title, systemImage: systemImage)
+                .badge(badge)
+                .tag(Item.place(route))
         }
     }
 
-    // MARK: - Rows
-
-    /// The sizes AppKit gives a source list, for each "Sidebar icon size" of System
-    /// Settings. UIKit's sidebar list is taller and highlights the selection in the
-    /// accent colour, so the rows are drawn here to the Mac's measurements.
-    struct SidebarMetrics: Equatable {
-        var rowHeight: CGFloat
-        var fontSize: CGFloat
-        var iconSize: CGFloat
-        /// From the leading edge of the row to the centre of its icon.
-        var iconCenter: CGFloat
-        /// From the leading edge of the row to its title.
-        var titleLeading: CGFloat
-
-        /// Rows stop this far from the edges of the sidebar.
-        static let inset: CGFloat = 10
-
-        static let small = SidebarMetrics(rowHeight: 25, fontSize: 10, iconSize: 15, iconCenter: 18.5, titleLeading: 36)
-        static let medium = SidebarMetrics(rowHeight: 32, fontSize: 13, iconSize: 17, iconCenter: 19.25, titleLeading: 36.5)
-        static let large = SidebarMetrics(rowHeight: 40, fontSize: 15, iconSize: 19.5, iconCenter: 20.25, titleLeading: 38.5)
-
-        /// "Sidebar icon size" in System Settings › Appearance.
-        static var current: SidebarMetrics {
-            switch UserDefaults.standard.integer(forKey: "NSTableViewDefaultSizeMode") {
-            case 1: return .small
-            case 3: return .large
-            default: return .medium
-            }
-        }
-    }
-
-    private struct SidebarMetricsKey: EnvironmentKey {
-        static let defaultValue = SidebarMetrics.medium
-    }
-
-    private struct SidebarSelectedKey: EnvironmentKey {
-        static let defaultValue = false
-    }
-
-    extension EnvironmentValues {
-        var sidebarMetrics: SidebarMetrics {
-            get { self[SidebarMetricsKey.self] }
-            set { self[SidebarMetricsKey.self] = newValue }
-        }
-
-        /// Whether the sidebar row a view sits in is the selected one.
-        var isSidebarRowSelected: Bool {
-            get { self[SidebarSelectedKey.self] }
-            set { self[SidebarSelectedKey.self] = newValue }
-        }
-    }
-
-    /// One selectable row: the grey rounded highlight of a Mac source list, selected
-    /// on mouse down like one.
-    private struct SidebarRow<Label: View>: View {
-        let isSelected: Bool
-        let select: () -> Void
-        @ViewBuilder let label: Label
-        @Environment(\.sidebarMetrics) private var metrics
-
-        var body: some View {
-            Button(action: select) {
-                label
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: metrics.rowHeight)
-                    .background {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color.primary.opacity(0.155))
-                        }
-                    }
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .environment(\.isSidebarRowSelected, isSelected)
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-        }
-    }
-
-    /// Icon in the accent colour, title, and a count at the trailing edge.
-    struct SidebarLabel<Title: View>: View {
-        let systemImage: String
-        let badge: Int
-        let title: Title
-        @Environment(\.sidebarMetrics) private var metrics
-        @Environment(\.isSidebarRowSelected) private var isSelected
-
-        init(systemImage: String, badge: Int = 0, @ViewBuilder title: () -> Title) {
-            self.systemImage = systemImage
-            self.badge = badge
-            self.title = title()
-        }
-
-        var body: some View {
-            HStack(spacing: 0) {
-                Image(systemName: systemImage)
-                    .font(.system(size: metrics.iconSize))
-                    .foregroundStyle(.rxAccent)
-                    .frame(width: metrics.iconCenter * 2)
-                    .frame(width: metrics.titleLeading, alignment: .leading)
-                title
-                    .font(.system(size: metrics.fontSize, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                if badge > 0 {
-                    Text("\(badge)")
-                        .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
-                        .foregroundStyle(Color.primary.opacity(isSelected ? 0.5 : 0.4))
-                        .padding(.trailing, 10)
-                }
-            }
-        }
-    }
-
-    extension SidebarLabel where Title == Text {
-        init(_ title: LocalizedStringResource, systemImage: String, badge: Int = 0) {
-            self.init(systemImage: systemImage, badge: badge) { Text(title) }
-        }
-    }
-
-    /// "Manage", "Sessions": the small grey heading over a group of rows.
-    private struct SidebarHeader: View {
-        let title: LocalizedStringResource
-
-        init(_ title: LocalizedStringResource) {
-            self.title = title
-        }
-
-        var body: some View {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.primary.opacity(0.42))
-                .padding(.leading, 10)
-                .padding(.bottom, 3)
-                .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32, alignment: .bottomLeading)
-                .accessibilityAddTraits(.isHeader)
-        }
-    }
-
-    /// A server with open sessions (or a Quick Connect terminal): its name, then
-    /// small symbols for the tools that are open.
+    /// A server with open sessions (or a Quick Connect / Local terminal): its
+    /// name, then small symbols for the tools that are open.
     private struct OwnerSidebarRow: View {
         let owner: SessionOwner
         @EnvironmentObject var store: RayonStore
@@ -240,11 +94,20 @@
         private var title: String {
             switch owner {
             case let .server(id):
-                return store.machine(id)?.name ?? ""
+                let name = AppRouter.shared.machine(for: id)?.name ?? ""
+                return name.isEmpty ? String(localized: "Server") : name
             case let .command(id):
                 return terminals.sessionContexts.first { $0.id == id }?.displayName ?? String(localized: "Terminal")
             case .local:
                 return String(localized: "Local Terminal")
+            }
+        }
+
+        private var iconName: String {
+            switch owner {
+            case .server: "server.rack"
+            case .command: "terminal"
+            case .local: "laptopcomputer"
             }
         }
 
@@ -260,30 +123,26 @@
         }
 
         var body: some View {
-            HStack(spacing: RX.Space.s2) {
-                SidebarLabel(systemImage: {
-                    switch owner {
-                    case .server: return "server.rack"
-                    case .command: return "terminal"
-                    case .local: return "laptopcomputer"
-                    }
-                }()) {
+            Label {
+                HStack(spacing: RX.Space.s2) {
                     RedactableText(title, redacted: owner != .local && redaction == .all)
+                        .lineLimit(1)
                         .truncationMode(.middle)
-                }
-                if case .server = owner {
-                    HStack(spacing: 3) {
-                        ForEach(openTools) { tool in
-                            Image(systemName: tool.systemImage)
-                                .font(.system(size: 10))
-                                .foregroundStyle(.secondary)
+                    if case .server = owner, !openTools.isEmpty {
+                        Spacer(minLength: 0)
+                        HStack(spacing: 3) {
+                            ForEach(openTools) { tool in
+                                Image(systemName: tool.systemImage)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
+                        .accessibilityHidden(true)
                     }
-                    .padding(.trailing, 10)
-                    .accessibilityHidden(true)
                 }
+            } icon: {
+                Image(systemName: iconName)
             }
-            // One element, so the row's help is read once, not once per child.
             .accessibilityElement(children: .combine)
             .help("\(openTools.map { String(localized: $0.title) }.formatted(.list(type: .and))) open")
             .contextMenu { menu }
@@ -294,7 +153,6 @@
                 switch route {
                 case let .terminal(id):
                     if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
-                        // Numbered as the tabs are, when there is more than one.
                         let tabs = context.tabSiblings
                         let number = tabs.count > 1 ? (tabs.firstIndex { $0.id == id }).map { " \($0 + 1)" } ?? "" : ""
                         if context.closed { Button("Reconnect Terminal\(number)") { context.reconnect() } }
