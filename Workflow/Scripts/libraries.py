@@ -28,6 +28,7 @@ LICENSES = [
     (re.compile(r"^(The )?MIT License"), "MIT"),
     (re.compile(r"^BSD 3-Clause License"), "BSD-3-Clause"),
     (re.compile(r"^Apache License$"), "Apache-2.0"),
+    (re.compile(r"^This software is provided 'as-is'"), "Zlib"),
 ]
 
 

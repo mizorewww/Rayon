@@ -621,7 +621,7 @@
     "version": "1.9.0",
     "url": "https://github.com/royalapplications/CryptoSwift",
     "repository": "royalapplications/CryptoSwift",
-    "license": null,
+    "license": "Zlib",
     "platforms": [
       "macOS",
       "iOS"
