@@ -10,7 +10,7 @@
 的 SSH 终端、SFTP 文件传输、实时资源监控，每台服务器三者并排可用。
 
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
-![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-lightgrey)
+![Platform](https://img.shields.io/badge/platform-macOS%2015%2B-lightgrey)
 ![Swift](https://img.shields.io/badge/Swift-6.2-orange)
 
 <picture>
@@ -21,10 +21,11 @@
 ## 安装
 
 ```sh
-brew install --cask mizorewww/tap/rayon
+brew install --cask mizorewww/tap/rayon          # 稳定版
+brew install --cask mizorewww/tap/rayon@nightly  # Nightly 预览版
 ```
 
-需要 macOS 13 或更高版本。应用是通用二进制，已签名并经过公证。也可以在
+需要 macOS 15 或更高版本。应用是通用二进制，已签名并经过公证。也可以在
 [Releases](https://github.com/mizorewww/Rayon/releases) 下载磁盘映像。
 
 ## 功能

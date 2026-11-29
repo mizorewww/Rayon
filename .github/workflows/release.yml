@@ -11,6 +11,8 @@
 #   NOTARY_KEY, NOTARY_KEY_ID, NOTARY_ISSUER_ID   an App Store Connect API key
 #   or NOTARY_APPLE_ID, NOTARY_PASSWORD           an Apple ID and an
 #                                                 app-specific password
+#   MAINTAINER_TOKEN                              optional PAT with push access
+#                                                 to mizorewww/homebrew-tap
 
 name: Release
 
@@ -149,6 +151,73 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             .build/DerivedData/Release/Rayon-*.dmg .build/DerivedData/Release/Rayon-*.ipa \
             --title "Rayon ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+
+      - name: Update Homebrew tap
+        if: env.IS_TAG == 'true'
+        env:
+          MAINTAINER_TOKEN: ${{ secrets.MAINTAINER_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$MAINTAINER_TOKEN" ]]; then
+            echo "::notice::MAINTAINER_TOKEN is not set; skipping Homebrew tap update."
+            exit 0
+          fi
+
+          version="${GITHUB_REF_NAME#v}"
+          dmg=".build/DerivedData/Release/Rayon-${version}.dmg"
+          dmg_sha256="$(shasum -a 256 "$dmg" | awk '{print $1}')"
+
+          tap_dir="$RUNNER_TEMP/homebrew-tap"
+          rm -rf "$tap_dir"
+          git clone "https://x-access-token:${MAINTAINER_TOKEN}@github.com/mizorewww/homebrew-tap.git" "$tap_dir"
+
+          cat > "$tap_dir/Casks/rayon.rb" <<EOF
+          cask "rayon" do
+            version "${version}"
+            sha256 "${dmg_sha256}"
+
+            url "https://github.com/mizorewww/Rayon/releases/download/v#{version}/Rayon-#{version}.dmg"
+            name "Rayon"
+            desc "SSH terminal, SFTP and server monitor built on Ghostty"
+            homepage "https://github.com/mizorewww/Rayon"
+
+            conflicts_with cask: "rayon@nightly"
+            depends_on macos: :sequoia
+
+            app "Rayon.app"
+
+            zap trash: [
+              "~/Library/Application Support/me.mizorewww.rayon",
+              "~/Library/Caches/me.mizorewww.rayon",
+              "~/Library/HTTPStorages/me.mizorewww.rayon",
+              "~/Library/Preferences/me.mizorewww.rayon.plist",
+              "~/Library/Saved Application State/me.mizorewww.rayon.savedState",
+            ]
+          end
+          EOF
+
+          git -C "$tap_dir" config user.name "github-actions[bot]"
+          git -C "$tap_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$tap_dir" add Casks/rayon.rb
+          if git -C "$tap_dir" diff --cached --quiet; then
+            echo "Casks/rayon.rb is already at ${version}."
+            rm -rf "$tap_dir"
+            exit 0
+          fi
+          git -C "$tap_dir" commit -m "chore(rayon): update to ${version}"
+          for attempt in 1 2 3; do
+            if git -C "$tap_dir" push origin HEAD:main; then
+              break
+            fi
+            if [[ "$attempt" -eq 3 ]]; then
+              echo "::error::Failed to push to mizorewww/homebrew-tap after 3 attempts."
+              rm -rf "$tap_dir"
+              exit 1
+            fi
+            sleep 2
+            git -C "$tap_dir" pull --rebase origin main
+          done
+          rm -rf "$tap_dir"
 
       - name: Remove the signing keychain
         if: always()
