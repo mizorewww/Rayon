@@ -77,7 +77,31 @@ describe("dashboard", () => {
     expect(html).not.toContain("{{nonce}}");
   });
 
-  it("sums the range and leaves out every cell under ten", async () => {
+  it("shows single-report cells by default (minimumCount = 1)", async () => {
+    const single = withNonce(samples[0], 1);
+    single.appVersion = "3.0.0";
+    await post([single]);
+
+    const response = await get("/dashboard/api/summary?from=2000-01-01&to=2100-01-01", await token());
+    expect(response.status).toBe(200);
+    const data = (await response.json()) as {
+      minimumCount: number;
+      viewer: string;
+      daily: { bucket: string; count: number }[];
+      appVersions: { name: string; count: number }[];
+      metrics: { metric: string; bucket: string; count: number }[];
+      crashes: { kind: string; appVersion: string; count: number }[];
+    };
+    expect(data.viewer).toBe("admin@example.com");
+    expect(data.minimumCount).toBe(1);
+    expect(data.daily).toEqual([expect.objectContaining({ bucket: "usage", count: 1 })]);
+    expect(data.appVersions).toEqual([{ name: "3.0.0", count: 1 }]);
+    expect(data.metrics).toContainEqual({ metric: "usage.counts.terminalSessionsOpened", bucket: "6", count: 1 });
+    expect(data.crashes).toEqual([expect.objectContaining({ kind: "crash", appVersion: "5.2.0", count: 1 })]);
+    expect(JSON.stringify(data)).not.toContain("callStacks");
+  });
+
+  it("sums the range and leaves out every cell under ?min=10", async () => {
     // Thirteen diagnostics reports, three of them from a build that stays under the minimum, and four usage reports.
     const reports = Array.from({ length: 13 }, (_, i) => withNonce(samples[1], i));
     for (const r of reports.slice(10)) r.appVersion = "4.9.0";
@@ -85,10 +109,11 @@ describe("dashboard", () => {
     await post(reports.slice(10));
     await post(Array.from({ length: 4 }, (_, i) => withNonce(samples[0], 100 + i)));
 
-    const response = await get("/dashboard/api/summary?from=2000-01-01&to=2100-01-01", await token());
+    const response = await get("/dashboard/api/summary?from=2000-01-01&to=2100-01-01&min=10", await token());
     expect(response.status).toBe(200);
-    const data = (await response.json()) as Record<string, { count: number; [key: string]: unknown }[]> & { viewer: string };
+    const data = (await response.json()) as Record<string, { count: number; [key: string]: unknown }[]> & { viewer: string; minimumCount: number };
     expect(data.viewer).toBe("admin@example.com");
+    expect(data.minimumCount).toBe(10);
     for (const key of ["daily", "metrics", "appVersions", "osVersions", "platforms", "crashes"]) {
       expect(data[key].every((r) => r.count >= 10)).toBe(true);
     }
@@ -105,7 +130,7 @@ describe("dashboard", () => {
     expect(JSON.stringify(data)).not.toContain("callStacks");
   });
 
-  it("reveals nothing under ten by differencing two ranges", async () => {
+  it("reveals nothing under ?min=10 by differencing two ranges", async () => {
     // Five days of twenty reports, plus a rare build with a rare language
     // (two reports a day, three on the last) and a crash in two reports a day.
     // Over 11-01..05 each sums to ten or more, over 11-01..04 it does not, so
@@ -132,7 +157,7 @@ describe("dashboard", () => {
 
     const jwt = await token();
     const read = async (to: string) =>
-      (await (await get(`/dashboard/api/summary?from=2026-11-01&to=${to}`, jwt)).json()) as Record<string, { count: number }[]>;
+      (await (await get(`/dashboard/api/summary?from=2026-11-01&to=${to}&min=10`, jwt)).json()) as Record<string, { count: number }[]>;
     const [wide, narrow] = [await read("2026-11-05"), await read("2026-11-04")];
     const cells = (rows: { count: number }[]) =>
       new Map(rows.map(({ count, ...key }) => [JSON.stringify(key), count]));
@@ -157,10 +182,11 @@ describe("dashboard", () => {
     });
     expect((await post(looping)).status).toBe(200);
     const jwt = await token();
-    const read = async () => ((await (await get("/dashboard/api/summary", jwt)).json()) as { crashes: unknown[] }).crashes;
-    expect(await read()).toEqual([]);
+    const read = async (query = "") => ((await (await get(`/dashboard/api/summary${query}`, jwt)).json()) as { crashes: unknown[] }).crashes;
+    expect(await read()).toEqual([expect.objectContaining({ count: 9 })]);
+    expect(await read("?min=10")).toEqual([]);
     await post([withNonce(samples[1], 9)]);
-    expect(await read()).toEqual([expect.objectContaining({ count: 10 })]);
+    expect(await read("?min=10")).toEqual([expect.objectContaining({ count: 10 })]);
   });
 
   it("counts each crash item without a report id as a report of its own", async () => {
@@ -175,10 +201,13 @@ describe("dashboard", () => {
     expect(data.crashes).toEqual([{ kind: "crash", signature: "crash SIG 11", appVersion: "5.2.0", count: 10 }]);
   });
 
-  it("checks the range", async () => {
+  it("checks the range and minimum count", async () => {
     const jwt = await token();
     expect((await get("/dashboard/api/summary?from=2026-12-01&to=2026-11-01", jwt)).status).toBe(400);
     expect((await get("/dashboard/api/summary?from=yesterday", jwt)).status).toBe(400);
+    expect((await get("/dashboard/api/summary?min=0", jwt)).status).toBe(400);
+    expect((await get("/dashboard/api/summary?min=-3", jwt)).status).toBe(400);
+    expect((await get("/dashboard/api/summary?min=ten", jwt)).status).toBe(400);
   });
 
   it("leaves ingest outside", async () => {

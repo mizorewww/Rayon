@@ -197,10 +197,10 @@ document.addEventListener("pointermove", (e) => {
   tip.style.top = y + "px";
 });
 
-function barList(title, rows, total, note) {
+function barList(title, rows, total, note, suppressed) {
   const card = el('<div class="card"><h3>' + esc(title) + "</h3></div>");
   if (note) card.append(el('<p class="note">' + esc(note) + "</p>"));
-  if (!rows.length) { card.append(el('<p class="empty">No cell reaches the minimum.</p>')); return card; }
+  if (!rows.length) { card.append(el('<p class="empty">' + (suppressed ? "No cell reaches the minimum." : "No reports in this range.") + "</p>")); return card; }
   const max = Math.max(...rows.map((r) => r.count));
   const list = el('<div class="bars"></div>');
   for (const r of rows) {
@@ -217,14 +217,15 @@ function barList(title, rows, total, note) {
 }
 
 // Rows of one-hundred-percent stacks: each row is a metric, each segment a bucket share of `total`.
-function distribution(title, rows, total, labelOf, note) {
+function distribution(title, rows, total, labelOf, note, suppressed) {
+  const zeroLabel = suppressed ? "0 or hidden" : "0";
   const card = el('<div class="card"><h3>' + esc(title) + "</h3></div>");
   if (note) card.append(el('<p class="note">' + esc(note) + "</p>"));
-  if (!rows.length || !total) { card.append(el('<p class="empty">No cell reaches the minimum.</p>')); return card; }
+  if (!rows.length || !total) { card.append(el('<p class="empty">' + (suppressed ? "No cell reaches the minimum." : "No reports in this range.") + "</p>")); return card; }
   const buckets = [...new Set(rows.flatMap((r) => r.buckets.map((b) => b.bucket)))].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
   const color = (i) => "var(--seq-" + Math.min(6, Math.round(1 + (i * 5) / Math.max(1, buckets.length - 1))) + ")";
   const legend = el('<div class="legend"></div>');
-  legend.append(el("<span>0 or hidden</span>"));
+  legend.append(el("<span>" + zeroLabel + "</span>"));
   legend.lastElementChild.style.setProperty("--swatch", "var(--zero)");
   buckets.forEach((b, i) => {
     const s = el("<span>" + esc(labelOf(b)) + "</span>");
@@ -245,7 +246,7 @@ function distribution(title, rows, total, labelOf, note) {
       d.style.background = swatch;
       stack.append(d);
     };
-    part(rest, "0 or hidden", "var(--zero)");
+    part(rest, zeroLabel, "var(--zero)");
     for (const b of r.buckets) part(b.count, labelOf(b.bucket), color(buckets.indexOf(b.bucket)));
     grid.append(stack);
   }
@@ -259,8 +260,8 @@ function dailyChart(daily, from, to) {
   const by = new Map(days.map((d) => [d, { usage: 0, diagnostics: 0 }]));
   for (const r of daily) if (by.has(r.day)) by.get(r.day)[r.bucket] = r.count;
   const totals = days.map((d) => by.get(d).usage + by.get(d).diagnostics);
-  const max = Math.max(10, ...totals);
-  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const max = Math.max(4, ...totals);
+  const step = max < 10 ? 4 : Math.pow(10, Math.floor(Math.log10(max)));
   const top = Math.ceil(max / step) * step;
   // Drawn at the card's own width, so labels keep their size on a phone.
   const W = Math.max(300, $("content").clientWidth - 34), H = W < 600 ? 200 : 240, L = 44, R = 8, T = 8, B = 26;
@@ -335,56 +336,57 @@ function render(data) {
   content.append(dailyChart(data.daily, data.from, data.to));
 
   const total = usageReports + diagnosticReports;
-  section("Who reports", "Report-days over the range. Versions with fewer than " + data.minimumCount + " reports are folded into other.");
+  const suppressed = data.minimumCount > 1;
+  section("Who reports", suppressed ? "Report-days over the range. Versions with fewer than " + data.minimumCount + " reports are folded into other." : "Report-days over the range.");
   grid(
-    barList("App version", data.appVersions, total),
-    barList("Platform", data.platforms, total),
-    barList("OS version", data.osVersions, total),
-    barList("Device class", named("deviceClass"), total),
-    barList("Language", named("language"), total),
-    barList("Region group", named("regionGroup"), total),
-    barList("Channel", named("channel"), total),
-    barList("Telemetry level", named("level").map((r) => ({ name: "Level " + r.name, count: r.count })), total),
+    barList("App version", data.appVersions, total, null, suppressed),
+    barList("Platform", data.platforms, total, null, suppressed),
+    barList("OS version", data.osVersions, total, null, suppressed),
+    barList("Device class", named("deviceClass"), total, null, suppressed),
+    barList("Language", named("language"), total, null, suppressed),
+    barList("Region group", named("regionGroup"), total, null, suppressed),
+    barList("Channel", named("channel"), total, null, suppressed),
+    barList("Telemetry level", named("level").map((r) => ({ name: "Level " + r.name, count: r.count })), total, null, suppressed),
   );
 
   const rows = (prefix) => family(prefix).map((m) => ({ name: pretty(m.slice(prefix.length + 1)), buckets: take(m).slice().sort((a, b) => Number(a.bucket) - Number(b.bucket)) }));
   const flags = (prefix) => family(prefix).map((m) => ({ name: pretty(m.slice(prefix.length + 1)), count: count(m, "true") })).filter((r) => r.count).sort((a, b) => b.count - a.count);
   const byCount = (b) => countLabels[b] || b;
   section("Feature usage", "Share of the " + fmt.format(usageReports) + " usage reports by how often each feature was used that day.");
-  const features = distribution("Features", rows("usage.counts"), usageReports, byCount);
+  const features = distribution("Features", rows("usage.counts"), usageReports, byCount, null, suppressed);
   features.classList.add("wide");
   grid(features);
   grid(
-    distribution("Connection outcomes", rows("usage.connectionOutcome"), usageReports, byCount),
-    distribution("Port forwards started", rows("usage.portForwardsStarted"), usageReports, byCount),
-    barList("Authentication methods used", flags("usage.authMethodUsed"), usageReports),
-    barList("Key types held", flags("usage.keyTypes"), usageReports),
+    distribution("Connection outcomes", rows("usage.connectionOutcome"), usageReports, byCount, null, suppressed),
+    distribution("Port forwards started", rows("usage.portForwardsStarted"), usageReports, byCount, null, suppressed),
+    barList("Authentication methods used", flags("usage.authMethodUsed"), usageReports, null, suppressed),
+    barList("Key types held", flags("usage.keyTypes"), usageReports, null, suppressed),
   );
 
   const toggles = ["usage.iCloudSyncEnabled", "usage.customTheme"].map((m) => ({ name: pretty(m.slice(6)), count: count(m, "true") })).filter((r) => r.count);
   section("Settings", "Share of usage reports.");
   grid(
-    barList("Turned on", toggles, usageReports),
-    barList("Redaction mode", named("usage.redactionMode"), usageReports),
-    distribution("Library and habit", ["usage.savedHosts", "usage.identities", "usage.activeDaysLast28"].filter((m) => metrics.has(m)).map((m) => ({ name: pretty(m.slice(6)), buckets: take(m).slice().sort((a, b) => Number(a.bucket) - Number(b.bucket)) })), usageReports, byCount),
+    barList("Turned on", toggles, usageReports, null, suppressed),
+    barList("Redaction mode", named("usage.redactionMode"), usageReports, null, suppressed),
+    distribution("Library and habit", ["usage.savedHosts", "usage.identities", "usage.activeDaysLast28"].filter((m) => metrics.has(m)).map((m) => ({ name: pretty(m.slice(6)), buckets: take(m).slice().sort((a, b) => Number(a.bucket) - Number(b.bucket)) })), usageReports, byCount, null, suppressed),
   );
 
   section("Detail (level 3)", "Share of the " + fmt.format(detailReports) + " level 3 reports.");
   grid(
-    distribution("Connect latency", rows("detail.connectLatency"), detailReports, byCount),
-    distribution("Remote OS family", rows("detail.remoteOSFamily"), detailReports, byCount),
+    distribution("Connect latency", rows("detail.connectLatency"), detailReports, byCount, null, suppressed),
+    distribution("Remote OS family", rows("detail.remoteOSFamily"), detailReports, byCount, null, suppressed),
     ...family("detail.metrics").map((m) => {
       const key = m.slice("detail.metrics.".length);
-      return distribution(pretty(key), [{ name: pretty(key), buckets: take(m).slice().sort((a, b) => Number(a.bucket) - Number(b.bucket)) }], detailReports, (b) => "≥ " + fmt.format(Number(b)) + (units[key] || ""));
+      return distribution(pretty(key), [{ name: pretty(key), buckets: take(m).slice().sort((a, b) => Number(a.bucket) - Number(b.bucket)) }], detailReports, (b) => "≥ " + fmt.format(Number(b)) + (units[key] || ""), null, suppressed);
     }),
   );
 
-  section("Crashes and hangs", "Items by signature: kind, exception and the first app frame. Groups under " + data.minimumCount + " items are left out.");
-  grid(barList("Diagnostics by kind", crashes));
-  const table = el('<div class="card scroll"><table><thead><tr><th>Signature</th><th>Kind</th><th>App version</th><th class="n">Items</th></tr></thead><tbody></tbody></table></div>');
+  section("Crashes and hangs", "Items by signature: kind, exception and the first app frame." + (suppressed ? " Groups under " + data.minimumCount + " reports are left out." : ""));
+  grid(barList("Diagnostics by kind", crashes, 0, null, suppressed));
+  const table = el('<div class="card scroll"><table><thead><tr><th>Signature</th><th>Kind</th><th>App version</th><th class="n">Reports</th></tr></thead><tbody></tbody></table></div>');
   const body = table.querySelector("tbody");
   for (const c of data.crashes) body.append(el("<tr><td><code>" + esc(c.signature || c.kind) + "</code></td><td>" + esc(c.kind) + "</td><td>" + esc(c.appVersion) + '</td><td class="n">' + fmt.format(c.count) + "</td></tr>"));
-  if (!data.crashes.length) body.append(el('<tr><td colspan="4" class="empty">No group reaches the minimum.</td></tr>'));
+  if (!data.crashes.length) body.append(el('<tr><td colspan="4" class="empty">' + (suppressed ? "No group reaches the minimum." : "No crashes or hangs in this range.") + "</td></tr>"));
   content.append(table);
 
   used.add("reports");
@@ -395,7 +397,9 @@ function render(data) {
     for (const m of rest) for (const b of metrics.get(m)) t.querySelector("tbody").append(el("<tr><td>" + esc(m) + "</td><td>" + esc(b.bucket) + '</td><td class="n">' + fmt.format(b.count) + "</td></tr>"));
     content.append(t);
   }
-  $("footer").textContent = "Cells under " + data.minimumCount + " reports are left out everywhere, so parts may not add up to totals. Days are UTC.";
+  $("footer").textContent = suppressed
+    ? "Cells under " + data.minimumCount + " reports are left out everywhere, so parts may not add up to totals. Days are UTC."
+    : "Days are UTC.";
 }
 
 function setPreset(days) {
@@ -410,14 +414,16 @@ async function load() {
   $("status").className = "status";
   $("status").textContent = "Loading…";
   try {
-    const response = await fetch("/dashboard/api/summary?from=" + from + "&to=" + to, { credentials: "same-origin", headers: { accept: "application/json" } });
+    const min = new URLSearchParams(location.search).get("min");
+    const query = "from=" + from + "&to=" + to + (min !== null ? "&min=" + encodeURIComponent(min) : "");
+    const response = await fetch("/dashboard/api/summary?" + query, { credentials: "same-origin", headers: { accept: "application/json" } });
     if (response.status === 403 || response.redirected) { location.reload(); return; }
     if (!response.ok) throw new Error("HTTP " + response.status);
     const data = await response.json();
     $("viewer").textContent = data.viewer;
     render(data);
     $("status").textContent = "";
-    history.replaceState(null, "", "#" + from + "/" + to);
+    history.replaceState(null, "", location.search + "#" + from + "/" + to);
   } catch (error) {
     $("status").className = "status error";
     $("status").textContent = "Could not load the summary (" + error.message + ").";

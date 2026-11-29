@@ -2,8 +2,8 @@
 // front of /dashboard* and signs in the members of the Access group; this
 // Worker checks Access's token again, so a gap in the Access application
 // never opens the data. The summary holds only range sums of per-day cells
-// that reach the minimum, as the aggregates export thresholds each day; no
-// report or crash item leaves the database.
+// that reach the minimum (?min= overrides the default); no report or crash
+// item leaves the database.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import page from "./dashboard.html";
 
@@ -36,16 +36,26 @@ async function viewer(request: Request, env: DashboardEnv): Promise<string | und
 const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
 const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 
-async function summary(url: URL, env: DashboardEnv, minimumCount: number, email: string): Promise<Response> {
+export function parseMinimumCount(url: URL, fallback: number): number | null {
+  const raw = url.searchParams.get("min");
+  if (raw === null) return fallback;
+  if (!/^[1-9]\d*$/.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+async function summary(url: URL, env: DashboardEnv, defaultMinimumCount: number, email: string): Promise<Response> {
   const from = url.searchParams.get("from") ?? utcDay(new Date(Date.now() - 29 * 86_400_000));
   const to = url.searchParams.get("to") ?? utcDay(new Date());
   if (!isDay(from) || !isDay(to) || from > to) return Response.json({ error: "from and to are YYYY-MM-DD, from first" }, { status: 400 });
+  const minimumCount = parseMinimumCount(url, defaultMinimumCount);
+  if (minimumCount === null) return Response.json({ error: "min is an integer >= 1" }, { status: 400 });
 
-  // Every cell is thresholded per day before it enters a range total, so no
-  // range differs from another by a day's cell under the minimum: subtracting
-  // two overlapping ranges gives back only sums of cells the per-day view
-  // shows anyway. Versions under the minimum on a day fold into "other" that
-  // day, for the same reason.
+  // Every cell is thresholded per day before it enters a range total, so when
+  // minimumCount > 1 no range differs from another by a day's cell under the
+  // minimum: subtracting two overlapping ranges gives back only sums of cells
+  // the per-day view shows anyway. Versions under the minimum on a day fold
+  // into "other" that day, for the same reason.
   const inRange = "day BETWEEN ?1 AND ?2";
   const reports = `metric = 'reports' AND ${inRange}`;
   const share = (name: string) =>
@@ -83,11 +93,11 @@ async function summary(url: URL, env: DashboardEnv, minimumCount: number, email:
   );
 }
 
-export async function dashboard(request: Request, url: URL, env: DashboardEnv, minimumCount: number): Promise<Response> {
+export async function dashboard(request: Request, url: URL, env: DashboardEnv, defaultMinimumCount: number): Promise<Response> {
   const email = await viewer(request, env);
   if (email === undefined) return new Response(null, { status: 403 });
   if (request.method !== "GET") return new Response(null, { status: 405 });
-  if (url.pathname === "/dashboard/api/summary") return summary(url, env, minimumCount, email);
+  if (url.pathname === "/dashboard/api/summary") return summary(url, env, defaultMinimumCount, email);
   if (url.pathname !== "/dashboard" && url.pathname !== "/dashboard/") return new Response(null, { status: 404 });
   const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
   return new Response(page.replaceAll("{{nonce}}", nonce), {
