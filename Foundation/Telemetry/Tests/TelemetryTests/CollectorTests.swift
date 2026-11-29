@@ -35,7 +35,9 @@ final class CollectorTests: XCTestCase {
             root: root,
             sender: TelemetrySender(endpoint: URL(string: "https://telemetry.test/v1/reports")!, configuration: configuration),
             now: { [clock] in clock.date },
-            coinFlip: { detailed }
+            coinFlip: { detailed },
+            initialSyncDelay: .seconds(3600),
+            debounceSyncDelay: .seconds(3600)
         )
         await collector.configure(environment: Samples.environment, snapshot: .empty, level: level)
         return collector
@@ -169,7 +171,30 @@ final class CollectorTests: XCTestCase {
         XCTAssertEqual(TelemetrySender.backoff(afterFailures: 30), .seconds(6 * 3600))
     }
 
+    private func nextSent(
+        _ iterator: inout AsyncStream<TelemetryReport>.Iterator,
+        continuation: AsyncStream<TelemetryReport>.Continuation,
+        timeout: Duration = .seconds(5),
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws -> TelemetryReport {
+        let watchdog = Task {
+            try await Task.sleep(for: timeout)
+            continuation.finish()
+        }
+        defer { watchdog.cancel() }
+        guard let report = await iterator.next() else {
+            XCTFail("Timed out waiting for telemetry report to finish sending", file: file, line: line)
+            throw CancellationError()
+        }
+        return report
+    }
+
     func testInitialPresenceAndDebouncedSameDaySync() async throws {
+        let (sentStream, sentContinuation) = AsyncStream.makeStream(of: TelemetryReport.self)
+        defer { sentContinuation.finish() }
+        var sentIterator = sentStream.makeAsyncIterator()
+
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubProtocol.self]
         let collector = TelemetryCollector(
@@ -177,33 +202,40 @@ final class CollectorTests: XCTestCase {
             sender: TelemetrySender(endpoint: URL(string: "https://telemetry.test/v1/reports")!, configuration: configuration),
             now: { [clock] in clock.date },
             coinFlip: { false },
-            initialSyncDelay: .milliseconds(30),
-            debounceSyncDelay: .milliseconds(50),
-            sendingAllowed: { true }
+            initialSyncDelay: .milliseconds(20),
+            debounceSyncDelay: .milliseconds(200),
+            sendingAllowed: { true },
+            onDidSend: { sentContinuation.yield($0) }
         )
         await collector.configure(environment: Samples.environment, snapshot: .empty, level: .usage)
         await collector.rollOver(snapshot: TelemetrySnapshot(savedHosts: 2, identities: 1, keyTypes: [.ed25519], iCloudSyncEnabled: false, customTheme: false, redactionMode: .none))
 
-        // Within the initial delay, today's presence report is queued and sent automatically.
-        try await Task.sleep(for: .milliseconds(80))
+        // After the initial delay, today's presence report is queued, sent, and persisted to last-sent.json.
+        let streamedFirst = try await nextSent(&sentIterator, continuation: sentContinuation)
         XCTAssertEqual(StubProtocol.bodies.count, 1)
         let rawFirst = await collector.lastSent()
         let firstSent = try XCTUnwrap(rawFirst)
+        XCTAssertEqual(firstSent, streamedFirst)
         XCTAssertEqual(firstSent.usage?.counts[.terminalSessionsOpened], .zero)
 
-        // Opening 6 terminals changes the bucket (0 -> 6), triggering a debounced update with the same nonce.
+        // Opening 6 terminals changes the bucket (0 -> 6), triggering one debounced update with the same nonce.
         for _ in 0 ..< 6 { await collector.record(.feature(.terminalSessionsOpened)) }
-        try await Task.sleep(for: .milliseconds(90))
+        let streamedSecond = try await nextSent(&sentIterator, continuation: sentContinuation)
         XCTAssertEqual(StubProtocol.bodies.count, 2)
         let rawSecond = await collector.lastSent()
         let secondSent = try XCTUnwrap(rawSecond)
+        XCTAssertEqual(secondSent, streamedSecond)
         XCTAssertEqual(secondSent.nonce, firstSent.nonce)
         XCTAssertEqual(secondSent.usage?.counts[.terminalSessionsOpened], .some)
 
-        // Opening 2 more terminals (6 -> 8) stays in bucket .some, so nothing is queued or sent.
+        // Opening 2 more terminals (6 -> 8) stays in bucket .some, so nothing is scheduled, queued, or sent.
         await collector.record(.feature(.terminalSessionsOpened))
         await collector.record(.feature(.terminalSessionsOpened))
-        try await Task.sleep(for: .milliseconds(90))
+        let hasScheduled = await collector.hasScheduledSync
+        let pending = await collector.pending()
+        XCTAssertFalse(hasScheduled)
+        XCTAssertTrue(pending.isEmpty)
+        try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(StubProtocol.bodies.count, 2)
     }
 }

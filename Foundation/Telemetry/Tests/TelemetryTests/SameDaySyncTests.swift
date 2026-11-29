@@ -19,6 +19,8 @@ struct SameDaySyncTests {
             sender: TelemetrySender(endpoint: URL(string: "https://telemetry.test/v1/reports")!, configuration: .ephemeral),
             now: now,
             coinFlip: { false },
+            initialSyncDelay: .seconds(3600),
+            debounceSyncDelay: .seconds(3600),
             sendingAllowed: { false }
         )
         await collector.configure(environment: environment, snapshot: .empty, level: .usage)
