@@ -56,7 +56,7 @@ public struct UsageBar: View {
         .frame(height: height)
         .background(Capsule().fill(Color.rxSurfaceSunken))
         .clipShape(Capsule())
-        .animation(.easeOut(duration: 0.3), value: segments.map(\.fraction))
+        .animation(.easeOut(duration: 0.28), value: segments.map(\.fraction))
         .accessibilityElement()
         .accessibilityValue(accessibilityValue)
     }
@@ -88,7 +88,7 @@ public struct SplitBar: View {
             cornerRadius: RX.Radius.sm
         )
         .frame(height: 20)
-        .animation(.easeOut(duration: 0.3), value: values)
+        .animation(.easeOut(duration: 0.28), value: values)
     }
 }
 
@@ -261,6 +261,7 @@ public struct CoreTile: View {
                 Text(index, format: .number)
                 Spacer(minLength: 0)
                 Text(RXFormat.percent(percent))
+                    .contentTransition(.numericText())
             }
             .font(.caption2.weight(.medium).monospacedDigit())
             .foregroundStyle(fraction > 0.7 ? Color.white : Color.rxInkSecondary)
@@ -268,7 +269,7 @@ public struct CoreTile: View {
             .padding(.top, 4)
         }
         .frame(height: height)
-        .animation(.easeOut(duration: 0.3), value: percent)
+        .animation(.easeOut(duration: 0.28), value: percent)
         .accessibilityElement()
         .accessibilityLabel(Text("Core \(index), \(RXFormat.percent(percent)) percent", bundle: .module))
     }
@@ -279,8 +280,10 @@ public struct RXProgressBar: View {
     let fraction: Double
     public init(_ fraction: Double) { self.fraction = fraction }
     public var body: some View {
-        ProgressView(value: min(1, max(0, fraction.isFinite ? fraction : 0)))
+        let clamped = min(1, max(0, fraction.isFinite ? fraction : 0))
+        ProgressView(value: clamped)
             .progressViewStyle(.linear)
             .tint(.rxAccent)
+            .animation(.easeOut(duration: 0.28), value: clamped)
     }
 }

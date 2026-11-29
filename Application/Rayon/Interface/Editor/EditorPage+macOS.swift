@@ -53,23 +53,28 @@
             } header: {
                 PageTitle(redaction == .all ? "Editor" : "\(context.machine.name)", subtitle: "\(subtitle)")
             } content: {
-                if workspace.documents.isEmpty {
-                    VStack(spacing: RX.Space.s4) {
-                        ContentUnavailableView {
-                            Label("No file open", systemImage: "square.and.pencil")
-                        } description: {
-                            Text("Double-click a text file in Files, or open one by its path.")
-                        } actions: {
-                            Button("Open File…") { openPrompt = true }
-                                .buttonStyle(.borderedProminent)
+                Group {
+                    if workspace.documents.isEmpty {
+                        VStack(spacing: RX.Space.s4) {
+                            ContentUnavailableView {
+                                Label("No file open", systemImage: "square.and.pencil")
+                            } description: {
+                                Text("Double-click a text file in Files, or open one by its path.")
+                            } actions: {
+                                Button("Open File…") { openPrompt = true }
+                                    .buttonStyle(.borderedProminent)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .rxCard()
+                            Spacer()
                         }
-                        .frame(maxWidth: .infinity)
-                        .rxCard()
-                        Spacer()
+                        .transition(.opacity)
+                    } else {
+                        editor
+                            .transition(.opacity)
                     }
-                } else {
-                    editor
                 }
+                .animation(.easeOut(duration: 0.18), value: workspace.documents.isEmpty)
             }
             .focusedSceneValue(\.editorCommands, EditorCommandActions(
                 save: current?.isEdited == true && current?.saving == false ? { current?.save() } : nil,
@@ -135,14 +140,16 @@
                                     workspace: workspace
                                 )
                             )
+                            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
                         }
                     }
                     .padding(.horizontal, RX.Space.s2)
+                    .animation(.rxMove, value: workspace.documents.map(\.id))
                 }
                 .frame(height: 36)
                 .onChange(of: workspace.selection) { selected in
                     guard let selected else { return }
-                    withAnimation(.snappy(duration: 0.18)) { proxy.scrollTo(selected) }
+                    withAnimation(.rxMove) { proxy.scrollTo(selected) }
                 }
             }
         }
@@ -190,26 +197,22 @@
                         }
                         .buttonStyle(.plain)
                         .help("Close \(document.name)")
+                        .transition(.opacity)
                     } else if document.isEdited {
                         Circle()
                             .fill(Color.rxInkSecondary)
                             .frame(width: 7, height: 7)
+                            .transition(.scale.combined(with: .opacity))
                             .accessibilityLabel("Edited")
                     }
                 }
                 .frame(width: 16, height: 16)
                 .padding(.trailing, RX.Space.s1)
+                .animation(.rxQuick, value: hovered)
+                .animation(.rxQuick, value: document.isEdited)
             }
             .frame(height: 26)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                        .fill(Color.rxRowSelected)
-                } else if hovered {
-                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                        .fill(Color.rxRowHover)
-                }
-            }
+            .rxRowBackground(selected: selected, hovered: hovered)
             .onHover { hovered = $0 }
         }
     }

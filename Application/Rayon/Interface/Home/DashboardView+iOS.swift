@@ -45,18 +45,21 @@
                             uniquingKeysWith: { first, _ in first }
                         )
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: RX.Space.s3)], spacing: RX.Space.s3) {
-                            ForEach(store.machines) { machine in
+                            ForEach(Array(store.machines.enumerated()), id: \.element.id) { index, machine in
                                 ServerTile(
                                     machine: machine,
                                     monitorSession: sessionsByMachine[machine.id]
                                 )
+                                .rxRise(index)
                             }
                         }
+                        .animation(.rxMove, value: store.machines.map(\.id))
                     }
                 }
                 .padding(RX.Space.s4)
             }
             .scrollContentBackground(.hidden)
+            .rxStaggerScope()
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle("Dashboard")
             .toolbar {
@@ -134,6 +137,8 @@
                 UsageBar(fraction: percent / 100, color: color)
                 Text("\(RXFormat.percent(percent))%")
                     .font(.footnote.weight(.semibold).monospacedDigit())
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.22), value: RXFormat.percent(percent))
                     .frame(width: 36, alignment: .trailing)
             }
         }

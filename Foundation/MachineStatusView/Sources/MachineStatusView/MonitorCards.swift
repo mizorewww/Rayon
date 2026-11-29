@@ -75,6 +75,7 @@ public struct ProcessorCard: View {
             if showCores, hasCores {
                 CoreGrid(cores: processor.cores)
                     .padding(.top, RX.Space.s4)
+                    .transition(.opacity)
             } else {
                 UsageBar([
                     .init(.init("User", bundle: .module), Double(summary.sumUser) / 100, .rxAccent),
@@ -90,8 +91,10 @@ public struct ProcessorCard: View {
                     .init(.init("Nice", bundle: .module), value: RXFormat.oneDecimal(Double(summary.sumNice)), unit: "%", swatch: .rxControlBorder),
                 ])
                 .padding(.top, RX.Space.s5)
+                .transition(.opacity)
             }
         }
+        .animation(.rxQuick, value: showCores)
         .rxCard()
     }
 }
@@ -182,6 +185,7 @@ public struct MemoryCard: View {
                 .padding(.top, RX.Space.s3)
             }
         }
+        .animation(.rxQuick, value: showSwap)
         .rxCard()
     }
 
@@ -269,6 +273,8 @@ struct UsageListRow<Bar: View>: View {
                 Text(value)
                     .font(.rxHelp.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.rxInk)
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.22), value: value)
                 if !detail.isEmpty {
                     Text(verbatim: "· \(detail)")
                         .font(.rxHelp.monospacedDigit())
@@ -413,6 +419,7 @@ public struct ProcessesCard: View {
                 .padding(.top, RX.Space.s2)
             }
         }
+        .animation(.rxQuick, value: byMemory)
         .rxCard()
     }
 }
@@ -466,6 +473,8 @@ struct ProcessRow: View {
             .font((emphasized ? Font.rxHelp.weight(.semibold) : Font.rxHelp).monospacedDigit())
             .foregroundStyle(emphasized ? Color.rxInk : Color.rxInkSecondary)
             .lineLimit(1)
+            .contentTransition(.numericText())
+            .animation(.snappy(duration: 0.22), value: text)
     }
 }
 
@@ -531,6 +540,8 @@ struct GPURow: View {
             Text(verbatim: "\(RXFormat.percent(percent))%")
                 .font(.rxHelp.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.rxInk)
+                .contentTransition(.numericText())
+                .animation(.snappy(duration: 0.22), value: RXFormat.percent(percent))
                 .frame(width: 40, alignment: .trailing)
         }
     }

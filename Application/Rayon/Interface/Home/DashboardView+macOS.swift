@@ -24,6 +24,7 @@
                     .frame(maxWidth: .infinity)
             }
             .scrollContentBackground(.hidden)
+            .rxStaggerScope()
         }
 
         @ViewBuilder var serversSection: some View {
@@ -54,15 +55,19 @@
                         columns: [GridItem(.adaptive(minimum: 310), spacing: RX.Space.s4)],
                         spacing: RX.Space.s4
                     ) {
-                        ForEach(store.machines) { machine in
+                        ForEach(Array(store.machines.enumerated()), id: \.element.id) { index, machine in
                             ServerTile(
                                 machine: machine,
                                 isConnected: connectedIDs.contains(machine.id),
                                 monitorSession: sessionsByMachine[machine.id]
                             )
+                            .rxRise(index)
+                            .transition(.opacity.combined(with: .scale(scale: 0.97)))
                         }
                         NewServerTile()
+                            .rxRise(store.machines.count)
                     }
+                    .animation(.rxMove, value: store.machines.map(\.id))
                 }
             }
         }
@@ -128,6 +133,7 @@
                                 .transition(.scale.combined(with: .opacity))
                         }
                     }
+                    .animation(.rxQuick, value: isConnected)
                     Spacer(minLength: RX.Space.s2)
                     Group {
                         if let cpu = state.cpu, let memory = state.memory {
@@ -135,23 +141,23 @@
                                 tileBar("CPU", percent: cpu, color: .rxAccent)
                                 tileBar("Memory", percent: memory, color: .rxSeries2)
                             }
+                            .transition(.opacity)
                         } else {
                             VStack(spacing: 6) {
                                 infoRow("Last used", RXFormat.relative(machine.lastConnection))
                                 infoRow("Identity", identityName)
                             }
+                            .transition(.opacity)
                         }
                     }
+                    .animation(.easeOut(duration: 0.22), value: state.cpu != nil)
                     Spacer(minLength: RX.Space.s3)
                     actions(offline: offline)
                 }
                 .frame(height: serverTileHeight - RX.Space.s4 * 2)
             }
             .rxCard()
-            .overlay(
-                RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
-                    .strokeBorder(Color.rxAccent.opacity(hovered ? 0.35 : 0), lineWidth: 1)
-            )
+            .rxCardHover(hovered)
             .contentShape(RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous))
             .onHover { hovered = $0 }
             .onTapGesture { if !offline { connect() } }
@@ -228,6 +234,7 @@
                 Text("\(RXFormat.percent(percent))%")
                     .font(.callout.weight(.semibold).monospacedDigit())
                     .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.22), value: RXFormat.percent(percent))
                     .frame(width: 36, alignment: .trailing)
             }
             .frame(height: 16)
@@ -262,6 +269,7 @@
                 VStack(spacing: RX.Space.s2) {
                     Image(systemName: "plus")
                         .font(.title2.weight(.medium))
+                        .scaleEffect(hovered ? 1.12 : 1)
                     Text("New Server")
                         .font(.rxBody)
                 }
@@ -280,6 +288,7 @@
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .rxCardHover(hovered)
             .onHover { hovered = $0 }
             .help("Add a server")
         }

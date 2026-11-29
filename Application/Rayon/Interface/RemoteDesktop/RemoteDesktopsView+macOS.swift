@@ -39,9 +39,13 @@
             } content: {
                 VStack(alignment: .leading, spacing: RX.Space.s6) {
                     serversCard
+                        .rxRise(0)
                     nearbyCard
+                        .rxRise(1)
                     uuCard
+                        .rxRise(2)
                 }
+                .rxStaggerScope()
                 .onAppear { nearby.start() }
                 .onDisappear { nearby.stop() }
             }
@@ -105,9 +109,11 @@
                 } else {
                     ForEach(nearby.hosts) { host in
                         NearbyHostRow(host: host)
+                            .transition(.opacity)
                     }
                 }
             }
+            .animation(.rxMove, value: nearby.hosts.map(\.id))
             .rxCard(padding: RX.Space.s2)
         }
 

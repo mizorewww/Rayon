@@ -108,8 +108,10 @@
                     }
                     if context.isProgressRunning, !context.processConnection {
                         TransferCard(context: context)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
+                .animation(.rxMove, value: context.isProgressRunning && !context.processConnection)
             }
             .onDrop(of: [.fileURL], isTargeted: $dropTargeted, perform: browser.upload(dropped:))
             .overlay {
@@ -124,8 +126,10 @@
                         )
                         .padding(RX.Space.s4)
                         .allowsHitTesting(false)
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 }
             }
+            .animation(.rxQuick, value: dropTargeted)
             .focusedSceneValue(\.fileBrowserCommands, browser.commands)
             // Edit › Delete… (⌘⌫) deletes the chosen files.
             .focusedSceneValue(\.deleteSelection, browser.selection.isEmpty || !browser.ready ? nil : { browser.delete(browser.selectedFiles) })

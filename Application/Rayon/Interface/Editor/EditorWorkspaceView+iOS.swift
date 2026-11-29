@@ -120,15 +120,17 @@
                                     workspace: workspace
                                 )
                             )
+                            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
                         }
                     }
                     .padding(.horizontal, RX.Space.s2)
+                    .animation(.rxMove, value: workspace.documents.map(\.id))
                 }
                 .frame(height: 40)
                 .background(Color.rxSurface)
                 .onChange(of: workspace.selection) { selected in
                     guard let selected else { return }
-                    withAnimation(.snappy(duration: 0.18)) { proxy.scrollTo(selected) }
+                    withAnimation(.rxMove) { proxy.scrollTo(selected) }
                 }
             }
         }

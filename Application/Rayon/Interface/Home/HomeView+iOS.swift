@@ -80,6 +80,7 @@
         }
 
         var body: some View {
+            let parsed = parsed
             let savedServer = savedServer
             let canConnect = parsed != nil || savedServer != nil
             VStack(spacing: RX.Space.s3) {
@@ -113,6 +114,8 @@
                         }
                         .disabled(!canConnect)
                         .opacity(canConnect ? 1 : 0.35)
+                        .scaleEffect(canConnect ? 1 : 0.94)
+                        .animation(.rxQuick, value: canConnect)
                         .accessibilityLabel("Connect")
                     }
                     .padding(.leading, RX.Space.s4)
@@ -125,31 +128,48 @@
                             .overlay(Capsule().strokeBorder(Color.rxHairline, lineWidth: 0.75))
                             .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
                     )
-                    if let suggestion {
-                        Button {
-                            command = suggestion
-                            connect()
-                        } label: {
-                            Text("Did you mean “\(suggestion)”?")
-                                .font(.system(.footnote, design: .rounded))
-                                .foregroundStyle(.rxInkSecondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .padding(.horizontal, 10)
-                                .frame(height: 28)
-                                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.regularMaterial))
+                    ZStack {
+                        if let suggestion {
+                            Button {
+                                command = suggestion
+                                connect()
+                            } label: {
+                                Text("Did you mean “\(suggestion)”?")
+                                    .font(.system(.footnote, design: .rounded))
+                                    .foregroundStyle(.rxInkSecondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .padding(.horizontal, 10)
+                                    .frame(height: 28)
+                                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.regularMaterial))
+                            }
+                            .buttonStyle(.plain)
+                            .transition(.opacity.combined(with: .scale(scale: 0.95)))
                         }
-                        .buttonStyle(.plain)
                     }
+                    .animation(.rxQuick, value: suggestion)
                 }
                 .frame(maxWidth: 480)
-                if let savedServer {
-                    Label("\(savedServer.name) · \(savedServerTarget(savedServer))", systemImage: "server.rack")
-                        .font(.rxCode)
-                        .foregroundStyle(.rxInkSecondary)
-                        .lineLimit(1)
-                        .accessibilityLabel("Connects to the saved server \(savedServer.name)")
+                ZStack {
+                    if let parsed {
+                        HStack(spacing: 6) {
+                            QuickConnectPill(systemImage: "person", value: parsed.username, tint: .rxAccent)
+                            QuickConnectPill(systemImage: "network", value: parsed.remoteAddress, tint: .rxSeries2)
+                            QuickConnectPill(systemImage: "number", value: parsed.remotePort, tint: .rxInkSecondary)
+                        }
+                        .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                    } else if let savedServer {
+                        Label("\(savedServer.name) · \(savedServerTarget(savedServer))", systemImage: "server.rack")
+                            .font(.rxCode)
+                            .foregroundStyle(.rxInkSecondary)
+                            .lineLimit(1)
+                            .accessibilityLabel("Connects to the saved server \(savedServer.name)")
+                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                    }
                 }
+                .frame(minHeight: 28)
+                .animation(.rxQuick, value: parsed)
+                .animation(.rxQuick, value: savedServer?.id)
                 Button {
                     remembersCommands.toggle()
                 } label: {
@@ -196,6 +216,29 @@
                 for: command,
                 in: store.recentRecord.lazy.map(\.equivalentSSHCommand)
             )
+        }
+    }
+
+    private struct QuickConnectPill: View {
+        let systemImage: String
+        let value: String
+        let tint: Color
+
+        var body: some View {
+            HStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(tint)
+                Text(value)
+                    .font(.rxCode.weight(.medium))
+                    .foregroundStyle(.rxInk)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 24)
+            .background(Capsule().fill(tint.opacity(0.12)))
+            .overlay(Capsule().strokeBorder(tint.opacity(0.25), lineWidth: 0.5))
         }
     }
 

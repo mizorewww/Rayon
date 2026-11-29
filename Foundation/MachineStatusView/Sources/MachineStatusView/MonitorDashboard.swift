@@ -30,14 +30,15 @@ public struct MonitorDashboard: View {
                 rightColumn
             }
         }
+        .rxStaggerScope()
     }
 
     var leftColumn: some View {
         VStack(spacing: RX.Space.s4) {
-            SystemCard(session: session)
-            ProcessorCard(session: session)
-            MemoryCard(session: session)
-            DiskCard(session: session)
+            SystemCard(session: session).rxRise(0)
+            ProcessorCard(session: session).rxRise(2)
+            MemoryCard(session: session).rxRise(4)
+            DiskCard(session: session).rxRise(6)
         }
         .frame(maxWidth: .infinity)
     }
@@ -48,9 +49,10 @@ public struct MonitorDashboard: View {
                 ThroughputCard(session: session, direction: .receive)
                 ThroughputCard(session: session, direction: .transmit)
             }
-            NetworkCard(session: session)
-            ProcessesCard(session: session)
-            GraphicsCard(session: session)
+            .rxRise(1)
+            NetworkCard(session: session).rxRise(3)
+            ProcessesCard(session: session).rxRise(5)
+            GraphicsCard(session: session).rxRise(7)
         }
         .frame(maxWidth: .infinity)
     }

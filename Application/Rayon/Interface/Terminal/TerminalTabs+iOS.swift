@@ -37,9 +37,10 @@
                             }
                         }
                         .padding(.vertical, 2)
+                        .animation(.rxMove, value: current.tabSiblings.map(\.id))
                     }
                     .onAppear { reader.scrollTo(current.id) }
-                    .onChange(of: current.id) { id in withAnimation(.snappy(duration: 0.18)) { reader.scrollTo(id) } }
+                    .onChange(of: current.id) { id in withAnimation(.rxMove) { reader.scrollTo(id) } }
                 }
                 if current.remoteType != .local {
                     Button(action: newTab) {
@@ -65,7 +66,7 @@
             HStack(spacing: 2) {
                 Button {
                     if let firstID = items.first?.context.id {
-                        withAnimation(.snappy(duration: 0.18)) {
+                        withAnimation(.rxMove) {
                             terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next)
                         }
                     }
@@ -115,22 +116,23 @@
                 number: totalCount > 1 ? index + 1 : nil,
                 select: { select(context.id) },
                 onSplitRight: !canSplit || isCurrent ? nil : {
-                    withAnimation(.snappy(duration: 0.18)) {
+                    withAnimation(.rxMove) {
                         terminals.groupSessions(anchorID: current.id, newID: context.id, orientation: .horizontal)
                     }
                 },
                 onSplitDown: !canSplit || isCurrent ? nil : {
-                    withAnimation(.snappy(duration: 0.18)) {
+                    withAnimation(.rxMove) {
                         terminals.groupSessions(anchorID: current.id, newID: context.id, orientation: .vertical)
                     }
                 },
                 onUngroup: inSplitGroup ? {
-                    withAnimation(.snappy(duration: 0.18)) {
+                    withAnimation(.rxMove) {
                         terminals.ungroupSession(context.id)
                     }
                 } : nil
             )
             .id(context.id)
+            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
             .onDrag {
                 draggedTabID = context.id
                 return NSItemProvider(object: context.id.uuidString as NSString)
@@ -206,11 +208,13 @@
             .padding(.trailing, 6)
             .frame(height: inSplitGroup ? 28 : 32)
             .background {
-                if selected {
-                    Capsule().fill(inSplitGroup ? Color.rxAccent.opacity(0.22) : Color.primary.opacity(0.14))
-                } else if visibleInSplit {
-                    Capsule().fill(Color.primary.opacity(0.08))
-                }
+                Capsule()
+                    .fill(
+                        selected
+                            ? (inSplitGroup ? Color.rxAccent.opacity(0.22) : Color.primary.opacity(0.14))
+                            : (visibleInSplit ? Color.primary.opacity(0.08) : Color.clear)
+                    )
+                    .animation(.rxQuick, value: selected)
             }
             .contentShape(.contextMenuPreview, Capsule())
             .contextMenu {

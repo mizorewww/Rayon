@@ -229,8 +229,10 @@ struct TelemetryNoticeCard: View {
         Group {
             if telemetry.showsNotice {
                 card
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
+        .animation(.rxMove, value: telemetry.showsNotice)
         .sheet(isPresented: $showsPolicy) { PrivacyPolicySheet() }
         #if os(iOS)
             .sheet(isPresented: $showsSettings) {
