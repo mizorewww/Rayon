@@ -33,14 +33,19 @@
         }
 
         fileprivate func bar(canSave: Bool, canReload: Bool, saveAction: (() -> Void)?) -> some View {
-            HStack(spacing: 4) {
-                ToolbarAction("Open File…", systemImage: "doc.badge.plus") { model.openPrompt = true }
-                ToolbarAction(wrapsLines ? "Don't Wrap Lines" : "Wrap Lines", systemImage: wrapsLines ? "text.justify.leading" : "text.word.spacing") {
-                    wrapsLines.toggle()
-                }
-                ToolbarAction("Reload from Server", systemImage: "arrow.clockwise", isEnabled: canReload) {
-                    if let current = workspace.current { EditorSessionActions.reloadDocument(current) }
-                }
+            HStack(spacing: 6) {
+                ToolbarActionGroup(items: [
+                    ToolbarGroupItem("Open File…", systemImage: "doc.badge.plus") { model.openPrompt = true },
+                    ToolbarGroupItem(
+                        wrapsLines ? "Don't Wrap Lines" : "Wrap Lines",
+                        systemImage: wrapsLines ? "text.justify.leading" : "text.word.spacing"
+                    ) {
+                        wrapsLines.toggle()
+                    },
+                    ToolbarGroupItem("Reload from Server", systemImage: "arrow.clockwise", isEnabled: canReload) {
+                        if let current = workspace.current { EditorSessionActions.reloadDocument(current) }
+                    },
+                ])
                 ToolbarAction("Close Editor", systemImage: "xmark") { EditorSessionActions.close(workspace) }
                 ToolbarAction("Save", systemImage: "square.and.arrow.down", primary: true, isEnabled: canSave) {
                     saveAction?()

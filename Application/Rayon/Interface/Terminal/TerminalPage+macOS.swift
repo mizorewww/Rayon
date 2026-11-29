@@ -44,24 +44,28 @@
 
         var body: some View {
             HStack(spacing: 4) {
-                ToolbarAction("New Terminal Tab", systemImage: "plus") {
-                    TerminalPage.openAnotherTab(for: context)
-                }
-                ToolbarAction("Split Right (⌘D)", systemImage: "rectangle.split.2x1") {
-                    TerminalPage.splitWithNewOrExisting(context: context, orientation: .horizontal)
-                }
-                ToolbarAction("Split Down (⌘⇧D)", systemImage: "rectangle.split.1x2") {
-                    TerminalPage.splitWithNewOrExisting(context: context, orientation: .vertical)
-                }
-                ToolbarAction("Split with Server… (⌥⌘D)", systemImage: "square.grid.2x2") {
-                    TerminalPage.splitWithServer(context: context)
-                }
-                ToolbarAction("Find in Terminal (⌘F)", systemImage: "magnifyingglass") {
-                    model.toggleFind()
-                }
-                ToolbarAction("Snippets", systemImage: "chevron.left.forwardslash.chevron.right") {
-                    model.toggleSnippets()
-                }
+                ToolbarActionGroup(items: [
+                    ToolbarGroupItem("New Terminal Tab", systemImage: "plus") {
+                        TerminalPage.openAnotherTab(for: context)
+                    },
+                    ToolbarGroupItem("Split Right (⌘D)", systemImage: "rectangle.split.2x1") {
+                        TerminalPage.splitWithNewOrExisting(context: context, orientation: .horizontal)
+                    },
+                    ToolbarGroupItem("Split Down (⌘⇧D)", systemImage: "rectangle.split.1x2") {
+                        TerminalPage.splitWithNewOrExisting(context: context, orientation: .vertical)
+                    },
+                    ToolbarGroupItem("Split with Server… (⌥⌘D)", systemImage: "square.grid.2x2") {
+                        TerminalPage.splitWithServer(context: context)
+                    },
+                ])
+                ToolbarActionGroup(items: [
+                    ToolbarGroupItem("Find in Terminal (⌘F)", systemImage: "magnifyingglass") {
+                        model.toggleFind()
+                    },
+                    ToolbarGroupItem("Snippets", systemImage: "chevron.left.forwardslash.chevron.right") {
+                        model.toggleSnippets()
+                    },
+                ])
             }
         }
     }
@@ -72,19 +76,21 @@
 
         var body: some View {
             HStack(spacing: 4) {
-                ToolbarAction("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
-                    TerminalRouteChrome.adjustFontSize(-1, for: context, fontSize: $fontSize)
-                }
-                ToolbarAction("Larger Text (⌘+)", systemImage: "textformat.size.larger", isEnabled: fontSize < 30) {
-                    TerminalRouteChrome.adjustFontSize(1, for: context, fontSize: $fontSize)
-                }
-                ToolbarAction("Close Tab", systemImage: "xmark") {
-                    TerminalSessionActions.close(context)
-                }
+                ToolbarActionGroup(items: [
+                    ToolbarGroupItem("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
+                        TerminalRouteChrome.adjustFontSize(-1, for: context, fontSize: $fontSize)
+                    },
+                    ToolbarGroupItem("Larger Text (⌘+)", systemImage: "textformat.size.larger", isEnabled: fontSize < 30) {
+                        TerminalRouteChrome.adjustFontSize(1, for: context, fontSize: $fontSize)
+                    },
+                ])
                 if context.closed {
                     ToolbarAction("Reconnect", systemImage: "arrow.clockwise", primary: true) {
                         context.reconnect()
                     }
+                }
+                ToolbarAction("Close Tab", systemImage: "xmark") {
+                    TerminalSessionActions.close(context)
                 }
             }
         }

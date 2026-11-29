@@ -7,6 +7,7 @@
 //
 
 #if os(macOS)
+    import AppKit
     import MachineStatusView
     import RayonDesign
     import RayonModule
@@ -100,17 +101,75 @@
         @ViewBuilder var body: some View {
             if let summary = ActiveSessionDirectory.machineSummary(for: machine) {
                 let tools = ServerTool.available(for: summary)
-                Picker("View", selection: Binding(get: { current }, set: { $0.show(machine) })) {
-                    ForEach(tools) { tool in
-                        Text(tool.title)
-                            .help(tool.help(for: summary))
-                            .tag(tool)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                ServerToolSegmentedControl(
+                    tools: tools,
+                    current: current,
+                    helpProvider: { String(localized: $0.help(for: summary)) },
+                    onSelect: { $0.show(machine) }
+                )
                 .fixedSize()
                 .help("Switch between this server's terminal, files, editor and monitor")
+            }
+        }
+    }
+
+    /// Uses `NSSegmentedControl` with `.fit` distribution so short labels (`Files`,
+    /// `Editor`) take their natural width instead of `.fillEqually`'s 385 pt span.
+    private struct ServerToolSegmentedControl: NSViewRepresentable {
+        let tools: [ServerTool]
+        let current: ServerTool
+        let helpProvider: (ServerTool) -> String
+        let onSelect: (ServerTool) -> Void
+
+        final class Coordinator: NSObject {
+            var tools: [ServerTool] = []
+            var onSelect: ((ServerTool) -> Void)?
+
+            @MainActor
+            @objc func selectionChanged(_ sender: NSSegmentedControl) {
+                let index = sender.selectedSegment
+                guard tools.indices.contains(index) else { return }
+                onSelect?(tools[index])
+            }
+        }
+
+        func makeCoordinator() -> Coordinator { Coordinator() }
+
+        func makeNSView(context: Context) -> NSSegmentedControl {
+            let control = NSSegmentedControl()
+            control.trackingMode = .selectOne
+            control.segmentStyle = .automatic
+            control.segmentDistribution = .fit
+            control.font = .systemFont(ofSize: 12, weight: .medium)
+            control.target = context.coordinator
+            control.action = #selector(Coordinator.selectionChanged(_:))
+            control.setContentHuggingPriority(.required, for: .horizontal)
+            control.setContentCompressionResistancePriority(.required, for: .horizontal)
+            apply(to: control, coordinator: context.coordinator)
+            return control
+        }
+
+        func updateNSView(_ nsView: NSSegmentedControl, context: Context) {
+            apply(to: nsView, coordinator: context.coordinator)
+        }
+
+        func sizeThatFits(_: ProposedViewSize, nsView: NSSegmentedControl, context _: Context) -> CGSize? {
+            nsView.fittingSize
+        }
+
+        private func apply(to control: NSSegmentedControl, coordinator: Coordinator) {
+            coordinator.tools = tools
+            coordinator.onSelect = onSelect
+            if control.segmentCount != tools.count {
+                control.segmentCount = tools.count
+            }
+            for (index, tool) in tools.enumerated() {
+                control.setLabel(String(localized: tool.title), forSegment: index)
+                control.setWidth(0, forSegment: index)
+                control.setToolTip(helpProvider(tool), forSegment: index)
+            }
+            if let selectedIndex = tools.firstIndex(of: current) {
+                control.selectedSegment = selectedIndex
             }
         }
     }

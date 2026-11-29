@@ -87,9 +87,21 @@
         let portForward = PortForwardPageModel()
         let desktops = RemoteDesktopsPageModel()
         var terminal = TerminalPageModel()
+        var activeToolbarRoute: Route = AppRouter.shared.route
+        var leadingToolbarSize = CGSize(width: 1, height: 1)
+        var trailingToolbarSize = CGSize(width: 1, height: 1)
 
         @ObservationIgnored private var fileBrowsers: [UUID: FileBrowser] = [:]
         @ObservationIgnored private var editorModels: [UUID: EditorPageModel] = [:]
+
+        func setToolbarSize(_ size: CGSize, for role: ToolbarSlotRole) {
+            switch role {
+            case .leading:
+                if leadingToolbarSize != size { leadingToolbarSize = size }
+            case .trailing:
+                if trailingToolbarSize != size { trailingToolbarSize = size }
+            }
+        }
 
         func fileBrowser(for context: FileTransferContext) -> FileBrowser {
             if let existing = fileBrowsers[context.id] {
@@ -191,6 +203,14 @@
         required init?(coder _: NSCoder) { nil }
 
         override var isFlipped: Bool { true }
+
+        override func viewDidChangeEffectiveAppearance() {
+            super.viewDidChangeEffectiveAppearance()
+            for entry in entries.values {
+                entry.hostingView.needsDisplay = true
+                entry.hostingView.needsLayout = true
+            }
+        }
 
         override func layout() {
             super.layout()
@@ -718,11 +738,21 @@
 
     enum ToolbarSlotRole {
         case leading
-        case principal
         case trailing
     }
 
-    struct KeepAliveToolbarSlot: NSViewRepresentable {
+    struct KeepAliveToolbarSlot: View {
+        let role: ToolbarSlotRole
+        let deckStore: ShellDeckStore
+
+        var body: some View {
+            let size = role == .leading ? deckStore.leadingToolbarSize : deckStore.trailingToolbarSize
+            KeepAliveToolbarRepresentable(role: role, deckStore: deckStore)
+                .frame(width: size.width, height: size.height)
+        }
+    }
+
+    private struct KeepAliveToolbarRepresentable: NSViewRepresentable {
         let role: ToolbarSlotRole
         let deckStore: ShellDeckStore
 
@@ -730,7 +760,9 @@
             ToolbarSlotNSView(role: role, deckStore: deckStore)
         }
 
-        func updateNSView(_: ToolbarSlotNSView, context _: Context) {}
+        func updateNSView(_ nsView: ToolbarSlotNSView, context _: Context) {
+            nsView.needsLayout = true
+        }
     }
 
     private final class ToolbarHostingView<Content: View>: NSHostingView<Content> {
@@ -757,12 +789,34 @@
         private var currentSize = NSSize(width: 1, height: 1)
         private var scheduledRoute: Route?
         private var isFlushScheduled = false
+        private var isToolbarSyncScheduled = false
+        private weak var cachedToolbarItem: NSToolbarItem?
+        private weak var cachedToolbar: NSToolbar?
+        private lazy var overflowController = ToolbarOverflowMenuController(slotView: self)
         private var cancellables = Set<AnyCancellable>()
+
+        private lazy var widthConstraint: NSLayoutConstraint = {
+            let constraint = widthAnchor.constraint(equalToConstant: 1)
+            constraint.priority = .defaultHigh
+            return constraint
+        }()
+
+        private lazy var heightConstraint: NSLayoutConstraint = {
+            let constraint = heightAnchor.constraint(equalToConstant: 1)
+            constraint.priority = .defaultHigh
+            return constraint
+        }()
 
         init(role: ToolbarSlotRole, deckStore: ShellDeckStore) {
             self.role = role
             self.deckStore = deckStore
-            super.init(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
+            super.init(frame: .zero)
+            translatesAutoresizingMaskIntoConstraints = false
+            setContentHuggingPriority(.required, for: .horizontal)
+            setContentHuggingPriority(.required, for: .vertical)
+            setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+            setContentCompressionResistancePriority(.defaultHigh, for: .vertical)
+            NSLayoutConstraint.activate([widthConstraint, heightConstraint])
             applyRoute(AppRouter.shared.route)
             bindRouterAndSessions()
         }
@@ -771,6 +825,39 @@
         required init?(coder _: NSCoder) { nil }
 
         override var intrinsicContentSize: NSSize { currentSize }
+
+        fileprivate var activeHostingView: NSView? {
+            guard let activeKey, let entry = entries[activeKey], !entry.hostingView.isHidden else { return nil }
+            return entry.hostingView
+        }
+
+        private var resolvedToolbarItem: NSToolbarItem? {
+            if let window, let toolbar = window.toolbar {
+                cachedToolbar = toolbar
+                if let found = toolbar.items.first(where: { item in
+                    guard let itemView = item.view else { return false }
+                    return isDescendant(of: itemView)
+                }) {
+                    cachedToolbarItem = found
+                    return found
+                }
+            }
+            return cachedToolbarItem
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            _ = resolvedToolbarItem
+            scheduleToolbarSync()
+        }
+
+        override func viewDidChangeEffectiveAppearance() {
+            super.viewDidChangeEffectiveAppearance()
+            for entry in entries.values {
+                entry.hostingView.needsDisplay = true
+                entry.hostingView.needsLayout = true
+            }
+        }
 
         override func layout() {
             super.layout()
@@ -816,6 +903,7 @@
                     if let route = self.scheduledRoute {
                         self.scheduledRoute = nil
                         self.applyRoute(route)
+                        self.syncToolbarState(route: route)
                     }
                 }
             }
@@ -847,15 +935,6 @@
                 case .servers, .snippets, .terminal, .transfer: true
                 default: false
                 }
-            case .principal:
-                switch route {
-                case let .terminal(id):
-                    TerminalManager.shared.sessionContexts.first { $0.id == id }?.remoteType == .machine
-                case .transfer, .editor, .monitor, .desktop:
-                    true
-                default:
-                    false
-                }
             case .trailing:
                 switch route {
                 case .home, .dashboard: false
@@ -864,25 +943,16 @@
             }
         }
 
-        /// Principal switcher can share a single warm `.terminal` slot for every
-        /// server session key so switching Terminal <-> Files <-> Monitor reuses
-        /// the exact same segmented `Picker` instance without rebuilding it.
-        private func slotKey(for route: Route) -> DeckKey {
-            if role == .principal, route.isSession {
-                return .terminal
-            }
-            return DeckKey(route)
-        }
-
         private func applyRoute(_ route: Route) {
             guard hasContent(for: route) else {
                 hideAllEntries()
                 activeKey = nil
                 updateSize(NSSize(width: 1, height: 1))
+                scheduleToolbarSync()
                 return
             }
 
-            let targetKey = slotKey(for: route)
+            let targetKey = DeckKey(route)
             for (key, entry) in entries where key != targetKey {
                 if !entry.hostingView.isHidden {
                     entry.hostingView.isHidden = true
@@ -906,6 +976,7 @@
 
             entry.hostingView.layoutSubtreeIfNeeded()
             refreshActiveSize()
+            scheduleToolbarSync()
         }
 
         private func hideAllEntries() {
@@ -919,14 +990,45 @@
             let fitted = entry.hostingView.fittingSize
             let clamped = NSSize(width: max(1, ceil(fitted.width)), height: max(1, ceil(fitted.height)))
             updateSize(clamped)
-            entry.hostingView.frame = NSRect(origin: .zero, size: clamped)
+            needsLayout = true
         }
 
         private func updateSize(_ next: NSSize) {
             guard currentSize != next else { return }
             currentSize = next
-            frame.size = next
+            widthConstraint.constant = next.width
+            heightConstraint.constant = next.height
             invalidateIntrinsicContentSize()
+            scheduleToolbarSync()
+        }
+
+        /// Publishes the updated intrinsic size and overflow menu outside any active
+        /// SwiftUI `AttributeGraph` pass so `NSToolbarItemViewer` re-anchors cleanly.
+        private func scheduleToolbarSync() {
+            guard !isToolbarSyncScheduled else { return }
+            isToolbarSyncScheduled = true
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.isToolbarSyncScheduled = false
+                    self.syncToolbarState(route: nil)
+                }
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
+
+        private func syncToolbarState(route: Route?) {
+            deckStore.setToolbarSize(currentSize, for: role)
+            if let route, deckStore.activeToolbarRoute != route {
+                deckStore.activeToolbarRoute = route
+            }
+            if let item = resolvedToolbarItem {
+                item.menuFormRepresentation = overflowController.makeMenuFormRepresentation(for: role)
+                item.view?.layoutSubtreeIfNeeded()
+                item.view?.invalidateIntrinsicContentSize()
+                item.view?.superview?.needsLayout = true
+            }
+            (window?.toolbar ?? cachedToolbar)?.validateVisibleItems()
         }
 
         private func makeEntry(for key: DeckKey, initialRoute: Route) -> Entry {
@@ -946,6 +1048,256 @@
         }
     }
 
+    /// Builds a complete multi-item `menuFormRepresentation` for `KeepAliveToolbarSlot`
+    /// so `NSToolbar`'s `[»]` overflow menu exposes every live button and segment
+    /// instead of collapsing a custom-view `NSToolbarItem` into a single item.
+    @MainActor
+    private final class ToolbarOverflowMenuController: NSObject, NSMenuDelegate {
+        private struct CollectedAction {
+            let minX: CGFloat
+            let order: Int
+            let title: String
+            let image: NSImage?
+            let isEnabled: Bool
+            let state: NSControl.StateValue
+            let submenuItems: [(title: String, isSeparator: Bool, isEnabled: Bool, state: NSControl.StateValue, invoke: () -> Void)]?
+            let invoke: (() -> Void)?
+        }
+
+        private weak var slotView: ToolbarSlotNSView?
+        private var handlers: [Int: () -> Void] = [:]
+
+        init(slotView: ToolbarSlotNSView) {
+            self.slotView = slotView
+        }
+
+        func makeMenuFormRepresentation(for role: ToolbarSlotRole) -> NSMenuItem? {
+            guard let slotView, let host = slotView.activeHostingView else { return nil }
+            var actions: [CollectedAction] = []
+            collectActions(in: host, coordinateSpace: slotView, into: &actions)
+            guard !actions.isEmpty else { return nil }
+
+            actions.sort {
+                if abs($0.minX - $1.minX) > 0.5 { return $0.minX < $1.minX }
+                return $0.order < $1.order
+            }
+
+            if actions.count == 1, let single = actions.first, single.submenuItems == nil {
+                handlers.removeAll()
+                handlers[1] = single.invoke
+                let item = NSMenuItem(title: single.title, action: #selector(invokeMenuAction(_:)), keyEquivalent: "")
+                item.target = self
+                item.tag = 1
+                item.image = single.image
+                item.isEnabled = single.isEnabled
+                item.state = single.state
+                return item
+            }
+
+            let menuTitle = role == .leading ? String(localized: "Tools") : String(localized: "Actions")
+            let submenu = NSMenu(title: menuTitle)
+            submenu.autoenablesItems = false
+            submenu.delegate = self
+            populate(submenu, with: actions)
+
+            let parent = NSMenuItem(title: menuTitle, action: nil, keyEquivalent: "")
+            parent.submenu = submenu
+            return parent
+        }
+
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            guard let slotView, let host = slotView.activeHostingView else {
+                menu.removeAllItems()
+                handlers.removeAll()
+                return
+            }
+            var actions: [CollectedAction] = []
+            collectActions(in: host, coordinateSpace: slotView, into: &actions)
+            actions.sort {
+                if abs($0.minX - $1.minX) > 0.5 { return $0.minX < $1.minX }
+                return $0.order < $1.order
+            }
+            populate(menu, with: actions)
+        }
+
+        private func populate(_ menu: NSMenu, with actions: [CollectedAction]) {
+            menu.removeAllItems()
+            handlers.removeAll()
+            var nextTag = 1
+
+            for action in actions {
+                if let subItems = action.submenuItems {
+                    let sub = NSMenu(title: action.title)
+                    sub.autoenablesItems = false
+                    for entry in subItems {
+                        if entry.isSeparator {
+                            sub.addItem(.separator())
+                        } else {
+                            let tag = nextTag
+                            nextTag += 1
+                            handlers[tag] = entry.invoke
+                            let item = NSMenuItem(title: entry.title, action: #selector(invokeMenuAction(_:)), keyEquivalent: "")
+                            item.target = self
+                            item.tag = tag
+                            item.isEnabled = entry.isEnabled
+                            item.state = entry.state
+                            sub.addItem(item)
+                        }
+                    }
+                    let parent = NSMenuItem(title: action.title, action: nil, keyEquivalent: "")
+                    parent.image = action.image
+                    parent.isEnabled = action.isEnabled
+                    parent.submenu = sub
+                    menu.addItem(parent)
+                } else if let invoke = action.invoke {
+                    let tag = nextTag
+                    nextTag += 1
+                    handlers[tag] = invoke
+                    let item = NSMenuItem(title: action.title, action: #selector(invokeMenuAction(_:)), keyEquivalent: "")
+                    item.target = self
+                    item.tag = tag
+                    item.image = action.image
+                    item.isEnabled = action.isEnabled
+                    item.state = action.state
+                    menu.addItem(item)
+                }
+            }
+        }
+
+        @objc private func invokeMenuAction(_ sender: NSMenuItem) {
+            handlers[sender.tag]?()
+        }
+
+        private func collectActions(in view: NSView, coordinateSpace: NSView, into out: inout [CollectedAction]) {
+            guard !view.isHidden, view.alphaValue > 0.01 else { return }
+            if view is NSTextField { return }
+
+            if let segmented = view as? NSSegmentedControl {
+                let minX = coordinateSpace.convert(segmented.bounds, from: segmented).minX
+                let axChildren = segmented.accessibilityChildren() ?? []
+                for index in 0 ..< segmented.segmentCount {
+                    let axChild = index < axChildren.count ? axChildren[index] : nil
+                    let axLabel = (axChild as? any NSAccessibilityProtocol)?.accessibilityLabel()
+                        ?? segmented.image(forSegment: index)?.accessibilityDescription
+                    guard let title = Self.firstNonEmpty(
+                        segmented.label(forSegment: index),
+                        axLabel,
+                        segmented.toolTip(forSegment: index)
+                    ) else { continue }
+                    let enabled = segmented.isEnabled && segmented.isEnabled(forSegment: index)
+                    let state: NSControl.StateValue = (segmented.trackingMode == .selectOne && segmented.selectedSegment == index) ? .on : .off
+                    let axObject = axChild as AnyObject?
+                    out.append(CollectedAction(
+                        minX: minX,
+                        order: index,
+                        title: title,
+                        image: segmented.image(forSegment: index),
+                        isEnabled: enabled,
+                        state: state,
+                        submenuItems: nil,
+                        invoke: { [weak segmented, weak axObject] in
+                            if let pressable = axObject as? any NSAccessibilityButton,
+                               pressable.accessibilityPerformPress()
+                            {
+                                return
+                            }
+                            if let pressable = axObject as? any NSAccessibilityProtocol,
+                               pressable.accessibilityPerformPress()
+                            {
+                                return
+                            }
+                            guard let segmented, index < segmented.segmentCount else { return }
+                            segmented.selectedSegment = index
+                            _ = segmented.sendAction(segmented.action, to: segmented.target)
+                        }
+                    ))
+                }
+                return
+            }
+
+            if let popUp = view as? NSPopUpButton, let popupMenu = popUp.menu {
+                let minX = coordinateSpace.convert(popUp.bounds, from: popUp).minX
+                let title = Self.firstNonEmpty(popUp.title, popUp.accessibilityLabel(), popUp.toolTip) ?? String(localized: "More")
+                out.append(CollectedAction(
+                    minX: minX,
+                    order: out.count,
+                    title: title,
+                    image: popUp.image,
+                    isEnabled: popUp.isEnabled,
+                    state: .off,
+                    submenuItems: Self.forwardMenuItems(from: popupMenu),
+                    invoke: nil
+                ))
+                return
+            }
+
+            if let button = view as? NSButton {
+                guard button.bounds.width >= 20 else { return }
+                let minX = coordinateSpace.convert(button.bounds, from: button).minX
+                guard let title = Self.firstNonEmpty(button.title, button.accessibilityLabel(), button.toolTip) else { return }
+                if let buttonMenu = button.menu, !buttonMenu.items.isEmpty {
+                    out.append(CollectedAction(
+                        minX: minX,
+                        order: out.count,
+                        title: title,
+                        image: button.image,
+                        isEnabled: button.isEnabled,
+                        state: .off,
+                        submenuItems: Self.forwardMenuItems(from: buttonMenu),
+                        invoke: nil
+                    ))
+                } else {
+                    out.append(CollectedAction(
+                        minX: minX,
+                        order: out.count,
+                        title: title,
+                        image: button.image,
+                        isEnabled: button.isEnabled,
+                        state: .off,
+                        submenuItems: nil,
+                        invoke: { [weak button] in
+                            button?.performClick(nil)
+                        }
+                    ))
+                }
+                return
+            }
+
+            for subview in view.subviews {
+                collectActions(in: subview, coordinateSpace: coordinateSpace, into: &out)
+            }
+        }
+
+        private static func forwardMenuItems(
+            from sourceMenu: NSMenu
+        ) -> [(title: String, isSeparator: Bool, isEnabled: Bool, state: NSControl.StateValue, invoke: () -> Void)] {
+            sourceMenu.items.enumerated().compactMap { index, item in
+                if item.isHidden { return nil }
+                if item.isSeparatorItem {
+                    return ("", true, false, .off, {})
+                }
+                return (
+                    title: item.title,
+                    isSeparator: false,
+                    isEnabled: item.isEnabled,
+                    state: item.state,
+                    invoke: { [weak sourceMenu] in
+                        sourceMenu?.performActionForItem(at: index)
+                    }
+                )
+            }
+        }
+
+        private static func firstNonEmpty(_ candidates: String?...) -> String? {
+            for candidate in candidates {
+                if let trimmed = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty {
+                    return trimmed
+                }
+            }
+            return nil
+        }
+    }
+
     private struct ToolbarSlotContent: View {
         let role: ToolbarSlotRole
         let state: DeckSlotState
@@ -955,8 +1307,6 @@
             switch role {
             case .leading:
                 ShellLeadingToolbar(route: state.route, deckStore: deckStore)
-            case .principal:
-                ShellPrincipalToolbar(route: state.route)
             case .trailing:
                 ShellTrailingToolbar(route: state.route, deckStore: deckStore)
             }
@@ -990,10 +1340,10 @@
     }
 
     struct PrincipalToolbarObserver: View {
-        @ObservedObject private var router = AppRouter.shared
+        let deckStore: ShellDeckStore
 
         var body: some View {
-            ShellPrincipalToolbar(route: router.route)
+            ShellPrincipalToolbar(route: deckStore.activeToolbarRoute)
         }
     }
 

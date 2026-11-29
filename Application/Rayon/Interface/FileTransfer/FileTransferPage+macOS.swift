@@ -21,14 +21,14 @@
         private var busy: Bool { browser.busy }
 
         var body: some View {
-            HStack(spacing: 4) {
-                ToolbarAction("Back", systemImage: "chevron.left", isEnabled: context.canGoBack && !busy && context.connected) {
+            ToolbarActionGroup(items: [
+                ToolbarGroupItem("Back", systemImage: "chevron.left", isEnabled: context.canGoBack && !busy && context.connected) {
                     context.goBack()
-                }
-                ToolbarAction("Forward", systemImage: "chevron.right", isEnabled: context.canGoForward && !busy && context.connected) {
+                },
+                ToolbarGroupItem("Forward", systemImage: "chevron.right", isEnabled: context.canGoForward && !busy && context.connected) {
                     context.goForward()
-                }
-            }
+                },
+            ])
         }
     }
 
@@ -39,16 +39,18 @@
         private var busy: Bool { browser.busy }
 
         var body: some View {
-            HStack(spacing: 4) {
-                ToolbarAction("Reload", systemImage: "arrow.clockwise", isEnabled: !busy && context.connected) {
-                    context.loadCurrentFileList()
-                }
-                ToolbarAction("New Folder", systemImage: "folder.badge.plus", isEnabled: !busy && context.connected) {
-                    browser.ask(.newFolder)
-                }
-                ToolbarAction("Upload", systemImage: "arrow.up.doc", isEnabled: !busy && context.connected) {
-                    FileTransferRouteChrome.upload(to: context)
-                }
+            HStack(spacing: 6) {
+                ToolbarActionGroup(items: [
+                    ToolbarGroupItem("Reload", systemImage: "arrow.clockwise", isEnabled: !busy && context.connected) {
+                        context.loadCurrentFileList()
+                    },
+                    ToolbarGroupItem("New Folder", systemImage: "folder.badge.plus", isEnabled: !busy && context.connected) {
+                        browser.ask(.newFolder)
+                    },
+                    ToolbarGroupItem("Upload", systemImage: "arrow.up.doc", isEnabled: !busy && context.connected) {
+                        FileTransferRouteChrome.upload(to: context)
+                    },
+                ])
                 ToolbarAction("Close Files", systemImage: "xmark") {
                     FileTransferSessionActions.close(context)
                 }

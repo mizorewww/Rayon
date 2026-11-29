@@ -154,6 +154,76 @@
         }
     }
 
+    /// Descriptor for one icon segment inside `ToolbarActionGroup`.
+    struct ToolbarGroupItem {
+        let title: String
+        let systemImage: String
+        var isEnabled: Bool
+        let help: String
+        let action: () -> Void
+
+        init(
+            _ title: LocalizedStringResource,
+            systemImage: String,
+            isEnabled: Bool = true,
+            help: LocalizedStringResource? = nil,
+            action: @escaping () -> Void
+        ) {
+            let localizedTitle = String(localized: title)
+            self.title = localizedTitle
+            self.systemImage = systemImage
+            self.isEnabled = isEnabled
+            self.help = help.map { String(localized: $0) } ?? localizedTitle
+            self.action = action
+        }
+    }
+
+    /// Compact Liquid Glass capsule group for related icon-only toolbar actions so
+    /// multi-button session toolbars fit 940 pt windows without `NSToolbar` overflow,
+    /// while exposing each button individually to Accessibility and overflow menus.
+    struct ToolbarActionGroup: View {
+        var itemWidth: CGFloat = 26
+        let items: [ToolbarGroupItem]
+
+        var body: some View {
+            HStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                    if index > 0 {
+                        Divider()
+                            .frame(height: 14)
+                            .opacity(0.45)
+                    }
+                    Button(action: item.action) {
+                        Image(systemName: item.systemImage)
+                            .font(.system(size: 13, weight: .medium))
+                            .frame(width: itemWidth, height: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.rxInk)
+                    .disabled(!item.isEnabled)
+                    .help(item.help)
+                    .accessibilityLabel(item.title)
+                }
+            }
+            .padding(.horizontal, 3)
+            .frame(height: 30)
+            .modifier(ToolbarGroupChrome())
+        }
+    }
+
+    private struct ToolbarGroupChrome: ViewModifier {
+        func body(content: Content) -> some View {
+            if #available(macOS 26.0, *) {
+                content.glassEffect(.regular, in: .capsule)
+            } else {
+                content
+                    .background(Capsule(style: .continuous).fill(Color.rxSurface))
+                    .overlay(Capsule(style: .continuous).strokeBorder(Color.rxHairline, lineWidth: 0.75))
+            }
+        }
+    }
+
     /// Persistent inline toolbar search capsule that swaps bindings in < 0.2 ms
     /// without inserting or removing an `NSSearchToolbarItem` on route changes.
     struct ToolbarSearchField: View {
@@ -207,31 +277,74 @@
     struct TableCornerCleaner: NSViewRepresentable {
         @MainActor
         static func clean(in view: NSView) {
+            var unused = Set<ObjectIdentifier>()
+            clean(in: view, observedClips: &unused, observer: nil)
+        }
+
+        @MainActor
+        private static func clean(in view: NSView, observedClips: inout Set<ObjectIdentifier>, observer: ProbeView?) {
             if let table = view as? NSTableView, table.headerView != nil {
                 table.cornerView = nil
                 if table.columnAutoresizingStyle != .uniformColumnAutoresizingStyle {
                     table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-                    if let clipWidth = table.enclosingScrollView?.contentSize.width, clipWidth > 0, table.bounds.width > clipWidth {
+                }
+                if let clipView = table.enclosingScrollView?.contentView {
+                    if let observer {
+                        let clipID = ObjectIdentifier(clipView)
+                        if observedClips.insert(clipID).inserted {
+                            clipView.postsFrameChangedNotifications = true
+                            NotificationCenter.default.addObserver(
+                                observer,
+                                selector: #selector(ProbeView.clipViewFrameDidChange(_:)),
+                                name: NSView.frameDidChangeNotification,
+                                object: clipView
+                            )
+                        }
+                    }
+                    let clipWidth = clipView.bounds.width
+                    if clipWidth > 0, table.bounds.width > clipWidth {
                         table.sizeToFit()
                     }
                 }
             }
             for subview in view.subviews {
-                clean(in: subview)
+                clean(in: subview, observedClips: &observedClips, observer: observer)
             }
         }
 
         final class ProbeView: NSView {
+            private var observedClips = Set<ObjectIdentifier>()
+
+            deinit {
+                NotificationCenter.default.removeObserver(self)
+            }
+
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
                 DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
-                    var root: NSView = self
-                    while let parent = root.superview, !(parent is NSSplitView) {
-                        root = parent
-                    }
-                    TableCornerCleaner.clean(in: root)
+                    self?.scanTables()
                 }
+            }
+
+            @MainActor
+            @objc func clipViewFrameDidChange(_ notification: Notification) {
+                guard let clipView = notification.object as? NSClipView,
+                      let table = clipView.documentView as? NSTableView,
+                      table.headerView != nil
+                else { return }
+                let clipWidth = clipView.bounds.width
+                if clipWidth > 0, table.bounds.width > clipWidth {
+                    table.sizeToFit()
+                }
+            }
+
+            @MainActor
+            private func scanTables() {
+                var root: NSView = self
+                while let parent = root.superview, !(parent is NSSplitView) {
+                    root = parent
+                }
+                TableCornerCleaner.clean(in: root, observedClips: &observedClips, observer: self)
             }
         }
 

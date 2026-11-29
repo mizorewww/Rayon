@@ -55,7 +55,7 @@
                     }
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarItem(id: "principal", placement: .principal) {
-                        PrincipalToolbarObserver()
+                        PrincipalToolbarObserver(deckStore: deckStore)
                     }
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarItem(id: "trailing", placement: .primaryAction) {
@@ -69,7 +69,7 @@
                         KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
                     }
                     ToolbarItem(id: "principal", placement: .principal) {
-                        PrincipalToolbarObserver()
+                        PrincipalToolbarObserver(deckStore: deckStore)
                     }
                     ToolbarItem(id: "trailing", placement: .primaryAction) {
                         KeepAliveToolbarSlot(role: .trailing, deckStore: deckStore)
