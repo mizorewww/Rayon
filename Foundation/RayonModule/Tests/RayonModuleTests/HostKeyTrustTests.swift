@@ -27,8 +27,8 @@ final class HostKeyTrustTests: XCTestCase {
 
     private var saved: HostKeyTrust.Prompt?
 
-    override func setUp() { saved = HostKeyTrust.prompt }
-    override func tearDown() { HostKeyTrust.prompt = saved }
+    override func setUp() async throws { saved = HostKeyTrust.prompt }
+    override func tearDown() async throws { HostKeyTrust.prompt = saved }
 
     private static func question(_ host: String, key: UInt8 = 1) -> HostKeyQuestion {
         HostKeyQuestion(host: host, port: 22, offered: SSHHostKey(type: "ssh-ed25519", key: Data([key])), saved: nil)

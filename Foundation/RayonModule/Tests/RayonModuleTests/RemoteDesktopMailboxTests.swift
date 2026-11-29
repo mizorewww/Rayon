@@ -16,7 +16,7 @@ final class RemoteDesktopMailboxTests: XCTestCase {
         RemoteDesktopPicture(surface: IOSurface(properties: [.width: 2, .height: 2, .bytesPerElement: 4, .pixelFormat: kCVPixelFormatType_32BGRA])!)
     }
 
-    func testFramesWaitingForTheMainActorCollapseToTheLatest() {
+    func testFramesWaitingForTheMainActorCollapseToTheLatest() throws {
         let mailbox = RemoteDesktopMailbox()
         let first = picture()
         let latest = picture()
@@ -29,7 +29,8 @@ final class RemoteDesktopMailboxTests: XCTestCase {
         XCTAssertTrue(mail.frame?.picture === latest)
         XCTAssertEqual(mail.frame?.size, CGSize(width: 4, height: 4))
         XCTAssertEqual(mail.frame?.desktopName, "host")
-        XCTAssertNotNil(mail.cursor, "a hidden cursor is news too")
+        let cursorUpdate = try XCTUnwrap(mail.cursor, "a hidden cursor is news too")
+        XCTAssertNil(cursorUpdate)
         XCTAssertEqual(mailbox.takeFrameCount(), 2)
         // Taken: the next post asks for a trip again.
         XCTAssertTrue(mailbox.post(cursor: nil))
