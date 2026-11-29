@@ -18,6 +18,7 @@
         var body: some Scene {
             Window("Settings", id: Self.id) {
                 SettingsView()
+                    .tint(.rxAccent)
                     .environment(RayonStore.shared)
                     .background(SettingsWindowConfigurator())
             }
