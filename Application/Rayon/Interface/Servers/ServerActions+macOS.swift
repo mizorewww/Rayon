@@ -49,10 +49,8 @@
         let memory: Double?
 
         @MainActor
-        static func of(_ machine: RDMachine.ID) -> ServerLiveState {
-            if let session = MonitorCenter.shared.session(for: machine),
-               session.phase == .connected, session.status.hasData
-            {
+        static func of(_ session: MonitorSession?) -> ServerLiveState {
+            if let session, session.phase == .connected, session.status.hasData {
                 return ServerLiveState(
                     cpu: Double(session.status.processor.summary.sumUsed),
                     memory: session.status.memoryUsedPercent
@@ -62,26 +60,24 @@
         }
     }
 
-    /// Re-renders its content as the server's monitor or terminal changes.
-    struct ServerLiveReader<Content: View>: View {
-        let machine: RDMachine.ID
+    /// Subscribes only to the active `MonitorSession` of a single row or tile
+    /// so non-monitored servers never observe `MonitorCenter.shared`.
+    struct MonitorSessionReader<Content: View>: View {
+        let session: MonitorSession?
         @ViewBuilder let content: (ServerLiveState) -> Content
 
-        @ObservedObject private var monitors = MonitorCenter.shared
-        @ObservedObject private var terminals = TerminalManager.shared
-
         var body: some View {
-            if let session = monitors.session(for: machine) {
-                SessionReader(session: session) { content(ServerLiveState.of(machine)) }
+            if let session {
+                ActiveReader(session: session, content: content)
             } else {
-                content(ServerLiveState.of(machine))
+                content(ServerLiveState(cpu: nil, memory: nil))
             }
         }
 
-        private struct SessionReader<Inner: View>: View {
+        private struct ActiveReader: View {
             @ObservedObject var session: MonitorSession
-            @ViewBuilder let inner: () -> Inner
-            var body: some View { inner() }
+            @ViewBuilder let content: (ServerLiveState) -> Content
+            var body: some View { content(ServerLiveState.of(session)) }
         }
     }
 

@@ -90,18 +90,19 @@
                 TableColumn("Orientation", value: \.forwardOrientation.label, comparator: .localizedStandard) { forward in
                     RXTag("\(forward.forwardOrientation.label)")
                 }
-                .width(min: 90, ideal: 110)
+                .width(min: 84, ideal: 104, max: 130)
                 TableColumn("Bind", value: \.bindPort) { forward in
                     Text(verbatim: ":\(forward.bindPort)")
                         .font(.rxCode)
+                        .lineLimit(1)
                 }
-                .width(min: 50, ideal: 60)
+                .width(min: 52, ideal: 64, max: 90)
                 TableColumn("Through", value: \.machineName, comparator: .localizedStandard) { forward in
                     RedactableText(forward.getMachineName() ?? String(localized: "No server"), redacted: redaction == .all)
                         .foregroundStyle(forward.usingMachine == nil ? Color.rxInkSecondary : Color.rxInk)
                         .lineLimit(1)
                 }
-                .width(min: 80, ideal: 90)
+                .width(min: 84, ideal: 120)
                 TableColumn("Target", value: \.targetLabel, comparator: .localizedStandard) { forward in
                     Text(verbatim: forward.targetLabel)
                         .font(.rxCode)
@@ -109,23 +110,24 @@
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                .width(min: 80, ideal: 100)
+                .width(min: 100, ideal: 150)
                 TableColumn("Status") { forward in
                     let status = presentation(forward)
                     Label {
                         Text(status.text)
+                            .lineLimit(1)
                             .foregroundStyle(status.status == .danger ? Color.rxDanger : Color.rxInkSecondary)
                     } icon: {
                         StatusDot(status.status, size: .small)
                     }
                 }
-                .width(min: 80, ideal: 100)
+                .width(min: 80, ideal: 100, max: 140)
                 TableColumn("Running") { forward in
                     runningToggle(forward)
                 }
-                // Wide enough for the header in every language, not just the switch.
-                .width(min: 80, ideal: 85)
+                .width(min: 68, ideal: 76, max: 96)
             }
+            .rxTableCard()
             .contextMenu(forSelectionType: RDPortForward.ID.self) { chosen in
                 let forwards = filtered.filter { chosen.contains($0.id) }
                 if forwards.count == 1 { menu(for: forwards[0]) } else if !forwards.isEmpty { menu(for: forwards) }

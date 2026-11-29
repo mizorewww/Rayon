@@ -59,28 +59,36 @@
             Table(identities, selection: $selection, sortOrder: $sortOrder) {
                 TableColumn("Username", value: \.username, comparator: .localizedStandard) { identity in
                     Text(identity.username.isEmpty ? "No username" : "\(identity.username)")
+                        .lineLimit(1)
                         .foregroundStyle(identity.username.isEmpty ? Color.rxInkSecondary : Color.rxInk)
                 }
+                .width(min: 100, ideal: 150)
                 TableColumn("Authentication") { identity in
                     Text(identity.authDescription)
+                        .lineLimit(1)
                         .foregroundStyle(.rxInkSecondary)
                 }
+                .width(min: 100, ideal: 140)
                 TableColumn("Group", value: \.group, comparator: .localizedStandard) { identity in
                     Text(identity.group.isEmpty ? "Default" : "\(identity.group)")
+                        .lineLimit(1)
                         .foregroundStyle(.rxInkSecondary)
                 }
+                .width(min: 72, ideal: 100, max: 160)
                 TableColumn("Automatic", value: \.authenticAutomatically.sortKey) { identity in
                     Text(identity.authenticAutomatically ? "Yes" : "No")
+                        .lineLimit(1)
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .width(min: 60, ideal: 80)
+                .width(min: 68, ideal: 80, max: 110)
                 TableColumn("Servers") { identity in
                     Text("\(store.serverCount(using: identity.id))")
                         .monospacedDigit()
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .width(min: 50, ideal: 60)
+                .width(min: 56, ideal: 68, max: 96)
             }
+            .rxTableCard()
             .contextMenu(forSelectionType: RDIdentity.ID.self) { chosen in
                 if chosen.count == 1, let identity = chosen.first {
                     IdentityContextMenu(identity: identity)

@@ -44,12 +44,13 @@
                     browser.download(browser.selectedFiles)
                 }
             ) {
-                // Two items, not a ControlGroup: as one toolbar item the window
-                // places it after the tool switcher instead of first.
-                ToolbarAction("Back", systemImage: "chevron.left") { context.goBack() }
-                    .disabled(!context.canGoBack || busy || !context.connected)
-                ToolbarAction("Forward", systemImage: "chevron.right") { context.goForward() }
-                    .disabled(!context.canGoForward || busy || !context.connected)
+                ControlGroup {
+                    ToolbarAction("Back", systemImage: "chevron.left") { context.goBack() }
+                        .disabled(!context.canGoBack || busy || !context.connected)
+                    ToolbarAction("Forward", systemImage: "chevron.right") { context.goForward() }
+                        .disabled(!context.canGoForward || busy || !context.connected)
+                }
+                .controlGroupStyle(.navigation)
                 ToolbarAction("Enclosing Folder", systemImage: "arrow.up") { browser.goUp() }
                     .disabled(!browser.canGoUp || busy || !context.connected)
                 ToolbarAction("Go to Folder", systemImage: "arrow.turn.down.right") { browser.ask(.goTo) }
@@ -151,22 +152,24 @@
         // MARK: Table
 
         var fileTable: some View {
-            VStack(spacing: 0) {
+            Group {
                 if browser.files.isEmpty, !browser.filter.isEmpty {
                     ContentUnavailableView.search(text: browser.filter)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .rxCard()
                 } else if browser.files.isEmpty {
                     ContentUnavailableView("Empty folder", systemImage: "folder")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .rxCard()
                 } else {
                     FileTable(browser: browser)
-                    // The Table's NSTableView takes drags over its rows before
-                    // the page's drop area sees them.
-                    .onDrop(of: [.fileURL], isTargeted: $dropTargeted, perform: browser.upload(dropped:))
+                        .rxTableCard()
+                        // The Table's NSTableView takes drags over its rows before
+                        // the page's drop area sees them.
+                        .onDrop(of: [.fileURL], isTargeted: $dropTargeted, perform: browser.upload(dropped:))
                 }
             }
-            .padding(RX.Space.s2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Color.clear.rxCard(padding: 0))
             .disabled(busy)
             .opacity(busy ? 0.6 : 1)
         }

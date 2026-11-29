@@ -3,16 +3,19 @@
 //  Rayon
 //
 //  Every saved server as a tile: the page under Home in the sidebar. Every
-//  tile is the same size and names its actions: Connect, Files, Monitor.
+//  tile is the same size and presents consistent tool buttons across all servers.
 //
 
 #if os(macOS)
     import MachineStatusView
+    import RayonDesign
     import RayonModule
     import SwiftUI
 
     struct DashboardView: View {
         @EnvironmentObject var store: RayonStore
+        @ObservedObject private var terminals = TerminalManager.shared
+        @ObservedObject private var monitors = MonitorCenter.shared
 
         var body: some View {
             ScrollView {
@@ -20,8 +23,6 @@
                     .padding(RX.Space.s6)
                     .frame(maxWidth: .infinity)
             }
-            // No toolbar "+": the grid ends in the New Server tile (and the empty
-            // state offers it), so a second button would do the same thing.
         }
 
         @ViewBuilder var serversSection: some View {
@@ -37,16 +38,27 @@
                 .frame(maxWidth: 640)
                 .rxCard()
             } else {
+                let connectedIDs = Set(
+                    terminals.sessionContexts.lazy
+                        .filter { $0.remoteType == .machine && !$0.closed }
+                        .map(\.machine.id)
+                )
+                let sessionsByMachine = Dictionary(
+                    monitors.sessions.map { ($0.machine.id, $0) },
+                    uniquingKeysWith: { first, _ in first }
+                )
                 VStack(alignment: .leading, spacing: RX.Space.s3) {
-                    // Every server is in the grid; the sidebar's Servers has the
-                    // count and the table.
                     SectionTitle("Servers")
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: 310), spacing: RX.Space.s4)],
                         spacing: RX.Space.s4
                     ) {
                         ForEach(store.machines) { machine in
-                            ServerTile(machine: machine.id)
+                            ServerTile(
+                                machine: machine,
+                                isConnected: connectedIDs.contains(machine.id),
+                                monitorSession: sessionsByMachine[machine.id]
+                            )
                         }
                         NewServerTile()
                     }
@@ -57,111 +69,123 @@
 
     // MARK: - Tiles
 
-    /// Every tile in the grid, the New Server tile included, has this height, so rows
-    /// line up whether or not a server is being monitored.
     private let serverTileHeight: CGFloat = 168
 
     /// A server at a glance: name, address, state, CPU and memory while monitored,
-    /// and its actions by name. Clicking the tile connects; right-click for more.
+    /// and its actions. Singleton observation is hoisted to `DashboardView` so
+    /// only the affected tile re-renders on live state changes.
     struct ServerTile: View {
-        let machine: RDMachine.ID
+        let machine: RDMachine
+        let isConnected: Bool
+        let monitorSession: MonitorSession?
         @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
-        // Observed so the dot follows a terminal opening or closing, the same
-        // subscription SessionTabs makes.
-        @ObservedObject var terminals = TerminalManager.shared
-        /// For a UU device's online state.
-        @ObservedObject private var account = UURemoteAccount.shared
         @State private var hovered = false
 
-        @ViewBuilder var body: some View {
-            if let read = store.machine(machine) {
-                let offline = isOffline(read)
-                ServerLiveReader(machine: machine) { state in
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .top, spacing: RX.Space.s2) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                RedactableText(read.name, redacted: redaction == .all)
-                                    .font(.rxBodyStrong)
-                                    .foregroundStyle(.rxInk)
-                                    .lineLimit(1)
-                                if read.isUURemoteDevice {
-                                    // Its address would be the device id.
-                                    Text(uuStatus(read))
-                                        .font(.rxBody)
-                                        .foregroundStyle(.rxInkSecondary)
-                                        .lineLimit(1)
-                                } else {
-                                    RedactableText(read.remoteAddress, redacted: redaction != .none)
-                                        .font(.rxCode)
-                                        .foregroundStyle(.rxInkSecondary)
-                                        .lineLimit(1)
-                                }
-                            }
-                            Spacer(minLength: RX.Space.s2)
-                            if connected {
-                                StatusDot(.success, size: .small)
-                                    .padding(.top, 6)
-                                    .help("A terminal is open")
-                                    .transition(.scale.combined(with: .opacity))
-                            }
-                        }
-                        Spacer(minLength: RX.Space.s2)
-                        Group {
-                            if let cpu = state.cpu, let memory = state.memory {
-                                VStack(spacing: 6) {
-                                    tileBar("CPU", percent: cpu, color: .rxAccent)
-                                    tileBar("Memory", percent: memory, color: .rxSeries2)
-                                }
-                            } else {
-                                VStack(spacing: 6) {
-                                    infoRow("Last used", RXFormat.relative(read.lastConnection))
-                                    infoRow("Identity", identityName(read))
-                                }
-                            }
-                        }
-                        Spacer(minLength: RX.Space.s3)
-                        actions(for: read, offline: offline)
-                    }
-                    .frame(height: serverTileHeight - RX.Space.s4 * 2)
+        var body: some View {
+            if machine.isUURemoteDevice {
+                UUTileObserver(deviceID: machine.uuDeviceID) { statusText, offline in
+                    tileBody(subtitle: .plain(statusText), offline: offline)
                 }
-                .rxCard()
-                .overlay(
-                    RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
-                        .strokeBorder(Color.rxAccent.opacity(hovered ? 0.35 : 0), lineWidth: 1)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous))
-                .onHover { hovered = $0 }
-                .onTapGesture { if !offline { connect() } }
-                .contextMenu { ServerContextMenu(machine: machine) }
-                .accessibilityElement(children: .contain)
-                .accessibilityAddTraits(.isButton)
+            } else {
+                tileBody(subtitle: .address(machine.remoteAddress), offline: false)
             }
         }
 
-        var connected: Bool {
-            terminals.sessionContexts.contains { $0.remoteType == .machine && $0.machine.id == machine && !$0.closed }
+        private enum Subtitle {
+            case plain(String)
+            case address(String)
         }
 
-        func actions(for read: RDMachine, offline: Bool) -> some View {
+        private func tileBody(subtitle: Subtitle, offline: Bool) -> some View {
+            MonitorSessionReader(session: monitorSession) { state in
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: RX.Space.s2) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            RedactableText(machine.name, redacted: redaction == .all)
+                                .font(.rxBodyStrong)
+                                .foregroundStyle(.rxInk)
+                                .lineLimit(1)
+                            switch subtitle {
+                            case let .plain(text):
+                                Text(text)
+                                    .font(.rxBody)
+                                    .foregroundStyle(.rxInkSecondary)
+                                    .lineLimit(1)
+                            case let .address(address):
+                                RedactableText(address, redacted: redaction != .none)
+                                    .font(.rxCode)
+                                    .foregroundStyle(.rxInkSecondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: RX.Space.s2)
+                        if isConnected {
+                            StatusDot(.success, size: .small)
+                                .padding(.top, 6)
+                                .help("A terminal is open")
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    Spacer(minLength: RX.Space.s2)
+                    Group {
+                        if let cpu = state.cpu, let memory = state.memory {
+                            VStack(spacing: 6) {
+                                tileBar("CPU", percent: cpu, color: .rxAccent)
+                                tileBar("Memory", percent: memory, color: .rxSeries2)
+                            }
+                        } else {
+                            VStack(spacing: 6) {
+                                infoRow("Last used", RXFormat.relative(machine.lastConnection))
+                                infoRow("Identity", identityName)
+                            }
+                        }
+                    }
+                    Spacer(minLength: RX.Space.s3)
+                    actions(offline: offline)
+                }
+                .frame(height: serverTileHeight - RX.Space.s4 * 2)
+            }
+            .rxCard()
+            .overlay(
+                RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
+                    .strokeBorder(Color.rxAccent.opacity(hovered ? 0.35 : 0), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous))
+            .onHover { hovered = $0 }
+            .onTapGesture { if !offline { connect() } }
+            .contextMenu { ServerContextMenu(machine: machine.id) }
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isButton)
+        }
+
+        private func actions(offline: Bool) -> some View {
             HStack(spacing: RX.Space.s1) {
-                // Named like the page switcher: Terminal, Files, Monitor.
                 Button(action: connect) {
                     Label(ServerTool.terminal.title, systemImage: ServerTool.terminal.systemImage)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
-                .help(offline ? "The device is offline in UU Remote" : ServerTool.terminal.help(for: read))
+                .help(offline ? "The device is offline in UU Remote" : ServerTool.terminal.help(for: machine))
                 .disabled(offline)
-                // What the server can show (a UU device: its desktop); past two,
-                // as icons, so none is cut short.
-                let others = ServerTool.available(for: read).filter { $0 != .terminal && $0 != .editor }
+
+                let others = ServerTool.available(for: machine).filter { $0 != .terminal && $0 != .editor }
                 ForEach(others) { tool in
-                    toolButton(tool, for: read, offline: offline, iconOnly: others.count > 2)
+                    Button {
+                        tool.show(machine.id)
+                    } label: {
+                        Label(tool.title, systemImage: tool.systemImage)
+                            .labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .help(offline ? "The device is offline in UU Remote" : tool.help(for: machine))
+                    .accessibilityLabel(tool.title)
+                    .disabled(offline)
                 }
                 Spacer(minLength: 0)
                 Menu {
-                    ServerContextMenu(machine: machine, includesTools: false)
+                    ServerContextMenu(machine: machine.id, includesTools: false)
                 } label: {
                     Label("More", systemImage: "ellipsis")
                 }
@@ -169,46 +193,12 @@
             }
         }
 
-        func toolButton(_ tool: ServerTool, for read: RDMachine, offline: Bool, iconOnly: Bool = false) -> some View {
-            Button {
-                tool.show(machine)
-            } label: {
-                if iconOnly {
-                    Label(tool.title, systemImage: tool.systemImage)
-                        .labelStyle(.iconOnly)
-                } else {
-                    Label(tool.title, systemImage: tool.systemImage)
-                }
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help(offline ? "The device is offline in UU Remote" : tool.help(for: read))
-            .accessibilityLabel(tool.title)
-            .disabled(offline)
+        private func connect() {
+            ServerTool.terminal.show(machine.id)
         }
 
-        /// A UU device the account lists as offline: nothing on it can open.
-        func isOffline(_ read: RDMachine) -> Bool {
-            guard read.isUURemoteDevice else { return false }
-            return account.devices.first { $0.deviceID == read.uuDeviceID }?.isOnline == false
-        }
-
-        /// "UU Remote · Online", from the account's last refresh.
-        func uuStatus(_ machine: RDMachine) -> String {
-            guard let device = account.devices.first(where: { $0.deviceID == machine.uuDeviceID }) else {
-                return String(localized: "UU Remote")
-            }
-            return device.isOnline ? String(localized: "UU Remote · Online") : String(localized: "UU Remote · Offline")
-        }
-
-        /// Shows the server's terminal, opening one if none is open.
-        func connect() {
-            ServerTool.terminal.show(machine)
-        }
-
-        func identityName(_ machine: RDMachine) -> String {
+        private var identityName: String {
             guard let uid = machine.associatedIdentity else {
-                // The server's own user name, tried with each automatic identity.
                 return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
             }
             guard let identity = store.identity(uid), !identity.username.isEmpty else {
@@ -217,7 +207,7 @@
             return machine.sshLoginUsername(identity: identity)
         }
 
-        func infoRow(_ title: LocalizedStringResource, _ value: String) -> some View {
+        private func infoRow(_ title: LocalizedStringResource, _ value: String) -> some View {
             HStack {
                 CapsLabel(title)
                 Spacer()
@@ -229,7 +219,7 @@
             .frame(height: 16)
         }
 
-        func tileBar(_ title: LocalizedStringResource, percent: Double, color: Color) -> some View {
+        private func tileBar(_ title: LocalizedStringResource, percent: Double, color: Color) -> some View {
             HStack(spacing: RX.Space.s2) {
                 CapsLabel(title)
                     .frame(width: 56, alignment: .leading)
@@ -240,6 +230,23 @@
                     .frame(width: 36, alignment: .trailing)
             }
             .frame(height: 16)
+        }
+    }
+
+    private struct UUTileObserver<Content: View>: View {
+        let deviceID: String
+        @ViewBuilder let content: (String, Bool) -> Content
+        @ObservedObject private var account = UURemoteAccount.shared
+
+        var body: some View {
+            let device = account.devices.first { $0.deviceID == deviceID }
+            let status: String = if let device {
+                device.isOnline ? String(localized: "UU Remote · Online") : String(localized: "UU Remote · Offline")
+            } else {
+                String(localized: "UU Remote")
+            }
+            let offline = !account.isLoggedIn || device?.isOnline == false
+            content(status, offline)
         }
     }
 

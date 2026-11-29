@@ -17,12 +17,11 @@
     struct ServersView: View {
         @EnvironmentObject var store: RayonStore
         @AppSetting(AppSettings.serverRedaction) private var redaction
-        /// The toolbar names the account item by whether one is signed in.
-        @ObservedObject private var account = UURemoteAccount.shared
 
         @State private var searchText = ""
         @State private var selection = Set<RDMachine.ID>()
         @State private var sortOrder = [KeyPathComparator(\RDMachine.name, comparator: .localizedStandard)]
+        @State private var groupCache = ServerGroupCache()
 
         var body: some View {
             PageScaffold(
@@ -34,20 +33,7 @@
                 }
             ) {
             } trailing: {
-                Menu {
-                    Button { FolderActions.newFolder() } label: {
-                        Label("New Folder…", systemImage: "folder.badge.plus")
-                    }
-                    Button { importSSHConfigFromToolbar() } label: {
-                        Label("Import ~/.ssh/config…", systemImage: "square.and.arrow.down")
-                    }
-                    Button { FolderActions.linkUURemote() } label: {
-                        Label(account.isLoggedIn ? "UU Remote Account…" : "Link UU Remote Account…", systemImage: "link")
-                    }
-                } label: {
-                    Label("New Folder", systemImage: "folder.badge.plus")
-                }
-                .help("Make a folder, or fill one from a UU Remote account")
+                FolderToolbarMenu(importSSHConfig: importSSHConfigFromToolbar)
                 RedactionMenu()
                 Button { AppRouter.shared.openTerminals() } label: {
                     Label("Open Terminals…", systemImage: "rectangle.stack.badge.plus")
@@ -72,17 +58,15 @@
                     .frame(maxWidth: .infinity)
                     .rxCard()
                 } else {
-                    let groups = store.serverGroups(matching: searchText, sortedBy: sortOrder)
+                    let groups = groupCache.groups(in: store, matching: searchText, sortedBy: sortOrder)
                     ServersTable(groups: groups, selection: $selection, sortOrder: $sortOrder)
                         .overlay {
-                            // A search lists only the folders with a match.
                             if !searchText.isEmpty, groups.isEmpty {
                                 ContentUnavailableView.search(text: searchText)
                             }
                         }
                 }
             }
-            // Edit › Delete… (⌘⌫) deletes the selected rows.
             .focusedSceneValue(\.deleteSelection, selection.isEmpty ? nil : { ServerActions.delete(Array(selection)) })
         }
 
@@ -108,6 +92,28 @@
         }
     }
 
+    private struct FolderToolbarMenu: View {
+        let importSSHConfig: () -> Void
+        @ObservedObject private var account = UURemoteAccount.shared
+
+        var body: some View {
+            Menu {
+                Button { FolderActions.newFolder() } label: {
+                    Label("New Folder…", systemImage: "folder.badge.plus")
+                }
+                Button(action: importSSHConfig) {
+                    Label("Import ~/.ssh/config…", systemImage: "square.and.arrow.down")
+                }
+                Button { FolderActions.linkUURemote() } label: {
+                    Label(account.isLoggedIn ? "UU Remote Account…" : "Link UU Remote Account…", systemImage: "link")
+                }
+            } label: {
+                Label("New Folder", systemImage: "folder.badge.plus")
+            }
+            .help("Make a folder, or fill one from a UU Remote account")
+        }
+    }
+
     /// None → Sensitive hides addresses → All hides names too.
     struct RedactionMenu: View {
         @EnvironmentObject var store: RayonStore
@@ -126,7 +132,6 @@
                 Label {
                     Text("Privacy")
                 } icon: {
-                    // Else the symbol's own name ("Show", "Hide") is the menu's title.
                     Image(systemName: redaction == .none ? "eye" : "eye.slash")
                         .accessibilityLabel("Privacy")
                 }
@@ -166,11 +171,16 @@
         @Binding var selection: Set<RDMachine.ID>
         @Binding var sortOrder: [KeyPathComparator<RDMachine>]
         @EnvironmentObject var store: RayonStore
+        @ObservedObject private var monitors = MonitorCenter.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
         /// Which columns are shown, their order and widths.
         @SceneStorage("ServersTableColumns") private var columns = TableColumnCustomization<RDMachine>()
 
         var body: some View {
+            let sessionsByMachine = Dictionary(
+                monitors.sessions.map { ($0.machine.id, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
             Table(of: RDMachine.self, selection: $selection, sortOrder: $sortOrder, columnCustomization: $columns) {
                 TableColumn("Name", value: \.name, comparator: .localizedStandard) { machine in
                     VStack(alignment: .leading, spacing: 1) {
@@ -184,8 +194,9 @@
                         }
                     }
                 }
-                .width(min: 100, ideal: 120)
+                .width(min: 92, ideal: 135)
                 .customizationID("name")
+
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
                     if machine.isUURemoteDevice {
                         UUDeviceStatus(machine: machine)
@@ -196,49 +207,52 @@
                             .truncationMode(.middle)
                     }
                 }
-                .width(min: 90, ideal: 110)
+                .width(min: 92, ideal: 135)
                 .customizationID("address")
+
                 TableColumn("Identity") { machine in
                     Text(identityName(machine))
                         .foregroundStyle(machine.associatedIdentity == nil ? Color.rxInkSecondary : Color.rxInk)
                         .lineLimit(1)
                 }
-                .width(min: 70, ideal: 80)
+                .width(min: 62, ideal: 84, max: 140)
                 .customizationID("identity")
+
                 TableColumn("CPU") { machine in
-                    ServerLiveReader(machine: machine.id) { state in
+                    MonitorSessionReader(session: sessionsByMachine[machine.id]) { state in
                         if let cpu = state.cpu {
-                            HStack(spacing: RX.Space.s2) {
-                                ProgressView(value: min(max(cpu / 100, 0), 1))
-                                    .frame(width: 48)
-                                Text("\(RXFormat.percent(cpu))%")
-                                    .monospacedDigit()
-                            }
+                            Text("\(RXFormat.percent(cpu))%")
+                                .monospacedDigit()
+                                .lineLimit(1)
                         } else {
                             Text("—").foregroundStyle(.rxInkSecondary)
                         }
                     }
                 }
-                .width(min: 60, ideal: 70)
+                .width(min: 48, ideal: 58, max: 84)
                 .customizationID("cpu")
+
                 TableColumn("Last used", value: \.lastConnection) { machine in
                     Text(RXFormat.relative(machine.lastConnection))
                         .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)
                 }
-                .width(min: 90, ideal: 110)
+                .width(min: 72, ideal: 94, max: 136)
                 .customizationID("lastUsed")
+
                 TableColumn("Tools") { machine in
-                    // Words where they fit beside Terminal, icons where not.
-                    UUReachable(machine: machine) {
-                        ViewThatFits(in: .horizontal) {
-                            ServerToolButtons(machine: machine, iconOnly: false)
-                            ServerToolButtons(machine: machine, iconOnly: true)
+                    Group {
+                        if machine.isUURemoteDevice {
+                            UUDeviceReachable(deviceID: machine.uuDeviceID) {
+                                ServerToolButtons(machine: machine)
+                            }
+                        } else {
+                            ServerToolButtons(machine: machine)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .width(min: 150, ideal: 150)
+                .width(min: 168, ideal: 176)
                 .customizationID("tools")
             } rows: {
                 ForEach(groups) { group in
@@ -249,6 +263,7 @@
                     }
                 }
             }
+            .rxTableCard()
             .contextMenu(forSelectionType: RDMachine.ID.self) { chosen in
                 if chosen.count == 1, let machine = chosen.first {
                     ServerContextMenu(machine: machine)
@@ -271,7 +286,6 @@
 
         private func identityName(_ machine: RDMachine) -> String {
             guard let uid = machine.associatedIdentity else {
-                // The server's own user name, tried with each automatic identity.
                 return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
             }
             guard let identity = store.identity(uid), !identity.username.isEmpty else {
@@ -281,10 +295,10 @@
         }
     }
 
-    /// Terminal as a word, then Files, Monitor (and Desktop) as words or icons.
+    /// Primary `Terminal` button plus compact bordered icon buttons for `Files`,
+    /// `Monitor`, and `Desktop`, fitting every tool cleanly even at 940×600.
     private struct ServerToolButtons: View {
         let machine: RDMachine
-        let iconOnly: Bool
 
         var body: some View {
             HStack(spacing: RX.Space.s1) {
@@ -296,9 +310,9 @@
                 ForEach(others) { tool in
                     Button { tool.show(machine.id) } label: {
                         Label(tool.title, systemImage: tool.systemImage)
-                            .labelStyle(TitleOrIcon(iconOnly: iconOnly))
+                            .labelStyle(.iconOnly)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.bordered)
                     .controlSize(.small)
                     .help(tool.help(for: machine))
                     .accessibilityLabel(tool.title)
@@ -308,8 +322,7 @@
         }
     }
 
-    /// Where a UU device is, in the Address column: on UU Remote, and whether
-    /// it was online at the last refresh.
+    /// Mounted only on UU Remote rows so SSH rows never subscribe to `UURemoteAccount`.
     private struct UUDeviceStatus: View {
         let machine: RDMachine
         @ObservedObject private var account = UURemoteAccount.shared
@@ -325,29 +338,15 @@
         }
     }
 
-    /// A UU device's tools, off while it cannot be reached: signed out of the
-    /// account, or offline in it. Any other server's, as they are.
-    private struct UUReachable<Content: View>: View {
-        let machine: RDMachine
+    /// Mounted only on UU Remote rows to disable tools when signed out or offline.
+    private struct UUDeviceReachable<Content: View>: View {
+        let deviceID: String
         @ViewBuilder let content: Content
         @ObservedObject private var account = UURemoteAccount.shared
 
         var body: some View {
-            if machine.isUURemoteDevice {
-                let device = account.devices.first { $0.deviceID == machine.uuDeviceID }
-                content.disabled(!account.isLoggedIn || device?.isOnline == false)
-            } else {
-                content
-            }
-        }
-    }
-
-    /// A label as words, or as its icon where room is short.
-    private struct TitleOrIcon: LabelStyle {
-        let iconOnly: Bool
-
-        func makeBody(configuration: Configuration) -> some View {
-            if iconOnly { configuration.icon } else { configuration.title }
+            let device = account.devices.first { $0.deviceID == deviceID }
+            content.disabled(!account.isLoggedIn || device?.isOnline == false)
         }
     }
 

@@ -40,9 +40,16 @@
                         .frame(maxWidth: .infinity)
                         .rxCard()
                     } else {
+                        let sessionsByMachine = Dictionary(
+                            monitors.sessions.map { ($0.machine.id, $0) },
+                            uniquingKeysWith: { first, _ in first }
+                        )
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: RX.Space.s3)], spacing: RX.Space.s3) {
                             ForEach(store.machines) { machine in
-                                ServerTile(machine: machine.id)
+                                ServerTile(
+                                    machine: machine,
+                                    monitorSession: sessionsByMachine[machine.id]
+                                )
                             }
                         }
                     }
@@ -68,47 +75,44 @@
 
     /// A server at a glance: name, address, state, CPU and memory while monitored.
     struct ServerTile: View {
-        let machine: RDMachine.ID
-        @EnvironmentObject var store: RayonStore
+        let machine: RDMachine
+        let monitorSession: MonitorSession?
         @AppSetting(AppSettings.serverRedaction) private var redaction
-        @ObservedObject var monitors = MonitorCenter.shared
 
-        @ViewBuilder var body: some View {
-            if let read = store.machine(machine) {
-                Menu {
-                    ServerContextMenu(machine: machine)
-                } label: {
-                    VStack(alignment: .leading, spacing: RX.Space.s3) {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                RedactableText(read.name, redacted: redaction == .all)
-                                    .font(.headline)
-                                    .foregroundStyle(.rxInk)
-                                    .lineLimit(1)
-                                RedactableText(read.remoteAddress, redacted: redaction != .none)
-                                    .font(.rxCode)
-                                    .foregroundStyle(.rxInkSecondary)
-                                    .lineLimit(1)
-                            }
-                            Spacer()
+        var body: some View {
+            Menu {
+                ServerContextMenu(machine: machine.id)
+            } label: {
+                VStack(alignment: .leading, spacing: RX.Space.s3) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            RedactableText(machine.name, redacted: redaction == .all)
+                                .font(.headline)
+                                .foregroundStyle(.rxInk)
+                                .lineLimit(1)
+                            RedactableText(machine.remoteAddress, redacted: redaction != .none)
+                                .font(.rxCode)
+                                .foregroundStyle(.rxInkSecondary)
+                                .lineLimit(1)
                         }
-                        if let session = monitors.session(for: machine) {
-                            LiveTileBars(session: session)
-                        } else {
-                            HStack {
-                                CapsLabel("Last used")
-                                Spacer()
-                                Text(RXFormat.relative(read.lastConnection))
-                                    .font(.footnote)
-                                    .foregroundStyle(.rxInkSecondary)
-                            }
+                        Spacer()
+                    }
+                    if let monitorSession {
+                        LiveTileBars(session: monitorSession)
+                    } else {
+                        HStack {
+                            CapsLabel("Last used")
+                            Spacer()
+                            Text(RXFormat.relative(machine.lastConnection))
+                                .font(.footnote)
+                                .foregroundStyle(.rxInkSecondary)
                         }
                     }
-                    .multilineTextAlignment(.leading)
-                    .rxCard()
                 }
-                .buttonStyle(.plain)
+                .multilineTextAlignment(.leading)
+                .rxCard()
             }
+            .buttonStyle(.plain)
         }
     }
 

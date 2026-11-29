@@ -20,7 +20,7 @@ extension FileTransferContext.RemoteFile {
     }
 
     var modifiedText: String {
-        fstat.modificationDate.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "—"
+        fstat.modificationDate.map { $0.formatted(.dateTime.year().month(.abbreviated).day().hour().minute()) } ?? "—"
     }
 
     var ownerText: String {
