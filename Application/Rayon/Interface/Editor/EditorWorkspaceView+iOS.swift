@@ -185,75 +185,22 @@
         }
 
         private func close(_ document: EditorDocument) {
-            guard document.isEdited else { return workspace.remove(document) }
-            Indicator.confirm(
-                message: "Close \(document.name) without saving?",
-                informative: "Your changes are lost if you don't save them.",
-                confirmTitle: "Discard Changes",
-                destructive: true
-            ) { confirmed in
-                MainActor.assumeIsolated {
-                    if confirmed { workspace.remove(document) }
-                }
-            }
+            workspace.close(document)
         }
 
         private func closeEditor() {
-            let end = {
-                // On a server's page, the page stays for its other tools.
+            EditorSessionActions.close(workspace) {
                 if !inServerWorkspace { dismiss() }
-                EditorCenter.shared.end(workspace.id)
-            }
-            guard workspace.hasUnsavedChanges else { return end() }
-            Indicator.confirm(
-                message: "Close the editor on \(context.machine.name)?",
-                informative: "Some files have changes that are not saved. They are lost if you close the editor.",
-                confirmTitle: "Discard Changes",
-                destructive: true
-            ) { confirmed in
-                if confirmed { MainActor.assumeIsolated { end() } }
             }
         }
 
         private func reload() {
             guard let current else { return }
-            guard current.isEdited else { return current.load() }
-            Indicator.confirm(
-                message: "Reload \(current.name) from the server?",
-                informative: "Your changes are replaced by the file on the server.",
-                confirmTitle: "Reload",
-                destructive: true
-            ) { confirmed in
-                MainActor.assumeIsolated {
-                    if confirmed { current.load() }
-                }
-            }
+            EditorSessionActions.reloadDocument(current)
         }
     }
 
     // MARK: - Tabs
-
-    private struct EditorTabDropDelegate: DropDelegate {
-        let targetID: EditorDocument.ID
-        @Binding var draggedID: EditorDocument.ID?
-        let workspace: EditorWorkspace
-
-        func dropEntered(info _: DropInfo) {
-            guard let draggedID, draggedID != targetID else { return }
-            withAnimation(.snappy(duration: 0.18)) {
-                workspace.moveDocument(fromID: draggedID, toID: targetID)
-            }
-        }
-
-        func dropUpdated(info _: DropInfo) -> DropProposal? {
-            DropProposal(operation: .move)
-        }
-
-        func performDrop(info _: DropInfo) -> Bool {
-            draggedID = nil
-            return true
-        }
-    }
 
     private struct EditorTab: View {
         @ObservedObject var document: EditorDocument
@@ -313,135 +260,6 @@
                     Label("Close", systemImage: "xmark")
                 }
             }
-        }
-    }
-
-    // MARK: - Surface
-
-    /// One file: opening, the editor, or why it could not be opened.
-    private struct EditorSurface: View {
-        @ObservedObject var document: EditorDocument
-        let wrapsLines: Bool
-
-        var body: some View {
-            ZStack {
-                switch document.phase {
-                case .loading:
-                    ProgressView("Opening \(document.name)…")
-                case let .failed(message):
-                    ContentUnavailableView {
-                        Label("Can't open \(document.name)", systemImage: "doc.badge.ellipsis")
-                    } description: {
-                        Text(message)
-                    } actions: {
-                        Button("Try Again") { document.load() }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    .padding(RX.Space.s4)
-                case .editing:
-                    CodeEditor(
-                        text: Binding(get: { document.text }, set: { document.text = $0 }),
-                        language: document.language,
-                        indentation: document.indentation,
-                        wrapsLines: wrapsLines
-                    ) { [caret = document.caret] in
-                        caret.value = $0
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    /// Syntax, caret position, the file's path, and whether it has unsaved changes.
-    private struct EditorStatusLine: View {
-        @ObservedObject var document: EditorDocument
-        @ObservedObject var caret: EditorCaretPosition
-
-        var body: some View {
-            HStack(spacing: RX.Space.s3) {
-                Menu {
-                    Picker("Syntax", selection: $document.language) {
-                        ForEach(EditorLanguage.allCases) { Text($0.title).tag($0) }
-                    }
-                } label: {
-                    Text(document.language.title)
-                }
-                .accessibilityLabel("Syntax highlighting")
-                Text("Ln \(caret.value.line), Col \(caret.value.column)")
-                    .monospacedDigit()
-                Text(document.path)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if document.saving {
-                    Text("Saving…")
-                } else if document.isEdited {
-                    Text("Edited")
-                        .foregroundStyle(.rxWarning)
-                }
-            }
-            .font(.system(size: 12))
-            .foregroundStyle(.rxInkSecondary)
-            .padding(.horizontal, RX.Space.s4)
-            .frame(height: 30)
-            .background(.bar)
-        }
-    }
-
-    // MARK: - Open by path
-
-    private struct OpenRemoteFileSheet: View {
-        let folder: String
-        let open: (String) -> Void
-        @Environment(\.dismiss) private var dismiss
-        @State private var path = ""
-
-        private var error: String? {
-            if path.isEmpty || path.hasPrefix("/") { return nil }
-            return String(localized: "Use an absolute path starting with /.")
-        }
-
-        private var isFile: Bool { path.hasPrefix("/") && !path.hasSuffix("/") }
-
-        var body: some View {
-            NavigationStack {
-                Form {
-                    Section {
-                        TextField("/etc/hosts", text: $path)
-                            .font(.rxCode)
-                            .textInputAutocapitalization(.never)
-                            .disableAutocorrection(true)
-                            .submitLabel(.go)
-                            .onSubmit(confirm)
-                    } footer: {
-                        if let error {
-                            Text(error).foregroundStyle(.rxDanger)
-                        } else {
-                            Text("A text file on the server, up to 4 MB.")
-                        }
-                    }
-                }
-                .navigationTitle("Open File")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Open", action: confirm)
-                            .disabled(!isFile)
-                    }
-                }
-            }
-            .presentationDetents([.medium])
-            .onAppear { path = folder.hasSuffix("/") ? folder : folder + "/" }
-        }
-
-        private func confirm() {
-            guard isFile else { return }
-            open(path)
-            dismiss()
         }
     }
 

@@ -5,6 +5,7 @@
 //  Created by Lakr Aream on 2022/3/1.
 //
 
+import Darwin
 import Foundation
 
 public extension RayonStore {
@@ -28,57 +29,146 @@ public extension RayonStore {
         SSHCommandReader.quickConnectAlias(input).flatMap { machine(matchingAlias: $0) }
     }
 
-    /// Parses an OpenSSH `~/.ssh/config` text and imports any non-wildcard `Host` entries
-    /// (along with referenced `IdentityFile` keys and `ProxyJump` links).
-    /// `keyDirectory` is where to look for a key, by its file name, when its
-    /// path cannot be read: on iOS, the `.ssh` folder the person picked, since
-    /// the home folder there is the app's own container.
+    /// Parses an OpenSSH `~/.ssh/config` text (expanding `Include` globs with
+    /// cycle protection and applying `Host *` defaults) and imports non-wildcard
+    /// `Host` entries along with referenced `IdentityFile` keys and `ProxyJump` links.
     @MainActor
     @discardableResult
     func importOpenSSHConfig(_ text: String, baseDirectory: URL? = nil, keyDirectory: URL? = nil) -> (importedServers: Int, importedIdentities: Int) {
         struct RawHostBlock {
             var aliases: [String] = []
+            var matchesAll = false
             var hostName: String?
             var user: String?
             var port: String?
             var identityFile: String?
             var proxyJump: String?
+            var directory: URL?
         }
 
+        let defaultSSHDir = baseDirectory ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".ssh")
         var blocks: [RawHostBlock] = []
-        var current: RawHostBlock?
+        var visitedFiles = Set<String>()
 
-        for rawLine in text.components(separatedBy: .newlines) {
-            let line = rawLine.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
-            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else { continue }
-
-            let parts = trimmed.split(maxSplits: 1, whereSeparator: { $0 == " " || $0 == "\t" || $0 == "=" })
-            guard parts.count == 2 else { continue }
-            let key = parts[0].lowercased()
-            var value = String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines)
-            if value.hasPrefix("\""), value.hasSuffix("\""), value.count >= 2 {
-                value = String(value.dropFirst().dropLast())
-            }
-
-            if key == "host" {
-                if let current { blocks.append(current) }
-                let aliases = value.split(whereSeparator: \.isWhitespace).map(String.init).filter {
-                    !$0.contains("*") && !$0.contains("?") && !$0.hasPrefix("!")
-                }
-                current = RawHostBlock(aliases: aliases)
-            } else if current != nil {
-                switch key {
-                case "hostname": current?.hostName = value
-                case "user": current?.user = value
-                case "port": current?.port = value
-                case "identityfile": if current?.identityFile == nil { current?.identityFile = value }
-                case "proxyjump": current?.proxyJump = value
-                default: break
+        func splitTokens(_ raw: String) -> [String] {
+            var tokens: [String] = []
+            var current = ""
+            var inQuotes = false
+            for ch in raw {
+                if ch == "\"" {
+                    inQuotes.toggle()
+                } else if !inQuotes, ch.isWhitespace {
+                    if !current.isEmpty {
+                        tokens.append(current)
+                        current = ""
+                    }
+                } else {
+                    current.append(ch)
                 }
             }
+            if !current.isEmpty { tokens.append(current) }
+            return tokens
         }
-        if let current { blocks.append(current) }
+
+        func expandIncludePattern(_ pattern: String, relativeTo dir: URL) -> [URL] {
+            let tildeExpanded = (pattern as NSString).expandingTildeInPath
+            let fullPattern = tildeExpanded.hasPrefix("/")
+                ? tildeExpanded
+                : dir.appendingPathComponent(tildeExpanded).path
+
+            var globResult = glob_t()
+            let rc = fullPattern.withCString { Darwin.glob($0, GLOB_TILDE | GLOB_BRACE, nil, &globResult) }
+            defer { Darwin.globfree(&globResult) }
+            guard rc == 0, globResult.gl_matchc > 0, let paths = globResult.gl_pathv else {
+                let candidate = URL(fileURLWithPath: fullPattern)
+                return FileManager.default.isReadableFile(atPath: candidate.path) ? [candidate] : []
+            }
+            var urls: [URL] = []
+            for index in 0 ..< Int(globResult.gl_matchc) {
+                if let cPath = paths[index] {
+                    let path = String(cString: cPath)
+                    var isDir: ObjCBool = false
+                    if FileManager.default.fileExists(atPath: path, isDirectory: &isDir), !isDir.boolValue {
+                        urls.append(URL(fileURLWithPath: path))
+                    }
+                }
+            }
+            return urls.sorted { $0.path < $1.path }
+        }
+
+        func parseContent(_ content: String, in dir: URL) {
+            // In OpenSSH config, an `Include` inside a `Host` block is conditional on that
+            // Host; top-level `Include`s (e.g. OrbStack, Colima, Lima, Coder) appear before
+            // or between Host blocks and start in global scope.
+            var current: RawHostBlock?
+
+            for rawLine in content.components(separatedBy: .newlines) {
+                let uncommented = rawLine.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+                let trimmed = uncommented.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { continue }
+
+                let parts = trimmed.split(maxSplits: 1, whereSeparator: { $0 == " " || $0 == "\t" || $0 == "=" })
+                guard parts.count == 2 else { continue }
+                let key = parts[0].lowercased()
+                var value = String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if key != "include", key != "host", value.hasPrefix("\""), value.hasSuffix("\""), value.count >= 2 {
+                    value = String(value.dropFirst().dropLast())
+                }
+
+                if key == "include" {
+                    if let active = current {
+                        blocks.append(active)
+                        current = nil
+                    }
+                    for pattern in splitTokens(value) {
+                        for includedURL in expandIncludePattern(pattern, relativeTo: dir) {
+                            let canonical = includedURL.resolvingSymlinksInPath().standardizedFileURL.path
+                            guard visitedFiles.insert(canonical).inserted,
+                                  let includedText = try? String(contentsOf: includedURL, encoding: .utf8)
+                            else { continue }
+                            parseContent(includedText, in: includedURL.deletingLastPathComponent())
+                        }
+                    }
+                } else if key == "host" {
+                    if let active = current { blocks.append(active) }
+                    let tokens = splitTokens(value)
+                    let concrete = tokens.filter { !$0.contains("*") && !$0.contains("?") && !$0.hasPrefix("!") }
+                    let hasUniversalWildcard = tokens.contains("*") && !tokens.contains { $0.hasPrefix("!") }
+                    current = RawHostBlock(aliases: concrete, matchesAll: concrete.isEmpty && hasUniversalWildcard, directory: dir)
+                } else if key == "match" {
+                    if let active = current { blocks.append(active) }
+                    current = nil
+                } else {
+                    if current == nil {
+                        // Top-level directives before any `Host` apply to all hosts.
+                        current = RawHostBlock(aliases: [], matchesAll: true, directory: dir)
+                    }
+                    // OpenSSH uses first-match-wins per option.
+                    switch key {
+                    case "hostname": if current?.hostName == nil { current?.hostName = value }
+                    case "user": if current?.user == nil { current?.user = value }
+                    case "port": if current?.port == nil { current?.port = value }
+                    case "identityfile": if current?.identityFile == nil { current?.identityFile = value }
+                    case "proxyjump": if current?.proxyJump == nil { current?.proxyJump = value }
+                    default: break
+                    }
+                }
+            }
+            if let active = current { blocks.append(active) }
+        }
+
+        parseContent(text, in: defaultSSHDir)
+
+        var defaultUser: String?
+        var defaultPort: String?
+        var defaultIdentityFile: (path: String, dir: URL?)?
+        var defaultProxyJump: String?
+        for block in blocks where block.matchesAll {
+            if defaultUser == nil { defaultUser = block.user }
+            if defaultPort == nil { defaultPort = block.port }
+            if defaultIdentityFile == nil, let id = block.identityFile { defaultIdentityFile = (id, block.directory) }
+            if defaultProxyJump == nil { defaultProxyJump = block.proxyJump }
+        }
 
         var importedServers = 0
         var importedIdentities = 0
@@ -90,25 +180,27 @@ public extension RayonStore {
         let existingConfigFolder = folder(named: "SSH Config")
         let sshConfigFolder = existingConfigFolder ?? createFolder(named: "SSH Config")
 
-        for block in blocks {
+        for block in blocks where !block.aliases.isEmpty {
+            let effectiveUser = block.user ?? defaultUser
+            let effectivePort = block.port ?? defaultPort ?? "22"
+            let effectiveIdentity = block.identityFile.map { ($0, block.directory) } ?? defaultIdentityFile
+            let effectiveProxyJump = block.proxyJump ?? defaultProxyJump
+
             for alias in block.aliases {
                 let host = block.hostName ?? alias
-                let port = block.port ?? "22"
                 guard !host.isEmpty else { continue }
 
                 var associatedIdentityID: RDIdentity.ID?
-                if let username = block.user, !username.isEmpty {
+                if effectiveUser != nil || effectiveIdentity != nil {
+                    let username = effectiveUser ?? ""
                     var loadedPriv = ""
                     var loadedPub = ""
-                    if let idFile = block.identityFile {
+                    if let (idFile, idBaseDir) = effectiveIdentity {
                         let expanded = (idFile as NSString).expandingTildeInPath
-                        let fileURL: URL
-                        if expanded.hasPrefix("/") {
-                            fileURL = URL(fileURLWithPath: expanded)
-                        } else if let baseDirectory {
-                            fileURL = baseDirectory.appendingPathComponent(expanded)
+                        let fileURL: URL = if expanded.hasPrefix("/") {
+                            URL(fileURLWithPath: expanded)
                         } else {
-                            fileURL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".ssh").appendingPathComponent(expanded)
+                            (idBaseDir ?? defaultSSHDir).appendingPathComponent(expanded)
                         }
                         var keyURL = fileURL
                         if let keyDirectory, !FileManager.default.isReadableFile(atPath: keyURL.path) {
@@ -123,54 +215,54 @@ public extension RayonStore {
                         }
                     }
 
-                    // One identity per key: the user name belongs to the
-                    // server, so hosts that share a key as different users
-                    // share the identity. Without a key, an identity of
-                    // the same user name is reused, else an SSH agent one.
-                    let existing: RDIdentity? = if !loadedPriv.isEmpty {
-                        knownIdentities.first(where: { $0.privateKey == loadedPriv })
-                    } else {
-                        knownIdentities.first(where: { $0.username == username })
-                            ?? knownIdentities.first(where: { $0.useSSHAgent && $0.group == "SSH Config" })
-                    }
-                    if let existing {
-                        associatedIdentityID = existing.id
-                    } else {
-                        var newIdentity = RDIdentity(
-                            username: username,
-                            privateKey: loadedPriv,
-                            publicKey: loadedPub,
-                            comment: String(localized: "Imported from ssh_config (\(alias))", bundle: .module),
-                            group: "SSH Config"
-                        )
-                        if loadedPriv.isEmpty {
-                            newIdentity.useSSHAgent = true
+                    if !username.isEmpty || !loadedPriv.isEmpty {
+                        let existing: RDIdentity? = if !loadedPriv.isEmpty {
+                            knownIdentities.first(where: { $0.privateKey == loadedPriv })
+                        } else {
+                            knownIdentities.first(where: { $0.username == username })
+                                ?? knownIdentities.first(where: { $0.useSSHAgent && $0.group == "SSH Config" })
                         }
-                        save(newIdentity)
-                        knownIdentities.append(newIdentity)
-                        associatedIdentityID = newIdentity.id
-                        importedIdentities += 1
+                        if let existing {
+                            associatedIdentityID = existing.id
+                        } else {
+                            var newIdentity = RDIdentity(
+                                username: username,
+                                privateKey: loadedPriv,
+                                publicKey: loadedPub,
+                                comment: String(localized: "Imported from ssh_config (\(alias))", bundle: .module),
+                                group: "SSH Config"
+                            )
+                            if loadedPriv.isEmpty {
+                                newIdentity.useSSHAgent = true
+                            }
+                            save(newIdentity)
+                            knownIdentities.append(newIdentity)
+                            associatedIdentityID = newIdentity.id
+                            importedIdentities += 1
+                        }
                     }
                 }
 
-                if let existingMachine = (machines + newMachines).first(where: { $0.name == alias || ($0.remoteAddress == host && $0.remotePort == port && $0.name == alias) }) {
+                if let existingMachine = (machines + newMachines).first(where: {
+                    $0.name == alias || ($0.remoteAddress == host && $0.remotePort == effectivePort && $0.name == alias)
+                }) {
                     aliasToMachineID[alias] = existingMachine.id
                     continue
                 }
 
                 let machine = RDMachine(
                     remoteAddress: host,
-                    remotePort: port,
+                    remotePort: effectivePort,
                     name: alias,
                     folderId: sshConfigFolder.id,
                     lastConnection: Date(timeIntervalSince1970: 0),
                     comment: String(localized: "Imported from ~/.ssh/config", bundle: .module),
                     associatedIdentity: associatedIdentityID,
-                    sshUsername: block.user ?? ""
+                    sshUsername: effectiveUser ?? ""
                 )
                 newMachines.append(machine)
                 aliasToMachineID[alias] = machine.id
-                if let jump = block.proxyJump, !jump.isEmpty, jump.lowercased() != "none" {
+                if let jump = effectiveProxyJump, !jump.isEmpty, jump.lowercased() != "none" {
                     let firstJump = jump.split(separator: ",").first.map(String.init) ?? jump
                     pendingProxyJump.append((machine.id, firstJump.trimmingCharacters(in: .whitespaces)))
                 }

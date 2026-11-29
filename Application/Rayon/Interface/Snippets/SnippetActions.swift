@@ -37,12 +37,10 @@ enum SnippetActions {
         ) { machines in
             #if os(macOS)
                 AppRouter.shared.present { dismiss in
-                    BatchRunSheet(snippet: snippet, machines: machines, close: dismiss)
+                    BatchRunView(snippet: snippet, machines: machines, close: dismiss)
                 }
             #else
-                RayonUtil.presentModalSheet(rootView: NavigationStack {
-                    SnippetExecuteView(snippet: snippet, machines: machines)
-                })
+                RayonUtil.presentModalSheet(rootView: BatchRunView(snippet: snippet, machines: machines))
             #endif
         }
     }

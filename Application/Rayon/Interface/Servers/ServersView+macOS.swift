@@ -71,24 +71,7 @@
         }
 
         private func importSSHConfigFromToolbar() {
-            let sshDir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".ssh")
-            OpenPanel.present(
-                message: "Choose an OpenSSH config file (e.g. ~/.ssh/config)",
-                prompt: "Import",
-                directory: sshDir,
-                canChooseFiles: true,
-                canChooseDirectories: false,
-                allowsMultipleSelection: false,
-                canCreateDirectories: false,
-                showsHiddenFiles: true
-            ) { urls in
-                guard let url = urls.first else { return }
-                guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-                    Indicator.error(String(localized: "Could not read \(url.lastPathComponent) as UTF-8 text."))
-                    return
-                }
-                _ = store.importOpenSSHConfig(text, baseDirectory: url.deletingLastPathComponent())
-            }
+            OpenSSHConfigFilePicker.importFromPanel(into: store)
         }
     }
 

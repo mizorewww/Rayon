@@ -2,138 +2,13 @@
 //  PickerSheets+macOS.swift
 //  Rayon
 //
-//  The picker of a UU Remote device's detached terminal sessions, and the
-//  terminal or server a split joins.
+//  The terminal or server a split joins on macOS.
 //
 
 #if os(macOS)
     import RayonDesign
     import RayonModule
     import SwiftUI
-
-    /// A UU Remote device keeps its terminal sessions after their tab is gone
-    /// (closed, Rayon quit, or the connection dropped): one of them, or a new
-    /// one. Ending a session is done here and nowhere else.
-    struct UURemoteSessionPickerSheet: View {
-        typealias Choice = UURemoteSessionChoice
-
-        let machine: RDMachine
-        /// nil when cancelled.
-        let onComplete: (Choice?) -> Void
-
-        @StateObject private var list: UURemoteSessionList
-        @State private var ending: UUTerminalSession?
-
-        init(machine: RDMachine, onComplete: @escaping (Choice?) -> Void) {
-            self.machine = machine
-            self.onComplete = onComplete
-            _list = StateObject(wrappedValue: UURemoteSessionList(machine: machine))
-        }
-
-        var body: some View {
-            content
-                .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                        .strokeBorder(Color.rxHairline, lineWidth: 1)
-                )
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { onComplete(nil) }
-                    }
-                    ToolbarItemGroup(placement: .automatic) {
-                        Button("End Session…", role: .destructive) {
-                            ending = list.sessions.first { $0.id == list.selection }
-                        }
-                        .disabled(list.selection == nil)
-                        Button("New Session") { onComplete(.new) }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Resume") {
-                            if let selection = list.selection { onComplete(.resume(selection)) }
-                        }
-                        .disabled(list.selection == nil)
-                    }
-                }
-                .modalSheet(
-                    "Terminal on \(machine.name)",
-                    subtitle: String(localized: "A session keeps running on the device after its tab closes, until you end it here. Resume one, or start a new one."),
-                    width: 520,
-                    height: 380
-                )
-                .task { await load() }
-                .alert(
-                    "End \(ending?.name ?? "the session")?",
-                    isPresented: Binding(get: { ending != nil }, set: { if !$0 { ending = nil } }),
-                    presenting: ending
-                ) { session in
-                    Button("End Session", role: .destructive) { Task { await end(session) } }
-                    Button("Cancel", role: .cancel) {}
-                } message: { _ in
-                    Text("Its shell, and whatever runs in it, stops on \(machine.name).")
-                }
-        }
-
-        @ViewBuilder private var content: some View {
-            switch list.phase {
-            case .loading:
-                VStack(spacing: RX.Space.s2) {
-                    ProgressView().controlSize(.small)
-                    Text(list.status.isEmpty ? "Connecting to \(machine.name)…" : "\(list.status)")
-                        .font(.rxCaption)
-                        .foregroundStyle(.rxInkSecondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case let .failed(reason):
-                ContentUnavailableView {
-                    Label("Sessions could not be listed", systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(reason)
-                } actions: {
-                    Button("Try Again") { Task { await load() } }
-                        .buttonStyle(.borderedProminent)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .loaded:
-                List(list.sessions, selection: $list.selection) { session in
-                    HStack(spacing: RX.Space.s3) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(session.name)
-                                .font(.rxBody)
-                            Text("Last used \(UURemoteSessionList.relative(session.lastActive)) · started \(session.createdAt.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.rxCaption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if !session.isDetached {
-                            RXTag("Attached")
-                        }
-                        if !session.shell.isEmpty {
-                            RXTag("\(session.shell)")
-                        }
-                    }
-                    .tag(UUTerminalSession.ID?.some(session.id))
-                    .contextMenu {
-                        Button("Resume") { onComplete(.resume(session.id)) }
-                        Button("End Session…", role: .destructive) { ending = session }
-                    }
-                }
-                .contextMenu(forSelectionType: UUTerminalSession.ID.self) { _ in
-                } primaryAction: { chosen in
-                    if let id = chosen.first { onComplete(.resume(id)) }
-                }
-            }
-        }
-
-        private func load() async {
-            if await !list.load() { onComplete(.new) }
-        }
-
-        private func end(_ session: UUTerminalSession) async {
-            if await !list.end(session) { onComplete(.new) }
-        }
-    }
 
     /// What joins the split in front, from "Split with Server…": a terminal
     /// already open, on any server, or a new one to a saved server or the

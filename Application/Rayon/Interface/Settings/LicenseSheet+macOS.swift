@@ -2,7 +2,7 @@
 //  LicenseSheet+macOS.swift
 //  Rayon
 //
-//  The license and the agreement, from Settings › About and at first launch.
+//  The license and the agreement sheets on macOS, backed by BundledDocumentView.
 //
 
 #if os(macOS)
@@ -11,44 +11,13 @@
     import RayonModule
     import SwiftUI
 
-    enum AboutDocument: String, Identifiable {
-        case license = "LICENSE"
-        case agreement = "EULA"
-
-        var id: String {
-            rawValue
-        }
-
-        var title: LocalizedStringResource {
-            switch self {
-            case .license: "License"
-            case .agreement: "End User License Agreement"
-            }
-        }
-
-        func loadText() async -> String {
-            let name = rawValue
-            return await Task.detached(priority: .userInitiated) {
-                guard let url = Bundle.main.url(forResource: name, withExtension: nil),
-                      let string = try? String(contentsOf: url, encoding: .utf8)
-                else { return String(localized: "The text could not be loaded.") }
-                return string
-            }.value
-        }
-    }
-
     struct LicenseSheet: View {
         let document: AboutDocument
         let close: () -> Void
-        @State private var text = ""
 
         var body: some View {
             ScrollView {
-                Text(text)
-                    .font(.callout)
-                    .foregroundStyle(.rxInkSecondary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                BundledDocumentTextView(document: document)
                     .padding(RX.Space.s4)
             }
             .background(Color.rxSurface)
@@ -63,9 +32,6 @@
                 }
             }
             .modalSheet(document.title, width: 580, height: 420)
-            .task(id: document) {
-                text = await document.loadText()
-            }
         }
     }
 
@@ -73,16 +39,11 @@
     struct AgreementSheet: View {
         @Environment(\.dismiss) private var dismiss
         @State private var agreed = false
-        @State private var text = ""
 
         var body: some View {
             VStack(alignment: .leading, spacing: RX.Space.s3) {
                 ScrollView {
-                    Text(text)
-                        .font(.callout)
-                        .foregroundStyle(.rxInkSecondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    BundledDocumentTextView(document: .agreement)
                         .padding(RX.Space.s4)
                 }
                 .background(Color.rxSurface)
@@ -109,11 +70,6 @@
             }
             .modalSheet("Welcome to Rayon", width: 560, height: 400)
             .interactiveDismissDisabled()
-            .task {
-                if text.isEmpty {
-                    text = await AboutDocument.agreement.loadText()
-                }
-            }
         }
     }
 #endif

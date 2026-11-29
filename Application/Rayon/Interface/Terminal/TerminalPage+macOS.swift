@@ -63,17 +63,23 @@
                 HStack(spacing: RX.Space.s3) {
                     VStack(spacing: 0) {
                         if context.closed, visiblePanes.count == 1 {
-                            disconnectedBanner(for: context)
+                            TerminalDisconnectedBanner(target: context)
                         }
                         if showSearch {
-                            searchBar
+                            TerminalFindBar(
+                                context: context,
+                                query: $searchQuery,
+                                isPresented: $showSearch,
+                                focusTrigger: $searchFieldFocused,
+                                onDismissRestoreFocus: { syncActivePanes() }
+                            )
                         }
                         GeometryReader { geo in
                             ZStack {
                                 splitSurfaceContainer
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 if let zone = activeSnapZone {
-                                    snapPreviewOverlay(for: zone, in: geo.size)
+                                    TerminalSnapPreviewOverlay(zone: zone, containerSize: geo.size)
                                         .allowsHitTesting(false)
                                 }
                             }
@@ -81,7 +87,7 @@
                             .onChange(of: geo.size) { surfaceGeoSize = $0 }
                             .onDrop(
                                 of: [UTType.text],
-                                delegate: TerminalCanvasSnapDropDelegate(
+                                delegate: TerminalSnapDropDelegate(
                                     containerSize: surfaceGeoSize,
                                     draggedTabID: $draggedTabID,
                                     activeSnapZone: $activeSnapZone,
@@ -99,9 +105,11 @@
                     )
 
                     if showSnippetDrawer {
-                        TerminalSnippetDrawer(context: context) {
-                            withAnimation(.snappy(duration: 0.18)) { showSnippetDrawer = false }
-                        }
+                        TerminalSnippetPanel(
+                            context: context,
+                            onOpenSnippetsManager: { AppRouter.shared.route = .snippets },
+                            onClose: { withAnimation(.snappy(duration: 0.18)) { showSnippetDrawer = false } }
+                        )
                         .frame(width: 260)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
@@ -334,27 +342,6 @@
             }
         }
 
-        @ViewBuilder private func snapPreviewOverlay(for zone: TerminalSnapZone, in size: CGSize) -> some View {
-            let rect = zone.previewRect(in: size)
-            ZStack {
-                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                    .fill(Color.rxAccent.opacity(0.18))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                            .strokeBorder(Color.rxAccent.opacity(0.85), lineWidth: 2)
-                    )
-                Label(zone.title, systemImage: zone.systemImage)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Color.rxAccent.opacity(0.9)))
-            }
-            .frame(width: rect.width, height: rect.height)
-            .position(x: rect.midX, y: rect.midY)
-            .animation(.snappy(duration: 0.18), value: zone)
-        }
-
         @ViewBuilder private var splitSurfaceContainer: some View {
             let panes = visiblePanes
             if panes.count == 1, let single = panes.first {
@@ -399,10 +386,14 @@
                         Circle()
                             .fill(isFocused ? Color.rxAccent : Color.rxInkTertiary.opacity(0.4))
                             .frame(width: 7, height: 7)
-                        Text("Pane \(index + 1) · \(Self.paneTitle(pane, namingServer: spansServers))")
-                            .font(.subheadline.weight(isFocused ? .semibold : .medium))
+                        Text(verbatim: "\(index + 1)")
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(isFocused ? Color.rxAccent : Color.rxInkSecondary)
+                        Text(Self.paneTitle(pane, namingServer: spansServers))
+                            .font(.caption.weight(isFocused ? .semibold : .medium))
                             .foregroundStyle(isFocused ? Color.rxInk : Color.rxInkSecondary)
                             .lineLimit(1)
+                            .truncationMode(.middle)
                         Spacer()
                         if pane.closed {
                             Button("Reconnect") { pane.reconnect() }
@@ -456,13 +447,16 @@
                     Hairline()
                 }
                 if pane.closed, showHeader {
-                    disconnectedBanner(for: pane)
+                    TerminalDisconnectedBanner(target: pane)
                 }
                 // onAppear inside the id: it must run again for each tab shown here.
                 pane.termInterface
                     .onAppear {
                         pane.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
                         pane.termInterface.setActive(true, focus: isFocused)
+                    }
+                    .onChange(of: isFocused) { focused in
+                        pane.termInterface.setActive(true, focus: focused)
                     }
                     .id(pane.id)
                     .simultaneousGesture(TapGesture().onEnded {
@@ -486,65 +480,6 @@
             return title.isEmpty || title == pane.displayName ? pane.displayName : "\(pane.displayName) · \(title)"
         }
 
-        /// Ghostty searches the screen and scrollback itself: it highlights every
-        /// match and scrolls the selected one into view.
-        private var searchBar: some View {
-            VStack(spacing: 0) {
-                HStack(spacing: RX.Space.s2) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.rxInkSecondary)
-                    TextField("Find in terminal output…", text: $searchQuery)
-                        .textFieldStyle(.plain)
-                        .font(.rxBody)
-                        .focused($searchFieldFocused)
-                        .onSubmit { context.termInterface.showNextMatch() }
-                        .onChange(of: searchQuery) { context.termInterface.search($0) }
-                        // Esc in the field closes the bar; the terminal gets the
-                        // focus back when the bar goes.
-                        .onExitCommand { withAnimation(.snappy(duration: 0.18)) { showSearch = false } }
-                    if !searchQuery.isEmpty {
-                        Button {
-                            context.termInterface.showNextMatch(backwards: true)
-                        } label: {
-                            Image(systemName: "chevron.up").font(.system(size: 11, weight: .semibold))
-                        }
-                        .buttonStyle(.plain)
-                        .keyboardShortcut("g", modifiers: [.command, .shift])
-                        .help("Previous Match")
-                        Button {
-                            context.termInterface.showNextMatch()
-                        } label: {
-                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
-                        }
-                        .buttonStyle(.plain)
-                        .keyboardShortcut("g", modifiers: .command)
-                        .help("Next Match")
-                    }
-                    Button {
-                        showSearch = false
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.rxInkSecondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, RX.Space.s3)
-                .frame(height: 34)
-                .background(Color.rxSurface)
-                Hairline()
-            }
-            // The terminal view holds AppKit's first responder; the field takes
-            // it once it is in the window, and gives it back when the bar closes.
-            .onAppear { DispatchQueue.main.async { searchFieldFocused = true } }
-            .onDisappear {
-                context.termInterface.endSearch()
-                searchQuery = ""
-                syncActivePanes()
-            }
-        }
-
         /// The find bar searches the pane in focus: the pane left drops its
         /// highlights and the pane focused takes the query.
         private func moveSearch(from previous: TerminalContext) {
@@ -552,27 +487,6 @@
             guard showSearch, previous.id != current.id else { return }
             previous.termInterface.endSearch()
             current.termInterface.search(searchQuery)
-        }
-
-        private func disconnectedBanner(for target: TerminalContext) -> some View {
-            HStack(spacing: RX.Space.s2) {
-                Image(systemName: "bolt.slash")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.rxWarning)
-                Text("Connection closed")
-                    .foregroundStyle(.rxInk)
-                Spacer()
-                Button("Reconnect") {
-                    target.reconnect()
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-            }
-            .font(.rxBody)
-            .padding(.horizontal, RX.Space.s3)
-            .frame(height: 36)
-            .background(Color.rxSurface)
-            .overlay(alignment: .bottom) { Hairline() }
         }
     }
 
@@ -715,174 +629,11 @@
             }
             .onDrop(
                 of: [UTType.text],
-                delegate: SessionTabDropDelegate(
+                delegate: TerminalTabDropDelegate(
                     targetID: context.id,
                     draggedID: $draggedTabID
                 )
             )
-        }
-    }
-
-    private struct TerminalCanvasSnapDropDelegate: DropDelegate {
-        let containerSize: CGSize
-        @Binding var draggedTabID: TerminalContext.ID?
-        @Binding var activeSnapZone: TerminalSnapZone?
-        let onPerformSnap: (TerminalContext.ID, TerminalSnapZone) -> Void
-
-        func validateDrop(info _: DropInfo) -> Bool {
-            draggedTabID != nil
-        }
-
-        func dropEntered(info: DropInfo) {
-            updateZone(for: info.location)
-        }
-
-        func dropUpdated(info: DropInfo) -> DropProposal? {
-            updateZone(for: info.location)
-            return DropProposal(operation: .move)
-        }
-
-        func dropExited(info _: DropInfo) {
-            activeSnapZone = nil
-        }
-
-        func performDrop(info: DropInfo) -> Bool {
-            let zone = zone(for: info.location)
-            activeSnapZone = nil
-            if let id = draggedTabID {
-                draggedTabID = nil
-                onPerformSnap(id, zone)
-                return true
-            }
-            return false
-        }
-
-        private func updateZone(for pt: CGPoint) {
-            guard draggedTabID != nil else {
-                activeSnapZone = nil
-                return
-            }
-            let next = zone(for: pt)
-            if activeSnapZone != next {
-                activeSnapZone = next
-            }
-        }
-
-        private func zone(for pt: CGPoint) -> TerminalSnapZone {
-            TerminalSnapZone.zone(at: pt, in: containerSize)
-        }
-    }
-
-    private struct SessionTabDropDelegate: DropDelegate {
-        let targetID: TerminalContext.ID
-        @Binding var draggedID: TerminalContext.ID?
-
-        func dropEntered(info _: DropInfo) {
-            guard let draggedID, draggedID != targetID else { return }
-            withAnimation(.snappy(duration: 0.18)) {
-                TerminalManager.shared.moveSession(fromID: draggedID, toID: targetID)
-            }
-        }
-
-        func dropUpdated(info _: DropInfo) -> DropProposal? {
-            DropProposal(operation: .move)
-        }
-
-        func performDrop(info _: DropInfo) -> Bool {
-            draggedID = nil
-            return true
-        }
-    }
-
-    private struct TerminalSnippetDrawer: View {
-        @ObservedObject var context: TerminalContext
-        let onClose: () -> Void
-
-        @EnvironmentObject var store: RayonStore
-        @State private var filter = ""
-
-        private var snippets: [RDSnippet] {
-            store.snippets(matching: filter)
-        }
-
-        var body: some View {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("Snippets")
-                        .font(.rxBodyStrong)
-                        .foregroundStyle(.rxInk)
-                    Spacer()
-                    Button(action: onClose) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.rxInkSecondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, RX.Space.s3)
-                .frame(height: 36)
-
-                Hairline()
-
-                if snippets.isEmpty {
-                    VStack(spacing: RX.Space.s2) {
-                        Text(store.snippets.isEmpty ? "No snippets saved" : "No matches")
-                            .font(.rxHelp)
-                            .foregroundStyle(.rxInkSecondary)
-                        if store.snippets.isEmpty {
-                            Button("Open Snippets") {
-                                AppRouter.shared.route = .snippets
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding()
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: RX.Space.s2) {
-                            ForEach(snippets) { snippet in
-                                VStack(alignment: .leading, spacing: 6) {
-                                    HStack {
-                                        Text(snippet.name)
-                                            .font(.rxBodyStrong)
-                                            .foregroundStyle(.rxInk)
-                                            .lineLimit(1)
-                                        Spacer()
-                                        Button("Insert") {
-                                            context.insertBuffer(snippet.code)
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .controlSize(.small)
-                                        .disabled(context.closed)
-                                        Button("Run") {
-                                            let code = snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n"
-                                            context.insertBuffer(code)
-                                        }
-                                        .buttonStyle(.borderedProminent)
-                                        .controlSize(.small)
-                                        .disabled(context.closed)
-                                    }
-                                    Text(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines))
-                                        .font(.rxCode)
-                                        .foregroundStyle(.rxInkSecondary)
-                                        .lineLimit(2)
-                                }
-                                .padding(RX.Space.s2)
-                                .background(
-                                    RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
-                                        .fill(Color.primary.opacity(0.05))
-                                )
-                            }
-                        }
-                        .padding(RX.Space.s2)
-                    }
-                }
-            }
-            .rxCardChrome()
-            // While the drawer is open, the window's toolbar filters it.
-            .searchable(text: $filter, placement: .toolbar, prompt: Text("Filter snippets"))
         }
     }
 
@@ -983,41 +734,6 @@
                 }
                 if context.closed { Button("Reconnect") { context.reconnect() } }
                 Button("Close Session") { TerminalSessionActions.close(context) }
-            }
-        }
-    }
-
-    private struct TerminalStatusBar: View {
-        @ObservedObject var context: TerminalContext
-        @ObservedObject var monitors = MonitorCenter.shared
-        @EnvironmentObject var store: RayonStore
-        @AppSetting(AppSettings.serverRedaction) private var redaction
-
-        var body: some View {
-            HStack(spacing: RX.Space.s4) {
-                RedactableText(endpoint, redacted: redaction != .none)
-                    .font(.rxCode)
-                Spacer(minLength: RX.Space.s2)
-                if let session = monitors.session(for: context.machine.id) {
-                    LiveFigures(session: session)
-                }
-            }
-            .font(.subheadline.monospacedDigit())
-            .foregroundStyle(.rxInkSecondary)
-            .padding(.horizontal, RX.Space.s1)
-            .frame(height: 32)
-        }
-
-        var endpoint: String { context.endpointDescription }
-
-        private struct LiveFigures: View {
-            @ObservedObject var session: MonitorSession
-            var body: some View {
-                if session.status.hasData {
-                    Text("CPU \(RXFormat.percent(Double(session.status.processor.summary.sumUsed)))%")
-                    Text("Mem \(RXFormat.percent(session.status.memoryUsedPercent))%")
-                    Text("↓ \(RXFormat.rateString(Double(session.status.totalReceivePerSecond))) ↑ \(RXFormat.rateString(Double(session.status.totalTransmitPerSecond)))")
-                }
             }
         }
     }

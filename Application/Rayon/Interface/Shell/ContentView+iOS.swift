@@ -295,7 +295,7 @@
                     NavigationLink { LogView() } label: { moreRow("Logs", "doc.text.magnifyingglass") }
                         .rxListRow()
                 } header: { RXSectionHeader("App") } footer: {
-                    Text(appVersion)
+                    Text(verbatim: "Rayon \(RXAppVersion.shortVersion)")
                 }
             }
             .rxGroupedList()
@@ -320,17 +320,6 @@
                 }
             }
         }
-    }
-
-    var appVersion: String {
-        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? String(localized: "Unknown")
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? String(localized: "Unknown")
-        let version = String(localized: "Rayon \(short) (\(build))")
-        #if DEBUG
-            return version + " · Debug"
-        #else
-            return version
-        #endif
     }
 
 #endif

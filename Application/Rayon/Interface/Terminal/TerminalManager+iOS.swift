@@ -59,7 +59,7 @@
                 createSession(withMachineObject: machine, resuming: nil, completion: completion)
                 return
             }
-            UURemoteSessionPickerView.present(machine: machine) { choice in
+            UURemoteSessionPickerSheet.present(machine: machine) { choice in
                 switch choice {
                 case .new:
                     self.createSession(withMachineObject: machine, resuming: nil, completion: completion)

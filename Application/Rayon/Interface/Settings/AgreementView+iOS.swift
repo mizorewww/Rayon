@@ -18,10 +18,8 @@
 
         var contentView: some View {
             ScrollView {
-                VStack(alignment: .leading, spacing: 5) {
-                    Divider().hidden()
-                    LicenseTextView(resource: "EULA")
-                    Divider().hidden()
+                VStack(alignment: .leading, spacing: RX.Space.s3) {
+                    BundledDocumentTextView(document: .agreement)
 
                     HStack {
                         Spacer()
