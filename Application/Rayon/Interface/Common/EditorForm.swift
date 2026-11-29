@@ -90,30 +90,52 @@ private struct EditorSheetModifier: ViewModifier {
     let minHeight: CGFloat
     let maxHeight: CGFloat
     #if os(macOS)
+        private struct ScrollMetrics: Equatable {
+            let totalHeight: CGFloat
+            let isScrolled: Bool
+        }
+
         @State private var measuredHeight: CGFloat = 240
+        @State private var isScrolled = false
     #endif
 
     func body(content: Content) -> some View {
         #if os(macOS)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 18)
-                    .padding(.bottom, 2)
-                content
-                    .scrollContentBackground(.hidden)
-                    .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                        geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
-                    } action: { _, height in
-                        if height > 1 {
-                            measuredHeight = height
+            content
+                .scrollContentBackground(.hidden)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 18)
+                        .padding(.bottom, 6)
+                        .background {
+                            if isScrolled {
+                                Rectangle().fill(.bar)
+                            }
                         }
+                        .overlay(alignment: .bottom) {
+                            if isScrolled {
+                                Hairline()
+                            }
+                        }
+                }
+                .onScrollGeometryChange(for: ScrollMetrics.self) { geometry in
+                    ScrollMetrics(
+                        totalHeight: geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom,
+                        isScrolled: geometry.contentOffset.y + geometry.contentInsets.top > 1
+                    )
+                } action: { _, metrics in
+                    if metrics.totalHeight > 1 {
+                        measuredHeight = metrics.totalHeight
                     }
-                    .frame(height: min(max(measuredHeight, minHeight), maxHeight))
-            }
-            .frame(width: width)
+                    if isScrolled != metrics.isScrolled {
+                        isScrolled = metrics.isScrolled
+                    }
+                }
+                .frame(width: width, height: min(max(measuredHeight, minHeight), maxHeight))
         #else
             NavigationStack {
                 content

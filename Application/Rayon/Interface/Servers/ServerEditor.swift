@@ -129,7 +129,7 @@ struct ServerEditor: View {
                     .disabled(!draft.isValid || connecting)
             }
         }
-        .editorSheet(isNew ? "New Server" : "Edit Server", width: 520, maxHeight: 500)
+        .editorSheet(isNew ? "New Server" : "Edit Server", width: 520, maxHeight: 560)
         .sheet(isPresented: $picksIdentity) {
             IdentityPicker { picked in
                 guard let picked else { return }

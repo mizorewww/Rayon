@@ -131,12 +131,12 @@ extension ShapeStyle where Self == Color {
 enum RXPalette {
     static let window = Color(rxLight: 0xECEF_F6FF, dark: 0x1617_1CFF)
     #if os(macOS)
-        static let surface = Color(rxLight: 0xFFFF_FF94, dark: 0x2A2D_378A)
+        static let surface = Color(rxLight: 0xFFFF_FFC2, dark: 0x282A_32B8)
     #else
-        static let surface = Color(rxLight: 0xFFFF_FF5C, dark: 0x2629_3366)
+        static let surface = Color(rxLight: 0xFFFF_FFBF, dark: 0x2628_30B3)
     #endif
     static let surfaceSunken = Color(rxLight: 0x1014_2613, dark: 0x0708_0E59)
-    static let pill = Color(rxLight: 0xFFFF_FFA8, dark: 0x2E31_3D99)
+    static let pill = Color(rxLight: 0xFFFF_FFD6, dark: 0x2F31_3AC4)
     static let hairline = Color(rxLight: 0x1216_261C, dark: 0xFFFF_FF1F)
     static let controlBorder = Color(rxLight: 0x1216_2647, dark: 0xFFFF_FF42)
     static let ink = Color(rxLight: 0x1617_1DFF, dark: 0xF5F6_FAFF)

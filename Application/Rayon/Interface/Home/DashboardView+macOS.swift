@@ -26,6 +26,7 @@
             }
             .scrollContentBackground(.hidden)
             .rxStaggerScope()
+            .pageToolbar(leading: {}, trailing: {})
         }
 
         @ViewBuilder var serversSection: some View {

@@ -167,7 +167,7 @@ private struct ThemeGallery: View {
                     .disabled(selected.isEmpty)
             }
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
                     ForEach(themes) { theme in
                         ThemeSwatch(theme: theme, selected: theme.name == selected) { select(theme.name) }
                     }
@@ -180,7 +180,8 @@ private struct ThemeGallery: View {
         }
         .padding()
         .multilineTextAlignment(.leading)
-        .frame(minWidth: 320, idealWidth: 460, minHeight: 260, idealHeight: 330)
+        .frame(minWidth: 340, idealWidth: 380, maxWidth: 420, minHeight: 260, idealHeight: 330)
+        .background(.regularMaterial)
     }
 }
 
