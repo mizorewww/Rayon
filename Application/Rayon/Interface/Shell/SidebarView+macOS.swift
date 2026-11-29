@@ -4,7 +4,7 @@
 //
 //  Home, Dashboard · Manage · Sessions (one row per server with open sessions;
 //  the page's toolbar switches between its Terminal, Files, Editor, Monitor
-//  and Desktop). Settings is a window of its own (⌘,).
+//  and Desktop), with Settings pinned at the bottom (⌘,).
 //
 
 #if os(macOS)
@@ -21,6 +21,7 @@
         @ObservedObject var transfers = FileTransferManager.shared
         @ObservedObject var editors = EditorCenter.shared
         @ObservedObject var desktops = RemoteDesktopManager.shared
+        @State private var settingsHovered = false
 
         /// A place (Home, Servers…) or a server with open sessions. Selecting a
         /// server shows the tool it showed last; the toolbar switcher changes tools.
@@ -68,6 +69,40 @@
                 }
             }
             .listStyle(.sidebar)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                settingsFooter
+            }
+        }
+
+        private var settingsFooter: some View {
+            VStack(spacing: 0) {
+                Hairline()
+                Button {
+                    AppRouter.shared.openSettings()
+                } label: {
+                    HStack(spacing: RX.Space.s2) {
+                        Label("Settings", systemImage: "gearshape")
+                        Spacer(minLength: RX.Space.s2)
+                        Text(verbatim: "⌘,")
+                            .font(.rxCaption)
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
+                    .background(
+                        RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                            .fill(settingsHovered ? Color.rxRowHover : Color.clear)
+                    )
+                }
+                .buttonStyle(.plain)
+                .onHover { settingsHovered = $0 }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .help("Settings (⌘,)")
+                .accessibilityLabel("Settings")
+            }
         }
 
         private func place(_ route: Route, _ title: LocalizedStringResource, systemImage: String, badge: Int = 0) -> some View {
