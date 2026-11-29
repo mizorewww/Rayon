@@ -353,6 +353,7 @@ private final class SOCKS5TargetHandler: ChannelInboundHandler, RemovableChannel
 
     private let target: EventLoopPromise<SOCKSTarget>
     private var resolved = false
+    private var closing = false
     private var accepted = false
     private var context: ChannelHandlerContext?
 
@@ -364,6 +365,11 @@ private final class SOCKS5TargetHandler: ChannelInboundHandler, RemovableChannel
         self.context = context
     }
 
+    func handlerRemoved(context: ChannelHandlerContext) {
+        self.context = nil
+        resolve(.failure(SSHError.disconnected))
+    }
+
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let raw = unwrapInboundIn(data)
         if let ioData = raw as? IOData {
@@ -372,7 +378,7 @@ private final class SOCKS5TargetHandler: ChannelInboundHandler, RemovableChannel
             }
             return
         }
-        guard let message = raw as? ClientMessage else { return }
+        guard !closing, !resolved, let message = raw as? ClientMessage else { return }
         switch message {
         case let .greeting(greeting):
             let ok = greeting.methods.contains(.noneRequired)
@@ -380,12 +386,10 @@ private final class SOCKS5TargetHandler: ChannelInboundHandler, RemovableChannel
             if ok {
                 context.writeAndFlush(wrapOutboundOut(.selectedAuthenticationMethod(selection)), promise: nil)
             } else {
-                resolveRejected()
                 writeAndClose(context, .selectedAuthenticationMethod(selection))
             }
         case let .request(request):
             guard request.command == .connect else {
-                resolveRejected()
                 replyAndClose(.commandUnsupported, context: context)
                 return
             }
@@ -402,6 +406,7 @@ private final class SOCKS5TargetHandler: ChannelInboundHandler, RemovableChannel
             }
             resolve(.success(destination))
         case .authenticationData:
+            closing = true
             resolveRejected()
             context.close(promise: nil)
         }
@@ -422,9 +427,12 @@ private final class SOCKS5TargetHandler: ChannelInboundHandler, RemovableChannel
     }
 
     private func writeAndClose(_ context: ChannelHandlerContext, _ message: ServerMessage) {
+        closing = true
+        try? context.channel.syncOptions?.setOption(ChannelOptions.autoRead, value: false)
+        let channel = context.channel
         let sent = context.eventLoop.makePromise(of: Void.self)
         context.writeAndFlush(wrapOutboundOut(message), promise: sent)
-        sent.futureResult.whenComplete { _ in context.close(promise: nil) }
+        sent.futureResult.whenComplete { _ in channel.close(promise: nil) }
     }
 
     private func resolve(_ result: Result<SOCKSTarget, Error>) {
@@ -443,10 +451,12 @@ private final class SOCKS5TargetHandler: ChannelInboundHandler, RemovableChannel
     }
 
     func errorCaught(context: ChannelHandlerContext, error: Error) {
-        resolveRejected()
+        guard !closing else { return }
         if error is SOCKSError.InvalidAddressType {
             replyAndClose(.addressUnsupported, context: context)
         } else {
+            closing = true
+            resolveRejected()
             context.close(promise: nil)
         }
     }
