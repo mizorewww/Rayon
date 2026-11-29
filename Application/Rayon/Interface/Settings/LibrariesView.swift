@@ -15,8 +15,14 @@ import SwiftUI
 struct LibrariesPage: Hashable {}
 
 struct LibrariesView: View {
-    @State private var search = ""
-    #if os(iOS)
+    #if os(macOS)
+        @Binding var search: String
+
+        init(search: Binding<String> = .constant("")) {
+            _search = search
+        }
+    #else
+        @State private var search = ""
         @State private var shown: LibraryNotice?
     #endif
 
@@ -39,42 +45,14 @@ struct LibrariesView: View {
 
     var body: some View {
         #if os(macOS)
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-                    TextField("Search libraries", text: $search)
-                        .textFieldStyle(.plain)
-                    if !search.isEmpty {
-                        Button {
-                            search = ""
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                    }
+            List(libraries) { library in
+                NavigationLink(value: library) {
+                    LibraryRow(library: library)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Color.rxSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(Color.rxHairline, lineWidth: 0.75)
-                )
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 6)
-
-                List(libraries) { library in
-                    NavigationLink(value: library) {
-                        LibraryRow(library: library)
-                    }
-                    .rxListRow()
-                }
-                .scrollContentBackground(.hidden)
-                .overlay { emptySearch }
+                .rxListRow()
             }
+            .scrollContentBackground(.hidden)
+            .overlay { emptySearch }
             .background(RXWindowBackground().ignoresSafeArea())
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .navigationTitle("Libraries")
@@ -134,34 +112,34 @@ private struct LibraryRow: View {
 }
 
 /// The library, its repository and license over the license's full text,
-/// monospaced and selectable.
+/// monospaced and selectable via native TextKit tiling.
 private struct LibraryLicenseView: View {
     let library: LibraryNotice
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(library.name)
-                        .font(.title2.weight(.semibold))
-                    if let url = library.url, let repository = library.repository {
-                        Link(destination: url) {
-                            Label(repository, systemImage: "arrow.up.right.square")
-                        }
-                        .help(url.absoluteString)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(library.name)
+                    .font(.title2.weight(.semibold))
+                if let url = library.url, let repository = library.repository {
+                    Link(destination: url) {
+                        Label(repository, systemImage: "arrow.up.right.square")
                     }
-                    Text([library.version, library.license ?? String(localized: "No license file")].compactMap(\.self).joined(separator: " · "))
-                        .foregroundStyle(.secondary)
+                    .help(url.absoluteString)
                 }
-                Divider()
-                Text(library.text)
-                    .font(Self.textFont)
-                    .textSelection(.enabled)
+                Text([library.version, library.license ?? String(localized: "No license file")].compactMap(\.self).joined(separator: " · "))
+                    .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            Divider()
+            ReadOnlyDocumentTextView(
+                text: library.text,
+                monospaced: true,
+                accessibilityTitle: library.name
+            )
         }
-        .scrollContentBackground(.hidden)
         #if os(macOS)
             .background(RXWindowBackground().ignoresSafeArea())
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -173,11 +151,4 @@ private struct LibraryLicenseView: View {
             .navigationBarTitleDisplayMode(.inline)
         #endif
     }
-
-    /// Small enough on the Mac that an 80-column license keeps its lines.
-    #if os(macOS)
-        private static let textFont = Font.subheadline.monospaced()
-    #else
-        private static let textFont = Font.footnote.monospaced()
-    #endif
 }

@@ -365,6 +365,7 @@
                     HStack(spacing: 4) {
                         Image(systemName: "server.rack")
                             .font(.caption)
+                            .accessibilityHidden(true)
                         Text("All Servers")
                             .font(.rxBody)
                     }
@@ -392,10 +393,12 @@
                 Image(systemName: "chevron.right")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.rxInkTertiary)
+                    .accessibilityHidden(true)
 
                 HStack(spacing: RX.Space.s2) {
                     Image(systemName: folder.isLinked ? "link" : "folder.fill")
                         .foregroundStyle(folder.isLinked ? Color.rxInkSecondary : Color.rxAccent)
+                        .accessibilityHidden(true)
                     Text(verbatim: folder.name)
                         .font(.rxBodyStrong)
                         .foregroundStyle(.rxInk)
@@ -499,6 +502,7 @@
                         .font(.system(size: 22, weight: .medium))
                         .foregroundStyle(folder.isLinked ? AnyShapeStyle(Color.rxInkSecondary) : AnyShapeStyle(Color.rxAccent.gradient))
                 }
+                .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: folder.name)
@@ -607,6 +611,7 @@
                                 Image(systemName: machine.isUURemoteDevice ? "display" : "server.rack")
                                     .font(.system(size: 16, weight: .medium))
                                     .foregroundStyle(isConnected ? Color.rxAccent : Color.rxInkSecondary)
+                                    .accessibilityHidden(true)
                             )
                         if isConnected {
                             StatusDot(.success, size: .small)
@@ -656,6 +661,7 @@
                                 Image(systemName: folderBadge.isLinked ? "link" : "folder.fill")
                                     .font(.caption2)
                                     .foregroundStyle(.rxAccent)
+                                    .accessibilityHidden(true)
                                 Text(verbatim: folderBadge.name)
                                     .font(.caption)
                                     .foregroundStyle(.rxInkSecondary)

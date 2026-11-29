@@ -84,6 +84,7 @@
     /// (and `MainWindow` losing hover as `SettingsWindow` opens in front of it)
     /// never re-evaluates `SidebarView.body` or flickers sidebar icons.
     private struct SidebarSettingsFooter: View {
+        @Environment(\.controlActiveState) private var controlActiveState
         @State private var isHovered = false
 
         var body: some View {
@@ -99,6 +100,7 @@
                             .font(.rxCaption)
                             .foregroundStyle(.tertiary)
                     }
+                    .opacity(controlActiveState == .inactive ? 0.55 : 1)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -61,10 +61,10 @@ struct IdentityPicker: View {
                     Text(identity.username)
                 }
                 TableColumn("Authentication") { identity in
-                    Text(identity.authDescription).foregroundStyle(.rxInkSecondary)
+                    Text(identity.authDescription).foregroundStyle(.secondary)
                 }
                 TableColumn("Group", value: \.group, comparator: .localizedStandard) { identity in
-                    Text(identity.group).foregroundStyle(.rxInkSecondary)
+                    Text(identity.group).foregroundStyle(.secondary)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))

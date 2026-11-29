@@ -144,8 +144,11 @@ public extension View {
     /// an opaque sheet of their own.
     func settingsForm() -> some View {
         #if os(macOS)
-            formStyle(.grouped)
-                .scrollContentBackground(.hidden)
+            GeometryReader { proxy in
+                formStyle(.grouped)
+                    .scrollContentBackground(.hidden)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
         #else
             formStyle(.grouped)
                 .scrollContentBackground(.hidden)

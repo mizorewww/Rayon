@@ -122,17 +122,23 @@ private struct ThemeChoice: View {
 }
 
 /// Button showing the active theme strip + name and opening `ThemeGallery`
-/// inward on macOS so it stays inside the `720 pt` minimum Settings window.
+/// downward below `TerminalPreview` while staying inside the `720 pt` minimum
+/// Settings window bounds.
 private struct ThemeChoiceButton: View {
     let name: String
     let select: (String) -> Void
     @State private var showsGallery = false
 
     #if os(macOS)
-        private static let galleryArrowEdge: Edge = .leading
+        private static let galleryAnchor: PopoverAttachmentAnchor = .point(.bottomLeading)
     #else
-        private static let galleryArrowEdge: Edge = .bottom
+        private static let galleryAnchor: PopoverAttachmentAnchor = .rect(.bounds)
     #endif
+
+    private static let defaultPaletteHexes: [String] = {
+        let defaults = SettingCatalog.shared.setting("palette")?.defaultValue.values ?? []
+        return (0 ..< 8).map { defaults.indices.contains($0) ? defaults[$0] : "#000000" }
+    }()
 
     var body: some View {
         Button { showsGallery = true } label: {
@@ -140,11 +146,14 @@ private struct ThemeChoiceButton: View {
                 if let theme = TerminalThemes.theme(named: name) {
                     ThemeStrip(theme: theme)
                         .frame(width: 64, height: 10)
+                } else {
+                    PaletteColorsStrip(hexes: Self.defaultPaletteHexes)
+                        .frame(width: 64, height: 10)
                 }
                 Text(name.isEmpty ? String(localized: "No Theme", bundle: .module) : name)
             }
         }
-        .popover(isPresented: $showsGallery, attachmentAnchor: .rect(.bounds), arrowEdge: Self.galleryArrowEdge) {
+        .popover(isPresented: $showsGallery, attachmentAnchor: Self.galleryAnchor, arrowEdge: .bottom) {
             ThemeGallery(selected: name, select: select)
         }
     }
@@ -162,7 +171,7 @@ private struct ThemeGallery: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 TextField(String(localized: "Search themes", bundle: .module), text: $search,
                           prompt: Text("Search \(TerminalThemes.all.count) themes", bundle: .module))
@@ -173,7 +182,7 @@ private struct ThemeGallery: View {
                     .disabled(selected.isEmpty)
             }
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
                     ForEach(themes) { theme in
                         ThemeSwatch(theme: theme, selected: theme.name == selected) { select(theme.name) }
                     }
@@ -184,9 +193,9 @@ private struct ThemeGallery: View {
                 Text("No theme matches.", bundle: .module).foregroundStyle(.secondary)
             }
         }
-        .padding()
+        .padding(12)
         .multilineTextAlignment(.leading)
-        .frame(minWidth: 320, idealWidth: 340, maxWidth: 360, minHeight: 240, idealHeight: 280)
+        .frame(minWidth: 280, idealWidth: 300, maxWidth: 320, minHeight: 185, idealHeight: 205)
         .background(.regularMaterial)
     }
 }
@@ -196,9 +205,17 @@ private struct ThemeStrip: View {
     let theme: GhosttyThemeDefinition
 
     var body: some View {
+        PaletteColorsStrip(hexes: (0 ..< 8).map { theme.paletteColor($0) ?? "#000000" })
+    }
+}
+
+private struct PaletteColorsStrip: View {
+    let hexes: [String]
+
+    var body: some View {
         HStack(spacing: 1) {
-            ForEach(0 ..< 8, id: \.self) { index in
-                Rectangle().fill(Color(configHex: theme.paletteColor(index) ?? "#000000"))
+            ForEach(hexes.indices, id: \.self) { index in
+                Rectangle().fill(Color(configHex: hexes[index]))
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 2))

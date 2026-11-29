@@ -100,14 +100,14 @@
                 TableColumn("Through", value: \.machineName, comparator: .localizedStandard) { forward in
                     let name = forward.usingMachine.flatMap { store.machineSummary(for: $0)?.name }
                     RedactableText(name ?? String(localized: "No server"), redacted: redaction == .all)
-                        .foregroundStyle(name == nil ? Color.rxInkSecondary : Color.rxInk)
+                        .foregroundStyle(name == nil ? .secondary : .primary)
                         .lineLimit(1)
                 }
                 .width(min: 72, ideal: 94)
                 TableColumn("Target", value: \.targetLabel, comparator: .localizedStandard) { forward in
                     Text(verbatim: forward.targetLabel)
                         .font(.rxCode)
-                        .foregroundStyle(forward.forwardOrientation == .dynamicSOCKS ? Color.rxInkSecondary : Color.rxInk)
+                        .foregroundStyle(forward.forwardOrientation == .dynamicSOCKS ? .secondary : .primary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -117,7 +117,7 @@
                     Label {
                         Text(status.text)
                             .lineLimit(1)
-                            .foregroundStyle(status.status == .danger ? Color.rxDanger : Color.rxInkSecondary)
+                            .foregroundStyle(status.status == .danger ? AnyShapeStyle(Color.rxDanger) : AnyShapeStyle(.secondary))
                     } icon: {
                         StatusDot(status.status, size: .small)
                     }

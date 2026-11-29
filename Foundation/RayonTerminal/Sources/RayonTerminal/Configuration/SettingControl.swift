@@ -84,7 +84,6 @@ struct SettingRow: View {
     let setting: Setting
     var query = ""
     private var settings: TerminalSettings { .shared }
-    @Environment(\.openURL) private var openURL
 
     private var kind: SettingControlKind { SettingControlKind(setting) }
 
@@ -101,9 +100,7 @@ struct SettingRow: View {
         row
             .disabled(isDisabled)
             .contextMenu {
-                Button(.init("Reset to Default", bundle: .module)) { settings.reset(setting.key) }
-                    .disabled(!settings.isSet(setting.key))
-                Button(.init("Ghostty Documentation", bundle: .module)) { openURL(Setting.documentationURL(setting.key)) }
+                SettingRowContextMenu(key: setting.key)
             }
     }
 
@@ -162,6 +159,20 @@ struct SettingRow: View {
                 Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(3)
             }
         }
+    }
+}
+
+/// Isolates `isSet` observation inside the context menu so toggling between
+/// default and modified values never re-evaluates `SettingRow.body`.
+private struct SettingRowContextMenu: View {
+    let key: String
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        let settings = TerminalSettings.shared
+        Button(.init("Reset to Default", bundle: .module)) { settings.reset(key) }
+            .disabled(!settings.isSet(key))
+        Button(.init("Ghostty Documentation", bundle: .module)) { openURL(Setting.documentationURL(key)) }
     }
 }
 
