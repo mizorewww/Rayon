@@ -21,7 +21,6 @@
         @ObservedObject var transfers = FileTransferManager.shared
         @ObservedObject var editors = EditorCenter.shared
         @ObservedObject var desktops = RemoteDesktopManager.shared
-        @State private var settingsHovered = false
 
         /// A place (Home, Servers…) or a server with open sessions. Selecting a
         /// server shows the tool it showed last; the toolbar switcher changes tools.
@@ -70,11 +69,24 @@
             }
             .listStyle(.sidebar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                settingsFooter
+                SidebarSettingsFooter()
             }
         }
 
-        private var settingsFooter: some View {
+        private func place(_ route: Route, _ title: LocalizedStringResource, systemImage: String, badge: Int = 0) -> some View {
+            Label(title, systemImage: systemImage)
+                .badge(badge)
+                .tag(Item.place(route))
+        }
+    }
+
+    /// Isolates hover state from `SidebarView` so hovering or clicking Settings
+    /// (and `MainWindow` losing hover as `SettingsWindow` opens in front of it)
+    /// never re-evaluates `SidebarView.body` or flickers sidebar icons.
+    private struct SidebarSettingsFooter: View {
+        @State private var isHovered = false
+
+        var body: some View {
             VStack(spacing: 0) {
                 Hairline()
                 Button {
@@ -93,22 +105,16 @@
                     .contentShape(RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
                     .background(
                         RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
-                            .fill(settingsHovered ? Color.rxRowHover : Color.clear)
+                            .fill(isHovered ? Color.rxRowHover : Color.clear)
                     )
                 }
                 .buttonStyle(.plain)
-                .onHover { settingsHovered = $0 }
+                .onHover { isHovered = $0 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .help("Settings (⌘,)")
                 .accessibilityLabel("Settings")
             }
-        }
-
-        private func place(_ route: Route, _ title: LocalizedStringResource, systemImage: String, badge: Int = 0) -> some View {
-            Label(title, systemImage: systemImage)
-                .badge(badge)
-                .tag(Item.place(route))
         }
     }
 

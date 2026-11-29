@@ -16,11 +16,9 @@ import SwiftUI
 struct SettingsView: View {
     #if os(macOS)
         private var navigation: ConfigNavigation { AppRouter.shared.settingsNavigation }
-        @Environment(\.openWindow) private var openWindow
         /// What is pushed over the page: Libraries, then a library.
         @State private var pushed = NavigationPath()
     #endif
-    @Environment(\.undoManager) private var undoManager
     @State private var search = ""
     #if os(iOS)
         /// A page opened from search.
@@ -31,14 +29,8 @@ struct SettingsView: View {
         content
             .terminalSettingsChrome()
             .environment(\.registersSettingUndo, true)
+            .background(SettingsEnvironmentHooks())
             .onAppear {
-                // Changes go on the window's undo stack, where ⌘Z, Edit ›
-                // Undo and shaking the device find them.
-                TerminalSettings.shared.useUndoManager(undoManager)
-                #if os(macOS)
-                    // Settings can open before any main window, which hands it on too.
-                    AppRouter.shared.openWindow = openWindow
-                #endif
                 #if DEBUG
                     if let text = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SEARCH"] {
                         search = text
@@ -59,7 +51,6 @@ struct SettingsView: View {
                     #endif
                 #endif
             }
-            .onChange(of: undoManager) { TerminalSettings.shared.useUndoManager(undoManager) }
     }
 
     #if os(macOS)
@@ -79,6 +70,7 @@ struct SettingsView: View {
                     }
                 }
                 .listStyle(.sidebar)
+                .transaction { $0.disablesAnimations = true }
                 .navigationSplitViewColumnWidth(min: 200, ideal: 215, max: 280)
             } detail: {
                 NavigationStack(path: $pushed) {
@@ -122,22 +114,20 @@ struct SettingsView: View {
         }
 
         private func rows(_ section: SettingsSection) -> some View {
-            ForEach(section.pages, id: \.self) { page in
-                Label(page.title, systemImage: page.icon)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    // A click on the row already selected changes no
-                    // selection, so that row takes it here: as in System
-                    // Settings, it brings back its page from a subpage or
-                    // from what is pushed over it. Only that row: on the
-                    // others a tap gesture keeps the list from selecting and
-                    // focusing the row clicked, and ↓/↑ from moving on.
-                    .simultaneousGesture(TapGesture().onEnded {
-                        search = ""
-                        navigation.go(page.id)
-                        pushed = NavigationPath()
-                    }, including: search.isEmpty && page.id == selected.sidebarPage.id ? .all : .subviews)
-                    .tag(page.id)
+            let canPopSelected = search.isEmpty && (!pushed.isEmpty || selected != selected.sidebarPage)
+            let activeSidebarID = selected.sidebarPage.id
+            return ForEach(section.pages, id: \.self) { page in
+                SettingsSidebarRow(
+                    title: page.title,
+                    icon: page.icon,
+                    popsToRoot: canPopSelected && page.id == activeSidebarID
+                ) {
+                    search = ""
+                    navigation.go(page.id)
+                    pushed = NavigationPath()
+                }
+                .equatable()
+                .tag(page.id)
             }
         }
     #else
@@ -190,7 +180,58 @@ struct SettingsView: View {
     #endif
 }
 
+/// Isolates `@Environment(\.undoManager)` and `@Environment(\.openWindow)` in a
+/// zero-size leaf view so `NSWindow` attaching its `NSUndoManager` on Frame 2
+/// never invalidates `SettingsView.body` or re-renders sidebar icons on open.
+private struct SettingsEnvironmentHooks: View {
+    @Environment(\.undoManager) private var undoManager
+    #if os(macOS)
+        @Environment(\.openWindow) private var openWindow
+    #endif
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear {
+                TerminalSettings.shared.useUndoManager(undoManager)
+                #if os(macOS)
+                    AppRouter.shared.openWindow = openWindow
+                #endif
+            }
+            .onChange(of: undoManager) { _, manager in
+                TerminalSettings.shared.useUndoManager(manager)
+            }
+    }
+}
+
 #if os(macOS)
+    /// Keeps top-level sidebar rows as unadorned `Label`s on AppKit's native
+    /// `NSTableCellView` path, attaching a pop-to-root tap handler only on the
+    /// active category row while a subpage or `Libraries` destination is shown.
+    private struct SettingsSidebarRow: View, Equatable {
+        let title: String
+        let icon: String
+        let popsToRoot: Bool
+        let onPopToRoot: () -> Void
+
+        nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.title == rhs.title && lhs.icon == rhs.icon && lhs.popsToRoot == rhs.popsToRoot
+        }
+
+        var body: some View {
+            if popsToRoot {
+                Label(title, systemImage: icon)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(TapGesture().onEnded(onPopToRoot))
+            } else {
+                Label(title, systemImage: icon)
+            }
+        }
+    }
+
     private struct SidebarSettingsSearch: ViewModifier {
         let isPresented: Bool
         @Binding var text: String
