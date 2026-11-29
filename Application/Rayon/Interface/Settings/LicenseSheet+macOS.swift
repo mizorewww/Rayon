@@ -16,18 +16,14 @@
         let close: () -> Void
 
         var body: some View {
-            ScrollView {
-                BundledDocumentTextView(document: document)
-                    .padding(RX.Space.s4)
-            }
-            .scrollContentBackground(.hidden)
-            .rxCardChrome(radius: RX.Radius.lg)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: close)
+            BundledDocumentTextView(document: document)
+                .rxCardChrome(radius: RX.Radius.lg)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done", action: close)
+                    }
                 }
-            }
-            .modalSheet(document.title, width: 580, height: 420)
+                .modalSheet(document.title, width: 580, height: 420)
         }
     }
 
@@ -38,12 +34,8 @@
 
         var body: some View {
             VStack(alignment: .leading, spacing: RX.Space.s3) {
-                ScrollView {
-                    BundledDocumentTextView(document: .agreement)
-                        .padding(RX.Space.s4)
-                }
-                .scrollContentBackground(.hidden)
-                .rxCardChrome(radius: RX.Radius.lg)
+                BundledDocumentTextView(document: .agreement)
+                    .rxCardChrome(radius: RX.Radius.lg)
                 Toggle("I have read and agree to the license", isOn: $agreed)
                     .rxCheckboxToggle()
                     .font(.rxBody)

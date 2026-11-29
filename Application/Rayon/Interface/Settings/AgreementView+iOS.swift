@@ -17,32 +17,31 @@
         }
 
         var contentView: some View {
-            ScrollView {
-                VStack(alignment: .leading, spacing: RX.Space.s3) {
-                    BundledDocumentTextView(document: .agreement)
+            VStack(alignment: .leading, spacing: RX.Space.s3) {
+                BundledDocumentTextView(document: .agreement)
+                    .rxCardChrome(radius: RX.Radius.lg)
 
-                    HStack {
-                        Spacer()
-                        Button {
-                            Indicator.confirm(
-                                message: "Accept the license?",
-                                confirmTitle: "Agree"
-                            ) { yes in
-                                if yes {
-                                    RayonStore.shared.licenseAgreed = true
-                                    dismiss()
-                                }
+                HStack {
+                    Spacer()
+                    Button {
+                        Indicator.confirm(
+                            message: "Accept the license?",
+                            confirmTitle: "Agree"
+                        ) { yes in
+                            if yes {
+                                RayonStore.shared.licenseAgreed = true
+                                dismiss()
                             }
-                        } label: {
-                            Text("I Agree")
-                                .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
-                        Spacer()
+                    } label: {
+                        Text("I Agree")
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(.borderedProminent)
+                    Spacer()
                 }
-                .padding()
             }
+            .padding()
             .background(RXBackdrop().ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
         }

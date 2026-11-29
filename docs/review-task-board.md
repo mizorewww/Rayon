@@ -832,6 +832,7 @@ All **83 test files (`11,674` LOC)** across `Foundation/*/Tests/**`, `Applicatio
 | **T28** | R2 | `ui`, `terminal` | Give Settings sliders and numeric readouts a constant AppKit intrinsic footprint (`[R2-01]`), compact `Files` toolbar & `Port Forward` table columns for `940×600` (`[R2-02]`), replace macOS `.editorSheet` `.toolbar` with a single-border `.safeAreaInset(edge: .bottom)` bar capped at `460 pt` (`[R2-03]`), open `ThemeGallery` inward via `arrowEdge: .leading` (`[R2-04]`), title the `App` (`About`) Settings sidebar section (`[R2-05]`), and replace the 256-color nested scroll toggle with a 5-range segmented `Picker` (`[R2-06]`) | `R2-01`..`R2-06` | `DONE` | `1834a641` | `YES` |
 | **T29** | W8 | `servers` | Add Finder-style dual view modes (`List` & `Folders` icon grid) on macOS `ServersView` with path bar breadcrumbs, collapsible folder sections on macOS & iOS, drag-and-drop between folders and `All Servers`, folder pre-fill in `ServerEditor`, and full Finder-grade right-click context menus on folders, single/multi-selected servers, and empty background space across all 6 locales | `User Request` | `DONE` | _self_ | `YES` |
 | **T30** | W8 | `settings`, `shell` | Eliminate Settings & Main sidebar icon flicker when opening Settings: isolate `@Environment(\.undoManager)` / `@Environment(\.openWindow)` in a zero-size `SettingsEnvironmentHooks` leaf so Frame-2 `NSUndoManager` attachment never invalidates `SettingsView.body`, keep top-level Settings sidebar rows as `Equatable` unadorned `Label`s on native `NSTableCellView` with `.tint(.rxAccent)` from Frame 0, and isolate `SidebarSettingsFooter` hover state from `SidebarView` | `User Request` | `DONE` | `cee4de11` | `YES` |
+| **T31** | R3 | `ui`, `settings`, `terminal` | Replace conditional `SidebarSettingsSearch` with a structural Frame-0 sidebar search bar & `NSOutlineView` re-click pop observer (`[R3-01]`), render `LICENSE`/`EULA`/library notices via native TextKit `NSTextView`/`UITextView` (`[R3-02]`), isolate Settings layout with `GeometryReader` boundaries & leaf `isSet` observers (`[R3-03]`), fit `ServersTable` outline columns at `940×600` (`[R3-04]`), open `ThemeGallery` downward below `TerminalPreview` inside `720×480` (`[R3-05]`), and fix table selected-row contrast, inactive sidebar footer dimming, `openSettings()` fronting & decorative folder icon AX (`[R3-06]`) | `R3-01`..`R3-06` | `DONE` | _self_ | `YES` |
 
 <!-- END SECTION: EXECUTION-BACKLOG -->
 
@@ -863,6 +864,8 @@ All **83 test files (`11,674` LOC)** across `Foundation/*/Tests/**`, `Applicatio
 
 - **Round 0 (Baseline — Subagent 1A)**: Recorded quantitative `Bench` + `sample` baseline and 15 live UI/UX/animation defect clusters (`[VM-UI-01]`..`[VM-UI-15]`) in Section 1A.
 - **Round 1 (Post-Implementation Full Review — Commit `ea711c6e`)**: **`CHANGES_REQUESTED` (9 issues: 6 `P1`, 3 `P2`)**
+- **Round 2 (Post-R1-Fixes Full Review — Commit `02f084a4`)**: **`CHANGES_REQUESTED` (6 issues: 3 `P1`, 3 `P2` — resolved in `T28` `1834a641` & `T30` `cee4de11`)**
+- **Round 3 (Final Full-Spectrum Review — Commit `9a7e15ab`)**: **`CHANGES_REQUESTED` (6 issues: 1 `P0`, 3 `P1`, 2 `P2`)**
 
 ---
 
@@ -1027,4 +1030,210 @@ All benchmarks executed inside `rayon-qa` macOS 26.2 VM (`RAYON_BENCH_*`, 1 warm
    - **Evidence**: `T10` added `CryptoSwift 1.9.0` to `Resources/LICENSE` with its complete Zlib license (`This software is provided 'as-is'`), but `LICENSES` in `Workflow/Scripts/libraries.py` only matches `MIT`, `BSD-3-Clause`, and `Apache-2.0`, leaving `"license": null` in `Libraries.json` so `LibrariesView` renders a misleading `"No license file"` badge.
    - **Fix**: Add `(re.compile(r"^This software is provided 'as-is'"), "Zlib")` to `LICENSES` in `Workflow/Scripts/libraries.py` and run `make sync-libraries`.
 
+---
+
+### Round 2 Full-Spectrum Audit Report (`02f084a4` vs Round 1 `ea711c6e` & Baseline `a582eea2`)
+
+- **VERDICT**: **`CHANGES_REQUESTED` (6 issues: 3 `P1`, 3 `P2`)**
+
+#### 1. Build, Test, `@Observable` Wiring, License & Localization Gate Summary
+
+| Gate | Command / Check | Result | Notes |
+| :--- | :--- | :---: | :--- |
+| **macOS Debug Build (VM ad-hoc)** | `CODE_SIGN_IDENTITY=- make build-macos` | **PASS** | Pushed to `rayon-qa` (`192.168.64.2`) & registered via `lsregister` |
+| **iOS Simulator Build** | `make build-ios` | **PASS** | Zero errors across shared & `+iOS` views |
+| **All 8 Swift Package Test Suites + Privacy Check** | `make test` | **PASS** | Zero failures (`Logger`, `MachineStatus`, `MachineStatusView`, `RayonEditor`, `RayonModule`, `RayonSSH`, `RayonTerminal`, `Telemetry`) |
+| **Dependency License Audit** | `make scan-license` | **PASS** | All pinned `Package.resolved` URLs accounted for; `CryptoSwift` `Zlib` verified |
+| **String Catalog Audit** | `make check-localization` | **PASS** | `0` problems across all 8 `.xcstrings` catalogs |
+| **`RayonStore` `@Observable` Audit (macOS + iOS)** | Full-repo `rg` of `@EnvironmentObject` / `@Environment` / `@ObservedObject` | **PASS** | `0` stale `@EnvironmentObject var store` or missing `.environmentObject` crash sites across all macOS/iOS views, sheets, popovers, and `UIHostingController`s (only `BatchRunView` retains its local `BatchSnippetExecContext` `@EnvironmentObject`) |
+| **Code & Concurrency Hygiene** | `Prod: 314 files / 50,836 LOC`, `Test: 76 files / 10,090 LOC` (`60,926` total; **−3,375 LOC** vs baseline) | **PASS** | `0` `@unchecked Sendable`, `0` `nonisolated(unsafe)`, `0` `usleep`, `0` `Timer.scheduledTimer`, `0` `?? RDMachine()` sentinels |
+
+#### 2. Quantitative Performance Benchmarks: Baseline (`a582eea2`) vs Round 1 (`ea711c6e`) vs Round 2 (`02f084a4`)
+
+All benchmarks executed inside `rayon-qa` macOS 26 VM (`RAYON_BENCH_*`, 1 warmup round + `n=3` measured rounds; zero concurrent host load):
+
+##### 2a. Main Window Store-Update Isolation (`[R1-05]` Verification) & Page Navigation (`RAYON_BENCH_SEED=1 RAYON_BENCH_PAGES=3`)
+
+| Operation | Baseline (`ms`) | Round 1 (`ms`) | Round 2 Median (`ms`) | Round 2 Max (`ms`) | R2 vs R1 Delta | Verdict |
+| :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| **`change on monitor`** | `17.02` | `125.59` | **`1.93`** | `4.15` | **65.1× faster (−98.5%)** | **`[R1-05]` FIXED (8.8× < Baseline)** |
+| **`change on files`** | `~25.0` | `~50.0` | **`1.53`** | `2.70` | **~32× faster** | **`[R1-05]` FIXED** |
+| **`change on home`** | `14.57` | `~40.0` | **`2.29`** | `2.83` | **~17× faster** | **`[R1-05]` FIXED (6.4× < Baseline)** |
+| **`change on snippets`** | `~25.0` | `~50.0` | **`2.53`** | `7.55` | **~20× faster** | **`[R1-05]` FIXED** |
+| **`change on identities`** | `~23.0` | `~50.0` | **`2.86`** | `8.50` | **~17× faster** | **`[R1-05]` FIXED** |
+| **`change on forwards`** | `37.87` | `70.10` | **`3.33`** | `4.67` | **21.1× faster (−95.2%)** | **`[R1-05]` FIXED (11.4× < Baseline)** |
+| **`change on desktops`** | `34.62` | `85.00` | **`12.38`** | `23.86` | **6.9× faster (−85.4%)** | **`[R1-05]` FIXED (2.8× < Baseline)** |
+| **`change on terminal`** | `~25.0` | `~50.0` | **`17.00`** | `33.76` | **~2.9× faster** | **`[R1-05]` FIXED** |
+| **`change on dashboard`** | `~26.9` | `60.30` | **`24.45`** | `48.13` | **2.5× faster (−59.5%)** | **`[R1-05]` FIXED (< Baseline)** |
+| **`change on servers` (200 rows)** | `64.05` | `83.00` | **`29.48`** | `30.62` | **2.8× faster (−64.5%)** | **`[R1-05]` FIXED (2.2× < Baseline)** |
+| **`page dashboard` busy / longest** | `120.2` / `77.2` | `273.4` / `116.0` | **`173.30` / `106.39`** | `186.6` / `126.5` | **−36.6% busy** | **Improved (`.compositingGroup()` + cap 6)** |
+| **`page snippets` busy / longest** | `154.8` / `116.4` | `305.3` / `113.4` | **`225.46` / `121.41`** | `245.1` / `136.1` | **−26.2% busy** | **Improved** |
+| `page servers` / `identities` / `files` / `terminal` | `313.9` / `271.9` / `197.0` / `164.0` | `268.7` / `192.9` / `198.6` / `163.7` | **`284.9` / `234.2` / `194.9` / `186.8`** | — | Parity / `< Baseline` | Good |
+| `enter home` (`n=5`) busy / longest | `254.4` / `240.5` | `249.1` / `112.4` | **`274.95` / `120.04`** | `320.5` / `152.9` | **−50.1% longest vs Baseline** | Hang halved vs Baseline |
+| `show 1000` / `show 5000` SFTP items | `99.36` / `102.67` | `101.20` / `86.47` | **`117.18` / `86.62`** | — | **−15.6% on 5k vs Baseline** | $O(1)$ viewport scaling |
+
+##### 2b. Settings Window (`RAYON_BENCH_SETTINGS=3`) & Interactive `cua-driver` Timings
+
+| Operation | Baseline (`ms`) | Round 1 (`ms`) | Round 2 (`ms`) | R2 Max (`ms`) | Verdict |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| `open settings` | `435.72` | `376.19` | **`423.61`** (`371.74` isolated) | `423.61` | Improved vs Baseline |
+| `page keyboard` (`53` bindings) | `176.10` | `128.66` | **`136.57`** | `143.59` | **−22.4% vs Baseline** |
+| `page colors/palette` / `colors/find` / `cursor` / `window` / `input/mouse` | `114.4` / `59.5` / `112.3` / `101.6` / `104.7` | `143.7` / `94.5` / `136.5` / `134.5` / `147.6` | **`139.0` / `84.3` / `132.8` / `122.1` / `129.9`** | — | Improved vs R1 (opacity wash-out gone) |
+| **`edit colors` / `cursor` / `window` / `input` / `keyboard` / `advanced`** | `8.29–20.74` | `0.28–0.64` | **`0.14–0.80`** | `0.22–1.45` | **25×–60× faster than Baseline** |
+| **`edit text` (`font-size` slider step on `Text` page)** | `15.21` | `30.06` | **`27.78`** (`24.40` `n=20`) | `44.19` | **STILL REGRESSED (`[R2-01]`)** |
+| Interactive: `Colors › Palette` (`wait=none` / `post_snap`) | `1,447.8` | `1,078.8` / `143.6` | **`1,021.9` / `101.8`** | — | **Improved** |
+| Interactive: Toggle `Show all 256 colors` (`wait=none` / `post_snap`) | `1,556.7` | `1,203.6` / `124.5` (`122` AX) | **`1,040.4` / `176.4` (`256` AX)** | — | Wall-clock faster; see `[R2-06]` |
+| Interactive: `Text › Features` (`wait=none` / `post_snap`) | `1,350.5` | `842.8` / `137.4` | **`859.9` / `100.5`** | — | **Improved** |
+| Interactive: Settings Search `"color"` (`post_snap`) | `251.1` | `134.4` (`93` AX) | **`110.0` (`93` AX)** | — | **−56.2% vs Baseline** |
+
+#### 3. Window-Stacking Comfort & Round 1 Fix Verification (`cua-driver` Light + Dark Mode)
+
+- **Window-Stacking Comfort Requirement (User's Explicit Feedback)**: **PASS (100% Resolved)**
+  - Verified in **both Light Mode and Dark Mode** with a full-screen `TextEdit` window (`80` lines of dense high-contrast text) stacked directly behind Rayon's Main Window and behind a 3-layer stack (`Settings Window` over `Rayon Main Window` over `TextEdit`).
+  - Switching `RXWindowBackground` to `.underWindowBackground` (`.behindWindow`) and raising `RXPalette.surface` / `pill` opacities eliminates all harsh/unreadable background text bleed-through while keeping a calm, native macOS window body, seamless top toolbar (`[R1-01]`), and gently semi-transparent floating cards (`Home`, `Dashboard`, `Snippets`, `Monitor`, `Servers`, `Files`, `Settings`).
+- **Round 1 Defect Scorecard (`[R1-01]`..`[R1-09]`)**:
+  - **`[R1-01]` (`P1` — Opaque `52 pt` Toolbar Slab)**: **`FIXED`** — `.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)` eliminates the top slab seam across Main Window, Settings Window, and `About › Libraries` in both Light and Dark Mode.
+  - **`[R1-02]` (`P1` — `Servers` & `Files` at `1024×678` & `940×600`)**: **`PARTIAL` (`[R2-02]`)** — `Servers` at `1024×678` and `940×600` has **zero** horizontal scrollbar, **all 4** `Tools` buttons (`Terminal`, `Files`, `Monitor`, `Desktop`) 100% visible, and **zero** `[>>]` chevron; `Files` table columns also fit without horizontal scrollbars at both sizes, **but** at `940×600` `Files`'s primary `Download` (`↓`) toolbar button still collapses into `[»]`, and `Port Forward`'s table at `940×600` overflows horizontally and clips the `Running` switches!
+  - **`[R1-03]` (`P1` — `FontPicker` & `ThemeGallery` Popovers)**: **`PARTIAL` (`[R2-04]`)** — `FontPicker` `.regularMaterial` & `.leading` search alignment are 100% fixed in Light and Dark Mode (zero background form text bleed-through), and `ThemeGallery` no longer covers `Preview` or bleeds text, **but** at `720 pt` minimum Settings width `ThemeGallery` (`380 pt`) still overflows ~100 pt past the right edge of the Settings window.
+  - **`[R1-04]` (`P1` — Duplicate `Libraries` Search Bar & Phantom Sidebar `AXRow`)**: **`PARTIAL` (`[R2-05]`)** — `About › Libraries` now shows **only ONE** search bar (`Search libraries`), **but** replacing `Divider()` with untitled `Section { rows(section) }` in `SettingsView.swift:81` still emits an empty `0`-child `- [15] AXRow` above `About` in the sidebar `AXOutline`.
+  - **`[R1-05]` (`P1` — `change on <page>` Store Regression)**: **`FIXED`** — `1.53–29.48 ms` across all 10 routes (up to **65× faster** than R1 and **2.2×–11.4× faster** than Baseline).
+  - **`[R1-06]` (`P1` — `edit text`, Settings Subpage Fade & `.rxRise` Shadows)**: **`PARTIAL` (`[R2-01]`)** — Settings subpage opacity wash-out is gone and `.rxRise` `.compositingGroup()` + 6-item cap cut `Dashboard`/`Snippets` busy time by 26–37%, **but** `edit text` (`font-size` slider) still runs `NSHostingView.minSize()` (`27.78 ms` median / `44.19 ms` max).
+  - **`[R1-07]` (`P2` — `MenubarPopoverView` Dynamic Dark -> Light Switch)**: **`FIXED`** — Verified live in `rayon-qa`: opened in Dark Mode, switched OS to Light Mode without restarting Rayon, reopened popover -> renders cleanly in Light Mode.
+  - **`[R1-08]` (`P2` — Modal Sheet Borders & Stale `[>>]` Chevron)**: **`PARTIAL` (`[R2-03]`)** — Stale `[>>]` chevron on `Dashboard`/`Home` is 100% fixed, and `New Identity` / `New Port Forward` fit cleanly with single borders, **but** `New Server` and `New Snippet` (`maxHeight: 560`) extend ~70 pt past the bottom of a `940×600` window and still draw a nested Liquid Glass footer border inside the bottom sheet corners.
+  - **`[R1-09]` (`P2` — `CryptoSwift` `Zlib` License Badge)**: **`FIXED`** — Verified `"Zlib"` badge in `About › Libraries` filtered to `"CryptoSwift"`.
+  - **Session Spot-Checks (`Terminal`, `Editor`, `Monitor`, `Remote Desktop`)**: `Terminal` split panes (`⌘D`), `⌘F` find bar, and inline `Snippets` drawer (`0.0 pt` toolbar shift), `Editor` multi-tab syntax view, `Monitor`, and `Remote Desktop` connecting stage all verified at `940×600` with zero `[>>]` overflow or regressions.
+
+---
+
+#### 4. Actionable Defect Backlog for Round 2 Fix Wave (`[R2-01]`..`[R2-06]`)
+
+1. **`[R2-01]` (`P1` — Performance Regression — `[R1-06]` Residual)**: **`edit text` (and Every Settings Slider Tick) Still Triggers Full-Window `NSHostingView.minSize()` (`27.78 ms` Median / `44.19 ms` Max vs `15.21 ms` Baseline)**
+   - **Files**: `Application/Rayon/Interface/Settings/SettingsWindow+macOS.swift:40-53`, `Foundation/RayonTerminal/Sources/RayonTerminal/Configuration/SettingControl.swift:204-209`, `Foundation/RayonTerminal/Sources/RayonTerminal/Configuration/FontEditors.swift:278`.
+   - **Evidence**: `font-size` (like `background-opacity`, `cursor-opacity`, `faint-opacity`, `minimum-contrast`, and `font-thicken-strength`) uses `.slider`, not `CommitField`. On every tick, `Text(value).frame(minWidth: 36)` invalidates intrinsic width, and because SwiftUI's root `NSHostingView` inside `Window("Settings", id:)` defaults to `sizingOptions = .standardBounds` (`.minSize` enabled) even without `.windowResizability(.contentMinSize)`, `1 ms` `sample` during `edit text` still spends `18/31` layout samples inside `NSHostingView.invalidateSizeConstraintsIfNecessary()` -> `NSHostingView.minSize()` re-measuring the entire `NavigationSplitView` + `Form`.
+   - **Fix**: Give `.slider` value readouts in `SettingControl.swift:208` and `FontEditors.swift:278` a fixed `.frame(width: 44, alignment: .trailing)` (instead of `minWidth: 36`/`40`), and in `SettingsWindowConfigurator.ProbeView.configureWindow()` (`SettingsWindow+macOS.swift:47`) clear `sizingOptions = []` on the window's `NSHostingView` (since `window.contentMinSize = NSSize(width: 720, height: 480)` already enforces minimum window size directly on `NSWindow`).
+
+2. **`[R2-02]` (`P1` — Toolbar & Table Overflow at `940×600` — `[R1-02]` Incomplete + `Port Forward`)**: **`Files` Primary `Download` Button Still Overflows into `[»]` at `940×600`, and `Port Forward` Table Overflows Horizontally & Clips `Running` Toggles at `940×600`**
+   - **Files**: `Application/Rayon/Interface/FileTransfer/FileTransferPage+macOS.swift:40-65`, `Application/Rayon/Interface/PortForward/PortForwardView+macOS.swift:89-130`.
+   - **Evidence**:
+     1. At `940×600` (`MainWindow.minimumSize`), `FileTransferPage`'s `720 pt` detail toolbar overflows its rightmost primary `Download` (`↓`) button into AppKit's `[»]` chevron because `.navigation` (`< >` + `↑ ↪`), `.principal` (`ServerToolSwitcher`), `.automatic` (`Reload`, `New Folder`, `Upload`, `Close Files` as 4 separate items), and `.primaryAction` (`Download`) exceed `720 pt`.
+     2. At `940×600`, `PortForwardView` (`sum(ideal) = 614 pt + 102 pt intercell = 716 pt > 660 pt`) renders a dark horizontal scrollbar across row `server-016`, truncates the `Running` column header to `Runn`, and clips the right half of every `Running` switch off-screen.
+   - **Fix**:
+     1. In `FileTransferPage+macOS.swift:40-65`, combine the leading folder navigation buttons (`<`, `>`, `↑`, `↪`) into a single `ControlGroup` and group `Reload` / `New Folder` / `Upload` into a compact `ControlGroup` (or move `↑`/`↪` beside `FolderBreadcrumb`) so `Download` remains 100% visible with **zero** `[»]` chevron at `940×600`.
+     2. In `PortForwardView+macOS.swift:89-130`, compact column `min`/`ideal` widths (`Orientation` `76/90`, `Bind` `48/56`, `Through` `72/96`, `Target` `96/126`, `Status` `72/84`, `Running` `56/62`) so `sum(ideal) + 102 <= 620 pt` fits `940×600` with zero horizontal scrollbar and unclipped `Running` switches.
+
+3. **`[R2-03]` (`P1` — Modal Sheet Overflow & Double Bottom Border — `[R1-08]` Incomplete)**: **`New Server` and `New Snippet` Sheets (`maxHeight: 560`) Overflow ~70 pt Below a `940×600` Window & Still Render a Nested Bottom-Corner Footer Border**
+   - **Files**: `Application/Rayon/Interface/Common/EditorForm.swift:104-139`, `Application/Rayon/Interface/Servers/ServerEditor.swift:150`, `Application/Rayon/Interface/Snippets/SnippetEditor.swift:122`.
+   - **Evidence**:
+     1. Inside a `940×600` parent window (`y = 50..650`), `ServerEditor` and `SnippetEditor` (`maxHeight: 560` + AppKit `.toolbar` bottom bar) extend to `y ≈ 720` — protruding ~70 pt past the bottom edge of the parent window over the Dock.
+     2. Whenever `Form(.grouped)` inside `EditorSheetModifier` scrolls (`New Server`, `New Snippet`), AppKit's `.toolbar` `cancellationAction`/`confirmationAction` renders an inset Liquid Glass footer bar (`cornerRadius ≈ 18`) inside the outer sheet corners (`cornerRadius ≈ 22`), leaving a visible double rounded border at both bottom corners.
+   - **Fix**: Reduce `ServerEditor` / `SnippetEditor` `maxHeight` to `470`–`480` (so total sheet height including header/footer stays `<= 530 pt`, fitting cleanly inside `600 pt` `MainWindow.minimumSize`), and replace `.toolbar` `cancellationAction`/`confirmationAction` on macOS `.editorSheet` forms with a clean `.safeAreaInset(edge: .bottom)` footer (`Hairline()` + `HStack` buttons with `.keyboardShortcut(.cancelAction)` / `.defaultAction`) so scrolling sheets have a single crisp outer bottom border identical to `ModalSheetModifier`.
+
+4. **`[R2-04]` (`P2` — Popover Placement — `[R1-03]` Residual)**: **`ThemeGallery` Popover (`380 pt`) Still Overflows ~100 pt Past the Right Edge of a `720 pt` Settings Window**
+   - **File**: `Foundation/RayonTerminal/Sources/RayonTerminal/Configuration/ThemeEditor.swift:122, 180-184`.
+   - **Evidence**: On `Settings › Colors` at minimum `720 pt` width, `ThemeChoice` sits near the right edge of the form (`x ≈ 720`), so centering a `380 pt` `.popover(..., arrowEdge: .bottom)` on `ThemeChoice` pushes the popover's right edge ~100 pt outside the Settings window frame.
+   - **Fix**: Present `ThemeChoice`'s popover with `arrowEdge: .leading` (opening to the left of the trailing `No Theme` button inside the window body while staying below `Preview`) or narrow `ThemeGallery` / align its attachment so it remains within the `720 pt` Settings window bounds.
+
+5. **`[R2-05]` (`P2` — Accessibility — `[R1-04]` Residual)**: **Untitled `Section` in Settings Sidebar `List(.sidebar)` Still Emits an Empty `0`-Child `[15] AXRow` Above `About`**
+   - **Files**: `Application/Rayon/Interface/Settings/SettingsGroup.swift:89` (or `SettingsPage.sections`), `Application/Rayon/Interface/Settings/SettingsView.swift:77-83`.
+   - **Evidence**: Live AX dump (`20-settings-general-stacked.json`) shows `- [15] AXRow [actions=[showdefaultui,showalternateui]]` with zero child nodes between `[14] AXRow ("Advanced")` and `[16] AXRow ("About")`. On macOS 26 `List(.sidebar)`, a titled `Section("Rayon")` / `Section("Terminal")` populates its header `AXRow` with `AXHeading`, whereas an untitled `Section { ... }` inserts an empty separator `AXRow`.
+   - **Fix**: Give the `About` section an explicit section title (e.g. `"Info"` / `"App"`, or place `About` inside the `"Rayon"` section), ensuring every `AXRow` in the Settings sidebar `AXOutline` has meaningful accessible children.
+
+6. **`[R2-06]` (`P2` — Settings `Palette` UX & AX Load)**: **Toggling `Show all 256 colors` Shows Zero Visible Change Above the Fold, Traps Scroll in a Nested `ScrollView`, and Doubles AX Count (`113` -> `256`)**
+   - **File**: `Foundation/RayonTerminal/Sources/RayonTerminal/Configuration/ThemeEditor.swift:241-264`.
+   - **Evidence**: Because colors `0..15` fill the entire visible height below `Preview`, toggling `Show all 256 colors` ON appends a `Divider()` and nested `320 pt` `ScrollView` completely off-screen below the fold (giving zero visual feedback on click), introduces nested `ScrollView`-inside-`Form` scroll capture, and exposes `256` AX elements (`post_snap` `176.4 ms`).
+   - **Fix**: Replace the `Show all 256 colors` toggle + nested `ScrollView` with a segmented `Picker` (e.g. `Basic (0–15)` / `Cube 1 (16–87)` / `Cube 2 (88–159)` / `Cube 3 (160–231)` / `Grayscale (232–255)`) directly inside the `Palette` card so switching immediately displays the selected palette range above the fold with zero nested scroll views and `< 90` mounted cells at any time.
+
+---
+
+### Round 3 Full-Spectrum Audit Report (`9a7e15ab` vs Round 2 `02f084a4` & Baseline `a582eea2`)
+
+- **VERDICT**: **`CHANGES_REQUESTED` (6 issues: 1 `P0`, 3 `P1`, 2 `P2`)**
+
+#### 1. Build, Test, License, Localization & Code Hygiene Gate Summary (Dimensions A & D)
+
+| Gate | Command / Check | Result | Notes |
+| :--- | :--- | :---: | :--- |
+| **macOS Debug Build (VM ad-hoc)** | `CODE_SIGN_IDENTITY=- make build-macos` | **PASS** | Pushed to `rayon-qa` (`192.168.64.2`), registered via `lsregister`, stale debug app copies pruned |
+| **iOS Simulator Build** | `make build-ios` | **PASS** | Zero errors across shared & `+iOS` views |
+| **All 8 Swift Package Test Suites + Privacy Check** | `make test` | **PASS** | Zero failures (`Logger`, `MachineStatus`, `MachineStatusView`, `RayonEditor`, `RayonModule`, `RayonSSH`, `RayonTerminal`, `Telemetry`; `PaletteRange` 0..<256 partition test added) |
+| **Dependency License Audit** | `make scan-license` | **PASS** | Every pinned `Package.resolved` URL accounted for |
+| **String Catalog Audit** | `make check-localization` | **PASS** | `0` problems across all 8 `.xcstrings` catalogs (after building both macOS & iOS `.stringsdata`) |
+| **Code & Concurrency Hygiene (`02f084a4..9a7e15ab`)** | `Prod: 315 files / 52,391 LOC`, `Test: 76 files / 10,091 LOC` (`62,482` total; **−1,819 LOC** vs baseline despite adding full Finder Folder browser `T29`) | **PASS** | `0` `@unchecked Sendable`, `0` `nonisolated(unsafe)`, `0` `usleep`, `0` `Timer.scheduledTimer`, `0` view-body `?? RDMachine()` sentinels, `0` stale `@EnvironmentObject var store` |
+
+#### 2. Quantitative Performance Benchmarks: Baseline (`a582eea2`) vs Round 2 (`02f084a4`) vs Round 3 (`9a7e15ab`) (Dimension B)
+
+All benchmarks executed sequentially inside `rayon-qa` macOS 26 VM (`RAYON_BENCH_*`, 1 warmup round + `n=3` measured rounds; zero concurrent load):
+
+| Operation | Baseline (`ms`) | Round 2 (`ms`) | Round 3 Median (`ms`) | Round 3 Max (`ms`) | Verdict |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| `open settings` | `435.72` | `423.61` | **`434.89`** | `434.89` | Parity |
+| `page keyboard` (`53` bindings) | `176.10` | `136.57` | **`134.96`** | `145.91` | **−23.4% vs Baseline** |
+| **`edit colors` / `cursor` / `window` / `input` / `keyboard` / `advanced`** | `8.29–20.74` | `0.14–0.80` | **`0.28–0.57`** | `0.40–2.04` | **25×–50× faster than Baseline** |
+| **`edit text` (`font-size` slider step on `Text` page)** | `15.21` | `27.78` | **`28.52`** (`34.50` `n=20`) | `41.86` | **STILL REGRESSED (`[R3-03]` / `[R2-01]`)** |
+| **`change on servers` (200 rows, List mode)** | `64.05` | `29.48` | **`23.00`** | `36.83` | **2.8× faster than Baseline** |
+| **`change on servers` (200 rows, Finder Icons mode `T29`)** | — | — | **`18.40`** | `23.43` | **3.5× faster than Baseline** |
+| **`page servers` (Finder Icons mode `T29`: 10 folders + root)** | — | — | **`45.60` busy / `36.62` longest** | `353.10` (cold 1st) | **6.9× faster than List mode** |
+| `page servers` (List mode, `NSOutlineView` `Section(isExpanded:)`) | `313.93` | `284.90` | **`366.86–376.20`** | `441.82` | Expected `NSOutlineView` disclosure section cost (`change` stays `23.00 ms`) |
+| **`change on home` / `monitor` / `identities` / `files` / `snippets` / `forwards`** | `14.6–37.9` | `1.53–3.33` | **`2.67–11.64`** | `4.19–14.35` | **All `< 1 frame` (`16.6 ms`)** |
+| `page dashboard` / `snippets` / `identities` / `files` / `terminal` | `120–272` | `173–234` | **`181.4` / `248.9` / `253.0` / `228.2` / `186.1`** | — | Good |
+| `enter home` (`n=5`) longest hang | `240.50` | `120.04` | **`149.41`** | `166.24` | **−37.9% hang vs Baseline** |
+| `show 1000` / `show 5000` SFTP items | `99.36` / `102.67` | `117.18` / `86.62` | **`112.89` / `110.85`** | — | **$O(1)$ viewport scaling (`5k <= 1k`)** |
+
+#### 3. Verification of Round 2 Fixes (`[R2-01]`..`[R2-06]`) & New Features (`T25`, `T26`, `T29`, `T30`) via `cua-driver` (Dimension C)
+
+- **Round 2 Fixes (`[R2-01]`..`[R2-06]`)**:
+  - **`[R2-01]` (`edit text` slider stall)**: **`NOT FIXED` (`[R3-03]`)** — `FixedWidthSlider` + `FixedWidthValueLabel` landed in `SettingControl.swift`, **but** `SettingsWindowConfigurator` (`SettingsWindow+macOS.swift:49-54`) did not clear `sizingOptions = []` on `SettingsWindow`'s `NSHostingView`s, so `1 ms` `sample` during `edit text` still captures `35 + 44 + 15` samples inside `NSHostingView.invalidateSizeConstraintsIfNecessary() -> NSHostingView.minSize()` (`28.52 ms` median).
+  - **`[R2-02]` (`Files`, `Port Forward` & `Servers` at `940×600`)**: **`PARTIAL` (`[R3-04]`)** — `Files` at `940×600` (`06-files-940.png`) is **100% FIXED** (primary `Download` button 100% visible, **zero** `[»]` chevron, `↑`/`↪` cleanly flanking `FolderBreadcrumb`, zero horizontal scrollbar); `Port Forward` at `940×600` (`04-port-forward-940.png`) is **100% FIXED** (zero horizontal scrollbar, full `"Running"` header, unclipped switches); `Servers` toolbar (`[List | Folders]` segmented picker) also has **zero** `[»]` overflow at `940×600`, **but** `T29`'s `Section(isExpanded:)` `NSOutlineView` disclosure indent widened `ServersTable` by `~32 pt` at `940×600` (`02-servers-list-940.png`), reintroducing a horizontal scrollbar and clipping `Monitor`/`Desktop` buttons off-screen (`1024×678` fits cleanly).
+  - **`[R2-03]` (`New Server` & `New Snippet` sheets at `940×600`)**: **`FIXED`** — Verified in `03-new-server-sheet.png`, `03d-new-server-desktop-clean.png`, and `05-new-snippet-940.png`: both sheets measure `520×460` (`y = 136..596`) comfortably inside the `940×652` window (`96 pt` margin above bottom edge) and `.safeAreaInset(edge: .bottom)` renders a **single** crisp bottom border with zero nested Liquid Glass capsule border.
+  - **`[R2-04]` (`ThemeGallery` popover at `720×480`)**: **`PARTIAL` (`[R3-05]`)** — `arrowEdge: .leading` (`340 pt` ideal width) keeps `ThemeGallery` (`x = 377..743`) 100% inside the `720 pt` Settings window (`x = 140..860`), **but** vertical centering on `No Theme` extends the popover upward to `y = 209`, covering the bottom ~50% of `TerminalPreview` (`10-theme-gallery-720x480.png`).
+  - **`[R2-05]` (`"App"` section header & zero phantom `AXRow`s)**: **`FIXED`** — Live `AXOutline` dump (`07-settings-initial.txt`) confirms `[15] AXRow -> [16] AXHeading (App)` above `[17] AXRow ("About")` and **zero** `0`-child phantom `AXRow`s anywhere in the sidebar.
+  - **`[R2-06]` (`Colors › Palette` 5-range segmented `Picker`)**: **`FIXED`** — Verified in `12a`–`12e`: `Basic 0–15` / `16–87` / `88–159` / `160–231` / `232–255` switches instantaneously above the fold with zero nested scroll-in-scroll, and color swatch popover (`BlossomColorPicker`) opens cleanly.
+- **New Features (`T25`, `T26`, `T29`, `T30`) & Sidebar Icon Flicker Audit**:
+  - **`T25` (`AboutSettings`, `EULA`, `LICENSE`)**: `AboutSettings` (`13a-about.txt`) and `Agreement…` (`13c-agreement-sheet.png`) cleanly display `@Lakr233`'s GitHub repository transfer and full artwork/asset authorization to `mizorewww` across all 6 locales, with `"not affiliated with or endorsed by them"` **100% removed** (`0` occurrences repo-wide). **However**, clicking `Settings › About › License…` opens a **100% blank white sheet** (`13b-license-sheet.png`) because `Resources/LICENSE` (`5,891` lines / `298 KB`) exceeds Metal's `16,384 px` texture height limit inside a single `Text` view (`[R3-02]`).
+  - **`T26` + `T30` (Mac Bottom-Left `Settings` Button & Frame-by-Frame Sidebar Icon Flicker Probe)**:
+    - Verified `SidebarSettingsFooter` (`⚙️ Settings` + `⌘,`) in Light (`01b-home-active-light.png`) and Dark (`20a-main-dark.png`) modes, and ran `30 ms`-interval `screencapture` bitmap-diff probes across `15` cold-open frames (`open_00..14`), `10` window-focus switch frames (`sw_switch_00..09`), and `Text` -> `Text › Features` subpage transitions (`s1_text` -> `s2_features`): **`0` changed pixels in the sidebar icon column across every open, focus-switch, and subpage frame** (`SettingsEnvironmentHooks` + `SettingsSidebarRow.equatable()` + `.tint(.rxAccent)` resolved the Frame-2 `NSUndoManager` re-render!).
+    - **Critical Remaining Crash & Rebuild Vector (`[R3-01]`)**: Clicking `Settings › About › Libraries` **crashes Rayon (`SIGSEGV` in `AG::Graph::value_ref`)** because `SidebarSettingsSearch` (`SettingsView.swift:235-246`) wraps the entire `NavigationSplitView` in `_ConditionalContent` (`if isPresented`), tearing down the split view + sidebar mid-push when `pushed.isEmpty` flips `true -> false`! Additionally, `SettingsSidebarRow` still uses `if popsToRoot` `_ConditionalContent` and failed to pop `Text › Features` when clicking the already-selected `Text` row (`[R3-01]`), while `SidebarSettingsFooter` lacks inactive-window dimming (`[R3-06]`).
+  - **`T29` (Finder-Style Server Folders & Context Menus)**:
+    - Verified in **List View**: folder disclosure chevron collapse/expand (`16a`, `16b`), right-click `FolderHeader` (`21-production-header-exact-rightclick.png`: `New Server in "Production"…`, `Open All Terminals (2)`, `Collapse Folder`, `Rename Folder…`, `Delete Folder…`), right-click single server (`16c`), right-click multi-selected servers (`19c`: `Open 3 Terminals`, `New Folder with Selection (3 Items)…`, `Move to Folder`, `Delete 3 Servers…`), and right-click empty table space (`16g`: `New Server…`, `New Folder…`, `Import ~/.ssh/config…`, `Expand/Collapse All Folders`).
+    - Verified in **Finder Folder / Icon View** (Light `17a`/`18b` & Dark `18e`/`18f`): folder & root tiles, folder right-click menu (`18a`: `Open Folder`, `New Server in "Production"…`, `Open All Terminals (2)`, `Rename Folder…`, `Delete Folder…`), double-click folder tile to enter (`18b`), `FinderPathBar` (`[< All Servers] | All Servers › 📁 Production [2] ... [+ New Server] [⋯]`), right-click empty space inside open folder -> `"New Server in \"Production\"…"` pre-filling `Folder = "Production"` in `ServerEditor` (`18c`, `18d`), and `[< All Servers]` returning cleanly to root. Remaining `T29` polish items (`940×600` List width `[R3-04]`, selected-row secondary text legibility & decorative `folder.fill` `"Move"` AX label `[R3-06]`) are listed below.
+
+---
+
+#### 4. Actionable Defect Backlog for Round 3 Fix Wave (`[R3-01]`..`[R3-06]`)
+
+1. **`[R3-01]` (`P0` — Crash & Sidebar Rebuild — `Settings › About › Libraries` + Subpage Pop-to-Root)**: **Clicking `Settings › About › Libraries` Crashes Rayon (`SIGSEGV` in `AG::Graph::value_ref`) Because `SidebarSettingsSearch` Wraps `NavigationSplitView` in `_ConditionalContent`, and Clicking an Active Sidebar Row Does Not Reliably Pop Subpages**
+   - **File**: `Application/Rayon/Interface/Settings/SettingsView.swift:111, 116-132, 213-246` (and `Application/Rayon/Interface/Settings/LibrariesView.swift`).
+   - **Evidence**: Crash report `~/Library/Logs/DiagnosticReports/Rayon-2026-11-28-200015.ips` (`EXC_BAD_ACCESS` / `SIGSEGV` at `0x28` in `AG::Graph::value_ref -> ApplyUpdatesToExternalTarget.Mutation.apply()`): pushing `LibrariesPage()` onto `NavigationStack(path: $pushed)` flips `pushed.isEmpty` (`true -> false`) in the same transaction, causing `SidebarSettingsSearch` (`if isPresented { content.searchable(...) } else { content }`) to destroy the entire `NavigationSplitView` + sidebar + `NavigationStack` mid-push. Meanwhile, `SettingsSidebarRow` (`SettingsView.swift:223-232`) still branches on `if popsToRoot` (`_ConditionalContent`) and clicking `Text` while on `Text › Features and Variations` left `Features and Variations` on screen because `NSOutlineView` consumes mouse-down on an already-selected row.
+   - **Fix**:
+     1. Remove `SidebarSettingsSearch` (`_ConditionalContent` around `NavigationSplitView`) completely! Keep `.searchable(text: ..., placement: .sidebar)` unconditionally on `NavigationSplitView` (binding it to a query that filters `LibrariesView` when `pushed` is non-empty and removes `LibrariesView`'s duplicate toolbar `.searchable`, or keeping `NavigationSplitView` structure 100% constant across push/pop so the sidebar and its icons are never torn down).
+     2. In `SettingsSidebarRow` (`SettingsView.swift:223-232`), keep a single unconditional `Label(title, systemImage: icon)` (no `if popsToRoot` branch swap), and handle clicking an already-selected sidebar category via an AppKit `NSOutlineView` click recognizer / action hook (or `Selection` wrapper) so clicking `Text` from `Text › Features` or `About` from `About › Libraries` reliably pops to root without changing row view structure.
+
+2. **`[R3-02]` (`P1` — Blank Legal Sheet)**: **`Settings › About › License…` Renders a 100% Blank White Sheet Because `Resources/LICENSE` (`5,891` Lines / `298 KB`) Exceeds Metal's `16,384 px` Texture Height Inside a Single `Text` View**
+   - **Files**: `Application/Rayon/Interface/Settings/BundledDocumentView.swift:36-50`, `Application/Rayon/Interface/Settings/LicenseSheet+macOS.swift:18-24`.
+   - **Evidence**: Live screenshot `13b-license-sheet.png` shows an empty white card in `LicenseSheet` (`Done` button visible, zero rendered glyphs) while `AXStaticText` holds all `298,041` bytes (`~106,000 pt` tall, > `16,384 px` max Metal 2D texture height). iOS `LicenseView` shares `BundledDocumentTextView` and is subject to the same CALayer/Metal backing-store limit.
+   - **Fix**: Render `BundledDocumentTextView` via a read-only native scrollable text view (`NSTextView` on macOS / `UITextView` on iOS, which tiles layout natively via TextKit and keeps full-document text selection + copy), or split `text` into bounded paragraphs/sections inside `LazyVStack(alignment: .leading, spacing: 12)`.
+
+3. **`[R3-03]` (`P1` — Performance Regression — `[R2-01]` Incomplete)**: **`edit text` (`font-size` Slider Step) Still Runs `NSHostingView.minSize()` (`28.52 ms` Median / `41.86 ms` Max vs `0.28–0.57 ms` on All Other Pages)**
+   - **File**: `Application/Rayon/Interface/Settings/SettingsWindow+macOS.swift:42-59`.
+   - **Evidence**: `RAYON_BENCH_SETTINGS=3` (`edit text median 28.52 ms`) + `1 ms` `sample` (`/tmp/sample-r3-edit-text.txt`) show `NSHostingView.layout() -> NSHostingView.invalidateSizeConstraintsIfNecessary() -> NSHostingView.minSize()` still firing on every `FixedWidthSlider`/`FixedWidthValueLabel` `updateNSView` because `SettingsWindowConfigurator.ProbeView.configureWindow()` never cleared `sizingOptions = []` on `SettingsWindow`'s `NSHostingView`(s).
+   - **Fix**: In `SettingsWindowConfigurator.ProbeView.configureWindow()` (`SettingsWindow+macOS.swift:49-54`), clear `sizingOptions = []` on the root `window.contentView as? NSHostingView` and any descendant `NSHostingView`s in the window's view tree (since `window.contentMinSize = NSSize(width: 720, height: 480)` already enforces minimum window dimensions on `NSWindow`).
+
+4. **`[R3-04]` (`P1` — Narrow Window Overflow — `T29` Regression on `Servers` List at `940×600`)**: **`Servers` List Table Overflows Horizontally at `940×600`, Showing a Horizontal Scrollbar and Clipping `Monitor` & `Desktop` Tool Buttons Off-Screen**
+   - **File**: `Application/Rayon/Interface/Servers/ServersView+macOS.swift:287-375`.
+   - **Evidence**: Live screenshot `02-servers-list-940.png` (`940×600` minimum window width): `T29`'s `Section(isExpanded:)` added `NSOutlineView` disclosure indentation (`~28–36 pt`) to the `Name` column, pushing total column width past the `~656 pt` table width so `Monitor` and `Desktop` buttons clip off the right edge above a horizontal scrollbar.
+   - **Fix**: Reduce `ServersTable` column `min`/`ideal` widths by `~40 pt` total (`Name` `76/92`, `Address` `84/100`, `Identity` `48/58`, `CPU` `36/40`, `Last used` `56/68`, `Tools` `140/146`) and bump `@SceneStorage("ServersTableColumns.v3")` so all 4 `Tools` buttons fit at `940×600` with zero horizontal scrollbar.
+
+5. **`[R3-05]` (`P2` — Popover Overlap — `[R2-04]` Residual)**: **`ThemeGallery` Popover (`arrowEdge: .leading`) Overlaps the Bottom 50% of `TerminalPreview` on `Settings › Colors`**
+   - **File**: `Foundation/RayonTerminal/Sources/RayonTerminal/Configuration/ThemeEditor.swift:128-149, 189`.
+   - **Evidence**: Live screenshots `10-theme-gallery-720x480.png` & `10c-theme-gallery-desktop-720x480.png`: `arrowEdge: .leading` keeps `ThemeGallery` inside the `720 pt` window horizontally (`x = 377..743`), but vertically centers the `306 pt` popover on `No Theme` (`y ≈ 362`), extending up to `y = 209` over the lower half of `Preview`.
+   - **Fix**: Present `ThemeGallery` below `Preview` while staying inside the right window edge — e.g., use `arrowEdge: .bottom` with a left-shifted `attachmentAnchor` (or compact `idealHeight: 210` / `minHeight: 185` with `arrowEdge: .bottom` anchored toward the leading side of the row) so `ThemeGallery` neither covers `Preview` nor overflows the `720 pt` right window edge.
+
+6. **`[R3-06]` (`P2` — Selected Row Contrast, Inactive Sidebar Footer, `openSettings()` Fronting & Folder AX Polish)**:
+   - **Files**: `Application/Rayon/Interface/Servers/ServersView+macOS.swift:318-368`, `Application/Rayon/Interface/Shell/SidebarView+macOS.swift:86-119`, `Application/Rayon/Interface/Shell/AppRouter+macOS.swift:437-440`, `Application/Rayon/Interface/Servers/FolderActions.swift:213`, `Application/Rayon/Interface/Servers/ServersFinderView+macOS.swift:398, 498`.
+   - **Evidence & Fix**:
+     1. In `ServersTable` (`19c-list-multiselect-row-rightclick.png`, `20a-main-dark.png`), `Color.rxInkSecondary` on `Identity`/`CPU`/`Last used` does not invert on selected `NSOutlineView` rows, rendering dark grey on dark indigo. Use semantic `.secondary` (`HierarchicalShapeStyle`) inside `TableColumn` cells so AppKit automatically inverts secondary text on emphasized selected rows.
+     2. In `SidebarSettingsFooter` (`SidebarView+macOS.swift:86-119`, `01-home-light-1024.png`), read `@Environment(\.controlActiveState)` and dim the `Settings` label when `.inactive` to match native `List(.sidebar)` rows above it; in `AppRouter.openSettings` (`AppRouter+macOS.swift:437-440`), also `deminiaturize` / `makeKeyAndOrderFront` any already-open `SettingsWindow` so `Settings` always comes to the front even when already open behind `MainWindow`.
+     3. Mark decorative `Image(systemName: folder.isLinked ? "link" : "folder.fill")` `.accessibilityHidden(true)` in `FolderHeader`, `FinderFolderTile`, and `FinderPathBar` so AX does not expose `AXImage (Move)` (`15b-servers-list-seeded.txt`) before every folder title.
+
 <!-- END SECTION: QA-REVIEW-LOG -->
+

@@ -25,7 +25,7 @@
                             .truncationMode(.middle)
                     } icon: {
                         Image(systemName: file.symbol)
-                            .foregroundStyle(file.isFolder ? Color.rxAccent : Color.rxInkSecondary)
+                            .foregroundStyle(file.isFolder ? AnyShapeStyle(Color.rxAccent) : AnyShapeStyle(.secondary))
                     }
                 }
                 .width(min: 118, ideal: 144)
@@ -33,7 +33,7 @@
                     Text(file.sizeText)
                         .monospacedDigit()
                         .lineLimit(1)
-                        .foregroundStyle(file.isFolder ? Color.rxInkSecondary : Color.rxInk)
+                        .foregroundStyle(file.isFolder ? .secondary : .primary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .width(min: 48, ideal: 58, max: 84)
@@ -41,27 +41,27 @@
                     Text(file.modifiedText)
                         .monospacedDigit()
                         .lineLimit(1)
-                        .foregroundStyle(.rxInkSecondary)
+                        .foregroundStyle(.secondary)
                 }
                 .width(min: 102, ideal: 122, max: 160)
                 TableColumn("Kind", sortUsing: RemoteFileComparator(.kind)) { file in
                     Text(file.kind)
                         .lineLimit(1)
-                        .foregroundStyle(.rxInkSecondary)
+                        .foregroundStyle(.secondary)
                 }
                 .width(min: 48, ideal: 58, max: 90)
                 TableColumn("Permissions") { file in
                     Text(file.fstat.permissionDescription)
                         .font(.rxCode)
                         .lineLimit(1)
-                        .foregroundStyle(.rxInkSecondary)
+                        .foregroundStyle(.secondary)
                 }
                 .width(min: 66, ideal: 72, max: 86)
                 TableColumn("Owner") { file in
                     Text(file.ownerText)
                         .monospacedDigit()
                         .lineLimit(1)
-                        .foregroundStyle(.rxInkSecondary)
+                        .foregroundStyle(.secondary)
                 }
                 .width(min: 38, ideal: 44, max: 80)
             }

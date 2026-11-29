@@ -283,7 +283,7 @@
         @ObservedObject private var monitors = MonitorCenter.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
         /// Which columns are shown, their order and widths.
-        @SceneStorage("ServersTableColumns.v2") private var columns = TableColumnCustomization<RDMachine>()
+        @SceneStorage("ServersTableColumns.v3") private var columns = TableColumnCustomization<RDMachine>()
 
         var body: some View {
             let sessionsByMachine = Dictionary(
@@ -305,12 +305,12 @@
                         if !machine.comment.isEmpty, redaction == .none {
                             Text(machine.comment)
                                 .font(.rxHelp)
-                                .foregroundStyle(.rxInkSecondary)
+                                .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
                     }
                 }
-                .width(min: 84, ideal: 104)
+                .width(min: 74, ideal: 90)
                 .customizationID("name")
 
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
@@ -323,15 +323,15 @@
                             .truncationMode(.middle)
                     }
                 }
-                .width(min: 86, ideal: 108)
+                .width(min: 82, ideal: 98)
                 .customizationID("address")
 
                 TableColumn("Identity") { machine in
                     Text(ServerIdentityDisplay.name(for: machine, in: identityUsernames))
-                        .foregroundStyle(machine.associatedIdentity == nil ? Color.rxInkSecondary : Color.rxInk)
+                        .foregroundStyle(machine.associatedIdentity == nil ? .secondary : .primary)
                         .lineLimit(1)
                 }
-                .width(min: 52, ideal: 66, max: 130)
+                .width(min: 48, ideal: 58, max: 120)
                 .customizationID("identity")
 
                 TableColumn("CPU") { machine in
@@ -341,19 +341,19 @@
                                 .monospacedDigit()
                                 .lineLimit(1)
                         } else {
-                            Text("—").foregroundStyle(.rxInkSecondary)
+                            Text("—").foregroundStyle(.secondary)
                         }
                     }
                 }
-                .width(min: 40, ideal: 44, max: 56)
+                .width(min: 36, ideal: 40, max: 52)
                 .customizationID("cpu")
 
                 TableColumn("Last used", value: \.lastConnection) { machine in
                     Text(RXFormat.relative(machine.lastConnection))
-                        .foregroundStyle(.rxInkSecondary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                .width(min: 62, ideal: 76, max: 110)
+                .width(min: 56, ideal: 66, max: 104)
                 .customizationID("lastUsed")
 
                 TableColumn("Tools") { machine in
@@ -368,7 +368,7 @@
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .width(min: 152, ideal: 156, max: 168)
+                .width(min: 140, ideal: 146, max: 162)
                 .customizationID("tools")
             } rows: {
                 ForEach(groups) { group in
@@ -434,7 +434,7 @@
         let machine: RDMachine
 
         var body: some View {
-            HStack(spacing: RX.Space.s1) {
+            HStack(spacing: 3) {
                 Button(ServerTool.terminal.title) { ServerTool.terminal.show(machine.id) }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -465,7 +465,7 @@
             HStack(spacing: RX.Space.s2) {
                 StatusDot(device.map { $0.isOnline ? .success : .off } ?? .off, size: .small)
                 Text(device.map { $0.isOnline ? "UU Remote · Online" : "UU Remote · Offline" } ?? "UU Remote")
-                    .foregroundStyle(device?.isOnline == true ? Color.rxInk : Color.rxInkSecondary)
+                    .foregroundStyle(device?.isOnline == true ? .primary : .secondary)
                     .lineLimit(1)
             }
         }

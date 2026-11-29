@@ -437,6 +437,10 @@
         func openSettings(_ category: String? = nil) {
             if let category { settingsSelection = category }
             openWindow?(id: SettingsWindow.id)
+            if let window = NSApp.windows.first(where: SettingsWindow.contains) {
+                if window.isMiniaturized { window.deminiaturize(nil) }
+                window.makeKeyAndOrderFront(nil)
+            }
         }
     }
 

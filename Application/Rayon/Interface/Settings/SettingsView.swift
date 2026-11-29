@@ -8,6 +8,9 @@
 //  iPhone and iPad a list that pushes each page.
 //
 
+#if os(macOS)
+    import AppKit
+#endif
 import RayonDesign
 import RayonModule
 import RayonTerminal
@@ -18,6 +21,7 @@ struct SettingsView: View {
         private var navigation: ConfigNavigation { AppRouter.shared.settingsNavigation }
         /// What is pushed over the page: Libraries, then a library.
         @State private var pushed = NavigationPath()
+        @State private var librarySearch = ""
     #endif
     @State private var search = ""
     #if os(iOS)
@@ -58,6 +62,10 @@ struct SettingsView: View {
             SettingsPage(id: navigation.selection) ?? .general
         }
 
+        private var searchBinding: Binding<String> {
+            pushed.isEmpty ? $search : $librarySearch
+        }
+
         private var content: some View {
             NavigationSplitView {
                 List(selection: Binding(get: { search.isEmpty ? selected.sidebarPage.id : nil }, set: { id in
@@ -70,64 +78,77 @@ struct SettingsView: View {
                     }
                 }
                 .listStyle(.sidebar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    SettingsSidebarSearchField(
+                        text: searchBinding,
+                        prompt: pushed.isEmpty ? "Search" : "Search libraries"
+                    )
+                }
+                .background(
+                    SidebarOutlineReclickObserver {
+                        guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
+                        navigation.go(selected.sidebarPage.id)
+                        pushed = NavigationPath()
+                    }
+                )
                 .transaction { $0.disablesAnimations = true }
                 .navigationSplitViewColumnWidth(min: 200, ideal: 215, max: 280)
             } detail: {
-                NavigationStack(path: $pushed) {
-                    Group {
-                        if search.isEmpty {
-                            // A new page starts at its top; its rows are all new anyway.
-                            SettingsPageView(page: selected) { navigation.go($0.id) }
-                                .id(selected)
-                        } else {
-                            SettingsSearchResults(query: search) { id in
-                                search = ""
-                                navigation.go(id)
+                GeometryReader { proxy in
+                    NavigationStack(path: $pushed) {
+                        Group {
+                            if search.isEmpty {
+                                // A new page starts at its top; its rows are all new anyway.
+                                SettingsPageView(page: selected) { navigation.go($0.id) }
+                                    .id(selected)
+                            } else {
+                                SettingsSearchResults(query: search) { id in
+                                    search = ""
+                                    navigation.go(id)
+                                }
                             }
                         }
-                    }
-                    // Outside the page's identity, so its terminal outlives page switches.
-                    .terminalPreview(isShown: search.isEmpty && selected.previews)
-                    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-                    .navigationTitle(search.isEmpty ? selected.title : String(localized: "Search"))
-                    // On the page itself: what is pushed over it has the
-                    // stack's own Back in their place.
-                    .toolbar {
-                        ToolbarItemGroup(placement: .navigation) {
-                            Button { navigation.step(-1) } label: { Label("Back", systemImage: "chevron.left") }
-                                .disabled(!navigation.canGoBack)
-                                .help("Show the previous page")
-                            Button { navigation.step(1) } label: { Label("Forward", systemImage: "chevron.right") }
-                                .disabled(!navigation.canGoForward)
-                                .help("Show the next page")
+                        // Outside the page's identity, so its terminal outlives page switches.
+                        .terminalPreview(isShown: search.isEmpty && selected.previews)
+                        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                        .navigationTitle(search.isEmpty ? selected.title : String(localized: "Search"))
+                        // On the page itself: what is pushed over it has the
+                        // stack's own Back in their place.
+                        .toolbar {
+                            ToolbarItemGroup(placement: .navigation) {
+                                Button { navigation.step(-1) } label: { Label("Back", systemImage: "chevron.left") }
+                                    .disabled(!navigation.canGoBack)
+                                    .help("Show the previous page")
+                                Button { navigation.step(1) } label: { Label("Forward", systemImage: "chevron.right") }
+                                    .disabled(!navigation.canGoForward)
+                                    .help("Show the next page")
+                            }
+                        }
+                        .navigationDestination(for: LibrariesPage.self) { _ in
+                            LibrariesView(search: $librarySearch)
                         }
                     }
-                    .navigationDestination(for: LibrariesPage.self) { _ in LibrariesView() }
+                    .background(RXWindowBackground().ignoresSafeArea())
+                    .frame(width: proxy.size.width, height: proxy.size.height)
                 }
-                .background(RXWindowBackground().ignoresSafeArea())
             }
-            // In the sidebar while on Settings pages; hidden when Libraries (which
-            // has its own dedicated library filter field) or a license is pushed.
-            .modifier(SidebarSettingsSearch(isPresented: pushed.isEmpty, text: $search))
-            .onChange(of: navigation.selection) { pushed = NavigationPath() }
-            .onChange(of: search) { if !search.isEmpty { pushed = NavigationPath() } }
+            .onChange(of: navigation.selection) {
+                pushed = NavigationPath()
+                librarySearch = ""
+            }
+            .onChange(of: pushed.isEmpty) { _, isEmpty in
+                if isEmpty { librarySearch = "" }
+            }
+            .onChange(of: search) {
+                if !search.isEmpty, !pushed.isEmpty { pushed = NavigationPath() }
+            }
         }
 
         private func rows(_ section: SettingsSection) -> some View {
-            let canPopSelected = search.isEmpty && (!pushed.isEmpty || selected != selected.sidebarPage)
-            let activeSidebarID = selected.sidebarPage.id
-            return ForEach(section.pages, id: \.self) { page in
-                SettingsSidebarRow(
-                    title: page.title,
-                    icon: page.icon,
-                    popsToRoot: canPopSelected && page.id == activeSidebarID
-                ) {
-                    search = ""
-                    navigation.go(page.id)
-                    pushed = NavigationPath()
-                }
-                .equatable()
-                .tag(page.id)
+            ForEach(section.pages, id: \.self) { page in
+                SettingsSidebarRow(title: page.title, icon: page.icon)
+                    .equatable()
+                    .tag(page.id)
             }
         }
     #else
@@ -207,41 +228,131 @@ private struct SettingsEnvironmentHooks: View {
 }
 
 #if os(macOS)
-    /// Keeps top-level sidebar rows as unadorned `Label`s on AppKit's native
-    /// `NSTableCellView` path, attaching a pop-to-root tap handler only on the
-    /// active category row while a subpage or `Libraries` destination is shown.
+    /// Unconditional `Label` row so AppKit's native `NSTableCellView` never
+    /// switches view branches or re-renders sidebar symbols across subpages.
     private struct SettingsSidebarRow: View, Equatable {
         let title: String
         let icon: String
-        let popsToRoot: Bool
-        let onPopToRoot: () -> Void
-
-        nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.title == rhs.title && lhs.icon == rhs.icon && lhs.popsToRoot == rhs.popsToRoot
-        }
 
         var body: some View {
-            if popsToRoot {
-                Label(title, systemImage: icon)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .simultaneousGesture(TapGesture().onEnded(onPopToRoot))
-            } else {
-                Label(title, systemImage: icon)
-            }
+            Label(title, systemImage: icon)
         }
     }
 
-    private struct SidebarSettingsSearch: ViewModifier {
-        let isPresented: Bool
+    /// Synchronous Frame-0 sidebar search field: keeps `NavigationSplitView`
+    /// structurally constant when pushing `Libraries`, and avoids AppKit's
+    /// Frame-1 `.searchable(placement: .sidebar)` insertion shift on open.
+    private struct SettingsSidebarSearchField: View {
         @Binding var text: String
+        let prompt: LocalizedStringResource
 
-        func body(content: Content) -> some View {
-            if isPresented {
-                content.searchable(text: $text, placement: .sidebar, prompt: "Search")
-            } else {
-                content
+        var body: some View {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                TextField(String(localized: prompt), text: $text, prompt: Text(prompt))
+                    .textFieldStyle(.plain)
+                    .font(.body)
+                if !text.isEmpty {
+                    Button {
+                        text = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear")
+                }
             }
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(Color.rxHairline, lineWidth: 0.75)
+            )
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+        }
+    }
+
+    /// Detects clicking the already-selected row in the sidebar `NSOutlineView`
+    /// so clicking `Text` while on `Text › Features` or `About` while on
+    /// `About › Libraries` pops back to that category's root page without
+    /// interfering with normal selection or keyboard navigation.
+    private struct SidebarOutlineReclickObserver: NSViewRepresentable {
+        let onReselect: @MainActor () -> Void
+
+        final class ProbeView: NSView {
+            var onReselect: @MainActor () -> Void
+            private var monitor: Any?
+
+            init(onReselect: @escaping @MainActor () -> Void) {
+                self.onReselect = onReselect
+                super.init(frame: .zero)
+            }
+
+            @available(*, unavailable)
+            required init?(coder _: NSCoder) { nil }
+
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                updateMonitor()
+            }
+
+            private func updateMonitor() {
+                if let monitor {
+                    NSEvent.removeMonitor(monitor)
+                    self.monitor = nil
+                }
+                guard window != nil else { return }
+                monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+                    guard let self,
+                          let window = self.window,
+                          event.window === window,
+                          let outlineView = self.findSidebarOutlineView()
+                    else { return event }
+                    let point = outlineView.convert(event.locationInWindow, from: nil)
+                    guard outlineView.bounds.contains(point) else { return event }
+                    let clickedRow = outlineView.row(at: point)
+                    if clickedRow >= 0, clickedRow == outlineView.selectedRow {
+                        DispatchQueue.main.async { [weak self] in
+                            self?.onReselect()
+                        }
+                    }
+                    return event
+                }
+            }
+
+            private func findSidebarOutlineView() -> NSOutlineView? {
+                var root: NSView = self
+                while let parent = root.superview, !(parent is NSSplitView) {
+                    root = parent
+                }
+                return Self.firstOutlineView(in: root)
+            }
+
+            private static func firstOutlineView(in view: NSView) -> NSOutlineView? {
+                if let outline = view as? NSOutlineView { return outline }
+                for subview in view.subviews {
+                    if let found = firstOutlineView(in: subview) { return found }
+                }
+                return nil
+            }
+        }
+
+        func makeNSView(context _: Context) -> ProbeView {
+            ProbeView(onReselect: onReselect)
+        }
+
+        func updateNSView(_ view: ProbeView, context _: Context) {
+            view.onReselect = onReselect
         }
     }
 #endif

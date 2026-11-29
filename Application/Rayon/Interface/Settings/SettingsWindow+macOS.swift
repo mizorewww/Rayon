@@ -17,10 +17,13 @@
 
         var body: some Scene {
             Window("Settings", id: Self.id) {
-                SettingsView()
-                    .tint(.rxAccent)
-                    .environment(RayonStore.shared)
-                    .background(SettingsWindowConfigurator())
+                GeometryReader { proxy in
+                    SettingsView()
+                        .tint(.rxAccent)
+                        .environment(RayonStore.shared)
+                        .background(SettingsWindowConfigurator())
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                }
             }
             .windowToolbarStyle(.unified)
             .defaultSize(width: 860, height: 640)

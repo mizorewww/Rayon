@@ -96,11 +96,11 @@ struct ServerPicker: View {
     @ViewBuilder private func address(_ machine: RDMachine) -> some View {
         if let online = uuOnline(machine) {
             Text(online ? "UU Remote · Online" : "UU Remote · Offline")
-                .foregroundStyle(.rxInkSecondary)
+                .foregroundStyle(.secondary)
         } else {
             RedactableText(machine.displayAddress, redacted: redaction != .none)
                 .font(.rxCode)
-                .foregroundStyle(.rxInkSecondary)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -116,7 +116,7 @@ struct ServerPicker: View {
                 }
                 TableColumn("Folder") { machine in
                     Text(store.folder(machine.folderId)?.name ?? String(localized: "Default"))
-                        .foregroundStyle(.rxInkSecondary)
+                        .foregroundStyle(.secondary)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))

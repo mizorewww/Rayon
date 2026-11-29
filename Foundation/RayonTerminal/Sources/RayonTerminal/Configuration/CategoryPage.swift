@@ -188,8 +188,17 @@ private struct RestoreDefaults: View {
             #endif
             Button(.init("Reset All Terminal Settings…", bundle: .module)) { confirmingAll = true }
         }
-        Button(.init("Restore Defaults…", bundle: .module)) { confirmingPage = true }
-            .disabled(!groupIDs.contains(where: settings.isGroupModified))
+        RestorePageButton(groupIDs: groupIDs) { confirmingPage = true }
+    }
+}
+
+private struct RestorePageButton: View {
+    let groupIDs: [String]
+    let action: () -> Void
+
+    var body: some View {
+        Button(.init("Restore Defaults…", bundle: .module), action: action)
+            .disabled(!groupIDs.contains(where: TerminalSettings.shared.isGroupModified))
     }
 }
 

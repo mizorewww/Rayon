@@ -212,6 +212,7 @@ struct FolderHeader: View {
             #endif
             Image(systemName: folder?.isLinked == true ? "link" : "folder.fill")
                 .foregroundStyle(folder?.isLinked == true ? Color.rxInkSecondary : Color.rxAccent)
+                .accessibilityHidden(true)
             Group {
                 if name.isEmpty {
                     Text("Default")
