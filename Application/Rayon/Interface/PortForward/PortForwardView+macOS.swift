@@ -90,20 +90,20 @@
                 TableColumn("Orientation", value: \.forwardOrientation.label, comparator: .localizedStandard) { forward in
                     RXTag("\(forward.forwardOrientation.label)")
                 }
-                .width(min: 84, ideal: 104, max: 130)
+                .width(min: 72, ideal: 86, max: 120)
                 TableColumn("Bind", value: \.bindPort) { forward in
                     Text(verbatim: ":\(forward.bindPort)")
                         .font(.rxCode)
                         .lineLimit(1)
                 }
-                .width(min: 52, ideal: 64, max: 90)
+                .width(min: 48, ideal: 56, max: 84)
                 TableColumn("Through", value: \.machineName, comparator: .localizedStandard) { forward in
                     let name = forward.usingMachine.flatMap { store.machineSummary(for: $0)?.name }
                     RedactableText(name ?? String(localized: "No server"), redacted: redaction == .all)
                         .foregroundStyle(name == nil ? Color.rxInkSecondary : Color.rxInk)
                         .lineLimit(1)
                 }
-                .width(min: 84, ideal: 120)
+                .width(min: 72, ideal: 94)
                 TableColumn("Target", value: \.targetLabel, comparator: .localizedStandard) { forward in
                     Text(verbatim: forward.targetLabel)
                         .font(.rxCode)
@@ -111,7 +111,7 @@
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                .width(min: 100, ideal: 150)
+                .width(min: 96, ideal: 124)
                 TableColumn("Status") { forward in
                     let status = presentation(forward)
                     Label {
@@ -122,11 +122,11 @@
                         StatusDot(status.status, size: .small)
                     }
                 }
-                .width(min: 80, ideal: 100, max: 140)
+                .width(min: 70, ideal: 82, max: 130)
                 TableColumn("Running") { forward in
                     runningToggle(forward)
                 }
-                .width(min: 68, ideal: 76, max: 96)
+                .width(min: 62, ideal: 66, max: 78)
             }
             .rxTableCard()
             .contextMenu(forSelectionType: RDPortForward.ID.self) { chosen in

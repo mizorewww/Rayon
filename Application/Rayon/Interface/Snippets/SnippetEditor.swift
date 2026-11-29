@@ -111,17 +111,16 @@ struct SnippetEditor: View {
             }
         }
         .formStyle(.grouped)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(isNew ? "Create" : "Save", action: save)
-                    .keyboardShortcut("s", modifiers: .command)
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }
-        .editorSheet(isNew ? "New Snippet" : "Edit Snippet", width: 520, maxHeight: 560)
+        .editorSheet(
+            isNew ? "New Snippet" : "Edit Snippet",
+            width: 520,
+            maxHeight: 460,
+            confirmTitle: isNew ? "Create" : "Save",
+            canConfirm: !name.trimmingCharacters(in: .whitespaces).isEmpty,
+            confirmShortcut: KeyboardShortcut("s", modifiers: .command),
+            onCancel: { dismiss() },
+            onConfirm: save
+        )
     }
 
     private func save() {

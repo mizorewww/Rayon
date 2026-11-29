@@ -75,11 +75,7 @@ struct SettingsView: View {
                     navigation.go(id)
                 })) {
                     ForEach(SettingsPage.sections) { section in
-                        if let title = section.title {
-                            Section(title) { rows(section) }
-                        } else {
-                            Section { rows(section) }
-                        }
+                        Section(section.title) { rows(section) }
                     }
                 }
                 .listStyle(.sidebar)
@@ -150,14 +146,12 @@ struct SettingsView: View {
                 if search.isEmpty {
                     List {
                         ForEach(SettingsPage.sections) { section in
-                            Section {
+                            Section(section.title) {
                                 ForEach(section.pages, id: \.self) { page in
                                     NavigationLink(value: page) {
                                         Label(page.title, systemImage: page.icon)
                                     }
                                 }
-                            } header: {
-                                if let title = section.title { Text(title) }
                             }
                         }
                     }

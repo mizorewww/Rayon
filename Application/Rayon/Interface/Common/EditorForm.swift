@@ -66,9 +66,74 @@ extension View {
         _ title: LocalizedStringResource,
         width: CGFloat = 500,
         minHeight: CGFloat = 88,
-        maxHeight: CGFloat = 490
+        maxHeight: CGFloat = 460
     ) -> some View {
-        modifier(EditorSheetModifier(title: title, width: width, minHeight: minHeight, maxHeight: maxHeight))
+        modifier(EditorSheetModifier(
+            title: title,
+            width: width,
+            minHeight: minHeight,
+            maxHeight: maxHeight,
+            actions: Optional<EditorSheetActions<EmptyView>>.none
+        ))
+    }
+
+    /// Unified chrome and action bar for `.formStyle(.grouped)` modal sheets.
+    /// On macOS, renders a single edge-to-edge `.safeAreaInset(edge: .bottom)`
+    /// action bar (avoiding AppKit's nested `.toolbar` capsule border) and caps
+    /// total sheet height at `maxHeight` so sheets fit inside `940×600` windows.
+    /// On iOS, wraps in an inline `NavigationStack` with navigation bar actions.
+    func editorSheet(
+        _ title: LocalizedStringResource,
+        width: CGFloat = 500,
+        minHeight: CGFloat = 140,
+        maxHeight: CGFloat = 460,
+        confirmTitle: LocalizedStringResource,
+        canConfirm: Bool = true,
+        confirmShortcut: KeyboardShortcut = .defaultAction,
+        onCancel: @escaping () -> Void,
+        onConfirm: @escaping () -> Void
+    ) -> some View {
+        editorSheet(
+            title,
+            width: width,
+            minHeight: minHeight,
+            maxHeight: maxHeight,
+            confirmTitle: confirmTitle,
+            canConfirm: canConfirm,
+            confirmShortcut: confirmShortcut,
+            onCancel: onCancel,
+            onConfirm: onConfirm
+        ) {
+            EmptyView()
+        }
+    }
+
+    func editorSheet<ExtraActions: View>(
+        _ title: LocalizedStringResource,
+        width: CGFloat = 500,
+        minHeight: CGFloat = 140,
+        maxHeight: CGFloat = 460,
+        confirmTitle: LocalizedStringResource,
+        canConfirm: Bool = true,
+        confirmShortcut: KeyboardShortcut = .defaultAction,
+        onCancel: @escaping () -> Void,
+        onConfirm: @escaping () -> Void,
+        @ViewBuilder extraActions: () -> ExtraActions
+    ) -> some View {
+        modifier(EditorSheetModifier(
+            title: title,
+            width: width,
+            minHeight: minHeight,
+            maxHeight: maxHeight,
+            actions: EditorSheetActions(
+                confirmTitle: confirmTitle,
+                canConfirm: canConfirm,
+                confirmShortcut: confirmShortcut,
+                onCancel: onCancel,
+                onConfirm: onConfirm,
+                extraActions: extraActions()
+            )
+        ))
     }
 
     /// Unified chrome for non-`Form` modal sheets (tables, lists, documents,
@@ -84,11 +149,21 @@ extension View {
     }
 }
 
-private struct EditorSheetModifier: ViewModifier {
+private struct EditorSheetActions<ExtraActions: View> {
+    let confirmTitle: LocalizedStringResource
+    let canConfirm: Bool
+    let confirmShortcut: KeyboardShortcut
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+    let extraActions: ExtraActions
+}
+
+private struct EditorSheetModifier<ExtraActions: View>: ViewModifier {
     let title: LocalizedStringResource
     let width: CGFloat
     let minHeight: CGFloat
     let maxHeight: CGFloat
+    let actions: EditorSheetActions<ExtraActions>?
     #if os(macOS)
         private struct ScrollMetrics: Equatable {
             let totalHeight: CGFloat
@@ -122,6 +197,26 @@ private struct EditorSheetModifier: ViewModifier {
                             }
                         }
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if let actions {
+                        VStack(spacing: 0) {
+                            Hairline()
+                            HStack(spacing: RX.Space.s2) {
+                                Button("Cancel", role: .cancel, action: actions.onCancel)
+                                    .keyboardShortcut(.cancelAction)
+                                Spacer()
+                                actions.extraActions
+                                Button(actions.confirmTitle, action: actions.onConfirm)
+                                    .buttonStyle(.borderedProminent)
+                                    .keyboardShortcut(actions.confirmShortcut)
+                                    .disabled(!actions.canConfirm)
+                            }
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                        }
+                        .background(.bar)
+                    }
+                }
                 .onScrollGeometryChange(for: ScrollMetrics.self) { geometry in
                     ScrollMetrics(
                         totalHeight: geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom,
@@ -143,6 +238,23 @@ private struct EditorSheetModifier: ViewModifier {
                     .background(RXBackdrop().ignoresSafeArea())
                     .navigationTitle(Text(title))
                     .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        if let actions {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Cancel", action: actions.onCancel)
+                            }
+                            if ExtraActions.self != EmptyView.self {
+                                ToolbarItem(placement: .automatic) {
+                                    actions.extraActions
+                                }
+                            }
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(actions.confirmTitle, action: actions.onConfirm)
+                                    .keyboardShortcut(actions.confirmShortcut)
+                                    .disabled(!actions.canConfirm)
+                            }
+                        }
+                    }
             }
         #endif
     }

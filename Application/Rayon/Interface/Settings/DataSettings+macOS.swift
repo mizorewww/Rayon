@@ -193,16 +193,13 @@
         let onComplete: (String?) -> Void
 
         @State private var password = ""
+        @State private var finished = false
 
         var body: some View {
             Form {
                 Section {
                     FormField("Password", text: $password, secure: true)
-                        .onSubmit {
-                            if !password.isEmpty {
-                                onComplete(password)
-                            }
-                        }
+                        .onSubmit(confirm)
                 } footer: {
                     if retry {
                         Text("That password does not open this backup.").foregroundStyle(.rxDanger)
@@ -212,16 +209,24 @@
                 }
             }
             .formStyle(.grouped)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { onComplete(nil) }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Import") { onComplete(password) }
-                        .disabled(password.isEmpty)
-                }
-            }
-            .editorSheet("Backup Password", width: 420)
+            .editorSheet(
+                "Backup Password",
+                width: 420,
+                confirmTitle: "Import",
+                canConfirm: !password.isEmpty,
+                onCancel: {
+                    guard !finished else { return }
+                    finished = true
+                    onComplete(nil)
+                },
+                onConfirm: confirm
+            )
+        }
+
+        private func confirm() {
+            guard !finished, !password.isEmpty else { return }
+            finished = true
+            onComplete(password)
         }
     }
 #endif

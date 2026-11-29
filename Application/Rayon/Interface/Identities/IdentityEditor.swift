@@ -122,22 +122,20 @@ struct IdentityEditor: View {
         }
         .fileDialogDefaultDirectory(URL.homeDirectory.appending(path: ".ssh", directoryHint: .isDirectory))
         .fileDialogBrowserOptions(.includeHiddenFiles)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+        .editorSheet(
+            isNew ? "New Identity" : "Edit Identity",
+            width: 500,
+            maxHeight: 460,
+            confirmTitle: isNew ? "Create" : "Save",
+            canConfirm: draft.isValid && (isNew || draft.differs(from: original)),
+            onCancel: { dismiss() },
+            onConfirm: {
+                let saved = draft.apply(to: original)
+                RayonStore.shared.save(saved)
+                onSaved?(saved.id)
+                dismiss()
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(isNew ? "Create" : "Save") {
-                    let saved = draft.apply(to: original)
-                    RayonStore.shared.save(saved)
-                    onSaved?(saved.id)
-                    dismiss()
-                }
-                .keyboardShortcut("s", modifiers: .command)
-                .disabled(!draft.isValid || !(isNew || draft.differs(from: original)))
-            }
-        }
-        .editorSheet(isNew ? "New Identity" : "Edit Identity", width: 500)
+        )
     }
 
     // MARK: - Key pair

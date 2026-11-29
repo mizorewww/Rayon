@@ -48,28 +48,49 @@
                         .disabled(!context.canGoForward || busy || !context.connected)
                 }
                 .controlGroupStyle(.navigation)
-                ToolbarAction("Enclosing Folder", systemImage: "arrow.up") { browser.goUp() }
-                    .disabled(!browser.canGoUp || busy || !context.connected)
-                ToolbarAction("Go to Folder", systemImage: "arrow.turn.down.right") { browser.ask(.goTo) }
-                    .disabled(busy || !context.connected)
             } trailing: {
-                ToolbarAction("Reload", systemImage: "arrow.clockwise") { context.loadCurrentFileList() }
-                    .disabled(busy || !context.connected)
-                ToolbarAction("New Folder", systemImage: "folder.badge.plus") { browser.ask(.newFolder) }
-                    .disabled(busy || !context.connected)
-                ToolbarAction("Upload", systemImage: "arrow.up.doc") { upload() }
-                    .disabled(busy || !context.connected)
+                ControlGroup {
+                    ToolbarAction("Reload", systemImage: "arrow.clockwise") { context.loadCurrentFileList() }
+                        .disabled(busy || !context.connected)
+                    ToolbarAction("New Folder", systemImage: "folder.badge.plus") { browser.ask(.newFolder) }
+                        .disabled(busy || !context.connected)
+                    ToolbarAction("Upload", systemImage: "arrow.up.doc") { upload() }
+                        .disabled(busy || !context.connected)
+                }
                 ToolbarAction("Close Files", systemImage: "xmark") {
                     FileTransferSessionActions.close(context)
                 }
             } header: {
                 VStack(alignment: .leading, spacing: RX.Space.s2) {
                     PageTitle(redaction == .all ? "File Transfer" : "\(context.machine.name)", subtitle: "\(subtitle)")
-                    HStack(spacing: RX.Space.s3) {
+                    HStack(spacing: RX.Space.s2) {
+                        Button { browser.goUp() } label: {
+                            Image(systemName: "arrow.up")
+                                .font(.callout.weight(.medium))
+                                .frame(width: 24, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(!browser.canGoUp || busy || !context.connected)
+                        .help("Enclosing Folder")
+                        .accessibilityLabel("Enclosing Folder")
+
                         FolderBreadcrumb(url: context.currentUrl) { path in
                             context.navigate(path: path)
                         }
                         .disabled(busy || !context.connected)
+
+                        Button { browser.ask(.goTo) } label: {
+                            Image(systemName: "arrow.turn.down.right")
+                                .font(.callout.weight(.medium))
+                                .frame(width: 24, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(busy || !context.connected)
+                        .help("Go to Folder")
+                        .accessibilityLabel("Go to Folder")
+
                         Spacer(minLength: RX.Space.s2)
                         HStack(spacing: 6) {
                             Image(systemName: "magnifyingglass")
@@ -272,6 +293,7 @@
         let close: () -> Void
 
         @State private var text = ""
+        @State private var finished = false
 
         var error: String? { browser.problem(with: text, for: prompt) }
 
@@ -287,21 +309,20 @@
                 }
             }
             .formStyle(.grouped)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: close)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(prompt.confirmTitle, action: confirm)
-                        .disabled(text.isEmpty || error != nil)
-                }
-            }
-            .editorSheet(prompt.title, width: 420)
+            .editorSheet(
+                prompt.title,
+                width: 420,
+                confirmTitle: prompt.confirmTitle,
+                canConfirm: !text.isEmpty && error == nil,
+                onCancel: close,
+                onConfirm: confirm
+            )
             .onAppear { text = browser.initialText(for: prompt) }
         }
 
         func confirm() {
-            guard !text.isEmpty, error == nil else { return }
+            guard !finished, !text.isEmpty, error == nil else { return }
+            finished = true
             browser.perform(prompt, with: text)
             close()
         }
