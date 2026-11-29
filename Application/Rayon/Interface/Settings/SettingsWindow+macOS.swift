@@ -28,6 +28,7 @@
             .windowToolbarStyle(.unified)
             .defaultSize(width: 860, height: 640)
             .restorationBehavior(.disabled)
+            .defaultLaunchBehavior(.suppressed)
             // Settings… in the app menu opens it; the Window menu need not list it too.
             .commandsRemoved()
         }
@@ -41,9 +42,8 @@
 
     /// Enforces Settings window minimum size directly on `NSWindow` (avoiding
     /// `.windowResizability(.contentMinSize)` full-window `NSHostingView.minSize()`
-    /// passes on field edits), reveals the first cold open only after toolbar and
-    /// key-window state settle on 120 Hz displays, and hides (`orderOut`) on close
-    /// so reopening Settings is instantaneous without sidebar icon flicker.
+    /// passes on field edits) and hides (`orderOut`) on close so reopening Settings
+    /// is instantaneous without window blink or sidebar icon flicker.
     private struct SettingsWindowConfigurator: NSViewRepresentable {
         @MainActor
         private final class CloseDelegateProxy: NSObject, NSWindowDelegate {
@@ -75,14 +75,13 @@
 
         final class ProbeView: NSView {
             private let closeProxy = CloseDelegateProxy()
-            private var didFinishInitialReveal = false
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                configureWindow(initialAttach: window != nil && !didFinishInitialReveal)
+                configureWindow()
             }
 
-            func configureWindow(initialAttach: Bool = false) {
+            func configureWindow() {
                 guard let window else { return }
                 window.contentMinSize = NSSize(width: 720, height: 480)
                 window.standardWindowButton(.zoomButton)?.isEnabled = false
@@ -90,16 +89,6 @@
                 if window.delegate !== closeProxy {
                     closeProxy.forwardedDelegate = window.delegate
                     window.delegate = closeProxy
-                }
-                if initialAttach {
-                    didFinishInitialReveal = true
-                    window.alphaValue = 0
-                    DispatchQueue.main.async { [weak window] in
-                        guard let window else { return }
-                        window.layoutIfNeeded()
-                        window.makeKeyAndOrderFront(nil)
-                        window.alphaValue = 1
-                    }
                 }
             }
         }

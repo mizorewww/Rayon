@@ -1,0 +1,1137 @@
+//
+//  KeepAliveDeck+macOS.swift
+//  Rayon
+//
+//  AppKit keep-alive view deck and persistent unified toolbar hosts for macOS.
+//  Cold visits play an immediate 120 Hz CoreAnimation entrance shell while the
+//  real NSHostingView lays out off-visibility at exact final bounds before
+//  cross-dissolving in; warm visits toggle NSView.isHidden in < 2 ms with a
+//  smooth GPU arrival glide and zero NSToolbar item reconstruction.
+//
+
+#if os(macOS)
+    import AppKit
+    import Combine
+    import MachineStatusView
+    import QuartzCore
+    import RayonDesign
+    import RayonModule
+    import SwiftUI
+
+    enum DeckKey: Hashable {
+        case home
+        case dashboard
+        case servers
+        case identities
+        case snippets
+        case portForward
+        case desktops
+        case terminal
+        case monitor(UUID)
+        case transfer(UUID)
+        case editor(UUID)
+        case desktop(UUID)
+
+        init(_ route: Route) {
+            switch route {
+            case .home: self = .home
+            case .dashboard: self = .dashboard
+            case .servers: self = .servers
+            case .identities: self = .identities
+            case .snippets: self = .snippets
+            case .portForward: self = .portForward
+            case .desktops: self = .desktops
+            case .terminal: self = .terminal
+            case let .monitor(id): self = .monitor(id)
+            case let .transfer(id): self = .transfer(id)
+            case let .editor(id): self = .editor(id)
+            case let .desktop(id): self = .desktop(id)
+            }
+        }
+
+        var isSession: Bool {
+            switch self {
+            case .terminal, .monitor, .transfer, .editor, .desktop: true
+            default: false
+            }
+        }
+
+        @MainActor
+        static func activeSessionKeys() -> Set<DeckKey> {
+            var keys = Set<DeckKey>()
+            if !TerminalManager.shared.sessionContexts.isEmpty {
+                keys.insert(.terminal)
+            }
+            for transfer in FileTransferManager.shared.transfers {
+                keys.insert(.transfer(transfer.id))
+            }
+            for workspace in EditorCenter.shared.workspaces {
+                keys.insert(.editor(workspace.id))
+            }
+            for session in MonitorCenter.shared.sessions {
+                keys.insert(.monitor(session.id))
+            }
+            for session in RemoteDesktopManager.shared.sessions {
+                keys.insert(.desktop(session.id))
+            }
+            return keys
+        }
+    }
+
+    @MainActor
+    @Observable
+    final class ShellDeckStore {
+        let servers = ServersPageModel()
+        let identities = IdentitiesPageModel()
+        let snippets = SnippetsPageModel()
+        let portForward = PortForwardPageModel()
+        let desktops = RemoteDesktopsPageModel()
+        var terminal = TerminalPageModel()
+
+        @ObservationIgnored private var fileBrowsers: [UUID: FileBrowser] = [:]
+        @ObservationIgnored private var editorModels: [UUID: EditorPageModel] = [:]
+
+        func fileBrowser(for context: FileTransferContext) -> FileBrowser {
+            if let existing = fileBrowsers[context.id] {
+                return existing
+            }
+            let created = FileBrowser(context: context)
+            fileBrowsers[context.id] = created
+            return created
+        }
+
+        func editorModel(for id: UUID) -> EditorPageModel {
+            if let existing = editorModels[id] {
+                return existing
+            }
+            let created = EditorPageModel()
+            editorModels[id] = created
+            return created
+        }
+
+        func pruneSessions(activeKeys: Set<DeckKey>) {
+            if !activeKeys.contains(.terminal) {
+                terminal = TerminalPageModel()
+            }
+            fileBrowsers = fileBrowsers.filter { activeKeys.contains(.transfer($0.key)) }
+            editorModels = editorModels.filter { activeKeys.contains(.editor($0.key)) }
+        }
+    }
+
+    @MainActor
+    @Observable
+    private final class DeckSlotState {
+        var route: Route
+        var isVisible: Bool
+
+        init(route: Route, isVisible: Bool) {
+            self.route = route
+            self.isVisible = isVisible
+        }
+    }
+
+    struct KeepAliveDeck: NSViewRepresentable {
+        let deckStore: ShellDeckStore
+        @Binding var serverColumns: TableColumnCustomization<RDMachine>
+
+        func makeNSView(context _: Context) -> DeckNSView {
+            DeckNSView(deckStore: deckStore, serverColumns: $serverColumns)
+        }
+
+        func updateNSView(_ view: DeckNSView, context _: Context) {
+            view.serverColumns = $serverColumns
+        }
+    }
+
+    @MainActor
+    final class DeckNSView: NSView {
+        private struct Entry {
+            let hostingView: NSHostingView<AnyView>
+            let slotState: DeckSlotState
+        }
+
+        private static let coldEntranceDuration: CFTimeInterval = 0.14
+        private static let coldMountDelay: Duration = .milliseconds(140)
+        private static let revealDuration: CFTimeInterval = 0.16
+        private static let arrivalAnimationKey = "rxDeckArrival"
+        private static let fadeOutAnimationKey = "rxDeckFadeOut"
+
+        let deckStore: ShellDeckStore
+        var serverColumns: Binding<TableColumnCustomization<RDMachine>>
+
+        private let entranceState = DeckSlotState(route: .home, isVisible: true)
+        private lazy var entranceHostingView: NSHostingView<DeckEntranceHost> = {
+            let host = NSHostingView(rootView: DeckEntranceHost(state: entranceState))
+            host.sizingOptions = []
+            host.isHidden = true
+            return host
+        }()
+
+        private var entries: [DeckKey: Entry] = [:]
+        private var activeKey: DeckKey?
+        private var scheduledRoute: Route?
+        private var isFlushScheduled = false
+        private var pendingColdRoute: Route?
+        private var pendingColdTask: Task<Void, Never>?
+        private var entranceHideTask: Task<Void, Never>?
+        private var didMountInitial = false
+        private var cancellables = Set<AnyCancellable>()
+
+        init(deckStore: ShellDeckStore, serverColumns: Binding<TableColumnCustomization<RDMachine>>) {
+            self.deckStore = deckStore
+            self.serverColumns = serverColumns
+            super.init(frame: .zero)
+            wantsLayer = true
+            addSubview(entranceHostingView)
+            transition(to: AppRouter.shared.route)
+            bindRouterAndSessions()
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { nil }
+
+        override var isFlipped: Bool { true }
+
+        override func layout() {
+            super.layout()
+            if !entranceHostingView.isHidden, entranceHostingView.frame != bounds {
+                entranceHostingView.frame = bounds
+            }
+            if let activeKey, let entry = entries[activeKey], !entry.hostingView.isHidden, entry.hostingView.frame != bounds {
+                entry.hostingView.frame = bounds
+            }
+        }
+
+        private func bindRouterAndSessions() {
+            AppRouter.shared.$route
+                .dropFirst()
+                .sink { [weak self] route in
+                    MainActor.assumeIsolated {
+                        self?.enqueueTransition(to: route)
+                    }
+                }
+                .store(in: &cancellables)
+
+            Publishers.MergeMany(
+                TerminalManager.shared.$sessionContexts.map { _ in () }.eraseToAnyPublisher(),
+                FileTransferManager.shared.$transfers.map { _ in () }.eraseToAnyPublisher(),
+                EditorCenter.shared.$workspaces.map { _ in () }.eraseToAnyPublisher(),
+                MonitorCenter.shared.$sessions.map { _ in () }.eraseToAnyPublisher(),
+                RemoteDesktopManager.shared.$sessions.map { _ in () }.eraseToAnyPublisher()
+            )
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.enqueuePrune()
+                }
+            }
+            .store(in: &cancellables)
+        }
+
+        /// Runs transitions on the main run loop outside any active SwiftUI
+        /// `AttributeGraph` update pass so nested `NSHostingView` layout never
+        /// re-enters `AG::Graph::UpdateStack::update()`.
+        private func enqueueTransition(to route: Route) {
+            scheduledRoute = route
+            guard !isFlushScheduled else { return }
+            isFlushScheduled = true
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.isFlushScheduled = false
+                    self.pruneClosedSessions(activeKeys: DeckKey.activeSessionKeys())
+                    if let target = self.scheduledRoute {
+                        self.scheduledRoute = nil
+                        self.transition(to: target)
+                    }
+                }
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
+
+        private func enqueuePrune() {
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) { [weak self] in
+                MainActor.assumeIsolated {
+                    self?.pruneClosedSessions(activeKeys: DeckKey.activeSessionKeys())
+                }
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
+
+        private func pruneClosedSessions(activeKeys: Set<DeckKey>) {
+            deckStore.pruneSessions(activeKeys: activeKeys)
+            for key in Array(entries.keys) where key.isSession && !activeKeys.contains(key) {
+                if let removed = entries.removeValue(forKey: key) {
+                    removed.slotState.isVisible = false
+                    removed.hostingView.layer?.removeAllAnimations()
+                    removed.hostingView.removeFromSuperview()
+                }
+            }
+        }
+
+        private func transition(to route: Route) {
+            let targetKey = DeckKey(route)
+
+            if targetKey == activeKey {
+                if let entry = entries[targetKey] {
+                    if entry.slotState.route != route {
+                        entry.slotState.route = route
+                    }
+                } else if pendingColdTask != nil {
+                    pendingColdRoute = route
+                    entranceState.route = route
+                }
+                return
+            }
+
+            cancelPendingTransitions()
+            hideInactiveEntries(keeping: targetKey)
+
+            if !didMountInitial {
+                didMountInitial = true
+                activeKey = targetKey
+                entranceHostingView.isHidden = true
+                let entry = makeEntry(for: targetKey, initialRoute: route, visible: true)
+                entry.hostingView.frame = bounds
+                entry.hostingView.alphaValue = 1
+                entry.hostingView.isHidden = false
+                addSubview(entry.hostingView)
+                entries[targetKey] = entry
+                return
+            }
+
+            activeKey = targetKey
+
+            // Warm switch: reuse the existing AppKit subtree and glide in on CoreAnimation GPU.
+            if let entry = entries[targetKey] {
+                entranceHostingView.layer?.removeAllAnimations()
+                entranceHostingView.isHidden = true
+                entranceHostingView.alphaValue = 1
+
+                if entry.slotState.route != route {
+                    entry.slotState.route = route
+                }
+                entry.slotState.isVisible = true
+                if entry.hostingView.frame != bounds {
+                    entry.hostingView.frame = bounds
+                }
+                entry.hostingView.layoutSubtreeIfNeeded()
+                entry.hostingView.alphaValue = 1
+                entry.hostingView.isHidden = false
+                Self.animateArrival(on: entry.hostingView, yOffset: 5, duration: Self.revealDuration)
+                return
+            }
+
+            // Cold switch:
+            // 1. Immediately play a smooth 120 Hz entrance shell animation with zero heavy work.
+            pendingColdRoute = route
+            entranceState.route = route
+            entranceHostingView.layer?.removeAllAnimations()
+            entranceHostingView.frame = bounds
+            entranceHostingView.alphaValue = 1
+            entranceHostingView.isHidden = false
+            entranceHostingView.layoutSubtreeIfNeeded()
+            Self.animateArrival(on: entranceHostingView, yOffset: 6, duration: Self.coldEntranceDuration)
+
+            // 2. Once the entrance glide finishes, construct & lay out the page off-visibility,
+            //    then smoothly cross-dissolve it in with zero column/layout shift.
+            pendingColdTask = Task { @MainActor [weak self] in
+                if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                    try? await Task.sleep(for: Self.coldMountDelay)
+                }
+                guard let self, !Task.isCancelled, self.activeKey == targetKey else { return }
+                let resolvedRoute = self.pendingColdRoute ?? route
+                self.pendingColdTask = nil
+                self.pendingColdRoute = nil
+
+                let entry = self.makeEntry(for: targetKey, initialRoute: resolvedRoute, visible: true)
+                let host = entry.hostingView
+                host.frame = self.bounds
+                host.alphaValue = 0
+                host.isHidden = false
+                self.addSubview(host, positioned: .above, relativeTo: self.entranceHostingView)
+                host.layoutSubtreeIfNeeded()
+                TableCornerCleaner.clean(in: host)
+                self.entries[targetKey] = entry
+
+                Self.animateArrival(on: host, yOffset: 0, duration: Self.revealDuration)
+                Self.animateFadeOut(on: self.entranceHostingView, duration: Self.coldEntranceDuration)
+
+                self.entranceHideTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .milliseconds(160))
+                    guard let self, !Task.isCancelled else { return }
+                    self.entranceHostingView.layer?.removeAllAnimations()
+                    self.entranceHostingView.isHidden = true
+                    self.entranceHostingView.alphaValue = 1
+                }
+            }
+        }
+
+        private func cancelPendingTransitions() {
+            pendingColdTask?.cancel()
+            pendingColdTask = nil
+            pendingColdRoute = nil
+            entranceHideTask?.cancel()
+            entranceHideTask = nil
+        }
+
+        private func hideInactiveEntries(keeping active: DeckKey) {
+            for (key, entry) in entries where key != active {
+                if entry.slotState.isVisible {
+                    entry.slotState.isVisible = false
+                }
+                if !entry.hostingView.isHidden {
+                    entry.hostingView.layer?.removeAllAnimations()
+                    entry.hostingView.isHidden = true
+                }
+            }
+        }
+
+        private func makeEntry(for key: DeckKey, initialRoute: Route, visible: Bool) -> Entry {
+            let slotState = DeckSlotState(route: initialRoute, isVisible: visible)
+            let root = DeckSlotRoot(
+                key: key,
+                state: slotState,
+                deckStore: deckStore,
+                serverColumns: serverColumns
+            )
+            let host = NSHostingView(rootView: AnyView(root))
+            host.sizingOptions = []
+            return Entry(hostingView: host, slotState: slotState)
+        }
+
+        private static func animateArrival(on view: NSView, yOffset: CGFloat, duration: CFTimeInterval) {
+            view.alphaValue = 1
+            guard let layer = view.layer else { return }
+            layer.removeAnimation(forKey: arrivalAnimationKey)
+            layer.removeAnimation(forKey: fadeOutAnimationKey)
+            layer.opacity = 1
+            layer.transform = CATransform3DIdentity
+            guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 0.0
+            fade.toValue = 1.0
+
+            var animations: [CAAnimation] = [fade]
+            if yOffset != 0 {
+                let slide = CABasicAnimation(keyPath: "transform.translation.y")
+                slide.fromValue = yOffset
+                slide.toValue = 0.0
+                animations.append(slide)
+            }
+
+            let group = CAAnimationGroup()
+            group.animations = animations
+            group.duration = duration
+            group.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
+            layer.add(group, forKey: arrivalAnimationKey)
+        }
+
+        private static func animateFadeOut(on view: NSView, duration: CFTimeInterval) {
+            guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+                  let layer = view.layer
+            else {
+                view.isHidden = true
+                return
+            }
+            layer.removeAnimation(forKey: arrivalAnimationKey)
+            layer.removeAnimation(forKey: fadeOutAnimationKey)
+            view.alphaValue = 0
+
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 1.0
+            fade.toValue = 0.0
+            fade.duration = duration
+            fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            layer.add(fade, forKey: fadeOutAnimationKey)
+        }
+    }
+
+    // MARK: - Hosted Slot Content
+
+    private struct DeckSlotRoot: View {
+        let key: DeckKey
+        let state: DeckSlotState
+        let deckStore: ShellDeckStore
+        let serverColumns: Binding<TableColumnCustomization<RDMachine>>
+
+        var body: some View {
+            slotContent
+                .environment(\.isPageVisible, state.isVisible)
+                .environment(RayonStore.shared)
+                .tint(.rxAccent)
+        }
+
+        @ViewBuilder private var slotContent: some View {
+            switch key {
+            case .home:
+                HomeView()
+            case .dashboard:
+                DashboardView()
+            case .servers:
+                ServersView(model: deckStore.servers, columns: serverColumns)
+            case .identities:
+                IdentitiesView(model: deckStore.identities)
+            case .snippets:
+                SnippetsView(model: deckStore.snippets)
+            case .portForward:
+                PortForwardView(model: deckStore.portForward)
+            case .desktops:
+                RemoteDesktopsView(model: deckStore.desktops)
+            case .terminal:
+                TerminalDeckSlot(route: state.route, model: deckStore.terminal)
+            case let .transfer(id):
+                TransferDeckSlot(id: id, deckStore: deckStore)
+            case let .editor(id):
+                EditorDeckSlot(id: id, deckStore: deckStore)
+            case let .monitor(id):
+                MonitorDeckSlot(id: id)
+            case let .desktop(id):
+                DesktopDeckSlot(id: id)
+            }
+        }
+    }
+
+    private struct TerminalDeckSlot: View {
+        let route: Route
+        let model: TerminalPageModel
+        @ObservedObject private var terminals = TerminalManager.shared
+
+        var body: some View {
+            if case let .terminal(id) = route,
+               let context = terminals.sessionContexts.first(where: { $0.id == id })
+            {
+                TerminalPage(context: context, model: model)
+            } else if let fallback = terminals.sessionContexts.first {
+                TerminalPage(context: fallback, model: model)
+            }
+        }
+    }
+
+    private struct TransferDeckSlot: View {
+        let id: UUID
+        let deckStore: ShellDeckStore
+        @ObservedObject private var transfers = FileTransferManager.shared
+
+        var body: some View {
+            if let context = transfers.transfers.first(where: { $0.id == id }) {
+                FileTransferPage(context: context, browser: deckStore.fileBrowser(for: context))
+            }
+        }
+    }
+
+    private struct EditorDeckSlot: View {
+        let id: UUID
+        let deckStore: ShellDeckStore
+        @ObservedObject private var editors = EditorCenter.shared
+
+        var body: some View {
+            if let workspace = editors.workspaces.first(where: { $0.id == id }) {
+                EditorPage(workspace: workspace, model: deckStore.editorModel(for: id))
+            }
+        }
+    }
+
+    private struct MonitorDeckSlot: View {
+        let id: UUID
+        @ObservedObject private var monitors = MonitorCenter.shared
+
+        var body: some View {
+            if let session = monitors.sessions.first(where: { $0.id == id }) {
+                MonitorPage(session: session)
+            }
+        }
+    }
+
+    private struct DesktopDeckSlot: View {
+        let id: UUID
+        @ObservedObject private var desktops = RemoteDesktopManager.shared
+
+        var body: some View {
+            if let session = desktops.sessions.first(where: { $0.id == id }) {
+                RemoteDesktopPage(session: session)
+            }
+        }
+    }
+
+    // MARK: - Lightweight Cold Entrance Shell
+
+    private struct DeckEntranceHost: View {
+        let state: DeckSlotState
+
+        var body: some View {
+            DeckEntranceView(route: state.route)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private struct DeckEntranceView: View {
+        let route: Route
+        @AppSetting(AppSettings.serverRedaction) private var redaction
+
+        var body: some View {
+            switch route {
+            case .home:
+                Color.clear
+            case .dashboard:
+                dashboardShell
+            case .servers:
+                titledCardShell { PageTitle("Servers") }
+            case .identities:
+                titledCardShell { PageTitle("Identities") }
+            case .snippets:
+                snippetsShell
+            case .portForward:
+                titledCardShell { PageTitle("Port Forward") }
+            case .desktops:
+                titledCardShell {
+                    PageTitle("Remote Desktop", subtitle: "VNC, macOS Screen Sharing and NetEase UU Remote")
+                }
+            case .terminal:
+                terminalShell
+            case let .transfer(id):
+                let context = FileTransferManager.shared.transfers.first { $0.id == id }
+                let title = redaction == .all ? String(localized: "File Transfer") : (context?.machine.name ?? String(localized: "File Transfer"))
+                let subtitle = redaction == .none ? (context?.machine.getCommand(insertLeadingSSH: false) ?? "") : ""
+                titledCardShell {
+                    PageTitle("\(title)", subtitle: "\(subtitle)")
+                }
+            case let .editor(id):
+                let workspace = EditorCenter.shared.workspaces.first { $0.id == id }
+                let title = redaction == .all ? String(localized: "Editor") : (workspace?.context.machine.name ?? String(localized: "Editor"))
+                let subtitle = redaction == .none ? (workspace?.context.machine.getCommand(insertLeadingSSH: false) ?? "") : ""
+                titledCardShell {
+                    PageTitle("\(title)", subtitle: "\(subtitle)")
+                }
+            case let .monitor(id):
+                let session = MonitorCenter.shared.session(withID: id)
+                let title = redaction == .all ? String(localized: "Server") : (session?.machine.name ?? String(localized: "Server"))
+                titledCardShell {
+                    PageTitle("\(title)")
+                }
+            case .desktop:
+                PageCanvas(scrolls: false) {
+                    RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                        .fill(Color.rxSurface.opacity(0.65))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                                .strokeBorder(Color.rxHairline)
+                        )
+                }
+            }
+        }
+
+        private var dashboardShell: some View {
+            GeometryReader { proxy in
+                if proxy.size.width > 0 {
+                    let width = max(0, proxy.size.width - RX.Space.s6 * 2)
+                    let count = RayonStore.shared.machineCount
+                    VStack(alignment: .leading, spacing: RX.Space.s3) {
+                        if count == 0 {
+                            RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
+                                .fill(Color.clear)
+                                .frame(maxWidth: 640, minHeight: 180, maxHeight: 180)
+                                .rxCardChrome(radius: RX.Radius.card)
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            SectionTitle("Servers")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            let columns = DeterministicGrid.columns(
+                                for: width,
+                                minimum: DashboardView.minimumTileWidth,
+                                spacing: RX.Space.s4
+                            )
+                            let tileCount = min(count + 1, columns.count * 2)
+                            LazyVGrid(columns: columns, spacing: RX.Space.s4) {
+                                ForEach(0 ..< tileCount, id: \.self) { _ in
+                                    RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
+                                        .fill(Color.clear)
+                                        .frame(height: DashboardView.tileHeight)
+                                        .rxCardChrome(radius: RX.Radius.card)
+                                }
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(RX.Space.s6)
+                }
+            }
+        }
+
+        private var snippetsShell: some View {
+            GeometryReader { proxy in
+                if proxy.size.width > 0 {
+                    let width = max(0, proxy.size.width - RX.Space.s6 * 2)
+                    let count = RayonStore.shared.snippetCount
+                    PageCanvas(scrolls: false) {
+                        PageTitle("Snippets")
+                    } content: {
+                        if count == 0 {
+                            RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
+                                .fill(Color.clear)
+                                .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 180)
+                                .rxCardChrome(radius: RX.Radius.card)
+                        } else {
+                            let columns = DeterministicGrid.columns(for: width, minimum: 280, spacing: RX.Space.s4)
+                            let tileCount = min(count, columns.count * 2)
+                            LazyVGrid(columns: columns, spacing: RX.Space.s4) {
+                                ForEach(0 ..< tileCount, id: \.self) { _ in
+                                    RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
+                                        .fill(Color.clear)
+                                        .frame(height: 136)
+                                        .rxCardChrome(radius: RX.Radius.card)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private var terminalShell: some View {
+            VStack(spacing: 0) {
+                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                    .fill(Color.rxTerminalBackground.opacity(0.88))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                            .strokeBorder(Color.rxHairline, lineWidth: 1)
+                    )
+                    .padding(.horizontal, RX.Space.s6)
+                Color.clear
+                    .frame(height: 32)
+            }
+            .padding(.top, RX.Space.s3)
+        }
+
+        private func titledCardShell<Header: View>(@ViewBuilder header: () -> Header) -> some View {
+            PageCanvas(scrolls: false, header: header) {
+                RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                    .fill(Color.clear)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .rxCardChrome(radius: RX.Radius.lg)
+            }
+        }
+    }
+
+    // MARK: - Keep-Alive Unified Toolbar Slots & Active Route Chrome
+
+    enum ToolbarSlotRole {
+        case leading
+        case principal
+        case trailing
+    }
+
+    struct KeepAliveToolbarSlot: NSViewRepresentable {
+        let role: ToolbarSlotRole
+        let deckStore: ShellDeckStore
+
+        func makeNSView(context _: Context) -> ToolbarSlotNSView {
+            ToolbarSlotNSView(role: role, deckStore: deckStore)
+        }
+
+        func updateNSView(_: ToolbarSlotNSView, context _: Context) {}
+    }
+
+    private final class ToolbarHostingView<Content: View>: NSHostingView<Content> {
+        var onSizeInvalidated: (() -> Void)?
+
+        override func invalidateIntrinsicContentSize() {
+            super.invalidateIntrinsicContentSize()
+            onSizeInvalidated?()
+        }
+    }
+
+    @MainActor
+    final class ToolbarSlotNSView: NSView {
+        private struct Entry {
+            let hostingView: ToolbarHostingView<AnyView>
+            let slotState: DeckSlotState
+        }
+
+        let role: ToolbarSlotRole
+        let deckStore: ShellDeckStore
+
+        private var entries: [DeckKey: Entry] = [:]
+        private var activeKey: DeckKey?
+        private var currentSize = NSSize(width: 1, height: 1)
+        private var scheduledRoute: Route?
+        private var isFlushScheduled = false
+        private var cancellables = Set<AnyCancellable>()
+
+        init(role: ToolbarSlotRole, deckStore: ShellDeckStore) {
+            self.role = role
+            self.deckStore = deckStore
+            super.init(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
+            applyRoute(AppRouter.shared.route)
+            bindRouterAndSessions()
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { nil }
+
+        override var intrinsicContentSize: NSSize { currentSize }
+
+        override func layout() {
+            super.layout()
+            if let activeKey, let entry = entries[activeKey], !entry.hostingView.isHidden {
+                entry.hostingView.frame = bounds
+            }
+        }
+
+        private func bindRouterAndSessions() {
+            AppRouter.shared.$route
+                .dropFirst()
+                .sink { [weak self] route in
+                    MainActor.assumeIsolated {
+                        self?.enqueueRoute(route)
+                    }
+                }
+                .store(in: &cancellables)
+
+            Publishers.MergeMany(
+                TerminalManager.shared.$sessionContexts.map { _ in () }.eraseToAnyPublisher(),
+                FileTransferManager.shared.$transfers.map { _ in () }.eraseToAnyPublisher(),
+                EditorCenter.shared.$workspaces.map { _ in () }.eraseToAnyPublisher(),
+                MonitorCenter.shared.$sessions.map { _ in () }.eraseToAnyPublisher(),
+                RemoteDesktopManager.shared.$sessions.map { _ in () }.eraseToAnyPublisher()
+            )
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.enqueuePrune()
+                }
+            }
+            .store(in: &cancellables)
+        }
+
+        private func enqueueRoute(_ route: Route) {
+            scheduledRoute = route
+            guard !isFlushScheduled else { return }
+            isFlushScheduled = true
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.isFlushScheduled = false
+                    self.pruneClosedSessions(activeKeys: DeckKey.activeSessionKeys())
+                    if let route = self.scheduledRoute {
+                        self.scheduledRoute = nil
+                        self.applyRoute(route)
+                    }
+                }
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
+
+        private func enqueuePrune() {
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) { [weak self] in
+                MainActor.assumeIsolated {
+                    self?.pruneClosedSessions(activeKeys: DeckKey.activeSessionKeys())
+                }
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+        }
+
+        private func pruneClosedSessions(activeKeys: Set<DeckKey>) {
+            for key in Array(entries.keys) where key.isSession && !activeKeys.contains(key) {
+                if let removed = entries.removeValue(forKey: key) {
+                    removed.hostingView.onSizeInvalidated = nil
+                    removed.hostingView.removeFromSuperview()
+                }
+            }
+        }
+
+        private func hasContent(for route: Route) -> Bool {
+            switch role {
+            case .leading:
+                switch route {
+                case .servers, .snippets, .terminal, .transfer: true
+                default: false
+                }
+            case .principal:
+                switch route {
+                case let .terminal(id):
+                    TerminalManager.shared.sessionContexts.first { $0.id == id }?.remoteType == .machine
+                case .transfer, .editor, .monitor, .desktop:
+                    true
+                default:
+                    false
+                }
+            case .trailing:
+                switch route {
+                case .home, .dashboard: false
+                default: true
+                }
+            }
+        }
+
+        /// Principal switcher can share a single warm `.terminal` slot for every
+        /// server session key so switching Terminal <-> Files <-> Monitor reuses
+        /// the exact same segmented `Picker` instance without rebuilding it.
+        private func slotKey(for route: Route) -> DeckKey {
+            if role == .principal, route.isSession {
+                return .terminal
+            }
+            return DeckKey(route)
+        }
+
+        private func applyRoute(_ route: Route) {
+            guard hasContent(for: route) else {
+                hideAllEntries()
+                activeKey = nil
+                updateSize(NSSize(width: 1, height: 1))
+                return
+            }
+
+            let targetKey = slotKey(for: route)
+            for (key, entry) in entries where key != targetKey {
+                if !entry.hostingView.isHidden {
+                    entry.hostingView.isHidden = true
+                }
+            }
+
+            activeKey = targetKey
+            let entry: Entry
+            if let existing = entries[targetKey] {
+                if existing.slotState.route != route {
+                    existing.slotState.route = route
+                }
+                existing.hostingView.isHidden = false
+                entry = existing
+            } else {
+                let created = makeEntry(for: targetKey, initialRoute: route)
+                addSubview(created.hostingView)
+                entries[targetKey] = created
+                entry = created
+            }
+
+            entry.hostingView.layoutSubtreeIfNeeded()
+            refreshActiveSize()
+        }
+
+        private func hideAllEntries() {
+            for entry in entries.values where !entry.hostingView.isHidden {
+                entry.hostingView.isHidden = true
+            }
+        }
+
+        private func refreshActiveSize() {
+            guard let activeKey, let entry = entries[activeKey], !entry.hostingView.isHidden else { return }
+            let fitted = entry.hostingView.fittingSize
+            let clamped = NSSize(width: max(1, ceil(fitted.width)), height: max(1, ceil(fitted.height)))
+            updateSize(clamped)
+            entry.hostingView.frame = NSRect(origin: .zero, size: clamped)
+        }
+
+        private func updateSize(_ next: NSSize) {
+            guard currentSize != next else { return }
+            currentSize = next
+            frame.size = next
+            invalidateIntrinsicContentSize()
+        }
+
+        private func makeEntry(for key: DeckKey, initialRoute: Route) -> Entry {
+            let state = DeckSlotState(route: initialRoute, isVisible: true)
+            let view = ToolbarSlotContent(role: role, state: state, deckStore: deckStore)
+                .environment(RayonStore.shared)
+                .tint(.rxAccent)
+            let host = ToolbarHostingView(rootView: AnyView(view))
+            host.sizingOptions = [.intrinsicContentSize]
+            host.onSizeInvalidated = { [weak self, key] in
+                MainActor.assumeIsolated {
+                    guard let self, self.activeKey == key else { return }
+                    self.refreshActiveSize()
+                }
+            }
+            return Entry(hostingView: host, slotState: state)
+        }
+    }
+
+    private struct ToolbarSlotContent: View {
+        let role: ToolbarSlotRole
+        let state: DeckSlotState
+        let deckStore: ShellDeckStore
+
+        var body: some View {
+            switch role {
+            case .leading:
+                ShellLeadingToolbar(route: state.route, deckStore: deckStore)
+            case .principal:
+                ShellPrincipalToolbar(route: state.route)
+            case .trailing:
+                ShellTrailingToolbar(route: state.route, deckStore: deckStore)
+            }
+        }
+    }
+
+    private struct ShellLeadingToolbar: View {
+        let route: Route
+        let deckStore: ShellDeckStore
+        @ObservedObject private var terminals = TerminalManager.shared
+        @ObservedObject private var transfers = FileTransferManager.shared
+
+        var body: some View {
+            switch route {
+            case .servers:
+                ServersLeadingToolbar()
+            case .snippets:
+                SnippetsLeadingToolbar(model: deckStore.snippets)
+            case let .terminal(id):
+                if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
+                    TerminalLeadingToolbar(context: context, model: deckStore.terminal)
+                }
+            case let .transfer(id):
+                if let context = transfers.transfers.first(where: { $0.id == id }) {
+                    FileTransferLeadingToolbar(context: context, browser: deckStore.fileBrowser(for: context))
+                }
+            default:
+                Color.clear.frame(width: 1, height: 1)
+            }
+        }
+    }
+
+    struct PrincipalToolbarObserver: View {
+        @ObservedObject private var router = AppRouter.shared
+
+        var body: some View {
+            ShellPrincipalToolbar(route: router.route)
+        }
+    }
+
+    private struct ShellPrincipalToolbar: View {
+        let route: Route
+        @ObservedObject private var terminals = TerminalManager.shared
+        @ObservedObject private var transfers = FileTransferManager.shared
+        @ObservedObject private var editors = EditorCenter.shared
+        @ObservedObject private var monitors = MonitorCenter.shared
+        @ObservedObject private var desktops = RemoteDesktopManager.shared
+
+        private var toolSwitch: ServerToolSwitch? {
+            switch route {
+            case let .terminal(id):
+                guard let context = terminals.sessionContexts.first(where: { $0.id == id }),
+                      context.remoteType == .machine
+                else { return nil }
+                return ServerToolSwitch(machine: context.machine.id, current: .terminal)
+            case let .transfer(id):
+                return transfers.transfers.first { $0.id == id }.map { ServerToolSwitch(machine: $0.machine.id, current: .files) }
+            case let .editor(id):
+                return editors.workspaces.first { $0.id == id }.map { ServerToolSwitch(machine: $0.context.machine.id, current: .editor) }
+            case let .monitor(id):
+                return monitors.sessions.first { $0.id == id }.map { ServerToolSwitch(machine: $0.machine.id, current: .monitor) }
+            case let .desktop(id):
+                return desktops.sessions.first { $0.id == id }.map { ServerToolSwitch(machine: $0.machine.id, current: .desktop) }
+            default:
+                return nil
+            }
+        }
+
+        var body: some View {
+            if let toolSwitch {
+                ServerToolSwitcher(machine: toolSwitch.machine, current: toolSwitch.current)
+            } else {
+                Color.clear.frame(width: 1, height: 1)
+            }
+        }
+    }
+
+    private struct ShellTrailingToolbar: View {
+        let route: Route
+        let deckStore: ShellDeckStore
+        @ObservedObject private var terminals = TerminalManager.shared
+        @ObservedObject private var transfers = FileTransferManager.shared
+        @ObservedObject private var editors = EditorCenter.shared
+        @ObservedObject private var monitors = MonitorCenter.shared
+        @ObservedObject private var desktops = RemoteDesktopManager.shared
+
+        var body: some View {
+            switch route {
+            case .home, .dashboard:
+                Color.clear.frame(width: 1, height: 1)
+            case .servers:
+                ServersTrailingToolbar(model: deckStore.servers)
+            case .identities:
+                IdentitiesTrailingToolbar(model: deckStore.identities)
+            case .snippets:
+                SnippetsTrailingToolbar(model: deckStore.snippets)
+            case .portForward:
+                PortForwardTrailingToolbar(model: deckStore.portForward)
+            case .desktops:
+                RemoteDesktopsTrailingToolbar(model: deckStore.desktops)
+            case let .terminal(id):
+                if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
+                    TerminalTrailingToolbar(context: context)
+                }
+            case let .transfer(id):
+                if let context = transfers.transfers.first(where: { $0.id == id }) {
+                    FileTransferTrailingToolbar(context: context, browser: deckStore.fileBrowser(for: context))
+                }
+            case let .editor(id):
+                if let workspace = editors.workspaces.first(where: { $0.id == id }) {
+                    EditorTrailingToolbar(workspace: workspace, model: deckStore.editorModel(for: id))
+                }
+            case let .monitor(id):
+                if let session = monitors.sessions.first(where: { $0.id == id }) {
+                    MonitorTrailingToolbar(session: session)
+                }
+            case let .desktop(id):
+                if let session = desktops.sessions.first(where: { $0.id == id }) {
+                    RemoteDesktopTrailingToolbar(session: session)
+                }
+            }
+        }
+    }
+
+    struct ActiveRouteBackdropHost: View {
+        @ObservedObject private var router = AppRouter.shared
+        @AppSetting(AppSettings.animatesHome) private var animatesHome
+
+        var body: some View {
+            ZStack {
+                if animatesHome, router.route == .home {
+                    HomeBackdrop(isVisible: true)
+                        .ignoresSafeArea()
+                        .compositingGroup()
+                        .transition(.opacity)
+                }
+            }
+            .allowsHitTesting(false)
+            .animation(.easeOut(duration: 0.18), value: router.route == .home)
+        }
+    }
+
+    struct ActiveRouteChrome: View {
+        let deckStore: ShellDeckStore
+        @ObservedObject private var router = AppRouter.shared
+        @ObservedObject private var terminals = TerminalManager.shared
+        @ObservedObject private var transfers = FileTransferManager.shared
+        @ObservedObject private var editors = EditorCenter.shared
+
+        var body: some View {
+            switch router.route {
+            case .servers:
+                ServersRouteChrome(model: deckStore.servers)
+            case .identities:
+                IdentitiesRouteChrome(model: deckStore.identities)
+            case .portForward:
+                PortForwardRouteChrome(model: deckStore.portForward)
+            case let .terminal(id):
+                if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
+                    TerminalRouteChrome(context: context, model: deckStore.terminal)
+                }
+            case let .transfer(id):
+                if let context = transfers.transfers.first(where: { $0.id == id }) {
+                    FileTransferRouteChrome(context: context, browser: deckStore.fileBrowser(for: context))
+                }
+            case let .editor(id):
+                if let workspace = editors.workspaces.first(where: { $0.id == id }) {
+                    EditorRouteChrome(workspace: workspace, model: deckStore.editorModel(for: id))
+                }
+            default:
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+#endif

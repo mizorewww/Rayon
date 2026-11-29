@@ -11,18 +11,23 @@
     import RayonModule
     import SwiftUI
 
+    struct RemoteDesktopTrailingToolbar: View {
+        let session: RemoteDesktopSession
+
+        var body: some View {
+            ToolbarAction("Close Desktop", systemImage: "xmark") {
+                RemoteDesktopManager.shared.end(session.id)
+            }
+        }
+    }
+
     struct RemoteDesktopPage: View {
         @ObservedObject var session: RemoteDesktopSession
 
         /// Like a terminal: the remote screen takes the whole page. Its name is
         /// in the sidebar and the tool switcher; its state on the stage's bar.
         var body: some View {
-            PageScaffold(scrolls: false) {
-            } trailing: {
-                ToolbarAction("Close Desktop", systemImage: "xmark") {
-                    RemoteDesktopManager.shared.end(session.id)
-                }
-            } content: {
+            PageCanvas(scrolls: false) {
                 // Closing is the toolbar's Close Desktop; no second one on the bar.
                 RemoteDesktopStageView(session: session)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -33,7 +38,6 @@
                     )
                     .help(subtitle)
             }
-            .serverToolSwitcher(machine: session.machine.id, current: .desktop)
         }
 
         private var subtitle: String {

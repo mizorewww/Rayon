@@ -10,53 +10,100 @@
     import RayonModule
     import SwiftUI
 
-    struct IdentitiesView: View {
-        private var store: RayonStore { .shared }
-        @State private var searchText = ""
-        @State private var selection = Set<RDIdentity.ID>()
-        @State private var sortOrder = [KeyPathComparator(\RDIdentity.username, comparator: .localizedStandard)]
+    @MainActor
+    @Observable
+    final class IdentitiesPageModel {
+        var searchText = ""
+        var selection = Set<RDIdentity.ID>()
 
-        private var identities: [RDIdentity] {
-            let key = searchText.lowercased()
-            return store.identities
-                .filter {
-                    key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.lowercased().contains(key) }
-                }
-                .sorted(using: sortOrder)
+        func create() {
+            IdentityActions.edit(nil) { [weak self] created in
+                self?.selection = [created]
+            }
+        }
+    }
+
+    struct IdentitiesTrailingToolbar: View {
+        @Bindable var model: IdentitiesPageModel
+
+        var body: some View {
+            HStack(spacing: 6) {
+                ToolbarSearchField(text: $model.searchText, prompt: "Search identities")
+                ToolbarAction("New Identity", systemImage: "plus", primary: true) { model.create() }
+            }
+        }
+    }
+
+    struct IdentitiesRouteChrome: View {
+        let model: IdentitiesPageModel
+
+        var body: some View {
+            Color.clear
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                // Edit › Delete… (⌘⌫) deletes the selected rows.
+                .focusedSceneValue(\.deleteSelection, model.selection.isEmpty ? nil : { [selection = model.selection] in
+                    IdentityActions.delete(Array(selection))
+                })
+        }
+    }
+
+    struct IdentitiesView: View {
+        @Bindable var model: IdentitiesPageModel
+        private var store: RayonStore { .shared }
+        @Environment(\.isPageVisible) private var isPageVisible
+        @State private var sortOrder = [KeyPathComparator(\RDIdentity.username, comparator: .localizedStandard)]
+        @State private var snapshotBox = PageSnapshotBox<Snapshot>()
+
+        private struct Snapshot {
+            let isEmpty: Bool
+            let filtered: [RDIdentity]
+            let serverCounts: [RDIdentity.ID: Int]
         }
 
         var body: some View {
-            PageScaffold(
-                scrolls: false,
-                search: $searchText,
-                searchPrompt: "Search identities",
-                primary: ToolbarAction("New Identity", systemImage: "plus", primary: true) { create() }
-            ) {
-            } trailing: {
-            } header: {
+            let snapshot: Snapshot = {
+                if isPageVisible || snapshotBox.value == nil {
+                    let all = store.identities
+                    let key = model.searchText.lowercased()
+                    let filtered = all
+                        .filter {
+                            key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.lowercased().contains(key) }
+                        }
+                        .sorted(using: sortOrder)
+                    var counts: [RDIdentity.ID: Int] = [:]
+                    for identity in filtered {
+                        counts[identity.id] = store.serverCount(using: identity.id)
+                    }
+                    let fresh = Snapshot(isEmpty: all.isEmpty, filtered: filtered, serverCounts: counts)
+                    snapshotBox.value = fresh
+                    return fresh
+                }
+                return snapshotBox.value!
+            }()
+
+            PageCanvas(scrolls: false) {
                 PageTitle("Identities")
             } content: {
-                if store.identities.isEmpty {
+                if snapshot.isEmpty {
                     ContentUnavailableView {
                         Label("No identities yet", systemImage: "person")
                     } description: {
                         Text("A username with a password or key.")
                     } actions: {
-                        Button("New Identity") { create() }
+                        Button("New Identity") { model.create() }
                             .buttonStyle(.borderedProminent)
                     }
                     .frame(maxWidth: .infinity)
                     .rxCard()
                 } else {
-                    table
+                    table(snapshot: snapshot)
                 }
             }
-            // Edit › Delete… (⌘⌫) deletes the selected rows.
-            .focusedSceneValue(\.deleteSelection, selection.isEmpty ? nil : { IdentityActions.delete(Array(selection)) })
         }
 
-        private var table: some View {
-            Table(identities, selection: $selection, sortOrder: $sortOrder) {
+        private func table(snapshot: Snapshot) -> some View {
+            Table(snapshot.filtered, selection: $model.selection, sortOrder: $sortOrder) {
                 TableColumn("Username", value: \.username, comparator: .localizedStandard) { identity in
                     Text(identity.username.isEmpty ? "No username" : "\(identity.username)")
                         .lineLimit(1)
@@ -82,7 +129,7 @@
                 }
                 .width(min: 68, ideal: 80, max: 110)
                 TableColumn("Servers") { identity in
-                    Text("\(store.serverCount(using: identity.id))")
+                    Text("\(snapshot.serverCounts[identity.id] ?? 0)")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
@@ -101,12 +148,8 @@
                 if let identity = chosen.first { IdentityActions.edit(identity) }
             }
             .overlay {
-                if identities.isEmpty { ContentUnavailableView.search(text: searchText) }
+                if snapshot.filtered.isEmpty { ContentUnavailableView.search(text: model.searchText) }
             }
-        }
-
-        private func create() {
-            IdentityActions.edit(nil) { created in selection = [created] }
         }
     }
 

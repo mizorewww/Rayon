@@ -4,38 +4,22 @@
 //
 
 #if os(macOS)
-    import RayonModule
     import MachineStatusView
+    import RayonModule
     import SwiftUI
 
     struct MainView: View {
-        @ObservedObject var router = AppRouter.shared
-
+        @State private var columnVisibility: NavigationSplitViewVisibility = .all
+        @State private var deckStore = ShellDeckStore()
         @State private var openLicenseAgreement = false
+        @SceneStorage("ServersTableColumns.v3") private var serverColumns = TableColumnCustomization<RDMachine>()
 
         var body: some View {
-            NavigationSplitView(columnVisibility: $router.columnVisibility) {
+            NavigationSplitView(columnVisibility: $columnVisibility) {
                 SidebarView()
                     .navigationSplitViewColumnWidth(min: 200, ideal: RX.sidebarWidth, max: 280)
             } detail: {
-                ZStack {
-                    RXWindowBackground()
-                        .ignoresSafeArea()
-                    // Only the page in front is mounted. What outlives it — a
-                    // terminal's surface, a desktop's connection, a folder's
-                    // history, the editor's files — is in the session models.
-                    // Pages swap in one frame, as a split view's detail does:
-                    // a fade-in left the window empty for a few frames, since
-                    // the page going away (and its toolbar) left at once.
-                    if router.route.isSession {
-                        SessionPage(route: router.route)
-                    } else {
-                        place
-                            .id(router.route)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                detailContent
             }
             .frame(minWidth: MainWindow.minimumSize.width, minHeight: MainWindow.minimumSize.height)
             .tint(.rxAccent)
@@ -50,67 +34,47 @@
             }
         }
 
-        @ViewBuilder var place: some View {
-            switch router.route {
-            case .home:
-                HomeView()
-            case .dashboard:
-                DashboardView()
-            case .servers:
-                ServersView()
-            case .identities:
-                IdentitiesView()
-            case .snippets:
-                SnippetsView()
-            case .portForward:
-                PortForwardView()
-            case .desktops:
-                RemoteDesktopsView()
-            case .terminal, .monitor, .transfer, .editor, .desktop:
-                EmptyView()
+        @ViewBuilder private var detailContent: some View {
+            let base = ZStack {
+                RXWindowBackground()
+                    .ignoresSafeArea()
+                ActiveRouteBackdropHost()
+                KeepAliveDeck(
+                    deckStore: deckStore,
+                    serverColumns: $serverColumns
+                )
+                ActiveRouteChrome(deckStore: deckStore)
             }
-        }
-    }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
 
-    /// The session page the route shows. Terminal tabs share one page, which
-    /// keeps its find bar and snippet drawer as the tabs switch; every other
-    /// session gets a page of its own.
-    private struct SessionPage: View {
-        let route: Route
-        @ObservedObject var terminals = TerminalManager.shared
-        @ObservedObject var transfers = FileTransferManager.shared
-        @ObservedObject var editors = EditorCenter.shared
-        @ObservedObject var monitors = MonitorCenter.shared
-        @ObservedObject var desktops = RemoteDesktopManager.shared
-
-        var body: some View {
-            switch route {
-            case let .terminal(id):
-                if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
-                    TerminalPage(context: context)
+            if #available(macOS 26.0, *) {
+                base.toolbar {
+                    ToolbarItem(id: "leading", placement: .navigation) {
+                        KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(id: "principal", placement: .principal) {
+                        PrincipalToolbarObserver()
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(id: "trailing", placement: .primaryAction) {
+                        KeepAliveToolbarSlot(role: .trailing, deckStore: deckStore)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
                 }
-            case let .transfer(id):
-                if let context = transfers.transfers.first(where: { $0.id == id }) {
-                    FileTransferPage(context: context)
-                        .id(id)
+            } else {
+                base.toolbar {
+                    ToolbarItem(id: "leading", placement: .navigation) {
+                        KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
+                    }
+                    ToolbarItem(id: "principal", placement: .principal) {
+                        PrincipalToolbarObserver()
+                    }
+                    ToolbarItem(id: "trailing", placement: .primaryAction) {
+                        KeepAliveToolbarSlot(role: .trailing, deckStore: deckStore)
+                    }
                 }
-            case let .editor(id):
-                if let workspace = editors.workspaces.first(where: { $0.id == id }) {
-                    EditorPage(workspace: workspace)
-                        .id(id)
-                }
-            case let .monitor(id):
-                if let session = monitors.sessions.first(where: { $0.id == id }) {
-                    MonitorPage(session: session)
-                        .id(id)
-                }
-            case let .desktop(id):
-                if let session = desktops.sessions.first(where: { $0.id == id }) {
-                    RemoteDesktopPage(session: session)
-                        .id(id)
-                }
-            default:
-                EmptyView()
             }
         }
     }

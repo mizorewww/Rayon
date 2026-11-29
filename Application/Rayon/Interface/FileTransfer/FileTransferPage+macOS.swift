@@ -14,25 +14,45 @@
     import SwiftUI
     import UniformTypeIdentifiers
 
-    struct FileTransferPage: View {
+    struct FileTransferLeadingToolbar: View {
         @ObservedObject var context: FileTransferContext
-        @StateObject private var browser: FileBrowser
-        @AppSetting(AppSettings.serverRedaction) private var redaction
+        @ObservedObject var browser: FileBrowser
 
-        @State private var dropTargeted = false
-        @State private var pointerHistory = FolderHistoryPointer()
-
-        init(context: FileTransferContext) {
-            self.context = context
-            _browser = StateObject(wrappedValue: FileBrowser(context: context))
-        }
-
-        var busy: Bool { browser.busy }
+        private var busy: Bool { browser.busy }
 
         var body: some View {
-            PageScaffold(
-                scrolls: false,
-                primary: ToolbarAction(
+            HStack(spacing: 4) {
+                ToolbarAction("Back", systemImage: "chevron.left", isEnabled: context.canGoBack && !busy && context.connected) {
+                    context.goBack()
+                }
+                ToolbarAction("Forward", systemImage: "chevron.right", isEnabled: context.canGoForward && !busy && context.connected) {
+                    context.goForward()
+                }
+            }
+        }
+    }
+
+    struct FileTransferTrailingToolbar: View {
+        @ObservedObject var context: FileTransferContext
+        @ObservedObject var browser: FileBrowser
+
+        private var busy: Bool { browser.busy }
+
+        var body: some View {
+            HStack(spacing: 4) {
+                ToolbarAction("Reload", systemImage: "arrow.clockwise", isEnabled: !busy && context.connected) {
+                    context.loadCurrentFileList()
+                }
+                ToolbarAction("New Folder", systemImage: "folder.badge.plus", isEnabled: !busy && context.connected) {
+                    browser.ask(.newFolder)
+                }
+                ToolbarAction("Upload", systemImage: "arrow.up.doc", isEnabled: !busy && context.connected) {
+                    FileTransferRouteChrome.upload(to: context)
+                }
+                ToolbarAction("Close Files", systemImage: "xmark") {
+                    FileTransferSessionActions.close(context)
+                }
+                ToolbarAction(
                     "Download",
                     systemImage: "arrow.down.doc",
                     primary: true,
@@ -40,27 +60,55 @@
                 ) {
                     browser.download(browser.selectedFiles)
                 }
-            ) {
-                ControlGroup {
-                    ToolbarAction("Back", systemImage: "chevron.left") { context.goBack() }
-                        .disabled(!context.canGoBack || busy || !context.connected)
-                    ToolbarAction("Forward", systemImage: "chevron.right") { context.goForward() }
-                        .disabled(!context.canGoForward || busy || !context.connected)
+            }
+        }
+    }
+
+    struct FileTransferRouteChrome: View {
+        @ObservedObject var context: FileTransferContext
+        @ObservedObject var browser: FileBrowser
+
+        var body: some View {
+            Color.clear
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .focusedSceneValue(\.fileBrowserCommands, browser.commands)
+                // Edit › Delete… (⌘⌫) deletes the chosen files.
+                .focusedSceneValue(\.deleteSelection, browser.selection.isEmpty || !browser.ready ? nil : { browser.delete(browser.selectedFiles) })
+                .sheet(item: $browser.prompt) { prompt in
+                    FilePromptSheet(prompt: prompt, browser: browser) { browser.prompt = nil }
                 }
-                .controlGroupStyle(.navigation)
-            } trailing: {
-                ControlGroup {
-                    ToolbarAction("Reload", systemImage: "arrow.clockwise") { context.loadCurrentFileList() }
-                        .disabled(busy || !context.connected)
-                    ToolbarAction("New Folder", systemImage: "folder.badge.plus") { browser.ask(.newFolder) }
-                        .disabled(busy || !context.connected)
-                    ToolbarAction("Upload", systemImage: "arrow.up.doc") { upload() }
-                        .disabled(busy || !context.connected)
-                }
-                ToolbarAction("Close Files", systemImage: "xmark") {
-                    FileTransferSessionActions.close(context)
-                }
-            } header: {
+        }
+
+        static func upload(to context: FileTransferContext) {
+            OpenPanel.present(
+                message: "Upload to \(context.currentDir)",
+                prompt: "Upload",
+                directory: nil,
+                canChooseFiles: true,
+                canChooseDirectories: true,
+                allowsMultipleSelection: true,
+                canCreateDirectories: false,
+                showsHiddenFiles: false
+            ) { urls in
+                if !urls.isEmpty { context.upload(urls: urls) }
+            }
+        }
+    }
+
+    struct FileTransferPage: View {
+        @ObservedObject var context: FileTransferContext
+        @ObservedObject var browser: FileBrowser
+        @Environment(\.isPageVisible) private var isPageVisible
+        @AppSetting(AppSettings.serverRedaction) private var redaction
+
+        @State private var dropTargeted = false
+        @State private var pointerHistory = FolderHistoryPointer()
+
+        var busy: Bool { browser.busy }
+
+        var body: some View {
+            PageCanvas(scrolls: false) {
                 VStack(alignment: .leading, spacing: RX.Space.s2) {
                     PageTitle(redaction == .all ? "File Transfer" : "\(context.machine.name)", subtitle: "\(subtitle)")
                     HStack(spacing: RX.Space.s2) {
@@ -178,23 +226,18 @@
                 }
             }
             .animation(.rxQuick, value: dropTargeted)
-            .focusedSceneValue(\.fileBrowserCommands, browser.commands)
-            // Edit › Delete… (⌘⌫) deletes the chosen files.
-            .focusedSceneValue(\.deleteSelection, browser.selection.isEmpty || !browser.ready ? nil : { browser.delete(browser.selectedFiles) })
-            .sheet(item: $browser.prompt) { prompt in
-                FilePromptSheet(prompt: prompt, browser: browser) { browser.prompt = nil }
-            }
             // The mouse's back and forward buttons, and a swipe, step through
             // the folders while this page is on screen.
-            .onAppear { pointerHistory.update(active: true, context: context) }
+            .onAppear { pointerHistory.update(active: isPageVisible, context: context) }
+            .onChange(of: isPageVisible) { _, visible in pointerHistory.update(active: visible, context: context) }
             .onDisappear { pointerHistory.update(active: false, context: context) }
             #if DEBUG
                 .onReceive(NotificationCenter.default.publisher(for: .benchFiles)) { note in
+                    guard isPageVisible else { return }
                     if let index = note.userInfo?["select"] as? Int, browser.files.indices.contains(index) { browser.selection = [browser.files[index].id] }
                     if let text = note.userInfo?["filter"] as? String { browser.filter = text }
                 }
             #endif
-                .serverToolSwitcher(machine: context.machine.id, current: .files)
         }
 
         var subtitle: String {
@@ -224,21 +267,6 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .disabled(busy)
             .opacity(busy ? 0.6 : 1)
-        }
-
-        func upload() {
-            OpenPanel.present(
-                message: "Upload to \(context.currentDir)",
-                prompt: "Upload",
-                directory: nil,
-                canChooseFiles: true,
-                canChooseDirectories: true,
-                allowsMultipleSelection: true,
-                canCreateDirectories: false,
-                showsHiddenFiles: false
-            ) { urls in
-                if !urls.isEmpty { context.upload(urls: urls) }
-            }
         }
     }
 

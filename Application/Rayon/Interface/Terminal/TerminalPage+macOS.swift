@@ -11,18 +11,138 @@
     import SwiftUI
     import UniformTypeIdentifiers
 
+    @MainActor
+    @Observable
+    final class TerminalPageModel {
+        var showSearch = false
+        var searchQuery = ""
+        var searchFocusRequest = 0
+        var showSnippetDrawer = false
+
+        func triggerFind() {
+            if showSearch {
+                searchFocusRequest &+= 1
+            } else {
+                withAnimation(.rxQuick) { showSearch = true }
+                searchFocusRequest &+= 1
+            }
+        }
+
+        func toggleFind() {
+            withAnimation(.rxQuick) { showSearch.toggle() }
+            if showSearch { searchFocusRequest &+= 1 }
+        }
+
+        func toggleSnippets() {
+            withAnimation(.rxMove) { showSnippetDrawer.toggle() }
+        }
+    }
+
+    struct TerminalLeadingToolbar: View {
+        @ObservedObject var context: TerminalContext
+        let model: TerminalPageModel
+
+        var body: some View {
+            HStack(spacing: 4) {
+                ToolbarAction("New Terminal Tab", systemImage: "plus") {
+                    TerminalPage.openAnotherTab(for: context)
+                }
+                ToolbarAction("Split Right (⌘D)", systemImage: "rectangle.split.2x1") {
+                    TerminalPage.splitWithNewOrExisting(context: context, orientation: .horizontal)
+                }
+                ToolbarAction("Split Down (⌘⇧D)", systemImage: "rectangle.split.1x2") {
+                    TerminalPage.splitWithNewOrExisting(context: context, orientation: .vertical)
+                }
+                ToolbarAction("Split with Server… (⌥⌘D)", systemImage: "square.grid.2x2") {
+                    TerminalPage.splitWithServer(context: context)
+                }
+                ToolbarAction("Find in Terminal (⌘F)", systemImage: "magnifyingglass") {
+                    model.toggleFind()
+                }
+                ToolbarAction("Snippets", systemImage: "chevron.left.forwardslash.chevron.right") {
+                    model.toggleSnippets()
+                }
+            }
+        }
+    }
+
+    struct TerminalTrailingToolbar: View {
+        @ObservedObject var context: TerminalContext
+        @AppSetting(AppSettings.terminalFontSize) private var fontSize
+
+        var body: some View {
+            HStack(spacing: 4) {
+                ToolbarAction("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
+                    TerminalRouteChrome.adjustFontSize(-1, for: context, fontSize: $fontSize)
+                }
+                ToolbarAction("Larger Text (⌘+)", systemImage: "textformat.size.larger", isEnabled: fontSize < 30) {
+                    TerminalRouteChrome.adjustFontSize(1, for: context, fontSize: $fontSize)
+                }
+                ToolbarAction("Close Tab", systemImage: "xmark") {
+                    TerminalSessionActions.close(context)
+                }
+                if context.closed {
+                    ToolbarAction("Reconnect", systemImage: "arrow.clockwise", primary: true) {
+                        context.reconnect()
+                    }
+                }
+            }
+        }
+    }
+
+    struct TerminalRouteChrome: View {
+        @ObservedObject var context: TerminalContext
+        let model: TerminalPageModel
+        @AppSetting(AppSettings.terminalFontSize) private var fontSize
+
+        var body: some View {
+            Color.clear
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .focusedSceneValue(\.terminalCommands, commands)
+        }
+
+        private var commands: TerminalCommandActions {
+            let tabs = context.tabSiblings
+            let current = tabs.firstIndex { $0.id == context.id } ?? 0
+            return TerminalCommandActions(
+                find: { model.triggerFind() },
+                splitRight: { TerminalPage.splitWithNewOrExisting(context: context, orientation: .horizontal) },
+                splitDown: { TerminalPage.splitWithNewOrExisting(context: context, orientation: .vertical) },
+                splitWithServer: { TerminalPage.splitWithServer(context: context) },
+                tabCount: tabs.count,
+                selectTab: { index in
+                    if tabs.indices.contains(index) { AppRouter.shared.route = .terminal(tabs[index].id) }
+                },
+                cycleTab: { delta in
+                    guard tabs.count > 1 else { return }
+                    AppRouter.shared.route = .terminal(tabs[(current + delta + tabs.count) % tabs.count].id)
+                },
+                adjustFontSize: { Self.adjustFontSize($0, for: context, fontSize: $fontSize) }
+            )
+        }
+
+        static func adjustFontSize(_ delta: Int, for context: TerminalContext, fontSize: Binding<Int>) {
+            let next = min(30, max(4, fontSize.wrappedValue + delta))
+            guard next != fontSize.wrappedValue else { return }
+            fontSize.wrappedValue = next
+            for pane in TerminalManager.shared.visiblePanes(for: context) {
+                pane.termInterface.setTerminalFontSize(with: next)
+            }
+        }
+    }
+
     struct TerminalPage: View {
         @ObservedObject var context: TerminalContext
+        @Bindable var model: TerminalPageModel
         @ObservedObject var terminals = TerminalManager.shared
+        @Environment(\.isPageVisible) private var isPageVisible
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
 
         @State private var draggedTabID: TerminalContext.ID?
         @State private var activeSnapZone: TerminalSnapZone?
         @State private var surfaceGeoSize: CGSize = .init(width: 800, height: 500)
-        @State private var showSearch = false
-        @State private var searchQuery = ""
         @FocusState private var searchFieldFocused: Bool
-        @State private var showSnippetDrawer = false
 
         private var currentSplitGroup: TerminalManager.SplitGroup? {
             terminals.splitGroup(containing: context.id)
@@ -66,11 +186,11 @@
                             TerminalDisconnectedBanner(target: context)
                                 .transition(.move(edge: .top).combined(with: .opacity))
                         }
-                        if showSearch {
+                        if model.showSearch {
                             TerminalFindBar(
                                 context: context,
-                                query: $searchQuery,
-                                isPresented: $showSearch,
+                                query: $model.searchQuery,
+                                isPresented: $model.showSearch,
                                 focusTrigger: $searchFieldFocused,
                                 onDismissRestoreFocus: { syncActivePanes() }
                             )
@@ -107,11 +227,11 @@
                     )
                     .animation(.rxMove, value: context.closed && visiblePanes.count == 1)
 
-                    if showSnippetDrawer {
+                    if model.showSnippetDrawer {
                         TerminalSnippetPanel(
                             context: context,
                             onOpenSnippetsManager: { AppRouter.shared.route = .snippets },
-                            onClose: { withAnimation(.rxMove) { showSnippetDrawer = false } }
+                            onClose: { withAnimation(.rxMove) { model.showSnippetDrawer = false } }
                         )
                         .frame(width: 260)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -123,51 +243,16 @@
             }
             .padding(.top, RX.Space.s3)
             .animation(.rxMove, value: context.tabSiblings.count > 1)
-            .pageToolbar(
-                primary: context.closed
-                    ? ToolbarAction("Reconnect", systemImage: "arrow.clockwise", primary: true) { context.reconnect() }
-                    : nil
-            ) {
-                ToolbarAction("New Terminal Tab", systemImage: "plus") {
-                    openAnotherTab()
-                }
-                ControlGroup {
-                    ToolbarAction("Split Right (⌘D)", systemImage: "rectangle.split.2x1") {
-                        splitWithNewOrExisting(orientation: .horizontal)
-                    }
-                    ToolbarAction("Split Down (⌘⇧D)", systemImage: "rectangle.split.1x2") {
-                        splitWithNewOrExisting(orientation: .vertical)
-                    }
-                    ToolbarAction("Split with Server… (⌥⌘D)", systemImage: "square.grid.2x2") {
-                        splitWithServer()
-                    }
-                }
-                ToolbarAction("Find in Terminal (⌘F)", systemImage: "magnifyingglass") {
-                    withAnimation(.rxQuick) { showSearch.toggle() }
-                }
-                ToolbarAction("Snippets", systemImage: "chevron.left.forwardslash.chevron.right") {
-                    withAnimation(.rxMove) { showSnippetDrawer.toggle() }
-                }
-            } trailing: {
-                ControlGroup {
-                    ToolbarAction("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
-                        adjustFontSize(-1)
-                    }
-                    ToolbarAction("Larger Text (⌘+)", systemImage: "textformat.size.larger", isEnabled: fontSize < 30) {
-                        adjustFontSize(1)
-                    }
-                }
-                ToolbarAction("Close Tab", systemImage: "xmark") {
-                    TerminalSessionActions.close(context)
-                }
-            }
-            .focusedSceneValue(\.terminalCommands, commands)
-            .serverToolSwitcher(
-                machine: context.remoteType == .machine ? context.machine.id : nil,
-                current: .terminal
-            )
             .onAppear {
                 syncActivePanes()
+            }
+            .onChange(of: isPageVisible) { _, _ in
+                syncActivePanes()
+            }
+            .onChange(of: model.searchFocusRequest) { _, _ in
+                if isPageVisible, model.showSearch {
+                    searchFieldFocused = true
+                }
             }
             // The capture is the tab before the change: SwiftUI runs the
             // previous body's action.
@@ -184,42 +269,13 @@
             }
         }
 
-        /// The Terminal menu's actions on this page.
-        private var commands: TerminalCommandActions {
-            let tabs = context.tabSiblings
-            let current = tabs.firstIndex { $0.id == context.id } ?? 0
-            return TerminalCommandActions(
-                find: {
-                    // Opens the find bar, or returns to its field when open.
-                    if showSearch {
-                        searchFieldFocused = true
-                    } else {
-                        withAnimation(.rxQuick) { showSearch = true }
-                    }
-                },
-                splitRight: { splitWithNewOrExisting(orientation: .horizontal) },
-                splitDown: { splitWithNewOrExisting(orientation: .vertical) },
-                splitWithServer: { splitWithServer() },
-                tabCount: tabs.count,
-                selectTab: { index in
-                    if tabs.indices.contains(index) { AppRouter.shared.route = .terminal(tabs[index].id) }
-                },
-                cycleTab: { delta in
-                    guard tabs.count > 1 else { return }
-                    AppRouter.shared.route = .terminal(tabs[(current + delta + tabs.count) % tabs.count].id)
-                },
-                adjustFontSize: { adjustFontSize($0) }
-            )
-        }
-
-        private func adjustFontSize(_ delta: Int) {
-            let next = min(30, max(4, fontSize + delta))
-            guard next != fontSize else { return }
-            fontSize = next
-            for pane in visiblePanes { pane.termInterface.setTerminalFontSize(with: next) }
-        }
-
         private func syncActivePanes() {
+            guard isPageVisible else {
+                for session in terminals.sessionContexts {
+                    session.termInterface.setActive(false, focus: false)
+                }
+                return
+            }
             let focused = routedContext
             let panes = visiblePanes(for: focused)
             let visibleIDs = Set(panes.map(\.id))
@@ -230,10 +286,10 @@
                 pane.termInterface.setActive(true, focus: false)
             }
             // Activate the focused pane with keyboard firstResponder.
-            focused.termInterface.setActive(true, focus: true)
+            focused.termInterface.setActive(true, focus: !model.showSearch || !searchFieldFocused)
         }
 
-        private func openAnotherTab() {
+        static func openAnotherTab(for context: TerminalContext) {
             switch context.remoteType {
             case .machine:
                 AppRouter.shared.openTerminal(machine: context.machine.id, another: true)
@@ -246,8 +302,9 @@
             }
         }
 
-        private func splitWithNewOrExisting(orientation: TerminalManager.SplitOrientation) {
-            let currentMemberIDs = Set(currentSplitGroup?.memberIDs ?? [context.id])
+        static func splitWithNewOrExisting(context: TerminalContext, orientation: TerminalManager.SplitOrientation) {
+            let terminals = TerminalManager.shared
+            let currentMemberIDs = Set(terminals.splitGroup(containing: context.id)?.memberIDs ?? [context.id])
             // If there is already another ungrouped tab for this server/local shell, group with it first.
             if let ungroupedSibling = context.tabSiblings.first(where: {
                 !currentMemberIDs.contains($0.id) && terminals.splitGroup(containing: $0.id) == nil
@@ -262,19 +319,19 @@
             // Otherwise create a new tab and immediately join it into the current split group.
             switch context.remoteType {
             case .machine:
-                Self.openAndJoin(machine: context.machine.id, anchorID: context.id, orientation: orientation)
+                openAndJoin(machine: context.machine.id, anchorID: context.id, orientation: orientation)
             case .command:
                 if let command = context.command {
-                    Self.join(TerminalManager.shared.createSession(withCommand: command).id, anchorID: context.id, orientation: orientation)
+                    join(TerminalManager.shared.createSession(withCommand: command).id, anchorID: context.id, orientation: orientation)
                 }
             case .local:
-                Self.join(TerminalManager.shared.createLocalSession().id, anchorID: context.id, orientation: orientation)
+                join(TerminalManager.shared.createLocalSession().id, anchorID: context.id, orientation: orientation)
             }
         }
 
         /// Picks a terminal from any server, open or new, and shows it in the
         /// split with this one.
-        private func splitWithServer() {
+        static func splitWithServer(context: TerminalContext) {
             let anchorID = context.id
             let current = context
             AppRouter.shared.present { dismiss in
@@ -282,15 +339,15 @@
                     dismiss()
                     switch choice {
                     case let .tab(id):
-                        Self.join(id, anchorID: anchorID, orientation: nil)
+                        join(id, anchorID: anchorID, orientation: nil)
                     case let .server(machineID):
                         // After this sheet has gone, so a UU Remote device's
                         // session picker opens on the window, not on this sheet.
                         Task { @MainActor in
-                            Self.openAndJoin(machine: machineID, anchorID: anchorID, orientation: nil)
+                            openAndJoin(machine: machineID, anchorID: anchorID, orientation: nil)
                         }
                     case .local:
-                        Self.join(TerminalManager.shared.createLocalSession().id, anchorID: anchorID, orientation: nil)
+                        join(TerminalManager.shared.createLocalSession().id, anchorID: anchorID, orientation: nil)
                     case nil:
                         break
                     }
@@ -461,10 +518,10 @@
                 pane.termInterface
                     .onAppear {
                         pane.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
-                        pane.termInterface.setActive(true, focus: isFocused)
+                        pane.termInterface.setActive(isPageVisible, focus: isPageVisible && isFocused)
                     }
                     .onChange(of: isFocused) { focused in
-                        pane.termInterface.setActive(true, focus: focused)
+                        pane.termInterface.setActive(isPageVisible, focus: isPageVisible && focused)
                     }
                     .id(pane.id)
                     .simultaneousGesture(TapGesture().onEnded {
@@ -492,9 +549,9 @@
         /// highlights and the pane focused takes the query.
         private func moveSearch(from previous: TerminalContext) {
             let current = routedContext
-            guard showSearch, previous.id != current.id else { return }
+            guard model.showSearch, previous.id != current.id else { return }
             previous.termInterface.endSearch()
-            current.termInterface.search(searchQuery)
+            current.termInterface.search(model.searchQuery)
         }
     }
 

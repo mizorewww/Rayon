@@ -125,6 +125,25 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
         }
     }
 
+    private init(mirroring source: MonitorSession) {
+        machine = source.machine
+        connectionKey = ""
+        phase = source.phase
+        snapshot = source.snapshot
+    }
+
+    /// Creates a passive presentation mirror that never opens an SSH connection,
+    /// allowing hidden keep-alive Monitor pages to freeze chart updates until shown.
+    public static func mirror(of source: MonitorSession) -> MonitorSession {
+        MonitorSession(mirroring: source)
+    }
+
+    public func syncPresentation(from source: MonitorSession) {
+        if machine != source.machine { machine = source.machine }
+        if phase != source.phase { phase = source.phase }
+        if snapshot != source.snapshot { snapshot = source.snapshot }
+    }
+
     #if DEBUG
         /// A session filled with sample readings that never connects, for checking
         /// layouts (menu bar popover, monitor page) without a server.

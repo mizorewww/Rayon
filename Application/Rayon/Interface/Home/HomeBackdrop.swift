@@ -14,6 +14,7 @@ import SwiftUI
 /// second, and stop while the page is off screen, the window is in the
 /// background, Reduce Motion is on or the device is in Low Power Mode.
 struct HomeBackdrop: View {
+    var isVisible = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     #if os(macOS)
@@ -56,7 +57,7 @@ struct HomeBackdrop: View {
         #else
             let active = scenePhase == .active
         #endif
-        return !onScreen || !active || lowPower
+        return !isVisible || !onScreen || !active || lowPower
     }
 
     /// Three wide radial washes, still; light enough for text to sit on.

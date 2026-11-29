@@ -11,82 +11,118 @@
     import RayonModule
     import SwiftUI
 
-    struct PortForwardView: View {
-        private var store: RayonStore { .shared }
-        @AppSetting(AppSettings.serverRedaction) private var redaction
-        @ObservedObject var backend = PortForwardBackend.shared
-
-        @State private var searchText = ""
-        @State private var selection = Set<RDPortForward.ID>()
-        /// Empty keeps the order the forwards were made in.
-        @State private var sortOrder: [KeyPathComparator<RDPortForward>] = []
-        @State private var editor: EditorTarget?
-
+    @MainActor
+    @Observable
+    final class PortForwardPageModel {
         struct EditorTarget: Identifiable {
             let id = UUID()
             let forward: RDPortForward.ID?
         }
 
-        var filtered: [RDPortForward] {
-            let summaries = store.machineSummaries
-            let all = store.portForwards.sorted(using: sortOrder)
-            guard !searchText.isEmpty else { return all }
-            let key = searchText.lowercased()
-            return all.filter {
-                $0.targetHost.lowercased().contains(key)
-                    || String($0.targetPort).contains(key)
-                    || String($0.bindPort).contains(key)
-                    || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").lowercased().contains(key)
-            }
-        }
+        var searchText = ""
+        var selection = Set<RDPortForward.ID>()
+        var editor: EditorTarget?
+    }
+
+    struct PortForwardTrailingToolbar: View {
+        @Bindable var model: PortForwardPageModel
+        @ObservedObject private var backend = PortForwardBackend.shared
 
         var body: some View {
-            PageScaffold(
-                scrolls: false,
-                search: $searchText,
-                searchPrompt: "Search forwards",
-                primary: ToolbarAction("New Port Forward", systemImage: "plus", primary: true) {
-                    editor = EditorTarget(forward: nil)
-                }
-            ) {
-            } trailing: {
-                ToolbarAction("Stop All", systemImage: "stop.circle") {
+            HStack(spacing: 6) {
+                ToolbarSearchField(text: $model.searchText, prompt: "Search forwards")
+                ToolbarAction("Stop All", systemImage: "stop.circle", isEnabled: !backend.container.isEmpty) {
                     for context in backend.container {
                         backend.endSession(withPortForwardID: context.info.id)
                     }
                 }
-                .disabled(backend.container.isEmpty)
-            } header: {
+                ToolbarAction("New Port Forward", systemImage: "plus", primary: true) {
+                    model.editor = .init(forward: nil)
+                }
+            }
+        }
+    }
+
+    struct PortForwardRouteChrome: View {
+        @Bindable var model: PortForwardPageModel
+
+        var body: some View {
+            Color.clear
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .sheet(item: $model.editor) { target in
+                    PortForwardEditor(forward: target.forward) { model.editor = nil }
+                }
+                // Edit › Delete… (⌘⌫) deletes the chosen forwards.
+                .focusedSceneValue(\.deleteSelection, model.selection.isEmpty ? nil : { [selection = model.selection] in
+                    PortForwardActions.delete(Array(selection))
+                })
+        }
+    }
+
+    struct PortForwardView: View {
+        @Bindable var model: PortForwardPageModel
+        private var store: RayonStore { .shared }
+        @Environment(\.isPageVisible) private var isPageVisible
+        @AppSetting(AppSettings.serverRedaction) private var redaction
+        @ObservedObject var backend = PortForwardBackend.shared
+
+        /// Empty keeps the order the forwards were made in.
+        @State private var sortOrder: [KeyPathComparator<RDPortForward>] = []
+        @State private var snapshotBox = PageSnapshotBox<Snapshot>()
+
+        private struct Snapshot {
+            let isEmpty: Bool
+            let filtered: [RDPortForward]
+            let machineNames: [RDMachine.ID: String]
+        }
+
+        var body: some View {
+            let snapshot: Snapshot = {
+                if isPageVisible || snapshotBox.value == nil {
+                    let summaries = store.machineSummaries
+                    let all = store.portForwards.sorted(using: sortOrder)
+                    let key = model.searchText.lowercased()
+                    let filtered = key.isEmpty ? all : all.filter {
+                        $0.targetHost.lowercased().contains(key)
+                            || String($0.targetPort).contains(key)
+                            || String($0.bindPort).contains(key)
+                            || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").lowercased().contains(key)
+                    }
+                    let names = summaries.mapValues(\.name)
+                    let fresh = Snapshot(isEmpty: store.portForwards.isEmpty, filtered: filtered, machineNames: names)
+                    snapshotBox.value = fresh
+                    return fresh
+                }
+                return snapshotBox.value!
+            }()
+
+            PageCanvas(scrolls: false) {
                 PageTitle("Port Forward")
             } content: {
-                if store.portForwards.isEmpty {
+                if snapshot.isEmpty {
                     ContentUnavailableView {
                         Label("No port forwards", systemImage: "arrow.right")
                     } actions: {
                         Button("New Port Forward") {
-                            editor = EditorTarget(forward: nil)
+                            model.editor = .init(forward: nil)
                         }
                         .buttonStyle(.borderedProminent)
                     }
                     .frame(maxWidth: .infinity)
                     .rxCard()
-                } else if filtered.isEmpty {
-                    ContentUnavailableView.search(text: searchText)
+                } else if snapshot.filtered.isEmpty {
+                    ContentUnavailableView.search(text: model.searchText)
                         .frame(maxWidth: .infinity)
                         .rxCard()
                 } else {
-                    table
+                    table(snapshot: snapshot)
                 }
             }
-            .sheet(item: $editor) { target in
-                PortForwardEditor(forward: target.forward) { editor = nil }
-            }
-            // Edit › Delete… (⌘⌫) deletes the chosen forwards.
-            .focusedSceneValue(\.deleteSelection, selection.isEmpty ? nil : { [selection] in PortForwardActions.delete(Array(selection)) })
         }
 
-        var table: some View {
-            Table(filtered, selection: $selection, sortOrder: $sortOrder) {
+        private func table(snapshot: Snapshot) -> some View {
+            Table(snapshot.filtered, selection: $model.selection, sortOrder: $sortOrder) {
                 TableColumn("Orientation", value: \.forwardOrientation.label, comparator: .localizedStandard) { forward in
                     RXTag("\(forward.forwardOrientation.label)")
                 }
@@ -98,7 +134,7 @@
                 }
                 .width(min: 48, ideal: 56, max: 84)
                 TableColumn("Through", value: \.machineName, comparator: .localizedStandard) { forward in
-                    let name = forward.usingMachine.flatMap { store.machineSummary(for: $0)?.name }
+                    let name = forward.usingMachine.flatMap { snapshot.machineNames[$0] }
                     RedactableText(name ?? String(localized: "No server"), redacted: redaction == .all)
                         .foregroundStyle(name == nil ? .secondary : .primary)
                         .lineLimit(1)
@@ -130,11 +166,11 @@
             }
             .rxTableCard()
             .contextMenu(forSelectionType: RDPortForward.ID.self) { chosen in
-                let forwards = filtered.filter { chosen.contains($0.id) }
+                let forwards = snapshot.filtered.filter { chosen.contains($0.id) }
                 if forwards.count == 1 { menu(for: forwards[0]) } else if !forwards.isEmpty { menu(for: forwards) }
             } primaryAction: { chosen in
                 if chosen.count == 1, let id = chosen.first, !backend.sessionExists(withPortForwardID: id) {
-                    editor = EditorTarget(forward: id)
+                    model.editor = .init(forward: id)
                 }
             }
         }
@@ -178,7 +214,7 @@
         }
 
         @ViewBuilder func menu(for forward: RDPortForward) -> some View {
-            Button("Edit…") { editor = EditorTarget(forward: forward.id) }
+            Button("Edit…") { model.editor = .init(forward: forward.id) }
                 .disabled(backend.sessionExists(withPortForwardID: forward.id))
             Button("Duplicate") { PortForwardActions.duplicate(forward.id) }
             Button("Copy SSH Command") { Pasteboard.copy(forward.getCommand() ?? "") }
