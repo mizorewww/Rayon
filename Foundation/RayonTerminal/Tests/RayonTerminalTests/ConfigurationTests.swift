@@ -86,6 +86,7 @@ final class ConfigurationTests: XCTestCase {
         for theme in TerminalThemes.all {
             XCTAssertNotNil(theme.paletteColor(15), theme.name)
         }
+        XCTAssertEqual(PaletteEditor.PaletteRange.allCases.flatMap { Array($0.indices) }, Array(0 ..< 256))
     }
 
     /// The themes GhosttyTheme defines otherwise look as they did before.

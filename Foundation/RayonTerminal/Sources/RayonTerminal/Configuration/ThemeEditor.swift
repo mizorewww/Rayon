@@ -122,11 +122,17 @@ private struct ThemeChoice: View {
 }
 
 /// Button showing the active theme strip + name and opening `ThemeGallery`
-/// downward below the control so `TerminalPreview` above remains unobstructed.
+/// inward on macOS so it stays inside the `720 pt` minimum Settings window.
 private struct ThemeChoiceButton: View {
     let name: String
     let select: (String) -> Void
     @State private var showsGallery = false
+
+    #if os(macOS)
+        private static let galleryArrowEdge: Edge = .leading
+    #else
+        private static let galleryArrowEdge: Edge = .bottom
+    #endif
 
     var body: some View {
         Button { showsGallery = true } label: {
@@ -138,7 +144,7 @@ private struct ThemeChoiceButton: View {
                 Text(name.isEmpty ? String(localized: "No Theme", bundle: .module) : name)
             }
         }
-        .popover(isPresented: $showsGallery, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+        .popover(isPresented: $showsGallery, attachmentAnchor: .rect(.bounds), arrowEdge: Self.galleryArrowEdge) {
             ThemeGallery(selected: name, select: select)
         }
     }
@@ -180,7 +186,7 @@ private struct ThemeGallery: View {
         }
         .padding()
         .multilineTextAlignment(.leading)
-        .frame(minWidth: 340, idealWidth: 380, maxWidth: 420, minHeight: 260, idealHeight: 330)
+        .frame(minWidth: 320, idealWidth: 340, maxWidth: 360, minHeight: 240, idealHeight: 280)
         .background(.regularMaterial)
     }
 }
@@ -227,13 +233,43 @@ private struct ThemeSwatch: View {
     }
 }
 
-/// The 16 palette colors, or all 256: each with a lightweight swatch button,
-/// hex field, and reset. Extended colors 16–255 render inside a bounded
-/// scroll container so `LazyVGrid` stays genuinely lazy inside `Form(.grouped)`.
+/// All 256 palette colors (`0...255`) organized into five compact ranges so
+/// switching any range displays its swatches immediately in view without a
+/// nested scroll view or mounting all 256 cells at once.
 struct PaletteEditor: View {
+    enum PaletteRange: Int, CaseIterable, Identifiable {
+        case basic
+        case cube1
+        case cube2
+        case cube3
+        case grayscale
+
+        var id: Int { rawValue }
+
+        var indices: Range<Int> {
+            switch self {
+            case .basic: 0 ..< 16
+            case .cube1: 16 ..< 88
+            case .cube2: 88 ..< 160
+            case .cube3: 160 ..< 232
+            case .grayscale: 232 ..< 256
+            }
+        }
+
+        var label: String {
+            switch self {
+            case .basic: String(localized: "Basic 0–15", bundle: .module)
+            case .cube1: "16–87"
+            case .cube2: "88–159"
+            case .cube3: "160–231"
+            case .grayscale: "232–255"
+            }
+        }
+    }
+
     private var settings: TerminalSettings { .shared }
     @Environment(\.colorScheme) private var scheme
-    @State private var showsAll = false
+    @State private var paletteGroup: PaletteRange = .basic
 
     private static let baseColumns = [GridItem(.adaptive(minimum: 190), spacing: 8)]
     private static let extendedColumns = [GridItem(.adaptive(minimum: 165), spacing: 8)]
@@ -241,24 +277,29 @@ struct PaletteEditor: View {
     var body: some View {
         let overrides = settings.paletteOverrides
         let isDark = scheme == .dark
-        VStack(alignment: .leading, spacing: 8) {
-            Toggle(.init("Show all 256 colors", bundle: .module), isOn: $showsAll)
-            LazyVGrid(columns: Self.baseColumns, alignment: .leading, spacing: 6) {
-                ForEach(0 ..< 16, id: \.self) { index in
-                    paletteCell(index: index, override: overrides[index], isDark: isDark)
+        VStack(alignment: .leading, spacing: 10) {
+            Picker(selection: $paletteGroup) {
+                ForEach(PaletteRange.allCases) { group in
+                    Text(group.label).tag(group)
                 }
+            } label: {
+                Text("Palette range", bundle: .module)
             }
-            if showsAll {
-                Divider()
-                ScrollView {
-                    LazyVGrid(columns: Self.extendedColumns, alignment: .leading, spacing: 6) {
-                        ForEach(16 ..< 256, id: \.self) { index in
-                            extendedPaletteCell(index: index, override: overrides[index], isDark: isDark)
-                        }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+
+            if paletteGroup == .basic {
+                LazyVGrid(columns: Self.baseColumns, alignment: .leading, spacing: 6) {
+                    ForEach(paletteGroup.indices, id: \.self) { index in
+                        paletteCell(index: index, override: overrides[index], isDark: isDark)
                     }
-                    .padding(.vertical, 2)
                 }
-                .frame(height: 320)
+            } else {
+                LazyVGrid(columns: Self.extendedColumns, alignment: .leading, spacing: 6) {
+                    ForEach(paletteGroup.indices, id: \.self) { index in
+                        extendedPaletteCell(index: index, override: overrides[index], isDark: isDark)
+                    }
+                }
             }
         }
     }

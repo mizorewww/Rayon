@@ -269,13 +269,16 @@ struct FontVariationEditor: View {
                     return parts.count == 2 && parts[0] == axis.tag ? Double(parts[1]) : nil
                 }.first ?? axis.defaultValue
                 LabeledContent {
-                    HStack {
-                        Slider(value: Binding(get: { value }, set: { number in
-                            var next = entries.filter { !$0.hasPrefix(axis.tag + "=") }
-                            if abs(number - axis.defaultValue) > 0.0001 { next.append("\(axis.tag)=\(number.configText)") }
-                            settings.set(key, next)
-                        }), in: axis.minimum ... max(axis.maximum, axis.minimum + 0.01), step: axis.maximum - axis.minimum > 10 ? 1 : 0.01)
-                        Text(value.configText).monospacedDigit().foregroundStyle(.secondary).frame(minWidth: 40, alignment: .trailing)
+                    SliderControl(
+                        title: axis.name,
+                        numericValue: value,
+                        displayText: value.configText,
+                        range: axis.minimum ... max(axis.maximum, axis.minimum + 0.01),
+                        step: axis.maximum - axis.minimum > 10 ? 1 : 0.01
+                    ) { number in
+                        var next = entries.filter { !$0.hasPrefix(axis.tag + "=") }
+                        if abs(number - axis.defaultValue) > 0.0001 { next.append("\(axis.tag)=\(number.configText)") }
+                        settings.set(key, next)
                     }
                 } label: {
                     Text(axis.name).help(axis.tag)

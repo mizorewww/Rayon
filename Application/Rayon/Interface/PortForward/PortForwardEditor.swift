@@ -102,28 +102,26 @@ struct PortForwardEditor: View {
             }
         }
         .formStyle(.grouped)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel", action: close)
+        .editorSheet(
+            forward == nil ? "New Port Forward" : "Edit Port Forward",
+            width: 500,
+            maxHeight: 460,
+            confirmTitle: "Save and Start",
+            canConfirm: draft.isValid(),
+            onCancel: close,
+            onConfirm: {
+                let saved = draft
+                store.save(saved)
+                PortForwardBackend.shared.createSession(withPortForwardID: saved.id)
+                close()
             }
-            ToolbarItem(placement: .automatic) {
-                Button("Save") {
-                    store.save(draft)
-                    close()
-                }
-                .disabled(!draft.isValid())
+        ) {
+            Button("Save") {
+                store.save(draft)
+                close()
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save and Start") {
-                    let saved = draft
-                    store.save(saved)
-                    PortForwardBackend.shared.createSession(withPortForwardID: saved.id)
-                    close()
-                }
-                .disabled(!draft.isValid())
-            }
+            .disabled(!draft.isValid())
         }
-        .editorSheet(forward == nil ? "New Port Forward" : "Edit Port Forward", width: 500)
         .onAppear {
             guard let forward, let read = store.portForward(forward) else { return }
             orientation = read.forwardOrientation

@@ -139,6 +139,7 @@ struct OpenRemoteFileSheet: View {
     let open: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var path = ""
+    @State private var finished = false
 
     private var error: String? {
         if path.isEmpty || path.hasPrefix("/") { return nil }
@@ -161,16 +162,14 @@ struct OpenRemoteFileSheet: View {
             }
         }
         .formStyle(.grouped)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Open", action: confirm)
-                    .disabled(!isFile)
-            }
-        }
-        .editorSheet("Open File", width: 420)
+        .editorSheet(
+            "Open File",
+            width: 420,
+            confirmTitle: "Open",
+            canConfirm: isFile,
+            onCancel: { dismiss() },
+            onConfirm: confirm
+        )
         #if os(iOS)
             .presentationDetents([.medium])
         #endif
@@ -178,7 +177,8 @@ struct OpenRemoteFileSheet: View {
     }
 
     private func confirm() {
-        guard isFile else { return }
+        guard !finished, isFile else { return }
+        finished = true
         open(path)
         dismiss()
     }

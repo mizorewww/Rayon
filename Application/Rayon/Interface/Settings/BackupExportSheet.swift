@@ -41,16 +41,14 @@ struct BackupExportSheet: View {
             }
         }
         .formStyle(.grouped)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { onComplete(nil, nil) }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Export…") { onComplete(includeSecrets, includeSecrets ? password : nil) }
-                    .disabled(!ready)
-            }
-        }
-        .editorSheet("Export Backup", width: 440)
+        .editorSheet(
+            "Export Backup",
+            width: 440,
+            confirmTitle: "Export…",
+            canConfirm: ready,
+            onCancel: { onComplete(nil, nil) },
+            onConfirm: { onComplete(includeSecrets, includeSecrets ? password : nil) }
+        )
     }
 }
 

@@ -120,16 +120,15 @@ struct ServerEditor: View {
             }
         }
         .formStyle(.grouped)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(isNew ? "Add" : "Save", action: saveAndClose)
-                    .disabled(!draft.isValid || connecting)
-            }
-        }
-        .editorSheet(isNew ? "New Server" : "Edit Server", width: 520, maxHeight: 560)
+        .editorSheet(
+            isNew ? "New Server" : "Edit Server",
+            width: 520,
+            maxHeight: 460,
+            confirmTitle: isNew ? "Add" : "Save",
+            canConfirm: draft.isValid && !connecting,
+            onCancel: { dismiss() },
+            onConfirm: saveAndClose
+        )
         .sheet(isPresented: $picksIdentity) {
             IdentityPicker { picked in
                 guard let picked else { return }

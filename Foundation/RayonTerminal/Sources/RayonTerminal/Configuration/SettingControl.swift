@@ -1,3 +1,6 @@
+#if os(macOS)
+    import AppKit
+#endif
 import SwiftUI
 
 /// The control a setting gets, from its catalog entry: one table instead of
@@ -202,11 +205,13 @@ struct SettingControl: View {
         case .toggle, .shortcuts:
             EmptyView()
         case let .slider(range, step):
-            HStack {
-                Slider(value: Binding(get: { Double(value) ?? range.lowerBound }, set: { set($0.configText) }), in: range, step: step)
-                    .frame(minWidth: 120, maxWidth: 220)
-                Text(value).monospacedDigit().foregroundStyle(.secondary).frame(minWidth: 36, alignment: .trailing)
-            }
+            SliderControl(
+                title: SettingsLayout.title(setting),
+                numericValue: Double(value) ?? range.lowerBound,
+                displayText: value,
+                range: range,
+                step: step
+            ) { set($0.configText) }
         case let .number(min, max, step, presets):
             HStack(spacing: 6) {
                 if !presets.isEmpty {
@@ -502,3 +507,165 @@ private struct BytesEditor: View {
         }
     }
 }
+
+/// Slider + numeric readout with a constant layout footprint so dragging or
+/// stepping a slider never invalidates parent `Form` or `NSHostingView.minSize()`.
+struct SliderControl: View {
+    let title: String
+    let numericValue: Double
+    let displayText: String
+    let range: ClosedRange<Double>
+    let step: Double
+    let onChange: (Double) -> Void
+
+    var body: some View {
+        #if os(macOS)
+            HStack(spacing: 8) {
+                FixedWidthSlider(
+                    title: title,
+                    value: numericValue,
+                    range: range,
+                    step: step,
+                    onChange: onChange
+                )
+                .frame(width: 160, height: 20)
+                FixedWidthValueLabel(text: displayText, width: 48)
+                    .frame(width: 48, height: 18)
+            }
+        #else
+            HStack(spacing: 8) {
+                Slider(
+                    value: Binding(get: { numericValue }, set: onChange),
+                    in: range,
+                    step: step
+                )
+                .frame(minWidth: 120, maxWidth: 220)
+                Text(displayText)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: 48, alignment: .trailing)
+            }
+        #endif
+    }
+}
+
+#if os(macOS)
+    private struct FixedWidthSlider: NSViewRepresentable {
+        let title: String
+        let value: Double
+        let range: ClosedRange<Double>
+        let step: Double
+        let onChange: (Double) -> Void
+        @Environment(\.isEnabled) private var isEnabled
+
+        final class Bar: NSSlider {
+            var fixedWidth: CGFloat = 160
+
+            override var intrinsicContentSize: NSSize {
+                NSSize(width: fixedWidth, height: 20)
+            }
+
+            override func invalidateIntrinsicContentSize() {
+                // Constant footprint: value changes never invalidate parent Form layout.
+            }
+        }
+
+        final class Coordinator: NSObject {
+            var parent: FixedWidthSlider
+
+            init(_ parent: FixedWidthSlider) {
+                self.parent = parent
+            }
+
+            @objc func valueChanged(_ sender: NSSlider) {
+                let lower = parent.range.lowerBound
+                let upper = parent.range.upperBound
+                let raw = min(upper, max(lower, sender.doubleValue))
+                let snapped = parent.step > 0
+                    ? min(upper, max(lower, lower + ((raw - lower) / parent.step).rounded() * parent.step))
+                    : raw
+                if sender.doubleValue != snapped {
+                    sender.doubleValue = snapped
+                }
+                if abs(snapped - parent.value) > 0.000_001 {
+                    parent.onChange(snapped)
+                }
+            }
+        }
+
+        func makeCoordinator() -> Coordinator {
+            Coordinator(self)
+        }
+
+        func makeNSView(context: Context) -> Bar {
+            let slider = Bar(
+                value: value,
+                minValue: range.lowerBound,
+                maxValue: range.upperBound,
+                target: context.coordinator,
+                action: #selector(Coordinator.valueChanged(_:))
+            )
+            slider.isContinuous = true
+            apply(to: slider)
+            return slider
+        }
+
+        func updateNSView(_ slider: Bar, context: Context) {
+            context.coordinator.parent = self
+            if slider.minValue != range.lowerBound { slider.minValue = range.lowerBound }
+            if slider.maxValue != range.upperBound { slider.maxValue = range.upperBound }
+            if abs(slider.doubleValue - value) > 0.000_001 {
+                slider.doubleValue = value
+            }
+            apply(to: slider)
+        }
+
+        private func apply(to slider: Bar) {
+            if slider.isEnabled != isEnabled { slider.isEnabled = isEnabled }
+            slider.setAccessibilityLabel(title)
+        }
+    }
+
+    private struct FixedWidthValueLabel: NSViewRepresentable {
+        let text: String
+        let width: CGFloat
+        @Environment(\.isEnabled) private var isEnabled
+
+        final class Readout: NSTextField {
+            var fixedWidth: CGFloat = 48
+
+            override var intrinsicContentSize: NSSize {
+                NSSize(width: fixedWidth, height: 18)
+            }
+
+            override func invalidateIntrinsicContentSize() {
+                // Constant footprint: digit string updates never invalidate parent Form layout.
+            }
+        }
+
+        func makeNSView(context _: Context) -> Readout {
+            let label = Readout(labelWithString: text)
+            label.fixedWidth = width
+            label.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+            label.textColor = .secondaryLabelColor
+            label.alignment = .right
+            label.lineBreakMode = .byTruncatingTail
+            label.usesSingleLineMode = true
+            label.alphaValue = isEnabled ? 1 : 0.5
+            return label
+        }
+
+        func updateNSView(_ label: Readout, context _: Context) {
+            label.fixedWidth = width
+            if label.stringValue != text {
+                label.stringValue = text
+            }
+            let targetAlpha: CGFloat = isEnabled ? 1 : 0.5
+            if label.alphaValue != targetAlpha {
+                label.alphaValue = targetAlpha
+            }
+        }
+    }
+#endif

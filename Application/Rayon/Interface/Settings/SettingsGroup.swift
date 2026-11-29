@@ -81,12 +81,11 @@ enum SettingsPage: Hashable {
         }
     }
 
-    /// The list, in its sections: Rayon's pages, the terminal's, then About
-    /// on its own, without a title.
+    /// The list, in its titled sections: Rayon's pages, the terminal's, and App.
     static let sections: [SettingsSection] = [
         SettingsSection(title: "Rayon", pages: [.general, .connection]),
         SettingsSection(title: String(localized: "Terminal"), pages: TerminalSettingsCategory.all.map(SettingsPage.terminal)),
-        SettingsSection(title: nil, pages: [.about]),
+        SettingsSection(title: String(localized: "App"), pages: [.about]),
     ]
 
     /// Every page, subpages after their category: what the benchmark visits.
@@ -104,7 +103,7 @@ enum SettingsPage: Hashable {
 }
 
 struct SettingsSection: Identifiable {
-    let title: String?
+    let title: String
     let pages: [SettingsPage]
 
     /// Not its first page's id: the Mac's sidebar takes a section whose
