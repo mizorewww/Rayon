@@ -1,12 +1,13 @@
 #!/bin/bash
 
 # Build what a release publishes: a notarized disk image of the Mac app and an
-# unsigned .ipa of the iOS app (for sideloading: whoever installs it signs it).
+# unsigned .ipa of the iOS app (for sideloading: whoever installs it signs it),
+# each with a zip of its dSYMs.
 #
 # Usage:
 #   bash Workflow/Scripts/release.sh            # both
-#   bash Workflow/Scripts/release.sh mac        # Rayon-<version>.dmg
-#   bash Workflow/Scripts/release.sh ios        # Rayon-<version>.ipa
+#   bash Workflow/Scripts/release.sh mac        # Rayon-<version>.dmg, Rayon-<version>-macOS-dSYMs.zip
+#   bash Workflow/Scripts/release.sh ios        # Rayon-<version>.ipa, Rayon-<version>-iOS-dSYMs.zip
 #
 # Products are written to $DERIVED_DATA_PATH/Release.
 #
@@ -50,6 +51,23 @@ esac
 
 step() { printf '\n==> %s\n' "$*"; }
 version_of() { /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$1"; }
+
+# The dSYMs of the app and of the frameworks it builds, with the UUID of every
+# binary in the app (binaries.txt), so `make telemetry-crashes` can name the
+# functions in this build's crash reports.
+keep_dsyms() {
+    local platform="$1" products="$2" app="$3" version="$4"
+    local stage="$OUTPUT_DIR/dsyms-$platform" archive="$OUTPUT_DIR/Rayon-$version-$platform-dSYMs.zip"
+    rm -rf "$stage" "$archive"
+    mkdir -p "$stage"
+    find "$products" -maxdepth 1 -name '*.dSYM' -print0 | while IFS= read -r -d '' dsym; do
+        ditto "$dsym" "$stage/$(basename "$dsym")"
+    done
+    # dwarfdump fails on the files in the app that are not binaries; their lines are left out.
+    (cd "$(dirname "$app")" && find "$(basename "$app")" -type f \( -perm +111 -o -name '*.dylib' \) -exec xcrun dwarfdump --uuid {} + 2>/dev/null || true) > "$stage/binaries.txt"
+    (cd "$stage" && /usr/bin/zip -qry "$archive" .)
+    rm -rf "$stage"
+}
 
 mkdir -p "$OUTPUT_DIR"
 
@@ -118,6 +136,7 @@ release_mac() {
     local built="$DERIVED_DATA_PATH/Build/Products/Release/Rayon.app"
     local version stage app
     version="$(version_of "$built/Contents/Info.plist")"
+    keep_dsyms macOS "$(dirname "$built")" "$built" "$version"
     stage="$OUTPUT_DIR/mac"
     app="$stage/Rayon.app"
     rm -rf "$stage"
@@ -179,6 +198,7 @@ release_ios() {
     local built="$ios_data/Build/Products/Release-iphoneos/Rayon.app"
     local version stage archive
     version="$(version_of "$built/Info.plist")"
+    keep_dsyms iOS "$(dirname "$built")" "$built" "$version"
     stage="$OUTPUT_DIR/ios"
     archive="$OUTPUT_DIR/Rayon-$version.ipa"
     rm -rf "$stage" "$archive"
