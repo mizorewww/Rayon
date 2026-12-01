@@ -1,11 +1,13 @@
-// The dashboard: one page and one summary query. Cloudflare Access stands in
-// front of /dashboard* and signs in the members of the Access group; this
+// The dashboard: one page and one summary request. Cloudflare Access stands
+// in front of /dashboard* and signs in the members of the Access group; this
 // Worker checks Access's token again, so a gap in the Access application
-// never opens the data. The summary holds only range sums of per-day cells
-// that reach the minimum (?min= overrides the default); no report or crash
-// item leaves the database.
+// never opens the data. The summary (summary.ts) is built only from per-day
+// cells that reach the minimum (?min= overrides the default): when the
+// minimum is over 1, no two overlapping ranges differ by a day's cell under
+// it. No report or crash item leaves the database.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import page from "./dashboard.html";
+import { releaseChannels, summarize, type Row, type Run, type SummaryRequest } from "./summary";
 
 export interface DashboardEnv {
   DB: D1Database;
@@ -44,67 +46,40 @@ export function parseMinimumCount(url: URL, fallback: number): number | null {
   return Number.isSafeInteger(n) ? n : null;
 }
 
-async function summary(url: URL, env: DashboardEnv, defaultMinimumCount: number, email: string): Promise<Response> {
-  const from = url.searchParams.get("from") ?? utcDay(new Date(Date.now() - 29 * 86_400_000));
-  const to = url.searchParams.get("to") ?? utcDay(new Date());
-  if (!isDay(from) || !isDay(to) || from > to) return Response.json({ error: "from and to are YYYY-MM-DD, from first" }, { status: 400 });
+/** The filters of a summary request, or why they are wrong. */
+export function parseSummaryRequest(url: URL, defaultMinimumCount: number, today = utcDay(new Date())): SummaryRequest | string {
+  const to = url.searchParams.get("to") ?? today;
+  if (!isDay(to)) return "from and to are YYYY-MM-DD, from first";
+  const from = url.searchParams.get("from") ?? utcDay(new Date(Date.parse(to) - 29 * 86_400_000));
+  if (!isDay(from) || from > to) return "from and to are YYYY-MM-DD, from first";
+  if (Date.parse(to) - Date.parse(from) > 366 * 86_400_000) return "from and to are at most 366 days apart";
   const minimumCount = parseMinimumCount(url, defaultMinimumCount);
-  if (minimumCount === null) return Response.json({ error: "min is an integer >= 1" }, { status: 400 });
-
-  // Every cell is thresholded per day before it enters a range total, so when
-  // minimumCount > 1 no range differs from another by a day's cell under the
-  // minimum: subtracting two overlapping ranges gives back only sums of cells
-  // the per-day view shows anyway. Versions under the minimum on a day fold
-  // into "other" that day, for the same reason.
-  const inRange = "day BETWEEN ?1 AND ?2";
-  const reports = `metric = 'reports' AND ${inRange}`;
-  const share = (name: string) =>
-    `WITH cells AS (SELECT day, ${name} AS name, SUM(count) AS count FROM aggregates WHERE ${reports} GROUP BY 1, 2),
-          kept AS (SELECT day, CASE WHEN count >= ?3 THEN name ELSE 'other' END AS name, SUM(count) AS count
-                   FROM cells GROUP BY 1, 2 HAVING SUM(count) >= ?3)
-     SELECT name, SUM(count) AS count FROM kept GROUP BY name ORDER BY count DESC`;
-  const queries = {
-    daily: `SELECT day, bucket, SUM(count) AS count FROM aggregates WHERE ${reports}
-            GROUP BY day, bucket HAVING SUM(count) >= ?3 ORDER BY day`,
-    metrics: `WITH kept AS (SELECT day, metric, bucket, SUM(count) AS count FROM aggregates WHERE ${inRange}
-                            GROUP BY 1, 2, 3 HAVING SUM(count) >= ?3)
-              SELECT metric, bucket, SUM(count) AS count FROM kept GROUP BY 1, 2 ORDER BY metric, bucket`,
-    appVersions: share("app_version"),
-    osVersions: share("os_version"),
-    platforms: share("substr(os_version, 1, instr(os_version, ' ') - 1)"),
-    channels: share("channel"),
-    // A crash cell counts distinct reports, not items: one device crash-looping
-    // within a report fills no cell on its own. An item without a report id
-    // (stored by a Worker older than migration 0003) counts as a report of
-    // its own, never as one report with every other such item.
-    crashes: `WITH items AS (SELECT day, app_version, kind, signature, COALESCE(NULLIF(report, ''), 'row ' || id) AS report
-                         FROM crashes WHERE ${inRange}),
-                   versions AS (SELECT day, app_version FROM items GROUP BY 1, 2 HAVING COUNT(DISTINCT report) >= ?3),
-                   kept AS (SELECT c.day, c.kind, c.signature, CASE WHEN v.day IS NULL THEN 'other' ELSE c.app_version END AS appVersion,
-                                   COUNT(DISTINCT c.report) AS count
-                            FROM items c LEFT JOIN versions v ON v.day = c.day AND v.app_version = c.app_version
-                            GROUP BY 1, 2, 3, 4 HAVING COUNT(DISTINCT c.report) >= ?3)
-              SELECT kind, signature, appVersion, SUM(count) AS count FROM kept GROUP BY 1, 2, 3 ORDER BY count DESC LIMIT 200`,
-  };
-  const names = Object.keys(queries) as (keyof typeof queries)[];
-  const results = await env.DB.batch(names.map((name) => env.DB.prepare(queries[name]).bind(from, to, minimumCount)));
-  return Response.json(
-    { from, to, minimumCount, viewer: email, ...Object.fromEntries(names.map((name, i) => [name, results[i].results])) },
-    { headers: { "cache-control": "no-store" } },
-  );
+  if (minimumCount === null) return "min is an integer >= 1";
+  const channels = url.searchParams.get("channels")?.split(",").filter(Boolean) ?? releaseChannels;
+  if (channels.length > 20 || !channels.every((c) => /^[A-Za-z]{1,32}$/.test(c))) return "channels is a comma-separated list of channel names";
+  const version = url.searchParams.get("version") ?? "";
+  if (!/^(\d{1,3}\.\d{1,3}\.\d{1,3}|other)?$/.test(version)) return "version is an app version such as 3.1.0";
+  return { from, to, minimumCount, channels, version };
 }
 
 export async function dashboard(request: Request, url: URL, env: DashboardEnv, defaultMinimumCount: number): Promise<Response> {
   const email = await viewer(request, env);
   if (email === undefined) return new Response(null, { status: 403 });
   if (request.method !== "GET") return new Response(null, { status: 405 });
-  if (url.pathname === "/dashboard/api/summary") return summary(url, env, defaultMinimumCount, email);
+  if (url.pathname === "/dashboard/api/summary") {
+    const query = parseSummaryRequest(url, defaultMinimumCount);
+    if (typeof query === "string") return Response.json({ error: query }, { status: 400 });
+    const run: Run = async (statements) =>
+      (await env.DB.batch(statements.map(({ sql, params }) => env.DB.prepare(sql).bind(...params)))).map((result) => result.results as Row[]);
+    return Response.json({ ...(await summarize(run, query)), viewer: email }, { headers: { "cache-control": "no-store" } });
+  }
   if (url.pathname !== "/dashboard" && url.pathname !== "/dashboard/") return new Response(null, { status: 404 });
   const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
   return new Response(page.replaceAll("{{nonce}}", nonce), {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      // IBM Plex, Carbon's typeface, comes from Google Fonts; the page falls back to system fonts without it.
+      "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
       "cache-control": "no-store",
       "referrer-policy": "no-referrer",
       "x-content-type-options": "nosniff",

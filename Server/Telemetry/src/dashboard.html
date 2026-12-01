@@ -5,437 +5,1104 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Rayon Telemetry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap">
 <style nonce="{{nonce}}">
+/* Carbon UI tokens: the white theme, and g100 in dark mode. */
 :root {
-  color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --ring: rgba(11, 11, 11, 0.10);
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --zero: #e1e0d9;
-  --seq-1: #86b6ef;
-  --seq-2: #5598e7;
-  --seq-3: #2a78d6;
-  --seq-4: #1c5cab;
-  --seq-5: #104281;
-  --seq-6: #0d366b;
-  --critical: #d03b3b;
+  --background: #ffffff;
+  --layer-01: #f4f4f4;
+  --layer-accent-01: #e0e0e0;
+  --layer-hover-01: #e8e8e8;
+  --border-subtle-01: #c6c6c6;
+  --border-strong-01: #8d8d8d;
+  --border-inverse: #161616;
+  --text-primary: #161616;
+  --text-secondary: #525252;
+  --text-helper: #6f6f6f;
+  --text-inverse: #ffffff;
+  --icon-primary: #161616;
+  --icon-inverse: #ffffff;
+  --background-inverse: #393939;
+  --layer-selected-inverse: #161616;
+  --link-primary: #0f62fe;
+  --focus: #0f62fe;
+  --field-01: #f4f4f4;
+  --support-error: #da1e28;
+  --support-success: #24a148;
+  --tag-red-bg: #ffd7d9; --tag-red-text: #a2191f;
+  --tag-magenta-bg: #ffd6e8; --tag-magenta-text: #9f1853;
+  --tag-gray-bg: #e0e0e0; --tag-gray-text: #161616;
+  --chart-accent: #6929c4;
+  --chart-muted: #8d8d8d;
+  --chart-grid: #e0e0e0;
+  --font-sans: "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "PingFang SC", "Noto Sans Mono CJK SC", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --grid: #2c2c2a;
-    --axis: #383835;
-    --ring: rgba(255, 255, 255, 0.10);
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --zero: #383835;
-    --seq-1: #184f95;
-    --seq-2: #1c5cab;
-    --seq-3: #256abf;
-    --seq-4: #3987e5;
-    --seq-5: #6da7ec;
-    --seq-6: #9ec5f4;
+  :root {
+    --background: #161616;
+    --layer-01: #262626;
+    --layer-accent-01: #393939;
+    --layer-hover-01: #333333;
+    --border-subtle-01: #525252;
+    --border-strong-01: #6f6f6f;
+    --border-inverse: #f4f4f4;
+    --text-primary: #f4f4f4;
+    --text-secondary: #c6c6c6;
+    --text-helper: #a8a8a8;
+    --text-inverse: #161616;
+    --icon-primary: #f4f4f4;
+    --icon-inverse: #161616;
+    --background-inverse: #f4f4f4;
+    --layer-selected-inverse: #f4f4f4;
+    --link-primary: #78a9ff;
+    --focus: #ffffff;
+    --field-01: #262626;
+    --support-error: #fa4d56;
+    --support-success: #42be65;
+    --tag-red-bg: #a2191f; --tag-red-text: #ffd7d9;
+    --tag-magenta-bg: #9f1853; --tag-magenta-text: #ffd6e8;
+    --tag-gray-bg: #525252; --tag-gray-text: #f4f4f4;
+    --chart-accent: #8a3ffc;
+    --chart-muted: #6f6f6f;
+    --chart-grid: #393939;
   }
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --ink: #f0efec;
-  --ink-2: #c3c2b7;
-  --grid: #2c2c2a;
-  --axis: #383835;
-  --ring: rgba(255, 255, 255, 0.10);
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --zero: #383835;
-  --seq-1: #184f95;
-  --seq-2: #1c5cab;
-  --seq-3: #256abf;
-  --seq-4: #3987e5;
-  --seq-5: #6da7ec;
-  --seq-6: #9ec5f4;
-}
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
-  background: var(--page);
-  color: var(--ink);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
-  -webkit-text-size-adjust: 100%;
+  margin: 0; background: var(--background); color: var(--text-primary);
+  font: 400 14px/20px var(--font-sans); letter-spacing: 0.16px;
 }
-header, main { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
-header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding-top: 20px; padding-bottom: 8px; }
-h1 { font-size: 20px; margin: 0; font-weight: 650; }
-h2 { font-size: 16px; margin: 32px 0 4px; font-weight: 650; }
-h3 { font-size: 13px; margin: 0 0 10px; font-weight: 600; color: var(--ink-2); }
-p.note { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
-.who { color: var(--ink-2); font-size: 13px; display: flex; gap: 12px; align-items: center; }
-a { color: var(--series-1); }
-form.range { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-form.range label { display: flex; gap: 6px; align-items: center; color: var(--ink-2); font-size: 13px; }
-input, select, button {
-  font: inherit; font-size: 13px; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--axis); border-radius: 8px; padding: 5px 8px; min-height: 32px;
+a { color: var(--link-primary); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* UI shell header */
+.skip { position: absolute; left: -9999px; top: 0; background: var(--background); padding: 12px 16px; z-index: 10; }
+.skip:focus { left: 0; }
+header.shell {
+  height: 48px; display: flex; align-items: center; background: #161616; color: #f4f4f4;
+  border-bottom: 1px solid #393939; padding: 0 0 0 16px; position: sticky; top: 0; z-index: 5;
 }
-button { cursor: pointer; }
-.status { color: var(--muted); font-size: 13px; min-height: 20px; margin: 8px 0 0; }
-.status.error { color: var(--critical); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
-.tile, .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
-.tile .label { color: var(--ink-2); font-size: 12px; }
-.tile .value { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
-.card { min-width: 0; }
-.card.wide { grid-column: 1 / -1; }
-.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chart .gridline { stroke: var(--grid); }
-.chart .baseline { stroke: var(--axis); }
-.chart .tick { fill: var(--muted); font-size: 11px; }
-.chart .s1 { fill: var(--series-1); }
-.chart .s2 { fill: var(--series-2); }
+header.shell .brand { color: #f4f4f4; text-decoration: none; font-size: 14px; letter-spacing: 0.1px; padding-right: 32px; }
+header.shell .brand b { font-weight: 600; }
+header.shell .spacer { flex: 1; }
+header.shell .viewer { color: #c6c6c6; font-size: 12px; letter-spacing: 0.32px; padding: 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header.shell .action { color: #f4f4f4; text-decoration: none; height: 47px; display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #393939; }
+header.shell .action:hover { background: #333333; }
+
+main { max-width: 1584px; margin: 0 auto; padding: 32px 32px 64px; }
+main.loading .content { opacity: 0.5; transition: opacity 0.15s; }
+
+.page-head h1 { font-size: 32px; line-height: 40px; font-weight: 400; letter-spacing: 0; margin: 0; }
+.page-head p { margin: 8px 0 0; color: var(--text-secondary); }
+
+/* Filters: one row above everything they scope. */
+.filters { display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: flex-start; margin: 32px 0; }
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.field > .label, .field > label { font-size: 12px; line-height: 16px; letter-spacing: 0.32px; color: var(--text-secondary); }
+.switcher { display: flex; height: 40px; }
+.switcher button {
+  font: inherit; color: var(--text-secondary); background: transparent; cursor: pointer;
+  border: 1px solid var(--border-inverse); border-left-width: 0; padding: 0 16px; min-width: 80px;
+}
+.switcher button:first-child { border-left-width: 1px; }
+.switcher button:hover { background: var(--layer-hover-01); color: var(--text-primary); }
+.switcher button[aria-pressed="true"] { background: var(--layer-selected-inverse); color: var(--text-inverse); }
+.dates { display: flex; gap: 8px; align-items: center; }
+input[type="date"], select {
+  font: inherit; letter-spacing: 0.16px; color: var(--text-primary); background: var(--field-01);
+  border: 0; border-bottom: 1px solid var(--border-strong-01); border-radius: 0; height: 40px; padding: 0 16px;
+}
+input[type="date"] { width: 160px; color-scheme: light dark; }
+select { appearance: none; padding-right: 40px; min-width: 200px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--icon-primary) 50%), linear-gradient(135deg, var(--icon-primary) 50%, transparent 50%);
+  background-position: calc(100% - 22px) 18px, calc(100% - 17px) 18px; background-size: 5px 5px; background-repeat: no-repeat; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 24px; min-height: 40px; align-items: center; }
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.check input {
+  appearance: none; width: 16px; height: 16px; margin: 0; border: 1px solid var(--icon-primary); border-radius: 2px;
+  display: inline-grid; place-content: center; cursor: pointer; flex: none;
+}
+.check input:checked { background: var(--icon-primary); }
+.check input:checked::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--icon-inverse); border-bottom: 2px solid var(--icon-inverse); transform: translateY(-1px) rotate(-45deg); }
+.check .count { color: var(--text-helper); }
+
+/* Stats grid: one-pixel gaps show the border colour between blocks; each block
+   spans three shared rows so labels, values and notes line up across a row. */
+.stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--border-subtle-01); border: 1px solid var(--border-subtle-01); }
+.stat { background: var(--layer-01); padding: 16px 16px 20px; display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 8px; }
+.stat .label { font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: 0.16px; }
+.stat .value { font-size: 42px; line-height: 50px; font-weight: 300; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.stat .value small { font-size: 16px; line-height: 22px; font-weight: 400; color: var(--text-secondary); margin-left: 4px; }
+.stat .value.none { color: var(--text-helper); }
+.stat .sub { font-size: 12px; line-height: 16px; letter-spacing: 0.32px; color: var(--text-secondary); }
+.delta { display: inline-flex; align-items: flex-start; gap: 4px; }
+.delta svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+.delta.good svg { fill: var(--support-success); }
+.delta.bad svg { fill: var(--support-error); }
+
+/* Sections and tiles */
+section.block { margin-top: 48px; }
+section.block > h2 { font-size: 20px; line-height: 28px; font-weight: 400; margin: 0; }
+section.block > .lede { margin: 4px 0 16px; color: var(--text-secondary); max-width: 960px; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-7 { grid-column: span 7; }
+.span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+/* Tiles of one kind: as many in a row as fit, the last row stretched to fill it. */
+.flow { display: flex; flex-wrap: wrap; gap: 16px; }
+.flow > .tile { flex: 1 1 232px; }
+/* Tiles of very different heights, packed into columns. */
+.masonry { columns: 4 264px; column-gap: 16px; }
+.masonry > .tile { display: block; break-inside: avoid; margin-bottom: 16px; }
+.tile { background: var(--layer-01); padding: 16px; min-width: 0; display: flex; flex-direction: column; }
+.tile h3 { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: 0; margin: 0; }
+.tile .desc { font-size: 12px; line-height: 16px; letter-spacing: 0.32px; color: var(--text-secondary); margin: 4px 0 0; }
+.tile > .body { margin-top: 16px; flex: 1; display: flex; flex-direction: column; }
+.tile .note { font-size: 12px; line-height: 16px; letter-spacing: 0.32px; color: var(--text-secondary); margin: 16px 0 0; }
+.tile > .body > .note:last-child { margin-top: auto; padding-top: 16px; }
+.part > h4 { font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: 0.16px; margin: 0; }
+.part > .desc { margin-bottom: 16px; }
+.part > h4 + .bars { margin-top: 16px; }
+/* A list's heading with, on the right, what its right-hand figures are. */
+.part > h4.split { display: flex; justify-content: space-between; gap: 16px; }
+.part > h4.split span { font-weight: 400; font-size: 12px; letter-spacing: 0.32px; color: var(--text-secondary); }
+.tile > .body > * + .part { margin-top: 32px; }
+/* Tiles stacked in one grid column, the last one as tall as the rest of the row. */
+.column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.column > .tile:last-child { flex: 1; }
+/* Parts side by side when the tile is wide enough, else one above the other. */
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; }
+/* Long lists take two rows, so two short ones can share a column when not all fit in one row. */
+.parts.packed { grid-auto-flow: dense; }
+.parts.packed > .tall { grid-row: span 2; }
+.empty { color: var(--text-secondary); margin: 0; }
+.empty-state { padding: 8px 0; }
+.empty-state h3 { font-size: 20px; line-height: 28px; font-weight: 400; margin: 0; }
+.empty-state p { margin: 8px 0 0; color: var(--text-secondary); max-width: 720px; }
+
+/* Bar lists: one row per name, the bar shows its share of the whole. */
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars .figure { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bars .figure span { color: var(--text-secondary); margin-left: 8px; display: inline-block; min-width: 40px; text-align: right; }
+.bars .track { grid-column: 1 / -1; height: 8px; background: var(--layer-accent-01); }
+.bars .fill { display: block; height: 8px; background: var(--chart-accent); }
+
+/* Tables */
+.table-wrap { position: relative; overflow-x: auto; margin: 0 -16px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 16px; vertical-align: middle; }
+th { background: var(--layer-accent-01); font-weight: 600; white-space: nowrap; }
+td { border-top: 1px solid var(--border-subtle-01); }
+td.right, th.right { text-align: right; font-variant-numeric: tabular-nums; }
+td.mono { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.32px; line-height: 16px; padding-top: 12px; padding-bottom: 12px; }
+td.mono span, .nowrap { white-space: nowrap; }
+td .reach { display: inline-flex; align-items: center; gap: 12px; width: 100%; }
+td .meter { flex: 1; min-width: 96px; max-width: 320px; height: 8px; background: var(--layer-accent-01); }
+td .meter i { display: block; height: 8px; background: var(--chart-accent); }
+td .trend { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+td .trend span { color: var(--text-secondary); font-size: 12px; letter-spacing: 0.32px; font-variant-numeric: tabular-nums; }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 12px; font-size: 12px; letter-spacing: 0.32px; white-space: nowrap; background: var(--tag-gray-bg); color: var(--tag-gray-text); }
+.tag.red { background: var(--tag-red-bg); color: var(--tag-red-text); }
+.tag.magenta { background: var(--tag-magenta-bg); color: var(--tag-magenta-text); }
+
+/* Charts */
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; line-height: 16px; letter-spacing: 0.32px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; display: inline-block; }
+.legend .accent { background: var(--chart-accent); }
+.legend .muted { background: var(--chart-muted); }
+.chart { position: relative; margin-top: 8px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--text-helper); font: 12px var(--font-sans); letter-spacing: 0.32px; }
+.chart .grid-line { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .accent { fill: var(--chart-accent); }
+.chart .muted { fill: var(--chart-muted); }
+.chart .partial { opacity: 0.55; }
 .chart .hit { fill: transparent; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin: 0 0 8px; }
-.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--swatch); }
-.bars { display: grid; grid-template-columns: minmax(70px, max-content) 1fr max-content; gap: 6px 10px; align-items: center; font-size: 13px; }
-.bars .name { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
-.bars .track { height: 10px; }
-.bars .fill { height: 100%; min-width: 2px; background: var(--series-1); border-radius: 0 4px 4px 0; }
-.bars .num { font-variant-numeric: tabular-nums; text-align: right; }
-.bars .num small { color: var(--muted); margin-left: 6px; }
-.dist { display: grid; grid-template-columns: minmax(90px, max-content) 1fr; gap: 8px 10px; align-items: center; font-size: 13px; }
-.dist .name { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
-.stack { display: flex; gap: 2px; height: 14px; }
-.stack div { height: 100%; min-width: 2px; }
-.stack div:first-child { border-radius: 4px 0 0 4px; }
-.stack div:last-child { border-radius: 0 4px 4px 0; }
-.empty { color: var(--muted); font-size: 13px; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
-th { color: var(--ink-2); font-weight: 600; }
-td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-td code { font-size: 12px; word-break: break-all; }
-.scroll { overflow-x: auto; }
-#tip {
-  position: fixed; pointer-events: none; z-index: 10; display: none;
-  background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px;
-  padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); max-width: 260px; white-space: pre-line;
+.chart .hit:hover { fill: var(--layer-hover-01); fill-opacity: 0.5; }
+.spark { display: inline-block; vertical-align: middle; flex: none; }
+.spark polyline { fill: none; stroke: var(--chart-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark circle { fill: var(--chart-accent); stroke: var(--layer-01); stroke-width: 2; }
+.tooltip { position: fixed; pointer-events: none; z-index: 20; background: var(--background-inverse); color: var(--text-inverse); padding: 8px 12px; border-radius: 2px; font-size: 12px; line-height: 16px; letter-spacing: 0.32px; max-width: 288px; display: none; }
+.tooltip strong { font-weight: 600; font-size: 14px; display: block; margin-top: 2px; }
+details.figures { margin-top: 16px; }
+details.figures summary { cursor: pointer; color: var(--link-primary); font-size: 12px; letter-spacing: 0.32px; }
+details.figures .table-wrap { margin-top: 8px; margin-right: 0; max-width: 672px; }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border-subtle-01); color: var(--text-helper); font-size: 12px; letter-spacing: 0.32px; }
+.error-state { margin-top: 32px; }
+
+@media (max-width: 1312px) {
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margin-top: 10px; }
-footer { max-width: 1180px; margin: 40px auto 32px; padding: 0 16px; color: var(--muted); font-size: 12px; }
+@media (max-width: 1056px) {
+  .grid.stack-md > * { grid-column: span 12; }
+}
+@media (max-width: 672px) {
+  main { padding: 24px 16px 48px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat .value { font-size: 32px; line-height: 40px; }
+  .grid > * { grid-column: span 12; }
+  header.shell .viewer { display: none; }
+  .filters { gap: 16px; }
+  .field { width: 100%; }
+  .switcher button { min-width: 0; flex: 1; padding: 0 12px; }
+  .dates input { width: auto; flex: 1; min-width: 0; }
+  select { width: 100%; }
+  details.figures .table-wrap { max-width: none; margin-right: -16px; }
+  th, td { padding: 8px 12px; }
+  th { white-space: normal; }
+  /* A stacked table's rows become blocks: the first cell as a heading, the
+     rest as label and value, leaving out the empty ones. */
+  .table-wrap.stack { margin: 0; overflow: visible; }
+  .stack table, .stack tbody, .stack tr, .stack td { display: block; }
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .stack tr { border-top: 1px solid var(--border-subtle-01); padding: 12px 0; }
+  .stack td { border: 0; padding: 2px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: right; }
+  .stack td[data-empty] { display: none; }
+  .stack td::before { content: attr(data-label); color: var(--text-secondary); text-align: left; }
+  .stack td:first-child { font-weight: 600; justify-content: flex-start; padding-bottom: 6px; }
+  .stack td:first-child::before, .stack td.mono::before { content: none; }
+  .stack td.mono { display: block; text-align: left; padding: 2px 0 6px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Rayon Telemetry</h1>
-  <div class="who"><span id="viewer"></span><a href="/cdn-cgi/access/logout">Sign out</a></div>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="shell">
+  <a class="brand" href="/dashboard">Rayon <b>Telemetry</b></a>
+  <span class="spacer"></span>
+  <span class="viewer" id="viewer"></span>
+  <a class="action" href="/cdn-cgi/access/logout">Sign out</a>
 </header>
-<main>
-  <form class="range" id="range">
-    <select id="preset" aria-label="Range">
-      <option value="7">Last 7 days</option>
-      <option value="30" selected>Last 30 days</option>
-      <option value="90">Last 90 days</option>
-      <option value="365">Last 365 days</option>
-      <option value="custom">Custom</option>
-    </select>
-    <label>From <input type="date" id="from" required></label>
-    <label>To <input type="date" id="to" required></label>
-    <button type="submit">Show</button>
-  </form>
-  <p class="status" id="status" role="status"></p>
-  <div id="content"></div>
+<main id="main" class="loading">
+  <div class="page-head">
+    <h1>Telemetry</h1>
+    <p id="scope">Loading the summary…</p>
+  </div>
+  <form class="filters" id="filters" aria-label="Filters"></form>
+  <div class="content" id="content"></div>
 </main>
-<footer id="footer"></footer>
-<div id="tip" role="tooltip"></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
 <script nonce="{{nonce}}">
 "use strict";
-const $ = (id) => document.getElementById(id);
-const fmt = new Intl.NumberFormat();
-const pct = (n) => (n * 100 >= 10 ? Math.round(n * 100) : (n * 100).toFixed(1)) + "%";
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const day = (d) => d.toISOString().slice(0, 10);
 
-// Bucket labels: a count bucket is its lower bound; steps (ms, MB, s) are thresholds.
-const countLabels = { "0": "0", "1": "1", "2": "2–5", "6": "6–20", "21": "21–100", "101": "101+" };
-const units = { launchTime: " ms", hangTime: " ms", peakMemory: " MB", diskWrites: " MB", cpuTime: " s" };
-const names = {
-  iCloudSyncEnabled: "iCloud sync", sftpBrowsed: "SFTP browsed", vncSessions: "VNC sessions", uuRemoteSessions: "UU Remote sessions",
-  activeDaysLast28: "Active days (last 28)", publicKey: "Public key", keyboardInteractive: "Keyboard-interactive",
-  ed25519: "Ed25519", ecdsa: "ECDSA", rsa: "RSA", cpuTime: "CPU time", dnsFailed: "DNS failed",
+// ---- Labels ---------------------------------------------------------------
+
+const labels = {
+  channel: { appStore: "App Store", testFlight: "TestFlight", direct: "Direct download", nightly: "Nightly", development: "Development", unknown: "Unknown", other: "Other" },
+  feature: {
+    "counts.terminalSessionsOpened": "Terminal", "counts.sftpBrowsed": "File browser", "counts.fileTransfers": "File transfers",
+    "counts.editorOpened": "Editor", "counts.monitorOpened": "Server monitor", "counts.vncSessions": "VNC",
+    "counts.uuRemoteSessions": "UU Remote", "counts.snippetsRun": "Snippets",
+    "portForwardsStarted.local": "Port forward, local", "portForwardsStarted.remote": "Port forward, remote", "portForwardsStarted.dynamic": "Port forward, SOCKS",
+  },
+  transport: { direct: "Direct", proxyJump: "Jump host", cloudflareAccess: "Cloudflare Access", uuRemote: "UU Remote" },
+  transportShort: { direct: "Direct", proxyJump: "Jump host", cloudflareAccess: "Cloudflare", uuRemote: "UU Remote" },
+  outcome: {
+    authFailed: "Authentication failed", timeout: "Timed out", refused: "Connection refused", dnsFailed: "Host not found",
+    hostKeyMismatch: "Host key changed", hostKeyDeclined: "Host key not trusted", noCredentials: "No usable key or password",
+    closed: "Closed by the server", negotiationFailed: "No common algorithm", tunnelFailed: "Tunnel did not open", other: "Other",
+  },
+  deviceClass: { "mac-appleSilicon": "Mac, Apple silicon", "mac-intel": "Mac, Intel", iPhone: "iPhone", iPad: "iPad", other: "Other" },
+  language: { en: "English", "zh-Hans": "Chinese, Simplified", "zh-Hant": "Chinese, Traditional", ja: "Japanese", fr: "French", es: "Spanish", other: "Other" },
+  regionGroup: { EEA: "EEA, UK and Switzerland", CN: "Mainland China", other: "Elsewhere" },
+  level: { 1: "1, crash reports", 2: "2, usage", 3: "3, detailed" },
+  "usage.keyTypes": { ed25519: "Ed25519", ecdsa: "ECDSA", rsa: "RSA" },
+  "usage.authMethodUsed": { password: "Password", publicKey: "Key", agent: "SSH agent", keyboardInteractive: "Keyboard-interactive" },
+  "usage.redactionMode": { none: "Off", address: "Addresses hidden", all: "Everything hidden" },
+  "usage.activeDaysLast28": { 1: "1", 2: "2–5", 6: "6–20", 21: "21–28" },
+  "detail.remoteOSFamily": { linux: "Linux", darwin: "macOS", bsd: "BSD", other: "Other" },
+  connectLatency: { under100ms: "Under 100 ms", under300ms: "100–300 ms", under1s: "300 ms – 1 s", under3s: "1–3 s", over3s: "3 s or more" },
 };
-// "terminalSessionsOpened" reads "Terminal sessions opened"; a few keys need their own spelling.
-const pretty = (key) => names[key] || key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([a-z])(\d)/g, "$1 $2").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const countBucket = { 0: "0", 1: "1", 2: "2–5", 6: "6–20", 21: "21–100", 101: "Over 100" };
+const steps = {
+  ms: { 0: "Under 100 ms", 100: "100–300 ms", 300: "300 ms – 1 s", 1000: "1–3 s", 3000: "3–10 s", 10000: "10–30 s", 30000: "30 s or more" },
+  mb: { 0: "Under 50 MB", 50: "50–100 MB", 100: "100–250 MB", 250: "250–500 MB", 500: "500 MB – 1 GB", 1000: "1–2 GB", 2000: "2–4 GB", 4000: "4–8 GB", 8000: "8 GB or more" },
+  s: { 0: "Under 10 s", 10: "10 s – 1 min", 60: "1–5 min", 300: "5–30 min", 1800: "30–60 min", 3600: "1–4 h", 14400: "4 h or more" },
+};
+const performance = {
+  launchTime: { title: "Launch time", desc: "Median time to first draw on the day.", steps: steps.ms },
+  hangTime: { title: "Hang time", desc: "Time the app did not respond, added up over the day.", steps: steps.ms },
+  peakMemory: { title: "Peak memory", desc: "Highest memory use on the day.", steps: steps.mb },
+  cpuTime: { title: "CPU time", desc: "Processor time used over the day.", steps: steps.s },
+  diskWrites: { title: "Disk writes", desc: "Data written to disk over the day.", steps: steps.mb },
+};
+/** Title, description and whether only level 3 sends it. */
+const environment = {
+  language: ["Language", "The app's language."],
+  regionGroup: ["Region", "Only these three groups are told apart."],
+  level: ["Telemetry level", "What the device chose to share."],
+  "usage.keyTypes": ["Key types", "Device-\u2060days with a key of the type saved."],
+  "usage.authMethodUsed": ["Sign-in methods", "Device-\u2060days that signed in with the method. Before report schema\u00a02, reconnects and the menu bar's monitor count too."],
+  "usage.redactionMode": ["Hide server details", "The setting that hides addresses in the interface."],
+  "usage.identities": ["Identities", "Saved identities."],
+  "usage.activeDaysLast28": ["Days used in the last 28", "Days Rayon ran on the device."],
+  "detail.remoteOSFamily": ["Remote systems", "Device-\u2060days that monitored a server of the family.", true],
+};
+const kinds = { crash: ["Crash", "red"], hang: ["Hang", "magenta"], cpuException: ["CPU limit", ""], diskWriteException: ["Disk write limit", ""] };
+const exceptionTypes = { 1: "EXC_BAD_ACCESS", 2: "EXC_BAD_INSTRUCTION", 3: "EXC_ARITHMETIC", 5: "EXC_SOFTWARE", 6: "EXC_BREAKPOINT", 10: "EXC_CRASH", 11: "EXC_RESOURCE", 12: "EXC_GUARD" };
+const signals = { 4: "SIGILL", 5: "SIGTRAP", 6: "SIGABRT", 8: "SIGFPE", 9: "SIGKILL", 10: "SIGBUS", 11: "SIGSEGV", 13: "SIGPIPE", 15: "SIGTERM" };
+const releaseChannels = ["appStore", "testFlight", "direct"];
+const needsSchema2 = "Comes with report schema\u00a02, in the next app release.";
 
-function el(html) {
-  const t = document.createElement("template");
-  t.innerHTML = html.trim();
-  return t.content.firstElementChild;
+const label = (group, key) => (labels[group] && labels[group][key]) || key;
+
+// ---- Formatting -------------------------------------------------------------
+
+const integer = new Intl.NumberFormat("en-US");
+const int = (n) => integer.format(Math.round(n));
+const decimal = (n) => (n >= 10 ? int(n) : n.toFixed(1).replace(/\.0$/, ""));
+const percent = (part, whole) => {
+  if (!whole) return "–";
+  const p = (part / whole) * 100;
+  return `${p > 0 && p < 10 ? p.toFixed(1).replace(/\.0$/, "") : Math.round(p)}%`;
+};
+const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+const dateOf = (day) => new Date(`${day}T00:00:00Z`);
+// No-break spaces keep a date on one line.
+const shortDay = (day) => dayFormat.format(dateOf(day)).replace(" ", " ");
+// A word joiner keeps "Nov 23–29" whole.
+const span = (a, b) => (a === b ? shortDay(a) : a.slice(0, 7) === b.slice(0, 7) ? `${shortDay(a)}–\u2060${dateOf(b).getUTCDate()}` : `${shortDay(a)} – ${shortDay(b)}`);
+const utcToday = () => new Date().toISOString().slice(0, 10);
+const addDays = (day, n) => new Date(dateOf(day).getTime() + n * 86400000).toISOString().slice(0, 10);
+
+// ---- DOM --------------------------------------------------------------------
+
+/** An element; text goes in as text, never as markup. */
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === "class") el.className = value;
+    // The page's policy refuses style attributes; a width goes in through the style object.
+    else if (key === "width") el.style.width = value;
+    else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+    else el.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return el;
+}
+const svgNS = "http://www.w3.org/2000/svg";
+function s(tag, attrs, ...children) {
+  const el = document.createElementNS(svgNS, tag);
+  for (const [key, value] of Object.entries(attrs || {})) el.setAttribute(key, value);
+  for (const child of children.flat()) if (child) el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  return el;
+}
+const arrow = (up) =>
+  s("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }, s("path", { d: up ? "M8 2 3 7l.7.7 3.8-3.8V14h1V3.9l3.8 3.8L13 7z" : "M8 14l5-5-.7-.7-3.8 3.8V2h-1v10.1L3.7 8.3 3 9z" }));
+const widthOf = (part, whole) => `${whole ? Math.min(100, (part / whole) * 100) : 0}%`;
+
+/** A tile; `span` is its share of the 12-column grid, or null inside a layout that sizes its tiles itself. */
+function tile(span, title, desc, ...body) {
+  return h("article", { class: span ? `tile span-${span}` : "tile" }, h("h3", null, title), desc ? h("p", { class: "desc" }, desc) : null, h("div", { class: "body" }, ...body));
 }
 
-// One tooltip for every mark with data-tip.
-const tip = $("tip");
-document.addEventListener("pointermove", (e) => {
-  const target = e.target.closest ? e.target.closest("[data-tip]") : null;
-  if (!target) { tip.style.display = "none"; return; }
-  tip.textContent = target.dataset.tip;
-  tip.style.display = "block";
-  const x = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
-  const y = e.clientY + 14 + tip.offsetHeight > window.innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 14;
-  tip.style.left = x + "px";
-  tip.style.top = y + "px";
-});
+/** One list among several in a tile, under its own heading. */
+const part = (title, desc, ...body) => h("div", { class: "part" }, h("h4", null, title), desc ? h("p", { class: "desc" }, desc) : null, ...body);
+const tall = (element) => (element.classList.add("tall"), element);
 
-function barList(title, rows, total, note, suppressed) {
-  const card = el('<div class="card"><h3>' + esc(title) + "</h3></div>");
-  if (note) card.append(el('<p class="note">' + esc(note) + "</p>"));
-  if (!rows.length) { card.append(el('<p class="empty">' + (suppressed ? "No cell reaches the minimum." : "No reports in this range.") + "</p>")); return card; }
-  const max = Math.max(...rows.map((r) => r.count));
-  const list = el('<div class="bars"></div>');
-  for (const r of rows) {
-    const share = total ? pct(r.count / total) : "";
-    const tipText = r.name + "\n" + fmt.format(r.count) + " reports" + (share ? " · " + share : "");
-    list.append(el('<div class="name" title="' + esc(r.name) + '">' + esc(r.name) + "</div>"));
-    const track = el('<div class="track" data-tip="' + esc(tipText) + '"><div class="fill"></div></div>');
-    track.firstElementChild.style.width = (100 * r.count) / max + "%";
-    list.append(track);
-    list.append(el('<div class="num">' + fmt.format(r.count) + (share ? "<small>" + share + "</small>" : "") + "</div>"));
-  }
-  card.append(list);
-  return card;
+function section(id, title, lede, tiles, layout = "grid") {
+  return h("section", { class: "block", id, "aria-labelledby": `${id}-title` }, h("h2", { id: `${id}-title` }, title), h("p", { class: "lede" }, lede), h("div", { class: layout }, tiles));
 }
 
-// Rows of one-hundred-percent stacks: each row is a metric, each segment a bucket share of `total`.
-function distribution(title, rows, total, labelOf, note, suppressed) {
-  const zeroLabel = suppressed ? "0 or hidden" : "0";
-  const card = el('<div class="card"><h3>' + esc(title) + "</h3></div>");
-  if (note) card.append(el('<p class="note">' + esc(note) + "</p>"));
-  if (!rows.length || !total) { card.append(el('<p class="empty">' + (suppressed ? "No cell reaches the minimum." : "No reports in this range.") + "</p>")); return card; }
-  const buckets = [...new Set(rows.flatMap((r) => r.buckets.map((b) => b.bucket)))].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
-  const color = (i) => "var(--seq-" + Math.min(6, Math.round(1 + (i * 5) / Math.max(1, buckets.length - 1))) + ")";
-  const legend = el('<div class="legend"></div>');
-  legend.append(el("<span>" + zeroLabel + "</span>"));
-  legend.lastElementChild.style.setProperty("--swatch", "var(--zero)");
-  buckets.forEach((b, i) => {
-    const s = el("<span>" + esc(labelOf(b)) + "</span>");
-    s.style.setProperty("--swatch", color(i));
-    legend.append(s);
-  });
-  card.append(legend);
-  const grid = el('<div class="dist"></div>');
-  for (const r of rows) {
-    grid.append(el('<div class="name" title="' + esc(r.name) + '">' + esc(r.name) + "</div>"));
-    const stack = el('<div class="stack"></div>');
-    const seen = r.buckets.reduce((n, b) => n + b.count, 0);
-    const rest = Math.max(0, total - seen);
-    const part = (count, label, swatch) => {
-      if (!count) return;
-      const d = el('<div data-tip="' + esc(r.name + "\n" + label + ": " + fmt.format(count) + " · " + pct(count / total)) + '"></div>');
-      d.style.flex = String(count);
-      d.style.background = swatch;
-      stack.append(d);
-    };
-    part(rest, zeroLabel, "var(--zero)");
-    for (const b of r.buckets) part(b.count, labelOf(b.bucket), color(buckets.indexOf(b.bucket)));
-    grid.append(stack);
-  }
-  card.append(grid);
-  return card;
+/**
+ * Rows of name, bar and figure. With a `whole`, each bar and percentage is
+ * the row's share of it; without one, bars compare the rows with the largest
+ * and only counts are shown.
+ */
+function bars(rows, whole, name = (r) => r.name) {
+  if (!rows.length || whole === 0) return h("p", { class: "empty" }, "Nothing in this view.");
+  const scale = whole ?? Math.max(...rows.map((r) => r.count));
+  return h(
+    "ul",
+    { class: "bars" },
+    rows.map((row) =>
+      h(
+        "li",
+        null,
+        h("span", { class: "name", title: name(row) }, name(row)),
+        h("span", { class: "figure" }, int(row.count), whole ? h("span", null, percent(row.count, whole)) : null),
+        h("span", { class: "track", "aria-hidden": "true" }, h("span", { class: "fill", width: widthOf(row.count, scale) })),
+      ),
+    ),
+  );
 }
 
-function dailyChart(daily, from, to) {
-  const days = [];
-  for (let d = new Date(from + "T00:00:00Z"); day(d) <= to; d = new Date(d.getTime() + 86400000)) days.push(day(d));
-  const by = new Map(days.map((d) => [d, { usage: 0, diagnostics: 0 }]));
-  for (const r of daily) if (by.has(r.day)) by.get(r.day)[r.bucket] = r.count;
-  const totals = days.map((d) => by.get(d).usage + by.get(d).diagnostics);
-  const max = Math.max(4, ...totals);
-  const step = max < 10 ? 4 : Math.pow(10, Math.floor(Math.log10(max)));
-  const top = Math.ceil(max / step) * step;
-  // Drawn at the card's own width, so labels keep their size on a phone.
-  const W = Math.max(300, $("content").clientWidth - 34), H = W < 600 ? 200 : 240, L = 44, R = 8, T = 8, B = 26;
-  const bw = (W - L - R) / days.length;
-  const gap = Math.min(2, bw * 0.25);
-  const y = (v) => T + (H - T - B) * (1 - v / top);
-  let svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Daily reports">';
-  for (let i = 0; i <= 4; i++) {
-    const v = (top * i) / 4;
-    svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" class="' + (i ? "gridline" : "baseline") + '"/>';
-    svg += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" class="tick">' + fmt.format(v) + "</text>";
-  }
-  const every = Math.ceil(days.length / Math.max(2, Math.floor(W / 90)));
-  days.forEach((d, i) => {
-    const x = L + i * bw;
-    const { usage, diagnostics } = by.get(d);
-    const tipText = d + "\nWith usage: " + fmt.format(usage) + "\nDiagnostics only: " + fmt.format(diagnostics);
-    svg += '<g data-tip="' + esc(tipText) + '"><rect x="' + x + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" class="hit"/>';
-    const w = Math.max(1, bw - gap);
-    if (usage) svg += '<rect x="' + (x + gap / 2) + '" y="' + y(usage) + '" width="' + w + '" height="' + (y(0) - y(usage)) + '" class="s1"/>';
-    if (diagnostics) {
-      const base = usage ? y(usage) - gap : y(0);
-      svg += '<rect x="' + (x + gap / 2) + '" y="' + (base - (y(0) - y(diagnostics))) + '" width="' + w + '" height="' + (y(0) - y(diagnostics)) + '" rx="' + Math.min(3, w / 3) + '" class="s2"/>';
-    }
-    svg += "</g>";
-    if (i % every === 0) svg += '<text x="' + (x + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" class="tick">' + d.slice(5) + "</text>";
-  });
-  svg += "</svg>";
-  const card = el('<div class="card chart"><div class="legend"><span>With usage (level 2 and 3)</span><span>Diagnostics only (level 1)</span></div></div>');
-  card.querySelectorAll(".legend span")[0].style.setProperty("--swatch", "var(--series-1)");
-  card.querySelectorAll(".legend span")[1].style.setProperty("--swatch", "var(--series-2)");
-  card.append(el(svg));
-  const table = '<details><summary>Table</summary><div class="scroll"><table><thead><tr><th>Day</th><th class="n">With usage</th><th class="n">Diagnostics only</th></tr></thead><tbody>' +
-    days.map((d) => "<tr><td>" + d + '</td><td class="n">' + fmt.format(by.get(d).usage) + '</td><td class="n">' + fmt.format(by.get(d).diagnostics) + "</td></tr>").join("") +
-    "</tbody></table></div></details>";
-  card.append(el(table));
-  return card;
-}
-
-function render(data) {
-  const metrics = new Map();
-  for (const r of data.metrics) {
-    if (!metrics.has(r.metric)) metrics.set(r.metric, []);
-    metrics.get(r.metric).push({ bucket: r.bucket, count: r.count });
-  }
-  const used = new Set();
-  const take = (metric) => { used.add(metric); return metrics.get(metric) || []; };
-  const named = (metric) => take(metric).map((b) => ({ name: b.bucket, count: b.count })).sort((a, b) => b.count - a.count);
-  const count = (metric, bucket) => (take(metric).find((b) => b.bucket === bucket) || { count: 0 }).count;
-  const family = (prefix) => [...metrics.keys()].filter((m) => m.startsWith(prefix + ".")).sort();
-
-  const usageReports = count("reports", "usage");
-  const diagnosticReports = count("reports", "diagnostics");
-  const detailReports = count("level", "3");
-  const content = $("content");
-  content.replaceChildren();
-  const section = (title, note) => {
-    content.append(el("<h2>" + esc(title) + "</h2>"));
-    if (note) content.append(el('<p class="note">' + esc(note) + "</p>"));
+/** A table; on a phone its rows stack into blocks unless `stack` is false. */
+function table(columns, rows, stack = true) {
+  const cell = (c, row) => {
+    const value = c.value(row);
+    return h("td", { class: c.class || (c.align === "right" ? "right" : null), "data-label": c.title, "data-empty": value === "–" }, value);
   };
-  const grid = (...cards) => { const g = el('<div class="grid"></div>'); g.append(...cards); content.append(g); };
-
-  const tiles = el('<div class="tiles"></div>');
-  const crashes = named("diagnostics");
-  const kind = (k) => (crashes.find((c) => c.name === k) || { count: 0 }).count;
-  for (const [label, value] of [["Reports", usageReports + diagnosticReports], ["With usage", usageReports], ["Crashes", kind("crash")], ["Hangs", kind("hang")]]) {
-    tiles.append(el('<div class="tile"><div class="label">' + label + '</div><div class="value">' + fmt.format(value) + "</div></div>"));
-  }
-  content.append(tiles);
-
-  section("Daily reports", "One report per device and day, so this approximates daily active devices that share telemetry.");
-  content.append(dailyChart(data.daily, data.from, data.to));
-
-  const total = usageReports + diagnosticReports;
-  const suppressed = data.minimumCount > 1;
-  section("Who reports", suppressed ? "Report-days over the range. Versions with fewer than " + data.minimumCount + " reports are folded into other." : "Report-days over the range.");
-  grid(
-    barList("App version", data.appVersions, total, null, suppressed),
-    barList("Platform", data.platforms, total, null, suppressed),
-    barList("OS version", data.osVersions, total, null, suppressed),
-    barList("Device class", named("deviceClass"), total, null, suppressed),
-    barList("Language", named("language"), total, null, suppressed),
-    barList("Region group", named("regionGroup"), total, null, suppressed),
-    barList("Channel", data.channels, total, null, suppressed),
-    barList("Telemetry level", named("level").map((r) => ({ name: "Level " + r.name, count: r.count })), total, null, suppressed),
+  return h(
+    "div",
+    { class: stack ? "table-wrap stack" : "table-wrap" },
+    h(
+      "table",
+      null,
+      h("thead", null, h("tr", null, columns.map((c) => h("th", { class: c.align === "right" ? "right" : null, scope: "col", width: c.width }, c.title)))),
+      h("tbody", null, rows.map((row) => h("tr", null, columns.map((c) => cell(c, row))))),
+    ),
   );
-
-  const rows = (prefix) => family(prefix).map((m) => ({ name: pretty(m.slice(prefix.length + 1)), buckets: take(m).slice().sort((a, b) => Number(a.bucket) - Number(b.bucket)) }));
-  const flags = (prefix) => family(prefix).map((m) => ({ name: pretty(m.slice(prefix.length + 1)), count: count(m, "true") })).filter((r) => r.count).sort((a, b) => b.count - a.count);
-  const byCount = (b) => countLabels[b] || b;
-  section("Feature usage", "Share of the " + fmt.format(usageReports) + " usage reports by how often each feature was used that day.");
-  const features = distribution("Features", rows("usage.counts"), usageReports, byCount, null, suppressed);
-  features.classList.add("wide");
-  grid(features);
-  grid(
-    distribution("Connection outcomes", rows("usage.connectionOutcome"), usageReports, byCount, null, suppressed),
-    distribution("Port forwards started", rows("usage.portForwardsStarted"), usageReports, byCount, null, suppressed),
-    barList("Authentication methods used", flags("usage.authMethodUsed"), usageReports, null, suppressed),
-    barList("Key types held", flags("usage.keyTypes"), usageReports, null, suppressed),
-  );
-
-  const toggles = ["usage.iCloudSyncEnabled", "usage.customTheme"].map((m) => ({ name: pretty(m.slice(6)), count: count(m, "true") })).filter((r) => r.count);
-  section("Settings", "Share of usage reports.");
-  grid(
-    barList("Turned on", toggles, usageReports, null, suppressed),
-    barList("Redaction mode", named("usage.redactionMode"), usageReports, null, suppressed),
-    distribution("Library and habit", ["usage.savedHosts", "usage.identities", "usage.activeDaysLast28"].filter((m) => metrics.has(m)).map((m) => ({ name: pretty(m.slice(6)), buckets: take(m).slice().sort((a, b) => Number(a.bucket) - Number(b.bucket)) })), usageReports, byCount, null, suppressed),
-  );
-
-  section("Detail (level 3)", "Share of the " + fmt.format(detailReports) + " level 3 reports.");
-  grid(
-    distribution("Connect latency", rows("detail.connectLatency"), detailReports, byCount, null, suppressed),
-    distribution("Remote OS family", rows("detail.remoteOSFamily"), detailReports, byCount, null, suppressed),
-    ...family("detail.metrics").map((m) => {
-      const key = m.slice("detail.metrics.".length);
-      return distribution(pretty(key), [{ name: pretty(key), buckets: take(m).slice().sort((a, b) => Number(a.bucket) - Number(b.bucket)) }], detailReports, (b) => "≥ " + fmt.format(Number(b)) + (units[key] || ""), null, suppressed);
-    }),
-  );
-
-  section("Crashes and hangs", "Items by signature: kind, exception and the first app frame." + (suppressed ? " Groups under " + data.minimumCount + " reports are left out." : ""));
-  grid(barList("Diagnostics by kind", crashes, 0, null, suppressed));
-  const table = el('<div class="card scroll"><table><thead><tr><th>Signature</th><th>Kind</th><th>App version</th><th class="n">Reports</th></tr></thead><tbody></tbody></table></div>');
-  const body = table.querySelector("tbody");
-  for (const c of data.crashes) body.append(el("<tr><td><code>" + esc(c.signature || c.kind) + "</code></td><td>" + esc(c.kind) + "</td><td>" + esc(c.appVersion) + '</td><td class="n">' + fmt.format(c.count) + "</td></tr>"));
-  if (!data.crashes.length) body.append(el('<tr><td colspan="4" class="empty">' + (suppressed ? "No group reaches the minimum." : "No crashes or hangs in this range.") + "</td></tr>"));
-  content.append(table);
-
-  used.add("reports");
-  const rest = [...metrics.keys()].filter((m) => !used.has(m));
-  if (rest.length) {
-    section("Other metrics");
-    const t = el('<div class="card scroll"><table><thead><tr><th>Metric</th><th>Bucket</th><th class="n">Reports</th></tr></thead><tbody></tbody></table></div>');
-    for (const m of rest) for (const b of metrics.get(m)) t.querySelector("tbody").append(el("<tr><td>" + esc(m) + "</td><td>" + esc(b.bucket) + '</td><td class="n">' + fmt.format(b.count) + "</td></tr>"));
-    content.append(t);
-  }
-  $("footer").textContent = suppressed
-    ? "Cells under " + data.minimumCount + " reports are left out everywhere, so parts may not add up to totals. Days are UTC."
-    : "Days are UTC.";
 }
 
-function setPreset(days) {
-  const to = new Date();
-  $("to").value = day(to);
-  $("from").value = day(new Date(to.getTime() - (days - 1) * 86400000));
+function stat(title, value, unit, sub) {
+  const none = value === null;
+  return h(
+    "div",
+    { class: "stat" },
+    h("span", { class: "label" }, title),
+    h("span", { class: `value${none ? " none" : ""}` }, none ? "–" : value, !none && unit ? h("small", null, unit) : null),
+    h("span", { class: "sub" }, sub),
+  );
+}
+
+/** A change with an arrow; `upIsGood` picks the arrow's colour, the text says the rest. */
+function delta(now, before, upIsGood, text) {
+  if (before === null || before === undefined || now === before) return text;
+  const up = now > before;
+  return h("span", { class: `delta ${up === upIsGood ? "good" : "bad"}` }, arrow(up), h("span", null, text));
+}
+
+const tooltip = document.getElementById("tooltip");
+function showTip(event, lines) {
+  tooltip.replaceChildren(...lines);
+  tooltip.style.display = "block";
+  const rect = tooltip.getBoundingClientRect();
+  tooltip.style.left = `${Math.max(8, Math.min(event.clientX + 12, window.innerWidth - rect.width - 8))}px`;
+  tooltip.style.top = `${Math.max(56, event.clientY - rect.height - 12)}px`;
+}
+const hideTip = () => (tooltip.style.display = "none");
+
+// ---- Charts -----------------------------------------------------------------
+
+const niceStep = (max) => {
+  const raw = Math.max(1, max) / 4;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map((m) => m * power).find((step) => step >= raw && Number.isInteger(step)) || Math.ceil(raw);
+};
+
+/** Daily columns: engaged devices in the accent, devices that only had Rayon running in gray on top. */
+function drawDaily(container, daily, today) {
+  const width = container.clientWidth;
+  if (!width || !daily.length) return;
+  const height = 220;
+  const margin = { top: 8, bottom: 28, left: 40 };
+  const plotW = width - margin.left;
+  const plotH = height - margin.top - margin.bottom;
+  const max = Math.max(1, ...daily.map((d) => Math.max(d.opened, d.engaged)));
+  const step = niceStep(max);
+  const top = Math.ceil(max / step) * step;
+  const y = (v) => margin.top + plotH - (v / top) * plotH;
+  const band = plotW / daily.length;
+  const barW = Math.max(2, Math.min(24, band - 2));
+  const svg = s("svg", { height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Devices per day. The figures are in the table below the chart." });
+  for (let v = 0; v <= top; v += step) {
+    svg.append(s("line", { class: "grid-line", x1: margin.left, x2: width, y1: y(v), y2: y(v) }));
+    svg.append(s("text", { x: margin.left - 8, y: y(v) + 4, "text-anchor": "end" }, int(v)));
+  }
+  // A label every few days, counted back from the last so the newest day always has one.
+  const every = Math.max(1, Math.ceil(daily.length / Math.max(2, Math.floor(plotW / 72))));
+  daily.forEach((d, i) => {
+    const x = margin.left + i * band + (band - barW) / 2;
+    const engaged = Math.min(d.engaged, d.opened || d.engaged);
+    const openOnly = Math.max(0, d.opened - engaged);
+    const partial = d.day === today;
+    const group = s("g", partial ? { class: "partial" } : {});
+    const eTop = y(engaged);
+    if (engaged > 0) group.append(s("rect", { class: "accent", x, y: eTop, width: barW, height: y(0) - eTop }));
+    if (openOnly > 0) {
+      const oTop = y(engaged + openOnly);
+      const gap = engaged > 0 ? 2 : 0;
+      group.append(s("rect", { class: "muted", x, y: oTop, width: barW, height: Math.max(1, eTop - oTop - gap) }));
+    }
+    svg.append(group);
+    if ((daily.length - 1 - i) % every === 0) {
+      svg.append(s("text", { x: margin.left + i * band + band / 2, y: height - 8, "text-anchor": "middle" }, partial ? "Today" : shortDay(d.day)));
+    }
+  });
+  daily.forEach((d, i) => {
+    const hit = s("rect", { class: "hit", x: margin.left + i * band, y: margin.top, width: band, height: plotH });
+    const lines = () => [
+      h("span", null, `${shortDay(d.day)}${d.day === today ? ", so far" : ""}`),
+      h("strong", null, `${int(d.engaged)} engaged`),
+      h("span", null, `${int(Math.max(0, d.opened - d.engaged))} only had Rayon running`),
+    ];
+    hit.addEventListener("pointermove", (event) => showTip(event, lines()));
+    hit.addEventListener("pointerleave", hideTip);
+    svg.append(hit);
+  });
+  container.replaceChildren(svg);
+}
+
+/** A row's weekly values, from zero to its own highest week; a week with no engaged day leaves a gap. */
+function sparkline(values) {
+  const width = 64, height = 24, pad = 4;
+  const max = Math.max(0, ...values.filter((v) => v !== null));
+  const points = values.map((v, i) => (v === null ? null : [pad + (i * (width - 2 * pad)) / Math.max(1, values.length - 1), height - pad - (max ? v / max : 0) * (height - 2 * pad)]));
+  const drawn = points.filter(Boolean);
+  const svg = s("svg", { class: "spark", width, height, viewBox: `0 0 ${width} ${height}`, "aria-hidden": "true" });
+  if (drawn.length > 1) svg.append(s("polyline", { points: drawn.map((p) => p.join(",")).join(" ") }));
+  if (drawn.length) svg.append(s("circle", { cx: drawn.at(-1)[0], cy: drawn.at(-1)[1], r: 4 }));
+  return svg;
+}
+
+// ---- Page -------------------------------------------------------------------
+
+let charts = [];
+
+function navigate(changes) {
+  const params = new URLSearchParams(location.search);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null || value === "") params.delete(key);
+    else params.set(key, value);
+  }
+  const search = params.toString();
+  history.replaceState(null, "", `${location.pathname}${search ? `?${search}` : ""}`);
+  load();
 }
 
 async function load() {
-  const from = $("from").value, to = $("to").value;
-  if (!from || !to || from > to) { $("status").textContent = "Pick a start day before the end day."; return; }
-  $("status").className = "status";
-  $("status").textContent = "Loading…";
+  const main = document.getElementById("main");
+  main.classList.add("loading");
   try {
-    const min = new URLSearchParams(location.search).get("min");
-    const query = "from=" + from + "&to=" + to + (min !== null ? "&min=" + encodeURIComponent(min) : "");
-    const response = await fetch("/dashboard/api/summary?" + query, { credentials: "same-origin", headers: { accept: "application/json" } });
-    if (response.status === 403 || response.redirected) { location.reload(); return; }
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const data = await response.json();
-    $("viewer").textContent = data.viewer;
+    const response = await fetch(`/dashboard/api/summary${location.search}`, { headers: { accept: "application/json" } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error ? `${data.error}.` : `The server answered ${response.status}.`);
     render(data);
-    $("status").textContent = "";
-    history.replaceState(null, "", location.search + "#" + from + "/" + to);
   } catch (error) {
-    $("status").className = "status error";
-    $("status").textContent = "Could not load the summary (" + error.message + ").";
+    document.getElementById("scope").textContent = "The summary did not load.";
+    document.getElementById("content").replaceChildren(
+      h("div", { class: "empty-state error-state" }, h("h3", null, "Could not load the summary"), h("p", null, `${error.message} Change the filters, or reload the page.`)),
+    );
+  } finally {
+    main.classList.remove("loading");
   }
 }
 
-$("preset").addEventListener("change", () => { if ($("preset").value !== "custom") { setPreset(Number($("preset").value)); load(); } });
-for (const id of ["from", "to"]) $(id).addEventListener("input", () => { $("preset").value = "custom"; });
-$("range").addEventListener("submit", (e) => { e.preventDefault(); load(); });
+function renderFilters(data) {
+  const today = utcToday();
+  const days = Math.round((dateOf(data.to) - dateOf(data.from)) / 86400000) + 1;
+  const preset = (n) =>
+    h("button", { type: "button", "aria-pressed": String(data.to === today && days === n), onclick: () => navigate({ from: addDays(today, 1 - n), to: today }) }, `${n} days`);
+  const channelNames = [...new Set([...releaseChannels, ...data.options.channels.map((c) => c.name)])];
+  const counts = Object.fromEntries(data.options.channels.map((c) => [c.name, c.count]));
+  const toggleChannel = (name, on) => {
+    const next = channelNames.filter((c) => (c === name ? on : data.channels.includes(c)));
+    if (!next.length) return load();
+    navigate({ channels: next.join(",") === releaseChannels.join(",") ? null : next.join(",") });
+  };
+  document.getElementById("filters").replaceChildren(
+    h(
+      "div",
+      { class: "field" },
+      h("span", { class: "label", id: "range-label" }, "Days"),
+      h("div", { class: "switcher", role: "group", "aria-labelledby": "range-label" }, preset(14), preset(30), preset(90)),
+    ),
+    h(
+      "div",
+      { class: "field" },
+      h("span", { class: "label" }, "From – to, UTC"),
+      h(
+        "div",
+        { class: "dates" },
+        h("input", { type: "date", "aria-label": "From", value: data.from, max: data.to, onchange: (e) => e.target.value && navigate({ from: e.target.value }) }),
+        h("input", { type: "date", "aria-label": "To", value: data.to, min: data.from, onchange: (e) => e.target.value && navigate({ to: e.target.value }) }),
+      ),
+    ),
+    h(
+      "div",
+      { class: "field" },
+      h("label", { for: "filter-version" }, "App version"),
+      h(
+        "select",
+        { id: "filter-version", onchange: (e) => navigate({ version: e.target.value }) },
+        h("option", { value: "", selected: data.version === "" }, "All versions"),
+        data.options.versions.map((v) => h("option", { value: v.name, selected: data.version === v.name }, v.name === "other" ? "Other" : v.name)),
+      ),
+    ),
+    h(
+      "div",
+      { class: "field" },
+      h("span", { class: "label", id: "channels-label" }, "Channels, with device-\u2060days"),
+      h(
+        "div",
+        { class: "checks", role: "group", "aria-labelledby": "channels-label" },
+        channelNames.map((name) =>
+          h(
+            "label",
+            { class: "check" },
+            h("input", { type: "checkbox", checked: data.channels.includes(name), onchange: (e) => toggleChannel(name, e.target.checked) }),
+            label("channel", name),
+            h("span", { class: "count" }, int(counts[name] || 0)),
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
-const hash = /^#(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
-if (hash) { $("from").value = hash[1]; $("to").value = hash[2]; $("preset").value = "custom"; } else setPreset(30);
+function render(data) {
+  const today = utcToday();
+  document.getElementById("viewer").textContent = data.viewer;
+  const lastDay = data.to < today ? data.to : today;
+  const channelText = data.channels.map((c) => label("channel", c)).join(", ");
+  document.getElementById("scope").textContent =
+    `${span(data.from, lastDay)}, ${dateOf(lastDay).getUTCFullYear()} · ${channelText} · ${data.version ? `version ${data.version}` : "all versions"}. ` +
+    "A device-\u2060day is one device's daily report; engaged means a feature was used that day, port forwards included.";
+  renderFilters(data);
+  charts = [];
+  document.getElementById("content").replaceChildren(
+    headline(data),
+    stability(data),
+    connections(data),
+    features(data, today),
+    performanceSection(data),
+    audience(data, today),
+    environmentSection(data),
+    h(
+      "footer",
+      null,
+      data.minimumCount > 1
+        ? `Each day's figures under ${data.minimumCount} are left out before anything is added up.`
+        : "Every figure is shown, however small. Add ?min=10 to the address to leave out each day's figures under ten.",
+    ),
+  );
+  for (const draw of charts) draw();
+}
+
+/** What a figure built from schema 2's flags leaves out, when it leaves out more than a twentieth. */
+function leftOut(flagged, all, of) {
+  return flagged >= 0.95 * all ? "" : ` Leaves out report schema\u00a01, ${percent(Math.max(0, all - flagged), all)} of ${of} daily reports.`;
+}
+
+/** The latest whole week or month the flags counted, against the one before when both are fully counted. */
+function activeDevices(periods, name, unit) {
+  const counted = periods.filter((p) => p.flaggedDeviceDays > 0);
+  const [now, before] = [counted.at(-1), counted.at(-2)];
+  if (!now) return [null, needsSchema2];
+  const missing = leftOut(now.flaggedDeviceDays, now.deviceDays, `the ${unit}'s`);
+  const text = `Engaged at least once, ${name(now)}.`;
+  const comparable = before && before.end === addDays(now.start, -1) && !missing && !leftOut(before.flaggedDeviceDays, before.deviceDays, "");
+  if (!comparable) return [int(now.count), `${text}${missing}`];
+  return [int(now.count), delta(now.count, before.count, true, `${before.count === now.count ? "Same as" : "From"} ${int(before.count)} the ${unit} before. ${text}`)];
+}
+
+function headline(data) {
+  const a = data.audience;
+  const versions = data.stability.versions.filter((v) => v.deviceDays > 0 && v.version !== "other");
+  const [newest, previous] = versions;
+  const rate = (v) => (v.crashes / v.deviceDays) * 100;
+  const c = data.connections;
+  const [weekly, weeklySub] = activeDevices(a.weeks, (w) => span(w.start, w.end), "week");
+  const [monthly, monthlySub] = activeDevices(a.months, (m) => `in ${monthFormat.format(dateOf(m.start))}`, "month");
+  return h(
+    "div",
+    { class: "stats", role: "group", "aria-label": "Headline figures" },
+    stat(
+      "Engaged devices per day",
+      a.engagedPerDay === null ? null : decimal(a.engagedPerDay),
+      null,
+      a.engagedPerDay === null
+        ? "No full day in this view yet."
+        : `${decimal(a.openedPerDay)} a day had Rayon running. Average of ${a.fullDays} full ${a.fullDays === 1 ? "day" : "days"}.`,
+    ),
+    stat("Weekly active devices", weekly, null, weeklySub),
+    stat("Monthly active devices", monthly, null, monthlySub),
+    stat(
+      "New devices",
+      data.schema2DeviceDays ? int(a.newDevices) : null,
+      null,
+      data.schema2DeviceDays ? `First engaged day ever, in this view.${leftOut(data.schema2DeviceDays, data.deviceDays, "this view's")}` : needsSchema2,
+    ),
+    stat(
+      newest ? `Crash rate, ${newest.version}` : "Crash rate",
+      newest ? per100(newest.crashes, newest.deviceDays) : null,
+      "per 100",
+      newest
+        ? delta(
+            rate(newest),
+            previous ? rate(previous) : null,
+            false,
+            `${previous ? `From ${per100(previous.crashes, previous.deviceDays)} in ${previous.version}. ` : ""}Crashes per 100 device-\u2060days: ${int(newest.crashes)} in ${int(newest.deviceDays)}.`,
+          )
+        : "No daily reports in this view.",
+    ),
+    stat(
+      "Days with a failed connection",
+      c.attempted ? percent(c.failed, c.attempted).replace("%", "") : null,
+      c.attempted ? "%" : null,
+      c.attempted ? `${int(c.failed)} of ${int(c.attempted)} device-\u2060days that opened one. Report schema\u00a02 only.` : needsSchema2,
+    ),
+  );
+}
+
+/** A signature's parts, kept whole so a line only breaks between them. */
+function describeSignature(signature) {
+  const [kind, ...parts] = signature.split(" ");
+  const out = [];
+  let frame = false;
+  for (let i = 0; i < parts.length; i++) {
+    if (parts[i] === "EXC") out.push(exceptionTypes[parts[++i]] || `EXC ${parts[i]}`);
+    else if (parts[i] === "SIG") out.push(signals[parts[++i]] || `signal ${parts[i]}`);
+    else if (/^[0-9A-F]{8}\+0x[0-9a-f]+$/.test(parts[i])) {
+      out.push(`app ${parts[i]}`);
+      frame = true;
+    } else out.push(parts[i]);
+  }
+  if (!frame) out.push(out.length || kind !== "crash" ? "no app frame" : "no exception or app frame");
+  return out.flatMap((text, i) => [i ? " · " : null, h("span", null, text)]);
+}
+
+/** Reports per 100 device-days, always with one decimal so rates line up. */
+const per100 = (n, days) => ((n / days) * 100).toFixed(1);
+
+/** Each version's reports in its device-days and, on the right, per 100; the bars against the highest rate. */
+function rateBars(title, versions, key) {
+  const rate = (v) => (v.deviceDays ? (v[key] / v.deviceDays) * 100 : null);
+  const highest = Math.max(0, ...versions.map((v) => rate(v) ?? 0));
+  return h(
+    "div",
+    { class: "part" },
+    h("h4", { class: "split" }, title, h("span", null, "per 100")),
+    h(
+      "ul",
+      { class: "bars" },
+      versions.map((v) =>
+        h(
+          "li",
+          null,
+          h("span", { class: "name" }, v.version === "other" ? "Other" : v.version),
+          h("span", { class: "figure" }, `${int(v[key])} in ${int(v.deviceDays)}`, h("span", null, v.deviceDays ? per100(v[key], v.deviceDays) : "–")),
+          h("span", { class: "track", "aria-hidden": "true" }, h("span", { class: "fill", width: widthOf(rate(v) ?? 0, highest) })),
+        ),
+      ),
+    ),
+  );
+}
+
+function stability(data) {
+  const versions = data.stability.versions;
+  const signatures = data.stability.signatures;
+  const columns = [
+    { title: "Kind", value: (r) => h("span", { class: `tag ${(kinds[r.kind] || [])[1] || ""}` }, (kinds[r.kind] || [r.kind])[0]) },
+    { title: "Signature", class: "mono", value: (r) => describeSignature(r.signature) },
+    { title: "Versions", class: "nowrap", value: (r) => r.versions.join(", ") },
+    { title: "Reports", align: "right", value: (r) => int(r.reports) },
+    { title: "Last seen", value: (r) => shortDay(r.lastDay) },
+  ];
+  const shown = 10;
+  return section(
+    "stability",
+    "Stability",
+    "Crashes and hangs MetricKit reported, each counted once per report it came in. A crash counts under the version that crashed.",
+    [
+      tile(
+        4,
+        "By version",
+        "Reports in the version's device-\u2060days, then per 100 device-\u2060days. Each list's bars run to its highest rate. A version with reports but no daily report in this view has no rate.",
+        versions.length
+          ? h("div", { class: "parts" }, rateBars("Crashes", versions, "crashes"), rateBars("Hangs", versions, "hangs"))
+          : h("p", { class: "empty" }, "No reports in this view."),
+      ),
+      tile(
+        8,
+        "Signatures",
+        "Most reports first. Kind, exception and the first frame in the app's own code, as its binary and offset.",
+        signatures.length ? table(columns, signatures.slice(0, shown)) : h("p", { class: "empty" }, "No crash or hang in this view."),
+        signatures.length > shown
+          ? h("details", { class: "figures" }, h("summary", null, `Show ${signatures.length - shown} more`), table(columns, signatures.slice(shown)))
+          : null,
+      ),
+    ],
+    "grid stack-md",
+  );
+}
+
+function connections(data) {
+  const c = data.connections;
+  const lede =
+    "Connections someone opened: a terminal, files, a monitor, a port forward, a remote desktop, a snippet or a connection test. Reconnects and the menu bar's monitor are left out. " +
+    `Report schema\u00a02 only, ${int(data.schema2DeviceDays)} device-\u2060days in this view; a device-\u2060day counts once for each transport it used.`;
+  const latency = data.performance.find((p) => p.name === "connectLatency");
+  const signIn = latency && latency.buckets.length ? bars(latency.buckets, null, (b) => label("connectLatency", b.name)) : null;
+  const signInDesc = "Device-\u2060days with a sign-in that took this long. A device-\u2060day with several sign-ins can count in several rows.";
+  if (!c.attempted) {
+    return section("connections", "Connections", lede, [
+      h(
+        "article",
+        { class: `tile span-${signIn ? 8 : 12}` },
+        h(
+          "div",
+          { class: "empty-state" },
+          h("h3", null, "No connection results yet"),
+          h("p", null, "They come with report schema\u00a02, which the next app release sends. Rayon 3.1 and earlier counted reconnects in the background too, so their connection counts are not shown."),
+        ),
+      ),
+      signIn ? tile(4, "Sign-in time", signInDesc, signIn) : null,
+    ]);
+  }
+  const reasons = [...new Set(c.transports.flatMap((t) => t.outcomes.map((o) => o.name)))];
+  const total = (r) => Object.values(r.counts).reduce((x, y) => x + y, 0);
+  const reasonRows = reasons
+    .map((name) => ({ name, counts: Object.fromEntries(c.transports.map((t) => [t.transport, t.outcomes.find((o) => o.name === name)?.count || 0])) }))
+    .sort((a, b) => total(b) - total(a));
+  return section("connections", "Connections", lede, [
+    h(
+      "div",
+      { class: "column span-5" },
+      tile(
+        null,
+        "Failure rate by transport",
+        "Device-\u2060days with a failed connection, of those that opened one over the transport.",
+        h(
+          "ul",
+          { class: "bars" },
+          c.transports.map((t) =>
+            h(
+              "li",
+              null,
+              h("span", { class: "name" }, label("transport", t.transport)),
+              h("span", { class: "figure" }, `${int(t.failed)} of ${int(t.attempted)}`, h("span", null, percent(t.failed, t.attempted))),
+              h("span", { class: "track", "aria-hidden": "true" }, h("span", { class: "fill", width: widthOf(t.failed, t.attempted) })),
+            ),
+          ),
+        ),
+      ),
+      signIn ? tile(null, "Sign-in time", signInDesc, signIn) : null,
+    ),
+    tile(
+      7,
+      "Why connections failed",
+      "Device-\u2060days on which the reason ended at least one connection, by transport.",
+      reasonRows.length
+        ? table(
+            [
+              { title: "Reason", value: (r) => label("outcome", r.name) },
+              ...c.transports.map((t) => ({ title: label("transportShort", t.transport), align: "right", value: (r) => (r.counts[t.transport] ? int(r.counts[t.transport]) : "–") })),
+            ],
+            reasonRows,
+          )
+        : h("p", { class: "empty" }, "No connection failed in this view."),
+    ),
+  ]);
+}
+
+function median(buckets) {
+  const total = buckets.reduce((n, b) => n + b.count, 0);
+  let seen = 0;
+  for (const b of buckets) {
+    seen += b.count;
+    if (seen * 2 >= total) return b.name;
+  }
+  return null;
+}
+
+function features(data, today) {
+  const f = data.features;
+  const engaged = f.engagedDeviceDays;
+  const setup = data.setup;
+  const days = data.deviceDays;
+  const menuBarDays = setup.menuBarServers.reduce((n, r) => n + r.count, 0);
+  // Report schema 1 counted saved servers without their transports.
+  const schema1Days = Math.max(0, days - data.schema2DeviceDays);
+  const schema1Hosts = withNone(data.environment.find((g) => g.name === "usage.savedHosts")?.rows ?? [], schema1Days, data.minimumCount);
+  // Only whole weeks inside the view: a part week says little about a trend.
+  const lastWhole = addDays(today, -1) < data.to ? addDays(today, -1) : data.to;
+  const whole = f.weeks.flatMap((start, i) => (start >= data.from && addDays(start, 6) <= lastWhole ? [i] : []));
+  const share = (v) => (v === null || v === undefined ? "–" : percent(v, 1));
+  const trend = (r) => {
+    const values = whole.map((i) => r.weekly[i]);
+    if (values.length < 2) return "–";
+    const text = whole.map((i) => `week of ${shortDay(f.weeks[i])}: ${share(r.weekly[i])}`).join(", ");
+    return h("span", { class: "trend", title: text }, sparkline(values), h("span", { "aria-hidden": "true" }, `${share(values[0])} → ${share(values.at(-1))}`), h("span", { class: "sr-only" }, text));
+  };
+  return section(
+    "features",
+    "Feature reach",
+    "The share of engaged device-\u2060days on which each feature was used. Times a day is the median count on the days it was used.",
+    [
+      tile(
+        12,
+        "Features",
+        whole.length >= 2
+          ? `${int(engaged)} engaged device-\u2060days in this view. Reach by week runs over the ${whole.length} whole weeks in it, Monday to Sunday, each line on its own scale.`
+          : `${int(engaged)} engaged device-\u2060days in this view, too few whole weeks for a trend.`,
+        f.rows.length
+          ? table(
+              [
+                { title: "Feature", value: (r) => label("feature", r.name) },
+                {
+                  title: "Reach",
+                  width: "35%",
+                  value: (r) => h("span", { class: "reach" }, h("span", { class: "meter", "aria-hidden": "true" }, h("i", { width: widthOf(r.deviceDays, engaged) })), percent(r.deviceDays, engaged)),
+                },
+                { title: "Device-\u2060days", align: "right", value: (r) => int(r.deviceDays) },
+                { title: "Times a day", align: "right", value: (r) => countBucket[median(r.buckets)] || "–" },
+                { title: "Reach by week", value: trend },
+              ],
+              f.rows,
+            )
+          : h("p", { class: "empty" }, "No feature was used in this view."),
+      ),
+      tile(
+        12,
+        "Setup",
+        null,
+        h(
+          "div",
+          { class: "parts packed" },
+          part(
+            "Settings",
+            `Share of ${int(days)} device-\u2060days.`,
+            bars(
+              [
+                { name: "iCloud sync on", count: setup.iCloudSync },
+                { name: "Custom terminal theme", count: setup.customTheme },
+              ],
+              days,
+            ),
+          ),
+          setup.hostsByTransport.length
+            ? tall(part("Saved servers, by transport", `Device-\u2060days with at least one, of ${int(data.schema2DeviceDays)} on report schema\u00a02.`, bars(setup.hostsByTransport, data.schema2DeviceDays, (r) => label("transport", r.name))))
+            : null,
+          schema1Hosts.length
+            ? tall(part("Saved servers, report schema\u00a01", `How many, on ${int(schema1Days)} device-\u2060days. Schema\u00a01 did not tell transports apart.`, bars(schema1Hosts, schema1Days, (r) => countBucket[r.name] || r.name)))
+            : null,
+          menuBarDays
+            ? part("Servers in the Mac menu bar", `How many, on the ${int(menuBarDays)} device-\u2060days with any.`, bars(setup.menuBarServers, menuBarDays, (r) => countBucket[r.name] || r.name))
+            : null,
+        ),
+      ),
+    ],
+  );
+}
+
+/**
+ * A count's buckets with a "0" row added for the rest of `whole`: reports
+ * leave zeros out. Under ?min the rest also holds what was left out, so
+ * the row is only added without it.
+ */
+function withNone(rows, whole, minimumCount) {
+  const none = whole - rows.reduce((n, r) => n + r.count, 0);
+  return rows.length && none > 0 && minimumCount <= 1 ? [{ name: "0", count: none }, ...rows] : rows;
+}
+
+function performanceSection(data) {
+  const lede = "MetricKit's figures for a day, one value per device-\u2060day. Before report schema\u00a02 only level 3 sent them, on one day in ten.";
+  const items = data.performance.filter((p) => performance[p.name] && p.buckets.length);
+  if (!items.length) {
+    return section("performance", "Performance", lede, [
+      h(
+        "article",
+        { class: "tile span-12" },
+        h("div", { class: "empty-state" }, h("h3", null, "No performance figures yet"), h("p", null, "Report schema\u00a02 sends them at level 2, so they arrive with the next app release.")),
+      ),
+    ]);
+  }
+  return section(
+    "performance",
+    "Performance",
+    lede,
+    items.map((p) => {
+      const meta = performance[p.name];
+      const total = p.buckets.reduce((n, b) => n + b.count, 0);
+      const name = (b) => meta.steps[b.name] || b.name;
+      const mid = name({ name: median(p.buckets) }).replace(/^Under/, "under");
+      return tile(null, meta.title, meta.desc, bars(p.buckets, total, name), h("p", { class: "note" }, `Median ${mid}, over ${int(total)} device-\u2060days.`));
+    }),
+    "flow",
+  );
+}
+
+function audience(data, today) {
+  const a = data.audience;
+  const b = a.breakdowns;
+  const days = data.deviceDays;
+  const chart = h("div", { class: "chart" });
+  charts.push(() => drawDaily(chart, a.daily, today));
+  const named = (r) => (r.name === "other" ? "Other" : r.name);
+  return section("audience", "Who uses Rayon", "Daily reports only: a device sends one a day at level 2 or 3, on days Rayon runs. Shares are of device-\u2060days in this view.", [
+    tile(
+      12,
+      "Devices per day",
+      "Every device that sent a daily report. Engaged devices used a feature; the rest only had Rayon running, as the menu bar keeps it. Today is not over yet.",
+      h(
+        "div",
+        { class: "legend" },
+        h("span", null, h("i", { class: "accent" }), "Engaged"),
+        h("span", null, h("i", { class: "muted" }), "Only had Rayon running"),
+      ),
+      chart,
+      h(
+        "details",
+        { class: "figures" },
+        h("summary", null, `Show the figures for all ${a.daily.length} days`),
+        table(
+          [
+            { title: "Day", class: "nowrap", value: (d) => (d.day === today ? `${shortDay(d.day)}, so far` : shortDay(d.day)) },
+            { title: "Engaged", align: "right", value: (d) => int(d.engaged) },
+            { title: "Only running", align: "right", value: (d) => int(Math.max(0, d.opened - d.engaged)) },
+            { title: "All devices", align: "right", value: (d) => int(d.opened) },
+          ],
+          [...a.daily].reverse(),
+          false,
+        ),
+      ),
+    ),
+    tile(4, "Platform", null, bars(b.platform, days), part("Device", null, bars(b.deviceClass, days, (r) => label("deviceClass", r.name)))),
+    tile(4, "OS version", "The eight most common.", bars(b.osVersion.slice(0, 8), days, named)),
+    tile(
+      4,
+      "App version",
+      null,
+      bars(b.appVersion, days, named),
+      part("Channel", null, bars(b.channel, days, (r) => label("channel", r.name))),
+      days ? h("p", { class: "note" }, `${percent(data.schema2DeviceDays, days)} of device-\u2060days came with report schema\u00a02.`) : null,
+    ),
+  ]);
+}
+
+function environmentSection(data) {
+  const days = data.deviceDays;
+  const level3 = data.environment.find((g) => g.name === "level")?.rows.find((r) => r.name === "3")?.count ?? 0;
+  // Saved servers are with the rest of the setup, under Feature reach.
+  const groups = data.environment.filter((g) => g.rows.length && g.name !== "usage.savedHosts");
+  return section(
+    "environment",
+    "Environment and settings",
+    "The app's own settings and the setup it runs in. Shares are of device-\u2060days in this view, or of those that can tell where a tile says so.",
+    groups.length
+      ? groups.map((g) => {
+          const [title, desc, level3Only] = environment[g.name] || [g.name, null, false];
+          const whole = level3Only ? level3 : days;
+          const name = (r) => (labels[g.name] ? label(g.name, r.name) : g.name === "usage.identities" ? countBucket[r.name] || r.name : r.name);
+          const rows = g.name === "usage.identities" ? withNone(g.rows, whole, data.minimumCount) : g.rows;
+          return tile(null, title, level3Only ? `${desc} Of ${int(whole)} device-\u2060days at level 3.` : desc, bars(rows, whole, name));
+        })
+      : [h("article", { class: "tile" }, h("p", { class: "empty" }, "Nothing in this view."))],
+    "masonry",
+  );
+}
+
+document.getElementById("filters").addEventListener("submit", (event) => event.preventDefault());
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => charts.forEach((draw) => draw()), 100);
+});
 load();
 </script>
 </body>
