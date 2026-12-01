@@ -124,9 +124,10 @@ public struct DiagnosticScrubber: Sendable {
     }
 }
 
-/// The app's own executable and the system's loaded images, by UUID.
+/// The app's own binaries (its executable and the frameworks in its bundle)
+/// and the system's loaded images, by UUID.
 public struct LoadedImages: Sendable {
-    public let appName: String?
+    public let appNames: Set<String>
     public let app: Set<UUID>
     public let system: Set<UUID>
 
@@ -134,20 +135,24 @@ public struct LoadedImages: Sendable {
 
     init() {
         var app = Set<UUID>()
+        var appNames = Set<String>()
         var system = Set<UUID>()
-        let executable = Bundle.main.executableURL?.resolvingSymlinksInPath().path
+        let bundle = Bundle.main.bundleURL
+        let bundlePaths = Set([bundle.path, bundle.resolvingSymlinksInPath().path].map { $0 + "/" })
         for index in 0 ..< _dyld_image_count() {
             guard let header = _dyld_get_image_header(index), let name = _dyld_get_image_name(index),
                   let uuid = Self.uuid(of: header)
             else { continue }
             let path = String(cString: name)
-            if path == executable {
+            if bundlePaths.contains(where: path.hasPrefix) {
                 app.insert(uuid)
+                appNames.insert(URL(filePath: path).lastPathComponent)
             } else if path.hasPrefix("/System/") || path.hasPrefix("/usr/lib/") {
                 system.insert(uuid)
             }
         }
-        appName = Bundle.main.executableURL?.lastPathComponent
+        if let executable = Bundle.main.executableURL?.lastPathComponent { appNames.insert(executable) }
+        self.appNames = appNames
         self.app = app
         self.system = system
     }
@@ -155,8 +160,8 @@ public struct LoadedImages: Sendable {
     public func origin(binaryName: String?, binaryUUID: UUID?) -> TelemetryReport.Frame.Origin {
         if let binaryUUID, app.contains(binaryUUID) { return .app }
         if let binaryUUID, system.contains(binaryUUID) { return .system }
-        // A crash from an earlier build of the app has another UUID but the same name.
-        if let binaryName, binaryName == appName { return .app }
+        // A crash from an earlier build of the app has other UUIDs but the same names.
+        if let binaryName, appNames.contains(binaryName) { return .app }
         return .other
     }
 
