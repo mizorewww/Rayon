@@ -97,7 +97,7 @@ extension TelemetryReport.ConnectionOutcome {
         case .refused: .refused
         case .hostNotFound: .dnsFailed
         case .timedOut: .timeout
-        case .closed, .other: .other
+        case .closed, .negotiationFailed, .other: .other
         }
     }
 }
