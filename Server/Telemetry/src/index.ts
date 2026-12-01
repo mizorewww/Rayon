@@ -77,9 +77,20 @@ function metrics(r: Report): [string, string][] {
 
 /** What only the whole report can tell, worked out before it is folded into separate counts. */
 function derived(usage: NonNullable<Report["usage"]>): [string, string][] {
-  const any = (counts: Record<string, number>) => Object.values(counts).some((n) => n > 0);
+  const any = (counts: Record<string, number | undefined>) => Object.values(counts).some((n) => (n ?? 0) > 0);
+  const rows: [string, string][] = [];
   // An engaged day: the app was used for something, not only left open (the menu bar keeps it running).
-  return any(usage.counts) || any(usage.portForwardsStarted) ? [["derived.engaged", "true"]] : [];
+  if (any(usage.counts) || any(usage.portForwardsStarted)) rows.push(["derived.engaged", "true"]);
+  // Whether the person opened a connection that day, and whether one failed: over any transport, and over each.
+  if ("connections" in usage) {
+    const transports = Object.entries(usage.connections).map(([transport, outcomes = {}]) => ({ transport, outcomes }));
+    const opened = transports.filter((t) => any(t.outcomes));
+    const failed = opened.filter((t) => any({ ...t.outcomes, success: 0 }));
+    for (const [metric, list] of [["derived.connectAttempted", opened], ["derived.connectFailed", failed]] as const) {
+      if (list.length) rows.push([metric, "any"], ...list.map((t): [string, string] => [metric, t.transport]));
+    }
+  }
+  return rows;
 }
 
 function diffSnapshots(prev: NonceSnapshot, next: NonceSnapshot) {

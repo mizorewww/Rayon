@@ -24,6 +24,8 @@ export function signature(d: Diagnostic): string {
     d.exceptionType === undefined ? undefined : `EXC ${d.exceptionType}`,
     d.signal === undefined ? undefined : `SIG ${d.signal}`,
     d.terminationReason === "signal" ? undefined : d.terminationReason,
+    // A watchdog's 0x8badf00d or a code-signing failure's code; a signal's is the signal again.
+    d.terminationReason === "signal" || d.terminationCode === undefined ? undefined : `0x${d.terminationCode.toString(16)}`,
     frame && `${frame.binaryUUID!.slice(0, 8).toUpperCase()}+0x${frame.offset!.toString(16)}`,
   ]
     .filter((part) => part !== undefined)

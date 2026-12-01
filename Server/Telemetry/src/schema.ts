@@ -1,9 +1,10 @@
-// The report the app sends, checked field by field. The enum cases come
-// from the client's own schema snapshot, so the two cannot drift: a case
-// added in Swift changes report-enums.json, and this Worker accepts it once
-// redeployed. Unknown keys are rejected, except inside a map keyed by an
-// enum, where a key this Worker does not know yet (a case added in a newer
-// app) is dropped. An enum value it does not know yet is counted as "other",
+// The report the app sends, checked field by field, in each schema the app
+// has sent. The enum cases come from the client's own schema snapshot, so
+// the two cannot drift: a case added in Swift changes report-enums.json, and
+// this Worker accepts it once redeployed. Unknown keys are rejected, except
+// inside a map keyed by an enum, where a key this Worker does not know yet (a
+// case added in a newer app) is dropped and one an older app does not send
+// counts as zero. An enum value it does not know yet is counted as "other",
 // and a bucket step it does not know yet as the known step below it, rather
 // than costing the client its whole report; the value itself is never stored.
 import { z } from "zod";
@@ -31,7 +32,7 @@ const numberIn = (name: Name) => {
 const bucket = numberIn("countBucket");
 // z.object drops the keys it does not list.
 const every = <T extends z.ZodType>(name: Name, value: T) =>
-  z.object(Object.fromEntries(enums[name].map((key) => [key, value])) as Record<string, T>);
+  z.object(Object.fromEntries(enums[name].map((key) => [key, value.optional()])) as Record<string, z.ZodOptional<T>>);
 
 const appVersion = z.string().regex(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/);
 const osVersion = z.string().regex(/^\d{1,3}\.\d{1,3}$/);
@@ -59,6 +60,7 @@ const diagnostic = z
     exceptionCode: integer.optional(),
     signal: integer.optional(),
     terminationReason: oneOf("terminationReason").optional(),
+    terminationCode: integer.optional(),
     objcExceptionName: oneOf("objcExceptionName").optional(),
     objcExceptionClass: oneOf("objcExceptionClass").optional(),
     hangDuration: oneOf("hangDuration").optional(),
@@ -66,50 +68,67 @@ const diagnostic = z
   })
   .refine((d) => countFrames(d.callStacks.flatMap((s) => s.frames)) <= 512, "too many frames");
 
-const usage = z.strictObject({
+const metrics = z.strictObject({
+  launchTime: numberIn("millisecondSteps").optional(),
+  hangTime: numberIn("millisecondSteps").optional(),
+  peakMemory: numberIn("megabyteSteps").optional(),
+  cpuTime: numberIn("secondSteps").optional(),
+  diskWrites: numberIn("megabyteSteps").optional(),
+});
+
+const shared = {
   counts: every("feature", bucket),
   portForwardsStarted: every("portForwardKind", bucket),
-  connectionOutcome: every("connectionOutcome", bucket),
   authMethodUsed: every("authMethod", z.boolean()),
   keyTypes: every("keyType", z.boolean()),
-  savedHosts: bucket,
   identities: bucket,
   iCloudSyncEnabled: z.boolean(),
   customTheme: z.boolean(),
   redactionMode: oneOf("redactionMode"),
   activeDaysLast28: bucket,
-});
+};
 
-const detail = z.strictObject({
+/** Schema 1, sent by 3.1 and earlier: connections, background reconnects included, of every transport together. */
+const usage1 = z.strictObject({ ...shared, connectionOutcome: every("connectionOutcome", bucket), savedHosts: bucket });
+const detail1 = z.strictObject({
   connectLatency: every("latencyBucket", bucket),
   remoteOSFamily: every("remoteOSFamily", bucket),
-  metrics: z
-    .strictObject({
-      launchTime: numberIn("millisecondSteps").optional(),
-      hangTime: numberIn("millisecondSteps").optional(),
-      peakMemory: numberIn("megabyteSteps").optional(),
-      cpuTime: numberIn("secondSteps").optional(),
-      diskWrites: numberIn("megabyteSteps").optional(),
-    })
-    .optional(),
+  metrics: metrics.optional(),
 });
 
+/** Schema 2: connections the person opened, by transport; performance and first days at level 2. */
+const usage2 = z.strictObject({
+  ...shared,
+  connections: every("transport", every("connectionOutcome", bucket)),
+  savedHosts: every("transport", bucket),
+  menuBarServers: bucket,
+  firstDayOfWeek: z.boolean(),
+  firstDayOfMonth: z.boolean(),
+  firstDayEver: z.boolean(),
+  connectLatency: every("latencyBucket", bucket),
+  metrics: metrics.optional(),
+});
+const detail2 = z.strictObject({ remoteOSFamily: every("remoteOSFamily", bucket) });
+
+const envelope = {
+  nonce: z.guid(),
+  level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  appVersion,
+  // Debug and development builds keep their reports.
+  channel: oneOf("channel").refine((c) => c !== "debug" && c !== "development", "a build that does not send"),
+  platform: oneOf("platform"),
+  osVersion,
+  deviceClass: oneOf("deviceClass"),
+  language: oneOf("language"),
+  regionGroup: oneOf("regionGroup"),
+  diagnostics: z.array(diagnostic).max(20),
+};
+
 export const report = z
-  .strictObject({
-    schema: z.literal(1),
-    nonce: z.guid(),
-    level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-    appVersion,
-    channel: oneOf("channel").refine((c) => c !== "debug", "a debug build"),
-    platform: oneOf("platform"),
-    osVersion,
-    deviceClass: oneOf("deviceClass"),
-    language: oneOf("language"),
-    regionGroup: oneOf("regionGroup"),
-    diagnostics: z.array(diagnostic).max(20),
-    usage: usage.optional(),
-    detail: detail.optional(),
-  })
+  .discriminatedUnion("schema", [
+    z.strictObject({ schema: z.literal(1), ...envelope, usage: usage1.optional(), detail: detail1.optional() }),
+    z.strictObject({ schema: z.literal(2), ...envelope, usage: usage2.optional(), detail: detail2.optional() }),
+  ])
   .refine((r) => (r.usage === undefined || r.level >= 2) && (r.detail === undefined || r.level === 3), "more than the level allows");
 
 export type Report = z.infer<typeof report>;

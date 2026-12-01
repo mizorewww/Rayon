@@ -8,6 +8,16 @@ type Sample = (typeof samples)[number] & Record<string, unknown>;
 const clone = <T>(value: T): T => structuredClone(value);
 const withNonce = (sample: Sample, n: number) => ({ ...clone(sample), nonce: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}` });
 
+/** The sample as Rayon 3.1 and earlier sent it, in report schema 1. */
+const schema1 = (sample: Sample) => {
+  const r = clone(sample) as Record<string, any>;
+  const { connections, savedHosts, menuBarServers, firstDayOfWeek, firstDayOfMonth, firstDayEver, connectLatency, metrics, ...rest } = r.usage;
+  r.schema = 1;
+  r.usage = { ...rest, connectionOutcome: { success: 9, authFailed: 1, timeout: 0, refused: 0, hostKeyMismatch: 0, dnsFailed: 0, other: 0 }, savedHosts: 12 };
+  r.detail = { connectLatency, remoteOSFamily: r.detail.remoteOSFamily, metrics };
+  return r;
+};
+
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   worker.fetch(
     new Request("https://telemetry.test/v1/reports", {
@@ -86,7 +96,38 @@ describe("ingest", () => {
       (await env.DB.prepare("SELECT SUM(count) AS n FROM aggregates WHERE metric = ? AND bucket = ?").bind(metric, bucket).first<{ n: number }>())?.n;
     expect(await sum("reports", "usage")).toBe(3);
     expect(await sum("derived.engaged", "true")).toBe(2);
-    expect(await sum("schema", "1")).toBe(3);
+    expect(await sum("schema", "2")).toBe(3);
+  });
+
+  it("tells a day the person opened a connection, and one failed, over any transport and each", async () => {
+    // The sample opened direct connections (one failed) and jump-host ones (one timed out).
+    const succeeded = withNonce(samples[0], 8);
+    const outcomes = succeeded.usage!.connections as Record<string, Record<string, number>>;
+    for (const transport of Object.values(outcomes)) for (const outcome of Object.keys(transport)) if (outcome !== "success") transport[outcome] = 0;
+    const none = withNonce(samples[0], 9);
+    for (const transport of Object.values(none.usage!.connections as Record<string, Record<string, number>>)) for (const outcome of Object.keys(transport)) transport[outcome] = 0;
+    expect((await post({ reports: [samples[0], succeeded, none] })).status).toBe(200);
+    const rows = await env.DB.prepare("SELECT metric, bucket, SUM(count) AS n FROM aggregates WHERE metric LIKE 'derived.connect%' GROUP BY 1, 2 ORDER BY 1, 2").all();
+    expect(rows.results).toEqual([
+      { metric: "derived.connectAttempted", bucket: "any", n: 2 },
+      { metric: "derived.connectAttempted", bucket: "direct", n: 2 },
+      { metric: "derived.connectAttempted", bucket: "proxyJump", n: 2 },
+      { metric: "derived.connectFailed", bucket: "any", n: 1 },
+      { metric: "derived.connectFailed", bucket: "direct", n: 1 },
+      { metric: "derived.connectFailed", bucket: "proxyJump", n: 1 },
+    ]);
+  });
+
+  it("still takes report schema 1, without connection rows", async () => {
+    expect((await post({ reports: [schema1(samples[0])] })).status).toBe(200);
+    const bucket = async (metric: string) =>
+      (await env.DB.prepare("SELECT bucket FROM aggregates WHERE metric = ?").bind(metric).first<{ bucket: string }>())?.bucket;
+    expect(await bucket("schema")).toBe("1");
+    expect(await bucket("usage.connectionOutcome.success")).toBe("6");
+    expect(await bucket("usage.savedHosts")).toBe("6");
+    expect(await bucket("detail.metrics.launchTime")).toBe("300");
+    expect(await bucket("detail.connectLatency.under300ms")).toBe("6");
+    expect(await env.DB.prepare("SELECT 1 FROM aggregates WHERE metric LIKE 'derived.connect%'").first()).toBeNull();
   });
 
   it("counts who reports from daily reports only and keeps MetricKit's lowest step", async () => {
@@ -98,7 +139,7 @@ describe("ingest", () => {
     expect(await sum("deviceClass", "mac-appleSilicon")).toBe(1);
     expect(await sum("diagnostics", "crash")).toBe(2);
     // The sample's disk writes stayed under the first step of 50 MB.
-    expect(await sum("detail.metrics.diskWrites", "0")).toBe(1);
+    expect(await sum("usage.metrics.diskWrites", "0")).toBe(1);
   });
 
   it("counts a retried report once", async () => {
@@ -209,12 +250,14 @@ describe("ingest", () => {
     ["an unknown key", (r) => (r.hostname = "db.example.com")],
     ["an unknown nested key", (r) => ((r.usage as Record<string, unknown>).lastHost = "10.0.0.1")],
     ["an enum value that is not a string", (r) => ((r as Record<string, unknown>).language = 7)],
-    ["a string where a bucket goes", (r) => ((r.usage as { savedHosts: unknown }).savedHosts = "12")],
-    ["a count below every bucket", (r) => ((r.usage as { savedHosts: unknown }).savedHosts = -1)],
-    ["a count that is not an integer", (r) => ((r.usage as { savedHosts: unknown }).savedHosts = 2.5)],
+    ["a string where a bucket goes", (r) => ((r.usage as { menuBarServers: unknown }).menuBarServers = "12")],
+    ["a count below every bucket", (r) => ((r.usage as { menuBarServers: unknown }).menuBarServers = -1)],
+    ["a count that is not an integer", (r) => ((r.usage as { menuBarServers: unknown }).menuBarServers = 2.5)],
     ["a wrong type in a map keyed by an enum", (r) => ((r.usage as { counts: Record<string, unknown> }).counts.editorOpened = "6")],
-    ["a missing feature", (r) => delete (r.usage as { counts: Record<string, unknown> }).counts.editorOpened],
+    ["schema 2's fields under schema 1", (r) => (r.schema = 1)],
+    ["a schema it does not know", (r) => (r.schema = 3)],
     ["a debug build", (r) => (r.channel = "debug")],
+    ["a development build", (r) => (r.channel = "development")],
     ["level 0", (r) => (r.level = 0)],
     ["usage at level 1", (r) => (r.level = 1)],
     ["a full OS version", (r) => (r.osVersion = "15.4.1")],
@@ -251,15 +294,34 @@ describe("ingest", () => {
 
   it("counts a bucket step it does not know in the known step below it", async () => {
     const r = clone(samples[0]) as Sample;
-    r.usage!.savedHosts = 12;
+    r.usage!.menuBarServers = 12;
     r.usage!.counts.editorOpened = 5000;
-    (r.detail as { metrics: Record<string, number> }).metrics.launchTime = 450;
+    r.usage!.metrics!.launchTime = 450;
     expect((await post({ reports: [r] })).status).toBe(200);
     const bucket = async (metric: string) =>
       (await env.DB.prepare("SELECT bucket FROM aggregates WHERE metric = ?").bind(metric).first<{ bucket: string }>())?.bucket;
-    expect(await bucket("usage.savedHosts")).toBe("6");
+    expect(await bucket("usage.menuBarServers")).toBe("6");
     expect(await bucket("usage.counts.editorOpened")).toBe("101");
-    expect(await bucket("detail.metrics.launchTime")).toBe("300");
+    expect(await bucket("usage.metrics.launchTime")).toBe("300");
+  });
+
+  it("counts a key an older app does not send as zero", async () => {
+    const r = clone(samples[0]) as Sample;
+    delete (r.usage!.counts as Record<string, unknown>).editorOpened;
+    delete (r.usage!.connections as Record<string, unknown>).uuRemote;
+    expect((await post({ reports: [r] })).status).toBe(200);
+    expect(await env.DB.prepare("SELECT 1 FROM aggregates WHERE metric = 'usage.counts.editorOpened'").first()).toBeNull();
+    expect(await env.DB.prepare("SELECT 1 FROM aggregates WHERE metric = 'usage.counts.terminalSessionsOpened'").first()).not.toBeNull();
+  });
+
+  it("puts a termination code other than a signal's in the crash signature", async () => {
+    const r = clone(samples[1]) as Sample;
+    const diagnostic = (r.diagnostics as Record<string, unknown>[])[0];
+    diagnostic.terminationReason = "watchdog";
+    diagnostic.terminationCode = 0x8badf00d;
+    expect((await post({ reports: [r] })).status).toBe(200);
+    const row = await env.DB.prepare("SELECT signature FROM crashes").first<{ signature: string }>();
+    expect(row?.signature).toBe("crash NSInvalidArgumentException EXC 1 SIG 11 watchdog 0x8badf00d 70B89F27+0x285b8");
   });
 
   it.each(["ja", "fr", "es"])("takes the language %s", async (language) => {

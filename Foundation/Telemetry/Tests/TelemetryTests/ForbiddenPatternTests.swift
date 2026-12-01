@@ -91,21 +91,22 @@ final class ForbiddenPatternTests: XCTestCase {
         report.usage = .init(
             counts: .bucketed(Dictionary(uniqueKeysWithValues: TelemetryReport.Feature.allCases.map { ($0, count()) })),
             portForwardsStarted: .bucketed([pick(TelemetryReport.PortForwardKind.self): count()]),
-            connectionOutcome: .bucketed([pick(TelemetryReport.ConnectionOutcome.self): count()]),
+            connections: [pick(TelemetryReport.Transport.self): .bucketed([pick(TelemetryReport.ConnectionOutcome.self): count()])],
             authMethodUsed: .flags([pick(TelemetryReport.AuthMethod.self)]),
             keyTypes: .flags([pick(TelemetryReport.KeyType.self)]),
-            savedHosts: CountBucket(count()), identities: CountBucket(count()),
+            savedHosts: .bucketed([pick(TelemetryReport.Transport.self): count()]),
+            menuBarServers: CountBucket(count()), identities: CountBucket(count()),
             iCloudSyncEnabled: Bool.random(using: &generator), customTheme: Bool.random(using: &generator),
-            redactionMode: pick(TelemetryReport.RedactionMode.self), activeDaysLast28: CountBucket(count())
-        )
-        report.detail = .init(
+            redactionMode: pick(TelemetryReport.RedactionMode.self), activeDaysLast28: CountBucket(count()),
+            firstDayOfWeek: Bool.random(using: &generator), firstDayOfMonth: Bool.random(using: &generator),
+            firstDayEver: Bool.random(using: &generator),
             connectLatency: .bucketed([.init(.milliseconds(count() * 10)): count()]),
-            remoteOSFamily: .bucketed([pick(TelemetryReport.RemoteOSFamily.self): count()]),
             metrics: .init(
                 launchMilliseconds: Double(count() * 13), hangMilliseconds: Double(count() * 97),
                 peakMemoryMegabytes: Double(count() * 7), cpuSeconds: Double(count() * 11), diskWriteMegabytes: Double(count() * 19)
             )
         )
+        report.detail = .init(remoteOSFamily: .bucketed([pick(TelemetryReport.RemoteOSFamily.self): count()]))
         report.diagnostics = [Samples.diagnostic]
         return report
     }

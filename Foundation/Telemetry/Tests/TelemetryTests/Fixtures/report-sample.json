@@ -3,20 +3,6 @@
     "appVersion" : "5.2.0",
     "channel" : "appStore",
     "detail" : {
-      "connectLatency" : {
-        "over3s" : 0,
-        "under100ms" : 0,
-        "under1s" : 2,
-        "under300ms" : 6,
-        "under3s" : 0
-      },
-      "metrics" : {
-        "cpuTime" : 60,
-        "diskWrites" : 0,
-        "hangTime" : 1000,
-        "launchTime" : 300,
-        "peakMemory" : 250
-      },
       "remoteOSFamily" : {
         "bsd" : 0,
         "darwin" : 1,
@@ -66,6 +52,7 @@
         "objcExceptionName" : "NSInvalidArgumentException",
         "osVersion" : "15.4",
         "signal" : 11,
+        "terminationCode" : 11,
         "terminationReason" : "signal"
       }
     ],
@@ -75,7 +62,7 @@
     "osVersion" : "15.4",
     "platform" : "macOS",
     "regionGroup" : "other",
-    "schema" : 1,
+    "schema" : 2,
     "usage" : {
       "activeDaysLast28" : 6,
       "authMethodUsed" : {
@@ -84,14 +71,70 @@
         "password" : false,
         "publicKey" : true
       },
-      "connectionOutcome" : {
-        "authFailed" : 1,
-        "dnsFailed" : 0,
-        "hostKeyMismatch" : 0,
-        "other" : 0,
-        "refused" : 0,
-        "success" : 6,
-        "timeout" : 0
+      "connectLatency" : {
+        "over3s" : 0,
+        "under100ms" : 0,
+        "under1s" : 2,
+        "under300ms" : 6,
+        "under3s" : 0
+      },
+      "connections" : {
+        "cloudflareAccess" : {
+          "authFailed" : 0,
+          "closed" : 0,
+          "dnsFailed" : 0,
+          "hostKeyDeclined" : 0,
+          "hostKeyMismatch" : 0,
+          "negotiationFailed" : 0,
+          "noCredentials" : 0,
+          "other" : 0,
+          "refused" : 0,
+          "success" : 0,
+          "timeout" : 0,
+          "tunnelFailed" : 0
+        },
+        "direct" : {
+          "authFailed" : 1,
+          "closed" : 0,
+          "dnsFailed" : 0,
+          "hostKeyDeclined" : 0,
+          "hostKeyMismatch" : 0,
+          "negotiationFailed" : 0,
+          "noCredentials" : 0,
+          "other" : 0,
+          "refused" : 0,
+          "success" : 6,
+          "timeout" : 0,
+          "tunnelFailed" : 0
+        },
+        "proxyJump" : {
+          "authFailed" : 0,
+          "closed" : 0,
+          "dnsFailed" : 0,
+          "hostKeyDeclined" : 0,
+          "hostKeyMismatch" : 0,
+          "negotiationFailed" : 0,
+          "noCredentials" : 0,
+          "other" : 0,
+          "refused" : 0,
+          "success" : 2,
+          "timeout" : 1,
+          "tunnelFailed" : 0
+        },
+        "uuRemote" : {
+          "authFailed" : 0,
+          "closed" : 0,
+          "dnsFailed" : 0,
+          "hostKeyDeclined" : 0,
+          "hostKeyMismatch" : 0,
+          "negotiationFailed" : 0,
+          "noCredentials" : 0,
+          "other" : 0,
+          "refused" : 0,
+          "success" : 0,
+          "timeout" : 0,
+          "tunnelFailed" : 0
+        }
       },
       "counts" : {
         "editorOpened" : 2,
@@ -104,6 +147,9 @@
         "vncSessions" : 0
       },
       "customTheme" : false,
+      "firstDayEver" : false,
+      "firstDayOfMonth" : false,
+      "firstDayOfWeek" : true,
       "iCloudSyncEnabled" : true,
       "identities" : 2,
       "keyTypes" : {
@@ -111,13 +157,26 @@
         "ed25519" : true,
         "rsa" : true
       },
+      "menuBarServers" : 2,
+      "metrics" : {
+        "cpuTime" : 60,
+        "diskWrites" : 0,
+        "hangTime" : 1000,
+        "launchTime" : 300,
+        "peakMemory" : 250
+      },
       "portForwardsStarted" : {
         "dynamic" : 0,
         "local" : 2,
         "remote" : 0
       },
       "redactionMode" : "address",
-      "savedHosts" : 6
+      "savedHosts" : {
+        "cloudflareAccess" : 0,
+        "direct" : 6,
+        "proxyJump" : 2,
+        "uuRemote" : 0
+      }
     }
   },
   {
@@ -165,6 +224,7 @@
         "objcExceptionName" : "NSInvalidArgumentException",
         "osVersion" : "15.4",
         "signal" : 11,
+        "terminationCode" : 11,
         "terminationReason" : "signal"
       }
     ],
@@ -174,6 +234,6 @@
     "osVersion" : "15.4",
     "platform" : "macOS",
     "regionGroup" : "other",
-    "schema" : 1
+    "schema" : 2
   }
 ]

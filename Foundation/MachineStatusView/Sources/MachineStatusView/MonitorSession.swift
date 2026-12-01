@@ -117,11 +117,13 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
 
     private var updateTask: Task<Void, Never>?
 
-    public init(machine: RDMachine) {
+    /// A `background` session (the menu bar's) connects as a reconnect
+    /// would: nobody opened it just now.
+    public init(machine: RDMachine, background: Bool = false) {
         self.machine = machine
         connectionKey = SSHConnectionPool.connectionKey(for: machine)
         updateTask = Task { [weak self] in
-            await self?.updateLoop()
+            await self?.updateLoop(background: background)
         }
     }
 
@@ -213,7 +215,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     /// this loop and start another; a cancelled loop stops before it
     /// publishes anything. Its sampler is its own: a cancelled loop's
     /// in-flight sample must not share counters with its successor's.
-    private func updateLoop() async {
+    private func updateLoop(background startsInBackground: Bool) async {
         let sampler = ServerStatusSampler()
         var failures = 0
         /// Whether this connection produced a reading yet.
@@ -221,8 +223,9 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
         var countedRemoteOS = false
         var lease: SSHLease?
         defer { lease?.release() }
-        /// Whether a lease was asked for already: the next is a reconnect.
-        var reconnecting = false
+        /// Whether the next lease is a reconnect nobody asked for: every
+        /// one after the first, and the first of a background session.
+        var reconnecting = startsInBackground
         while !Task.isCancelled {
             if lease.map({ !$0.connection.isActive }) ?? true {
                 lease?.release()
@@ -330,11 +333,16 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
         }
     }
 
+    /// Starts over on a new connection, which the person asked for.
     public func reconnect() {
+        restart(background: false)
+    }
+
+    private func restart(background: Bool) {
         updateTask?.cancel()
         phase = .connecting
         updateTask = Task { [weak self] in
-            await self?.updateLoop()
+            await self?.updateLoop(background: background)
         }
     }
 
@@ -345,13 +353,13 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
 
     /// Starts over on the server's current details: a new connection, and
     /// no readings from the old one (it may have been another host).
-    func retarget(machine: RDMachine, connectionKey: String) {
+    func retarget(machine: RDMachine, connectionKey: String, background: Bool) {
         self.machine = machine
         self.connectionKey = connectionKey
         snapshot = MonitorSnapshot()
         // The restarted loop leases the pool's connection for the new
         // details; the old loop's lease goes with it.
-        reconnect()
+        restart(background: background)
     }
 }
 
@@ -395,7 +403,7 @@ public final class MonitorCenter: ObservableObject {
     /// Opens the server's monitor page, on its running session if it has one.
     @discardableResult
     public func begin(for machineID: RDMachine.ID) throws -> MonitorSession {
-        let session = try runningSession(for: machineID)
+        let session = try runningSession(for: machineID, background: false)
         if !sessions.contains(session) { sessions.append(session) }
         RayonStore.shared.storeRecentIfNeeded(from: machineID)
         Telemetry.record(.feature(.monitorOpened))
@@ -411,7 +419,7 @@ public final class MonitorCenter: ObservableObject {
     /// Keeps the server's session running without opening its page. Pair
     /// every hold with a `release`.
     public func hold(_ machineID: RDMachine.ID) throws -> MonitorSession {
-        let session = try runningSession(for: machineID)
+        let session = try runningSession(for: machineID, background: true)
         holds[session.id, default: 0] += 1
         return session
     }
@@ -433,16 +441,16 @@ public final class MonitorCenter: ObservableObject {
     /// The server's running session, pointed at its current details: one
     /// started before the server or its identity was edited reconnects
     /// with the new ones, so whoever holds it sees the change too.
-    private func runningSession(for machineID: RDMachine.ID) throws -> MonitorSession {
+    private func runningSession(for machineID: RDMachine.ID, background: Bool) throws -> MonitorSession {
         guard let machine = RayonStore.shared.machine(machineID) else { throw BeginError.malformedMachine }
         let key = SSHConnectionPool.connectionKey(for: machine)
         if let existing = running.first(where: { $0.machine.id == machineID }) {
             if existing.connectionKey != key {
-                existing.retarget(machine: machine, connectionKey: key)
+                existing.retarget(machine: machine, connectionKey: key, background: background)
             }
             return existing
         }
-        let session = MonitorSession(machine: machine)
+        let session = MonitorSession(machine: machine, background: background)
         running.append(session)
         return session
     }

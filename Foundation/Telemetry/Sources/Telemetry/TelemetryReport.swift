@@ -11,7 +11,7 @@ import Foundation
 
 public struct TelemetryReport: Codable, Equatable, Sendable {
     /// Bumped whenever a field is added or changes meaning.
-    public static let currentSchema = 1
+    public static let currentSchema = 2
 
     public var schema = Self.currentSchema
     /// Random per report, so the server can drop a retried duplicate.
@@ -28,7 +28,7 @@ public struct TelemetryReport: Codable, Equatable, Sendable {
     public var diagnostics: [Diagnostic] = []
     /// Level 2 and up: one day's feature counts.
     public var usage: Usage?
-    /// Level 3, on sampled days only.
+    /// Level 3.
     public var detail: Detail?
 
     public init(level: TelemetryLevel, environment: TelemetryEnvironment) {
@@ -44,8 +44,12 @@ public struct TelemetryReport: Codable, Equatable, Sendable {
 }
 
 public extension TelemetryReport {
+    /// Where the build came from. Debug and development builds queue
+    /// reports for the settings page but never send them.
     enum Channel: String, Codable, CaseIterable, Sendable {
-        case appStore, direct, testFlight, debug
+        case appStore, direct, testFlight, nightly, development, debug
+
+        var isSent: Bool { self != .development && self != .debug }
     }
 
     enum Platform: String, Codable, CaseIterable, Sendable {

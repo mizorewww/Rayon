@@ -12,7 +12,8 @@ final class TelemetryMappingTests: XCTestCase {
         XCTAssertEqual(Outcome(.refused), .refused)
         XCTAssertEqual(Outcome(.hostNotFound), .dnsFailed)
         XCTAssertEqual(Outcome(.timedOut), .timeout)
-        XCTAssertEqual(Outcome(.closed), .other)
+        XCTAssertEqual(Outcome(.closed), .closed)
+        XCTAssertEqual(Outcome(.negotiationFailed), .negotiationFailed)
         XCTAssertEqual(Outcome(.other), .other)
     }
 

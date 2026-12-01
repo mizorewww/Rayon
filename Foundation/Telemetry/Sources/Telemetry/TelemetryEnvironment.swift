@@ -116,15 +116,37 @@ public struct TelemetryEnvironment: Equatable, Sendable {
         )
     }
 
-    private static func channel() async -> TelemetryReport.Channel {
+    /// Where the build went, from the `RayonDistribution` Info.plist key the
+    /// release scripts set (Configuration/Base.xcconfig), before an App Store
+    /// build is told apart from TestFlight.
+    static var distribution: TelemetryReport.Channel {
         #if DEBUG
-            return .debug
-        #elseif os(macOS)
-            // The Mac app ships as a notarized disk image (UpdateManager's GitHub channel).
-            return .direct
+            .debug
         #else
-            guard case let .verified(transaction)? = try? await AppTransaction.shared else { return .appStore }
-            return transaction.environment == .sandbox ? .testFlight : .appStore
+            switch Bundle.main.object(forInfoDictionaryKey: "RayonDistribution") as? String {
+            case "direct": .direct
+            case "nightly": .nightly
+            case "appStore": .appStore
+            default: .development
+            }
         #endif
+    }
+
+    /// An App Store build is a TestFlight one when its app transaction is,
+    /// and a development one when Xcode installed it or the transaction does
+    /// not verify. Without an answer, offline before the first one, it stays
+    /// App Store: that is where the build went.
+    private static func channel() async -> TelemetryReport.Channel {
+        guard distribution == .appStore else { return distribution }
+        switch try? await AppTransaction.shared {
+        case let .verified(transaction)?:
+            switch transaction.environment {
+            case .production: return .appStore
+            case .sandbox: return .testFlight
+            default: return .development
+            }
+        case .unverified?: return .development
+        case nil: return .appStore
+        }
     }
 }

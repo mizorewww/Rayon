@@ -33,10 +33,11 @@ extension RDMachine {
             // Remote Login is off.
             throw SSHFailure(
                 message: String(localized: "\(name) did not accept a connection to port \(port) through UU Remote (\(failure.message)). Turn on SSH on the device (on a Mac: System Settings › General › Sharing › Remote Login).", bundle: .module),
-                unreachable: true
+                unreachable: true,
+                outcome: .refused
             )
         } catch {
-            throw SSHFailure(message: String(localized: "Could not reach \(name) through UU Remote: \(error.localizedDescription)", bundle: .module), unreachable: true)
+            throw SSHFailure(message: String(localized: "Could not reach \(name) through UU Remote: \(error.localizedDescription)", bundle: .module), unreachable: true, outcome: .tunnelFailed)
         }
         if Task.isCancelled {
             Darwin.close(descriptor)

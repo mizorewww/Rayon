@@ -29,7 +29,8 @@ public extension RDMachine {
     /// Returns the connection and the identity that signed in.
     ///
     /// A `background` connect (a reconnect nobody asked for) does not ask
-    /// again about a host key the person turned down.
+    /// again about a host key the person turned down, and is left out of
+    /// the day's telemetry, which counts the connections people open.
     func connectSSH(
         identity: RDIdentity?,
         autoIdentities: [RDIdentity],
@@ -39,12 +40,16 @@ public extension RDMachine {
     ) async throws -> (SSHConnection, RDIdentity) {
         do {
             let (connection, identity) = try await connectSSH(identity: identity, autoIdentities: autoIdentities, timeout: timeout, background: background, hint: hint, visited: [])
-            Telemetry.record(.connection(.success, auth: identity.telemetryAuthMethod))
+            if !background {
+                Telemetry.record(.connection(transport.telemetryTransport, .success, auth: identity.telemetryAuthMethod))
+            }
             return (connection, identity)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            Telemetry.record(.connection((error as? SSHFailure)?.outcome ?? .other, auth: nil))
+            if !background {
+                Telemetry.record(.connection(transport.telemetryTransport, (error as? SSHFailure)?.outcome ?? .other, auth: nil))
+            }
             throw error
         }
     }
@@ -116,12 +121,13 @@ public extension RDMachine {
             try await reach(timeout: timeout, background: background, visited: visited)
         }
         guard !candidates.isEmpty else {
-            throw SSHFailure(message: String(localized: "No identity to sign in with. Choose one for the server, or let an identity authenticate automatically.", bundle: .module), unreachable: false)
+            throw SSHFailure(message: String(localized: "No identity to sign in with. Choose one for the server, or let an identity authenticate automatically.", bundle: .module), unreachable: false, outcome: .noCredentials)
         }
         throw SSHFailure(
             message: ([String(localized: "Could not sign in to \(name.isEmpty ? remoteAddress : name).", bundle: .module)] + reasons).joined(separator: "\n"),
             unreachable: false,
-            outcome: reachedServer ? .authFailed : .other
+            // Without a server's answer, no identity had a key or password it could offer.
+            outcome: reachedServer ? .authFailed : .noCredentials
         )
     }
 
@@ -134,7 +140,9 @@ public extension RDMachine {
         } catch let SSHError.connectionFailed(reason, cause) {
             throw SSHFailure(message: transport.isWebSocket ? cloudflareReason(reason) : reason, unreachable: true, outcome: .init(cause))
         } catch let refusal as SSHWebSocketEndpoint.Refusal {
-            throw SSHFailure(message: cloudflareReason(refusal), unreachable: true)
+            throw SSHFailure(message: cloudflareReason(refusal), unreachable: true, outcome: .tunnelFailed)
+        } catch let failure as SSHFailure {
+            throw failure
         } catch {
             throw SSHFailure(message: SSHTransport.describe(error), unreachable: true, outcome: .init(SSHTransport.cause(of: error)))
         }
@@ -171,14 +179,14 @@ public extension RDMachine {
             do {
                 let start = ContinuousClock.now
                 let connection = try await SSHConnection.connect(configuration)
-                Telemetry.record(.connectLatency(.now - start))
+                if !background { Telemetry.record(.connectLatency(.now - start)) }
                 return connection
             } catch let error as SSHError {
                 switch error {
                 case let .unknownHostKey(key):
                     guard await HostKeyTrust.confirm(KnownHosts.shared.question(offering: key, host: host, port: port), background: background) else {
                         // Nothing mismatched: the person turned down a key never seen before.
-                        throw SSHFailure(message: String(localized: "The host key of \(host) was not trusted.", bundle: .module), unreachable: true)
+                        throw SSHFailure(message: String(localized: "The host key of \(host) was not trusted.", bundle: .module), unreachable: true, outcome: .hostKeyDeclined)
                     }
                     KnownHosts.shared.trust(key, host: host, port: port)
                 case let .hostKeyChanged(offered, _):
@@ -194,7 +202,7 @@ public extension RDMachine {
                     throw SSHFailure(message: error.localizedDescription, unreachable: true, outcome: error == .timedOut ? .timeout : .other)
                 }
             } catch let refusal as SSHWebSocketEndpoint.Refusal {
-                throw SSHFailure(message: cloudflareReason(refusal), unreachable: true)
+                throw SSHFailure(message: cloudflareReason(refusal), unreachable: true, outcome: .tunnelFailed)
             }
         }
     }
@@ -210,7 +218,7 @@ public extension RDMachine {
             }
             let host = Self.cloudflareHostname(remoteAddress)
             guard !host.isEmpty else {
-                throw SSHFailure(message: String(localized: "\"\(remoteAddress)\" is not a host name Cloudflare can serve.", bundle: .module), unreachable: true)
+                throw SSHFailure(message: String(localized: "\"\(remoteAddress)\" is not a host name Cloudflare can serve.", bundle: .module), unreachable: true, outcome: .tunnelFailed)
             }
             return .webSocket(SSHWebSocketEndpoint(host: host, headers: headers))
         case .uuRemote:
