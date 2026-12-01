@@ -32,12 +32,15 @@
 #   CODE_SIGN_IDENTITY    Certificate for the Mac app; "-" signs ad hoc, which
 #                         is only good for trying the script
 #   DERIVED_DATA_PATH     Build products directory (default: .build/DerivedData)
+#   RAYON_DISTRIBUTION    The channel telemetry reports (default: direct; the
+#                         nightly workflow sets nightly)
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-$ROOT_DIR/.build/DerivedData}"
 OUTPUT_DIR="$DERIVED_DATA_PATH/Release"
+export RAYON_DISTRIBUTION="${RAYON_DISTRIBUTION:-direct}"
 TARGET="${1:-all}"
 
 case "$TARGET" in
@@ -165,6 +168,7 @@ release_ios() {
         -destination 'generic/platform=iOS' \
         -derivedDataPath "$ios_data" \
         CODE_SIGNING_ALLOWED=NO \
+        RAYON_DISTRIBUTION="$RAYON_DISTRIBUTION" \
         build > "$OUTPUT_DIR/ios-build.log" 2>&1; then
         grep -E 'error:' "$OUTPUT_DIR/ios-build.log" | sort -u | head -20 >&2
         printf 'iOS build failed; the full log is %s\n' "$OUTPUT_DIR/ios-build.log" >&2
