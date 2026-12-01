@@ -122,7 +122,9 @@ describe("dashboard", () => {
     expect(data.appVersions).toEqual([{ name: "5.2.0", count: 14 }]);
     expect(data.platforms).toEqual([{ name: "macOS", count: 17 }]);
     expect(data.channels).toEqual([{ name: "appStore", count: 17 }]);
-    expect(data.metrics).toContainEqual({ metric: "language", bucket: "en", count: 17 });
+    expect(data.metrics).toContainEqual({ metric: "diagnostics", bucket: "crash", count: 17 });
+    // Only the four daily reports name a language, which stays under ten.
+    expect(data.metrics.some((r) => r.metric === "language")).toBe(false);
     expect(data.metrics.some((r) => r.metric === "usage.counts.terminalSessionsOpened")).toBe(false);
     // A crash item counts under its own app version, which all seventeen give as 5.2.0.
     expect(data.crashes).toEqual([
