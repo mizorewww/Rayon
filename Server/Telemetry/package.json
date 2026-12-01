@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
     "migrate:local": "wrangler d1 migrations apply rayon-telemetry --local",
     "migrate:remote": "cf d1 migrations apply 90d72dcf-b4c1-4bb8-8322-5ee7ae53757a --dir migrations",
     "deploy": "cf deploy"
@@ -17,6 +17,7 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.9.0",
     "@cloudflare/workers-types": "^5.20261127.1",
+    "@types/node": "18.19.130",
     "cf": "1.0.0-rc.6",
     "typescript": "^7.0.2",
     "vitest": "~4.1.0",

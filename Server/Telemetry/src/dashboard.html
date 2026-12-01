@@ -13,6 +13,7 @@
 :root {
   --background: #ffffff;
   --layer-01: #f4f4f4;
+  --layer-02: #ffffff;
   --layer-accent-01: #e0e0e0;
   --layer-hover-01: #e8e8e8;
   --border-subtle-01: #c6c6c6;
@@ -44,6 +45,7 @@
   :root {
     --background: #161616;
     --layer-01: #262626;
+    --layer-02: #393939;
     --layer-accent-01: #393939;
     --layer-hover-01: #333333;
     --border-subtle-01: #525252;
@@ -202,6 +204,11 @@ td { border-top: 1px solid var(--border-subtle-01); }
 td.right, th.right { text-align: right; font-variant-numeric: tabular-nums; }
 td.mono { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.32px; line-height: 16px; padding-top: 12px; padding-bottom: 12px; }
 td.mono span, .nowrap { white-space: nowrap; }
+.desc code { font-family: var(--font-mono); white-space: nowrap; background: var(--layer-02); padding: 0 4px; }
+/* A function name can be long; it wraps anywhere rather than widen the table. */
+td.mono .symbol, td.mono .detail { display: block; white-space: normal; }
+td.mono .symbol { color: var(--text-primary); overflow-wrap: anywhere; }
+td.mono .detail { margin-top: 4px; color: var(--text-secondary); }
 td .reach { display: inline-flex; align-items: center; gap: 12px; width: 100%; }
 td .meter { flex: 1; min-width: 96px; max-width: 320px; height: 8px; background: var(--layer-accent-01); }
 td .meter i { display: block; height: 8px; background: var(--chart-accent); }
@@ -749,8 +756,12 @@ function headline(data) {
   );
 }
 
-/** A signature's parts, kept whole so a line only breaks between them. */
-function describeSignature(signature) {
+/**
+ * A signature's parts, kept whole so a line only breaks between them. Once
+ * the crash is symbolicated, its function takes the first line and the
+ * frame's offset is left out.
+ */
+function describeSignature(signature, symbol) {
   const [kind, ...parts] = signature.split(" ");
   const out = [];
   let frame = false;
@@ -758,12 +769,16 @@ function describeSignature(signature) {
     if (parts[i] === "EXC") out.push(exceptionTypes[parts[++i]] || `EXC ${parts[i]}`);
     else if (parts[i] === "SIG") out.push(signals[parts[++i]] || `signal ${parts[i]}`);
     else if (/^[0-9A-F]{8}\+0x[0-9a-f]+$/.test(parts[i])) {
-      out.push(`app ${parts[i]}`);
+      if (!symbol) out.push(`app ${parts[i]}`);
       frame = true;
     } else out.push(parts[i]);
   }
   if (!frame) out.push(out.length || kind !== "crash" ? "no app frame" : "no exception or app frame");
-  return out.flatMap((text, i) => [i ? " · " : null, h("span", null, text)]);
+  const line = out.flatMap((text, i) => [i ? " · " : null, h("span", null, text)]);
+  if (!symbol) return line;
+  // A long name may break after a ".", "(" or ":", between its parts; <wbr> keeps a copied name whole.
+  const name = symbol.split(/(?<=[.(:])/).flatMap((piece, i) => (i ? [h("wbr"), piece] : [piece]));
+  return [h("span", { class: "symbol" }, name), line.length ? h("span", { class: "detail" }, ...line) : null];
 }
 
 /** Reports per 100 device-days, always with one decimal so rates line up. */
@@ -798,7 +813,7 @@ function stability(data) {
   const signatures = data.stability.signatures;
   const columns = [
     { title: "Kind", value: (r) => h("span", { class: `tag ${(kinds[r.kind] || [])[1] || ""}` }, (kinds[r.kind] || [r.kind])[0]) },
-    { title: "Signature", class: "mono", value: (r) => describeSignature(r.signature) },
+    { title: "Signature", class: "mono", value: (r) => describeSignature(r.signature, r.symbol) },
     { title: "Versions", class: "nowrap", value: (r) => r.versions.join(", ") },
     { title: "Reports", align: "right", value: (r) => int(r.reports) },
     { title: "Last seen", value: (r) => shortDay(r.lastDay) },
@@ -820,7 +835,7 @@ function stability(data) {
       tile(
         8,
         "Signatures",
-        "Most reports first. Kind, exception and the first frame in the app's own code, as its binary and offset.",
+        ["Most reports first. Kind, exception and the first frame in the app's own code, named once ", h("code", null, "make telemetry-crashes"), " has symbolicated it."],
         signatures.length ? table(columns, signatures.slice(0, shown)) : h("p", { class: "empty" }, "No crash or hang in this view."),
         signatures.length > shown
           ? h("details", { class: "figures" }, h("summary", null, `Show ${signatures.length - shown} more`), table(columns, signatures.slice(shown)))
