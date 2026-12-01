@@ -69,7 +69,12 @@ export interface Summary {
   };
   stability: {
     versions: { version: string; deviceDays: number; crashes: number; hangs: number }[];
-    signatures: { kind: string; signature: string; versions: string[]; reports: number; lastDay: string }[];
+    /**
+     * Items alike: by the function their first app frame is in once
+     * `make telemetry-crashes` has named it, by their signature before.
+     * `signature` is then the one with the most reports.
+     */
+    signatures: { kind: string; symbol: string | null; signature: string; versions: string[]; reports: number; lastDay: string }[];
   };
   connections: {
     attempted: number;
@@ -172,7 +177,7 @@ export async function summarize(run: Run, q: SummaryRequest, today = utcDay(Date
   const flagsFrom = earliest(q.from, addMonths(q.to, -2), addDays(mondayOf(q.to), -14));
   const dimension = (name: string, column: string) =>
     `SELECT day, '${name}' AS metric, ${column} AS bucket, SUM(count) AS count FROM base WHERE metric = 'reports' AND bucket = 'usage' GROUP BY 1, 3`;
-  const crashItems = `SELECT day, app_version, kind, signature, COALESCE(NULLIF(report, ''), 'row ' || id) AS report
+  const crashItems = `SELECT day, app_version, kind, signature, symbol, COALESCE(NULLIF(report, ''), 'row ' || id) AS report
                       FROM crashes WHERE day BETWEEN ?1 AND ?2 AND ${filtered}`;
 
   const [cellRows, optionRows, flagRows, versionCrashRows, signatureRows] = await run([
@@ -229,10 +234,10 @@ export async function summarize(run: Run, q: SummaryRequest, today = utcDay(Date
       sql: `WITH items AS (${crashItems}),
                  versions AS (SELECT day, app_version FROM items GROUP BY 1, 2 HAVING COUNT(DISTINCT report) >= ${minimum}),
                  cells AS (SELECT c.day, c.kind, c.signature, CASE WHEN v.day IS NULL THEN 'other' ELSE c.app_version END AS version,
-                                  COUNT(DISTINCT c.report) AS count
+                                  COUNT(DISTINCT c.report) AS count, MAX(c.symbol) AS symbol
                            FROM items c LEFT JOIN versions v ON v.day = c.day AND v.app_version = c.app_version
                            GROUP BY 1, 2, 3, 4 HAVING COUNT(DISTINCT c.report) >= ${minimum})
-            SELECT kind, signature, version, SUM(count) AS count, MAX(day) AS lastDay FROM cells GROUP BY 1, 2, 3`,
+            SELECT kind, signature, MAX(symbol) AS symbol, version, SUM(count) AS count, MAX(day) AS lastDay FROM cells GROUP BY 1, 2, 4`,
       params: view,
     },
   ]);
@@ -295,13 +300,16 @@ export async function summarize(run: Run, q: SummaryRequest, today = utcDay(Date
     crashesByVersion.set(version, entry);
   }
   const versionNames = new Set([...range.shares("dim.appVersion").map((s) => s.name), ...crashesByVersion.keys()]);
-  const signatures = new Map<string, Summary["stability"]["signatures"][number]>();
-  for (const row of signatureRows as { kind: string; signature: string; version: string; count: number; lastDay: string }[]) {
-    const key = `${row.kind}\0${row.signature}`;
-    const entry = signatures.get(key) ?? { kind: row.kind, signature: row.signature, versions: [], reports: 0, lastDay: row.lastDay };
-    entry.versions.push(row.version);
+  type SignatureRow = { kind: string; signature: string; symbol: string | null; version: string; count: number; lastDay: string };
+  type SignatureGroup = Summary["stability"]["signatures"][number] & { bySignature: Map<string, number> };
+  const signatures = new Map<string, SignatureGroup>();
+  for (const row of signatureRows as SignatureRow[]) {
+    const key = `${row.kind}\0${row.symbol === null ? `signature\0${row.signature}` : `symbol\0${row.symbol}`}`;
+    const entry: SignatureGroup = signatures.get(key) ?? { kind: row.kind, symbol: row.symbol, signature: row.signature, versions: [], reports: 0, lastDay: row.lastDay, bySignature: new Map() };
+    if (!entry.versions.includes(row.version)) entry.versions.push(row.version);
     entry.reports += row.count;
     entry.lastDay = latest(entry.lastDay, row.lastDay);
+    entry.bySignature.set(row.signature, (entry.bySignature.get(row.signature) ?? 0) + row.count);
     signatures.set(key, entry);
   }
 
@@ -364,7 +372,11 @@ export async function summarize(run: Run, q: SummaryRequest, today = utcDay(Date
         hangs: crashesByVersion.get(version)?.hangs ?? 0,
       })),
       signatures: [...signatures.values()]
-        .map((s) => ({ ...s, versions: s.versions.sort(byVersionDescending) }))
+        .map(({ bySignature, ...s }) => ({
+          ...s,
+          signature: [...bySignature].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+          versions: s.versions.sort(byVersionDescending),
+        }))
         .sort((a, b) => b.reports - a.reports || b.lastDay.localeCompare(a.lastDay)),
     },
     connections: {

@@ -231,7 +231,7 @@ describe("dashboard", () => {
     expect(data.options.versions).toEqual([{ name: "5.2.0", count: 14 }]);
     // A crash item counts under its own app version, which all seventeen give as 5.2.0.
     expect(data.stability.signatures).toEqual([
-      { kind: "crash", signature: "crash NSInvalidArgumentException EXC 1 SIG 11 70B89F27+0x285b8", versions: ["5.2.0"], reports: 17, lastDay: today() },
+      { kind: "crash", symbol: null, signature: "crash NSInvalidArgumentException EXC 1 SIG 11 70B89F27+0x285b8", versions: ["5.2.0"], reports: 17, lastDay: today() },
     ]);
     expect(data.stability.versions).toEqual([{ version: "5.2.0", deviceDays: 0, crashes: 17, hangs: 0 }]);
     expect(JSON.stringify(data)).not.toContain("callStacks");
@@ -306,7 +306,27 @@ describe("dashboard", () => {
       ),
     );
     const data = await summary("", await token());
-    expect(data.stability.signatures).toEqual([{ kind: "crash", signature: "crash SIG 11", versions: ["5.2.0"], reports: 10, lastDay: today() }]);
+    expect(data.stability.signatures).toEqual([{ kind: "crash", symbol: null, signature: "crash SIG 11", versions: ["5.2.0"], reports: 10, lastDay: today() }]);
+  });
+
+  it("groups crashes by the function they stopped in once it is named", async () => {
+    const insert = (version: string, signature: string, symbol: string | null, report: string) =>
+      env.DB.prepare(
+        "INSERT INTO crashes (day, channel, app_version, os_version, kind, signature, symbol, item, report) VALUES (?, 'appStore', ?, 'macOS 15.4', 'crash', ?, ?, '{}', ?)",
+      ).bind(today(), version, signature, symbol, report);
+    await env.DB.batch([
+      // One function, two builds: two signatures, one group.
+      insert("5.2.0", "crash SIG 11 70B89F27+0x285b8", "RDMachine.connect()", "a"),
+      insert("5.2.0", "crash SIG 11 70B89F27+0x285b8", "RDMachine.connect()", "b"),
+      insert("5.3.0", "crash SIG 11 1C2D3E4F+0x2860c", "RDMachine.connect()", "c"),
+      // Not named yet: its signature alone.
+      insert("5.3.0", "crash SIG 6 1C2D3E4F+0x1000", null, "d"),
+    ]);
+    const data = await summary("", await token());
+    expect(data.stability.signatures).toEqual([
+      { kind: "crash", symbol: "RDMachine.connect()", signature: "crash SIG 11 70B89F27+0x285b8", versions: ["5.3.0", "5.2.0"], reports: 3, lastDay: today() },
+      { kind: "crash", symbol: null, signature: "crash SIG 6 1C2D3E4F+0x1000", versions: ["5.3.0"], reports: 1, lastDay: today() },
+    ]);
   });
 
   it("checks the filters", async () => {

@@ -13,7 +13,7 @@ WORKSPACE := App.xcworkspace
 TEST_PACKAGES := $(patsubst %/Tests,%,$(wildcard Foundation/*/Tests))
 RESOLVED_PACKAGES := $(patsubst %/Package.resolved,%,$(wildcard Foundation/*/Package.resolved))
 
-.PHONY: help build build-macos build-ios test test-telemetry-server resolve scan-license sync-libraries check-localization sync-localization clean
+.PHONY: help build build-macos build-ios test test-telemetry-server telemetry-crashes resolve scan-license sync-libraries check-localization sync-localization clean
 
 help:
 	@echo "build         Build the Mac and iOS apps"
@@ -21,6 +21,8 @@ help:
 	@echo "build-ios     Build the iOS app for the simulator, signed ad hoc so the keychain works"
 	@echo "test          Check the privacy policies' Markdown and run the Swift package tests: $(notdir $(TEST_PACKAGES))"
 	@echo "test-telemetry-server  Typecheck and test the telemetry Worker in Server/Telemetry (needs bun)"
+	@echo "telemetry-crashes   Name the functions crash reports stopped in, from the builds' dSYMs, and list"
+	@echo "                    them by function (needs bun, cf and gh, signed in)"
 	@echo "resolve       Resolve the workspace's and the packages' dependencies"
 	@echo "scan-license  List the resolved dependencies; fail on any missing from Resources/LICENSE,"
 	@echo "              or when Resources/Libraries.json is out of date with it"
@@ -61,6 +63,10 @@ test:
 # Not part of `test`: it needs bun and downloads wrangler and workerd.
 test-telemetry-server:
 	cd Server/Telemetry && bun install --frozen-lockfile && bun run typecheck && bun run test
+
+# Reads the deployed database with `cf d1 query`, signed in as `cf` is.
+telemetry-crashes:
+	cd Server/Telemetry && bun scripts/crashes.ts $(ARGS)
 
 resolve:
 	xcodebuild -resolvePackageDependencies -workspace $(WORKSPACE) -scheme Rayon
