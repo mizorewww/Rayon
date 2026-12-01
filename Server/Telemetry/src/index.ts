@@ -38,19 +38,19 @@ interface NonceRow {
   snapshot: string | null;
 }
 
-/** One row per (metric, bucket) the report counts in. Zeros and false are left out: they follow from the totals. */
+/**
+ * One row per (metric, bucket) the report counts in. Zeros and false are left
+ * out, as they follow from the totals, except MetricKit's steps, where 0 is
+ * the lowest step rather than nothing. Who reports (level, device class,
+ * language, region) comes from daily reports only, so a crash report does not
+ * count its device a second time that day.
+ */
 function metrics(r: Report): [string, string][] {
-  const rows: [string, string][] = [
-    ["reports", r.usage ? "usage" : "diagnostics"],
-    ["level", String(r.level)],
-    ["deviceClass", r.deviceClass],
-    ["language", r.language],
-    ["regionGroup", r.regionGroup],
-  ];
-  const walk = (prefix: string, value: unknown) => {
+  const rows: [string, string][] = [["reports", r.usage ? "usage" : "diagnostics"]];
+  const walk = (prefix: string, value: unknown, keepZero = false) => {
     if (typeof value === "object" && value !== null) {
-      for (const [key, inner] of Object.entries(value)) walk(`${prefix}.${key}`, inner);
-    } else if (typeof value === "number" && value !== 0) {
+      for (const [key, inner] of Object.entries(value)) walk(`${prefix}.${key}`, inner, keepZero || key === "metrics");
+    } else if (typeof value === "number" && (value !== 0 || keepZero)) {
       rows.push([prefix, String(value)]);
     } else if (value === true) {
       rows.push([prefix, "true"]);
@@ -58,11 +58,28 @@ function metrics(r: Report): [string, string][] {
       rows.push([prefix, value]);
     }
   };
-  if (r.usage) walk("usage", r.usage);
+  if (r.usage) {
+    rows.push(
+      ["schema", String(r.schema)],
+      ["level", String(r.level)],
+      ["deviceClass", r.deviceClass],
+      ["language", r.language],
+      ["regionGroup", r.regionGroup],
+      ...derived(r.usage),
+    );
+    walk("usage", r.usage);
+  }
   if (r.detail) walk("detail", r.detail);
   for (const d of r.diagnostics) rows.push(["diagnostics", d.kind]);
   rows.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
   return rows;
+}
+
+/** What only the whole report can tell, worked out before it is folded into separate counts. */
+function derived(usage: NonNullable<Report["usage"]>): [string, string][] {
+  const any = (counts: Record<string, number>) => Object.values(counts).some((n) => n > 0);
+  // An engaged day: the app was used for something, not only left open (the menu bar keeps it running).
+  return any(usage.counts) || any(usage.portForwardsStarted) ? [["derived.engaged", "true"]] : [];
 }
 
 function diffSnapshots(prev: NonceSnapshot, next: NonceSnapshot) {

@@ -73,6 +73,34 @@ describe("ingest", () => {
     expect(crashes.results).toEqual([{ channel: "appStore" }, { channel: "testFlight" }]);
   });
 
+  it("tells an engaged day from a day the app was only open", async () => {
+    const open = withNonce(samples[0], 6);
+    for (const counts of [open.usage!.counts, open.usage!.portForwardsStarted] as Record<string, number>[]) {
+      for (const key of Object.keys(counts)) counts[key] = 0;
+    }
+    const forwarding = clone(open);
+    forwarding.nonce = withNonce(samples[0], 7).nonce;
+    forwarding.usage!.portForwardsStarted.dynamic = 1;
+    expect((await post({ reports: [samples[0], open, forwarding] })).status).toBe(200);
+    const sum = async (metric: string, bucket: string) =>
+      (await env.DB.prepare("SELECT SUM(count) AS n FROM aggregates WHERE metric = ? AND bucket = ?").bind(metric, bucket).first<{ n: number }>())?.n;
+    expect(await sum("reports", "usage")).toBe(3);
+    expect(await sum("derived.engaged", "true")).toBe(2);
+    expect(await sum("schema", "1")).toBe(3);
+  });
+
+  it("counts who reports from daily reports only and keeps MetricKit's lowest step", async () => {
+    expect((await post({ reports: [samples[0], samples[1]] })).status).toBe(200);
+    const sum = async (metric: string, bucket: string) =>
+      (await env.DB.prepare("SELECT SUM(count) AS n FROM aggregates WHERE metric = ? AND bucket = ?").bind(metric, bucket).first<{ n: number }>())?.n;
+    expect(await sum("reports", "diagnostics")).toBe(1);
+    expect(await sum("language", "en")).toBe(1);
+    expect(await sum("deviceClass", "mac-appleSilicon")).toBe(1);
+    expect(await sum("diagnostics", "crash")).toBe(2);
+    // The sample's disk writes stayed under the first step of 50 MB.
+    expect(await sum("detail.metrics.diskWrites", "0")).toBe(1);
+  });
+
   it("counts a retried report once", async () => {
     await post({ reports: [samples[0]] });
     await post({ reports: [samples[0]] });
@@ -235,7 +263,7 @@ describe("ingest", () => {
   });
 
   it.each(["ja", "fr", "es"])("takes the language %s", async (language) => {
-    const r = clone(samples[1]) as Sample;
+    const r = clone(samples[0]) as Sample;
     r.language = language;
     expect((await post({ reports: [r] })).status).toBe(200);
     expect(await env.DB.prepare("SELECT bucket FROM aggregates WHERE metric = 'language'").first()).toEqual({ bucket: language });
