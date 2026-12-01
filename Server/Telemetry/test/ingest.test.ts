@@ -59,6 +59,20 @@ describe("ingest", () => {
     for (const leaked of ["203.0.113.77", "198.51.100.4", "secret-agent", "Mozilla"]) expect(stored).not.toContain(leaked);
   });
 
+  it("files every aggregate and crash item under the report's channel", async () => {
+    const testFlight = withNonce(samples[0], 5);
+    testFlight.channel = "testFlight";
+    expect((await post({ reports: [testFlight, samples[1]] })).status).toBe(200);
+    const reports = await env.DB.prepare("SELECT channel, SUM(count) AS n FROM aggregates WHERE metric = 'reports' GROUP BY channel ORDER BY channel").all();
+    expect(reports.results).toEqual([
+      { channel: "appStore", n: 1 },
+      { channel: "testFlight", n: 1 },
+    ]);
+    expect(await env.DB.prepare("SELECT 1 FROM aggregates WHERE metric = 'channel'").first()).toBeNull();
+    const crashes = await env.DB.prepare("SELECT DISTINCT channel FROM crashes ORDER BY channel").all();
+    expect(crashes.results).toEqual([{ channel: "appStore" }, { channel: "testFlight" }]);
+  });
+
   it("counts a retried report once", async () => {
     await post({ reports: [samples[0]] });
     await post({ reports: [samples[0]] });
@@ -251,10 +265,10 @@ describe("read", () => {
 
     const response = await read("/v1/aggregates");
     expect(response.status).toBe(200);
-    const { rows } = (await response.json()) as { rows: { appVersion: string; metric: string; bucket: string; count: number }[] };
+    const { rows } = (await response.json()) as { rows: { channel: string; appVersion: string; metric: string; bucket: string; count: number }[] };
     expect(rows.every((r) => r.count >= 10)).toBe(true);
     // Nine reports of 5.2.0 and one of 4.9.0: neither version reaches ten, so both fold into "other".
-    expect(rows.find((r) => r.metric === "reports")).toMatchObject({ appVersion: "other", bucket: "usage", count: 10 });
+    expect(rows.find((r) => r.metric === "reports")).toMatchObject({ channel: "appStore", appVersion: "other", bucket: "usage", count: 10 });
     expect(rows.some((r) => r.metric === "usage.counts.editorOpened" && r.bucket === "101")).toBe(false);
 
     // Passing ?min=1 reveals single-report cells when explicitly requested.
@@ -279,7 +293,7 @@ describe("read", () => {
 describe("retention", () => {
   it("deletes crash items after 90 days and old nonces", async () => {
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO crashes (day, app_version, os_version, kind, item) VALUES ('2000-01-01', '1.0.0', 'macOS 15.0', 'crash', '{}')"),
+      env.DB.prepare("INSERT INTO crashes (day, channel, app_version, os_version, kind, item) VALUES ('2000-01-01', 'direct', '1.0.0', 'macOS 15.0', 'crash', '{}')"),
       env.DB.prepare("INSERT INTO nonces (nonce, day) VALUES ('old', '2000-01-01')"),
     ]);
     await post({ reports: [samples[1]] });

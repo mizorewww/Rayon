@@ -345,7 +345,7 @@ function render(data) {
     barList("Device class", named("deviceClass"), total, null, suppressed),
     barList("Language", named("language"), total, null, suppressed),
     barList("Region group", named("regionGroup"), total, null, suppressed),
-    barList("Channel", named("channel"), total, null, suppressed),
+    barList("Channel", data.channels, total, null, suppressed),
     barList("Telemetry level", named("level").map((r) => ({ name: "Level " + r.name, count: r.count })), total, null, suppressed),
   );
 

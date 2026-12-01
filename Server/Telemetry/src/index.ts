@@ -26,6 +26,7 @@ const utcDay = (date = new Date()) => date.toISOString().slice(0, 10);
 const daysAgo = (days: number) => utcDay(new Date(Date.now() - days * 86_400_000));
 
 interface NonceSnapshot {
+  channel: string;
   appVersion: string;
   os: string;
   rows: [string, string][];
@@ -42,7 +43,6 @@ function metrics(r: Report): [string, string][] {
   const rows: [string, string][] = [
     ["reports", r.usage ? "usage" : "diagnostics"],
     ["level", String(r.level)],
-    ["channel", r.channel],
     ["deviceClass", r.deviceClass],
     ["language", r.language],
     ["regionGroup", r.regionGroup],
@@ -66,18 +66,20 @@ function metrics(r: Report): [string, string][] {
 }
 
 function diffSnapshots(prev: NonceSnapshot, next: NonceSnapshot) {
-  const changes = new Map<string, { appVersion: string; os: string; metric: string; bucket: string; delta: number }>();
-  const add = (appVersion: string, os: string, metric: string, bucket: string, delta: number) => {
-    const key = `${appVersion}\0${os}\0${metric}\0${bucket}`;
+  type Change = { channel: string; appVersion: string; os: string; metric: string; bucket: string; delta: number };
+  const changes = new Map<string, Change>();
+  const add = (snapshot: NonceSnapshot, metric: string, bucket: string, delta: number) => {
+    const { channel, appVersion, os } = snapshot;
+    const key = `${channel}\0${appVersion}\0${os}\0${metric}\0${bucket}`;
     const entry = changes.get(key);
     if (entry) {
       entry.delta += delta;
     } else {
-      changes.set(key, { appVersion, os, metric, bucket, delta });
+      changes.set(key, { channel, appVersion, os, metric, bucket, delta });
     }
   };
-  for (const [metric, bucket] of prev.rows) add(prev.appVersion, prev.os, metric, bucket, -1);
-  for (const [metric, bucket] of next.rows) add(next.appVersion, next.os, metric, bucket, 1);
+  for (const [metric, bucket] of prev.rows) add(prev, metric, bucket, -1);
+  for (const [metric, bucket] of next.rows) add(next, metric, bucket, 1);
   return [...changes.values()].filter((c) => c.delta !== 0);
 }
 
@@ -115,20 +117,20 @@ async function ingest(request: Request, env: Env): Promise<Response> {
   const unseen = "WHERE NOT EXISTS (SELECT 1 FROM nonces WHERE nonce = ?)";
   const matchingSnapshot = "EXISTS (SELECT 1 FROM nonces WHERE nonce = ? AND snapshot = ?)";
   const insertInitial = env.DB.prepare(
-    `INSERT INTO aggregates (day, app_version, os_version, metric, bucket, count) SELECT ?, ?, ?, ?, ?, 1 ${unseen}
-     ON CONFLICT (day, app_version, os_version, metric, bucket) DO UPDATE SET count = count + 1`,
+    `INSERT INTO aggregates (day, channel, app_version, os_version, metric, bucket, count) SELECT ?, ?, ?, ?, ?, ?, 1 ${unseen}
+     ON CONFLICT (day, channel, app_version, os_version, metric, bucket) DO UPDATE SET count = count + 1`,
   );
   const insertCrash = env.DB.prepare(
-    `INSERT INTO crashes (day, app_version, os_version, kind, signature, item, report) SELECT ?, ?, ?, ?, ?, ?, ? ${unseen}`,
+    `INSERT INTO crashes (day, channel, app_version, os_version, kind, signature, item, report) SELECT ?, ?, ?, ?, ?, ?, ?, ? ${unseen}`,
   );
   const claimNonce = env.DB.prepare("INSERT INTO nonces (nonce, day, snapshot) VALUES (?, ?, ?) ON CONFLICT DO NOTHING");
   const addDelta = env.DB.prepare(
-    `INSERT INTO aggregates (day, app_version, os_version, metric, bucket, count) SELECT ?, ?, ?, ?, ?, ? WHERE ${matchingSnapshot}
-     ON CONFLICT (day, app_version, os_version, metric, bucket) DO UPDATE SET count = count + excluded.count`,
+    `INSERT INTO aggregates (day, channel, app_version, os_version, metric, bucket, count) SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${matchingSnapshot}
+     ON CONFLICT (day, channel, app_version, os_version, metric, bucket) DO UPDATE SET count = count + excluded.count`,
   );
   const subDelta = env.DB.prepare(
     `UPDATE aggregates SET count = count + ?
-     WHERE day = ? AND app_version = ? AND os_version = ? AND metric = ? AND bucket = ? AND ${matchingSnapshot}`,
+     WHERE day = ? AND channel = ? AND app_version = ? AND os_version = ? AND metric = ? AND bucket = ? AND ${matchingSnapshot}`,
   );
   const cleanZeroed = env.DB.prepare("DELETE FROM aggregates WHERE day = ? AND count <= 0");
   const updateSnapshot = env.DB.prepare("UPDATE nonces SET snapshot = ? WHERE nonce = ? AND snapshot = ?");
@@ -143,25 +145,25 @@ async function ingest(request: Request, env: Env): Promise<Response> {
     if (!r.usage) {
       if (existing) continue;
       const id = crypto.randomUUID();
-      for (const [metric, bucket] of rows) statements.push(insertInitial.bind(today, r.appVersion, os, metric, bucket, nonce));
+      for (const [metric, bucket] of rows) statements.push(insertInitial.bind(today, r.channel, r.appVersion, os, metric, bucket, nonce));
       for (const d of r.diagnostics) {
         const osVersion = d.osVersion ? `${r.platform} ${d.osVersion}` : os;
-        statements.push(insertCrash.bind(today, d.appVersion ?? r.appVersion, osVersion, d.kind, signature(d), JSON.stringify(d), id, nonce));
+        statements.push(insertCrash.bind(today, r.channel, d.appVersion ?? r.appVersion, osVersion, d.kind, signature(d), JSON.stringify(d), id, nonce));
       }
       statements.push(claimNonce.bind(nonce, today, null));
       knownNonces.set(nonce, { day: today, snapshot: null });
       continue;
     }
 
-    const next: NonceSnapshot = { appVersion: r.appVersion, os, rows };
+    const next: NonceSnapshot = { channel: r.channel, appVersion: r.appVersion, os, rows };
     const nextJson = JSON.stringify(next);
 
     if (!existing) {
       const id = crypto.randomUUID();
-      for (const [metric, bucket] of rows) statements.push(insertInitial.bind(today, r.appVersion, os, metric, bucket, nonce));
+      for (const [metric, bucket] of rows) statements.push(insertInitial.bind(today, r.channel, r.appVersion, os, metric, bucket, nonce));
       for (const d of r.diagnostics) {
         const osVersion = d.osVersion ? `${r.platform} ${d.osVersion}` : os;
-        statements.push(insertCrash.bind(today, d.appVersion ?? r.appVersion, osVersion, d.kind, signature(d), JSON.stringify(d), id, nonce));
+        statements.push(insertCrash.bind(today, r.channel, d.appVersion ?? r.appVersion, osVersion, d.kind, signature(d), JSON.stringify(d), id, nonce));
       }
       statements.push(claimNonce.bind(nonce, today, nextJson));
       knownNonces.set(nonce, { day: today, snapshot: nextJson });
@@ -182,10 +184,10 @@ async function ingest(request: Request, env: Env): Promise<Response> {
     let decremented = false;
     for (const c of changes) {
       if (c.delta > 0) {
-        statements.push(addDelta.bind(existing.day, c.appVersion, c.os, c.metric, c.bucket, c.delta, nonce, existing.snapshot));
+        statements.push(addDelta.bind(existing.day, c.channel, c.appVersion, c.os, c.metric, c.bucket, c.delta, nonce, existing.snapshot));
       } else {
         decremented = true;
-        statements.push(subDelta.bind(c.delta, existing.day, c.appVersion, c.os, c.metric, c.bucket, nonce, existing.snapshot));
+        statements.push(subDelta.bind(c.delta, existing.day, c.channel, c.appVersion, c.os, c.metric, c.bucket, nonce, existing.snapshot));
       }
     }
     if (decremented) statements.push(cleanZeroed.bind(existing.day));
@@ -213,13 +215,13 @@ async function aggregates(url: URL, env: Env): Promise<Response> {
   const { results } = await env.DB.prepare(
     `WITH apps AS (SELECT app_version FROM aggregates WHERE metric = 'reports' AND day BETWEEN ?1 AND ?2 GROUP BY app_version HAVING SUM(count) >= ?3),
           systems AS (SELECT os_version FROM aggregates WHERE metric = 'reports' AND day BETWEEN ?1 AND ?2 GROUP BY os_version HAVING SUM(count) >= ?3)
-     SELECT day,
+     SELECT day, channel,
             CASE WHEN app_version IN (SELECT app_version FROM apps) THEN app_version ELSE 'other' END AS appVersion,
             CASE WHEN os_version IN (SELECT os_version FROM systems) THEN os_version ELSE 'other' END AS osVersion,
             metric, bucket, SUM(count) AS count
      FROM aggregates WHERE day BETWEEN ?1 AND ?2
-     GROUP BY 1, 2, 3, 4, 5 HAVING SUM(count) >= ?3
-     ORDER BY day, metric, bucket, appVersion, osVersion`,
+     GROUP BY 1, 2, 3, 4, 5, 6 HAVING SUM(count) >= ?3
+     ORDER BY day, channel, metric, bucket, appVersion, osVersion`,
   )
     .bind(from, to, min)
     .all();
@@ -230,7 +232,7 @@ async function crashes(url: URL, env: Env): Promise<Response> {
   const from = url.searchParams.get("from") ?? daysAgo(7);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return json({ error: "from is YYYY-MM-DD" }, 400);
   const { results } = await env.DB.prepare(
-    "SELECT day, app_version AS appVersion, os_version AS osVersion, kind, item FROM crashes WHERE day >= ? ORDER BY id LIMIT 1000",
+    "SELECT day, channel, app_version AS appVersion, os_version AS osVersion, kind, item FROM crashes WHERE day >= ? ORDER BY id LIMIT 1000",
   )
     .bind(from)
     .all<{ item: string }>();

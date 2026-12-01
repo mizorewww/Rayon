@@ -114,13 +114,14 @@ describe("dashboard", () => {
     const data = (await response.json()) as Record<string, { count: number; [key: string]: unknown }[]> & { viewer: string; minimumCount: number };
     expect(data.viewer).toBe("admin@example.com");
     expect(data.minimumCount).toBe(10);
-    for (const key of ["daily", "metrics", "appVersions", "osVersions", "platforms", "crashes"]) {
+    for (const key of ["daily", "metrics", "appVersions", "osVersions", "platforms", "channels", "crashes"]) {
       expect(data[key].every((r) => r.count >= 10)).toBe(true);
     }
     expect(data.daily).toEqual([expect.objectContaining({ bucket: "diagnostics", count: 13 })]);
     // 5.2.0 reaches ten reports; 4.9.0 has three and folds into other, which stays under ten.
     expect(data.appVersions).toEqual([{ name: "5.2.0", count: 14 }]);
     expect(data.platforms).toEqual([{ name: "macOS", count: 17 }]);
+    expect(data.channels).toEqual([{ name: "appStore", count: 17 }]);
     expect(data.metrics).toContainEqual({ metric: "language", bucket: "en", count: 17 });
     expect(data.metrics.some((r) => r.metric === "usage.counts.terminalSessionsOpened")).toBe(false);
     // A crash item counts under its own app version, which all seventeen give as 5.2.0.
@@ -138,7 +139,7 @@ describe("dashboard", () => {
     const statements: D1PreparedStatement[] = [];
     const cell = (day: string, app: string, metric: string, bucket: string, count: number) =>
       statements.push(
-        env.DB.prepare("INSERT INTO aggregates VALUES (?, ?, 'macOS 15.4', ?, ?, ?)").bind(day, app, metric, bucket, count),
+        env.DB.prepare("INSERT INTO aggregates VALUES (?, 'direct', ?, 'macOS 15.4', ?, ?, ?)").bind(day, app, metric, bucket, count),
       );
     const crash = (day: string, report: string) =>
       statements.push(
