@@ -9,15 +9,22 @@
     "appStore",
     "direct",
     "testFlight",
+    "nightly",
+    "development",
     "debug"
   ],
   "connectionOutcome" : [
     "success",
     "authFailed",
+    "noCredentials",
     "timeout",
     "refused",
-    "hostKeyMismatch",
     "dnsFailed",
+    "closed",
+    "hostKeyMismatch",
+    "hostKeyDeclined",
+    "negotiationFailed",
+    "tunnelFailed",
     "other"
   ],
   "countBucket" : [
@@ -186,6 +193,13 @@
     "dyld",
     "libsystem",
     "objc",
+    "tcc",
     "other"
+  ],
+  "transport" : [
+    "direct",
+    "proxyJump",
+    "cloudflareAccess",
+    "uuRemote"
   ]
 }

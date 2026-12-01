@@ -27,8 +27,8 @@ public enum TelemetryLevel: Int, Codable, CaseIterable, Comparable, Sendable {
         switch self {
         case .off: String(localized: "Nothing is sent.", bundle: .module)
         case .crashReports: String(localized: "Crash and hang reports, without your hosts, names or terminal content.", bundle: .module)
-        case .usage: String(localized: "Also a daily count of which features are used. No identifier, no IP address kept.", bundle: .module)
-        case .detailed: String(localized: "Also performance timings and protocol details, on some days.", bundle: .module)
+        case .usage: String(localized: "Also a daily count of which features are used, how connections ended and how the app performed. No identifier, no IP address kept.", bundle: .module)
+        case .detailed: String(localized: "Also which operating system family the servers you monitor run, such as Linux or BSD.", bundle: .module)
         }
     }
 }

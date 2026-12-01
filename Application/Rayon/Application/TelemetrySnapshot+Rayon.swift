@@ -19,7 +19,8 @@ extension TelemetrySnapshot {
         case .all: .all
         }
         return TelemetrySnapshot(
-            savedHosts: store.machines.count,
+            savedHosts: Dictionary(grouping: store.machines, by: \.transport.telemetryTransport).mapValues(\.count),
+            menuBarServers: AppSettings.menuBarServers.value.filter { store.machine($0) != nil }.count,
             identities: store.identities.count,
             keyTypes: Set(store.identities.compactMap(\.telemetryKeyType)),
             iCloudSyncEnabled: CloudSyncModel.shared.preferences.isOn,

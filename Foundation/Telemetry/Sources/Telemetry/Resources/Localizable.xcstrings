@@ -1,70 +1,70 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Also a daily count of which features are used. No identifier, no IP address kept." : {
+    "Also a daily count of which features are used, how connections ended and how the app performed. No identifier, no IP address kept." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También un recuento diario de las funciones que se usan. No se guarda ningún identificador ni dirección IP."
+            "value" : "También un recuento diario de las funciones que se usan, de cómo terminaron las conexiones y del rendimiento de la app. No se guarda ningún identificador ni dirección IP."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ainsi qu’un compteur quotidien des fonctions utilisées. Aucun identifiant, aucune adresse IP conservée."
+            "value" : "Ainsi qu’un compteur quotidien des fonctions utilisées, de l’issue des connexions et des performances de l’app. Aucun identifiant, aucune adresse IP conservée."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用された機能の日ごとの件数も送信します。識別子や IP アドレスは保持しません。"
+            "value" : "使用された機能、接続の結果、アプリのパフォーマンスの日ごとの集計も送信します。識別子や IP アドレスは保持しません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另外还会发送每日的功能使用计数。不保留任何标识符或 IP 地址。"
+            "value" : "另外还会发送每日的功能使用计数、连接结果和应用性能。不保留任何标识符或 IP 地址。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另外還會發送每日的功能使用計數。不保留任何識別符號或 IP 位址。"
+            "value" : "另外還會發送每日的功能使用計數、連線結果和 App 效能。不保留任何識別符號或 IP 位址。"
           }
         }
       }
     },
-    "Also performance timings and protocol details, on some days." : {
+    "Also which operating system family the servers you monitor run, such as Linux or BSD." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También tiempos de rendimiento y detalles del protocolo, algunos días."
+            "value" : "También qué familia de sistema operativo usan los servidores que supervisas, como Linux o BSD."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ainsi que, certains jours, des mesures de performance et des détails de protocole."
+            "value" : "Ainsi que la famille de système d’exploitation des serveurs que vous surveillez, comme Linux ou BSD."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一部の日にはパフォーマンスの計測値とプロトコルの詳細も送信します。"
+            "value" : "監視しているサーバーの OS の種類（Linux や BSD など）も送信します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另外还会在部分日期发送性能计时和协议详情。"
+            "value" : "另外还会发送你监控的服务器所用的操作系统类别，例如 Linux 或 BSD。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另外還會在部分日期傳送效能計時和協議詳情。"
+            "value" : "另外還會傳送你監控的伺服器所用的作業系統類別，例如 Linux 或 BSD。"
           }
         }
       }

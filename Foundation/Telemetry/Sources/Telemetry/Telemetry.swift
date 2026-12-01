@@ -60,14 +60,11 @@ public final class Telemetry {
     /// Shown once, inline, after the region is known.
     public var showsNotice: Bool { region != nil && !noticeShown }
 
-    /// Debug builds and preview runs queue reports but never send them.
+    /// Only builds the release scripts made send what they queue; debug and
+    /// development builds and preview runs keep it on the device.
     public nonisolated static var sendingAllowed: Bool {
-        #if DEBUG
-            return false
-        #else
-            let preview = ProcessInfo.processInfo.environment.keys.contains { $0.hasPrefix("RAYON_PREVIEW_") }
-            return !preview
-        #endif
+        let preview = ProcessInfo.processInfo.environment.keys.contains { $0.hasPrefix("RAYON_PREVIEW_") }
+        return TelemetryEnvironment.distribution.isSent && !preview
     }
 
     /// Starts with the stored choice; `save` keeps every later change.

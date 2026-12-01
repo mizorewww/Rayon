@@ -28,14 +28,13 @@ final class CollectorTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func collector(level: TelemetryLevel, detailed: Bool = false) async -> TelemetryCollector {
+    private func collector(level: TelemetryLevel) async -> TelemetryCollector {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubProtocol.self]
         let collector = TelemetryCollector(
             root: root,
             sender: TelemetrySender(endpoint: URL(string: "https://telemetry.test/v1/reports")!, configuration: configuration),
             now: { [clock] in clock.date },
-            coinFlip: { detailed },
             initialSyncDelay: .seconds(3600),
             debounceSyncDelay: .seconds(3600)
         )
@@ -43,16 +42,29 @@ final class CollectorTests: XCTestCase {
         return collector
     }
 
-    private func nextDay() { clock.date += 86400 }
+    private func nextDay(_ count: Int = 1) { clock.date += Double(86400 * count) }
+
+    /// The report the day before today queued when today began.
+    private func finishedDay(_ collector: TelemetryCollector) async throws -> TelemetryReport.Usage {
+        await collector.rollOver(snapshot: .empty)
+        let pending = await collector.pending()
+        return try XCTUnwrap(pending.last?.usage)
+    }
 
     func testAFinishedDayBecomesOneBucketedReport() async throws {
         let collector = await collector(level: .usage)
-        await collector.rollOver(snapshot: TelemetrySnapshot(savedHosts: 7, identities: 1, keyTypes: [.ed25519], iCloudSyncEnabled: true, customTheme: false, redactionMode: .none))
+        let snapshot = TelemetrySnapshot(
+            savedHosts: [.direct: 7, .uuRemote: 1], menuBarServers: 2, identities: 1, keyTypes: [.ed25519],
+            iCloudSyncEnabled: true, customTheme: false, redactionMode: .none
+        )
+        await collector.rollOver(snapshot: snapshot)
         for _ in 0 ..< 3 { await collector.record(.feature(.terminalSessionsOpened)) }
-        await collector.record(.connection(.success, auth: .publicKey))
-        await collector.record(.connection(.timeout, auth: nil))
+        await collector.record(.connection(.direct, .success, auth: .publicKey))
+        await collector.record(.connection(.direct, .timeout, auth: nil))
+        await collector.record(.connection(.cloudflareAccess, .tunnelFailed, auth: nil))
         await collector.record(.portForwardStarted(.dynamic))
         await collector.record(.connectLatency(.milliseconds(80)))
+        await collector.recordMetrics(.init(launchMilliseconds: 420, hangMilliseconds: nil, peakMemoryMegabytes: 380, cpuSeconds: nil, diskWriteMegabytes: nil))
         let before = await collector.pending()
         XCTAssertEqual(before.count, 0)
 
@@ -63,37 +75,98 @@ final class CollectorTests: XCTestCase {
         let usage = try XCTUnwrap(reports.first?.usage)
         XCTAssertEqual(usage.counts[.terminalSessionsOpened], .few)
         XCTAssertEqual(usage.counts[.editorOpened], .zero)
-        XCTAssertEqual(usage.connectionOutcome[.success], .one)
-        XCTAssertEqual(usage.connectionOutcome[.timeout], .one)
+        XCTAssertEqual(usage.connections[.direct]?[.success], .one)
+        XCTAssertEqual(usage.connections[.direct]?[.timeout], .one)
+        XCTAssertEqual(usage.connections[.cloudflareAccess]?[.tunnelFailed], .one)
+        XCTAssertEqual(usage.connections[.proxyJump]?[.success], .zero, "every transport and outcome is in the report")
         XCTAssertEqual(usage.portForwardsStarted[.dynamic], .one)
         XCTAssertEqual(usage.authMethodUsed[.publicKey], true)
         XCTAssertEqual(usage.authMethodUsed[.password], false)
-        XCTAssertEqual(usage.savedHosts, .some)
+        XCTAssertEqual(usage.savedHosts[.direct], .some)
+        XCTAssertEqual(usage.savedHosts[.uuRemote], .one)
+        XCTAssertEqual(usage.savedHosts[.proxyJump], .zero)
+        XCTAssertEqual(usage.menuBarServers, .few)
         XCTAssertEqual(usage.keyTypes[.ed25519], true)
         XCTAssertEqual(usage.activeDaysLast28, .one)
+        XCTAssertEqual(usage.connectLatency[.under100ms], .one, "level 2 sends sign-in times")
+        XCTAssertEqual(usage.metrics?.launchTime, 300, "and MetricKit's day, every day")
+        XCTAssertEqual(usage.metrics?.peakMemory, 250)
         XCTAssertNil(reports.first?.detail, "level 2 sends no detail")
     }
 
-    func testLevelThreeAddsDetailOnlyOnSampledDays() async throws {
-        let sampled = await collector(level: .detailed, detailed: true)
-        await sampled.rollOver(snapshot: .empty)
-        await sampled.record(.connectLatency(.milliseconds(450)))
-        await sampled.record(.remoteOS(.linux))
+    func testLevelThreeAddsRemoteSystems() async throws {
+        let detailed = await collector(level: .detailed)
+        await detailed.rollOver(snapshot: .empty)
+        await detailed.record(.remoteOS(.linux))
         nextDay()
-        await sampled.rollOver(snapshot: .empty)
-        let detail = await sampled.pending().first?.detail
-        XCTAssertEqual(detail?.connectLatency[.under1s], .one)
+        await detailed.rollOver(snapshot: .empty)
+        let detail = await detailed.pending().first?.detail
         XCTAssertEqual(detail?.remoteOSFamily[.linux], .one)
 
         try? FileManager.default.removeItem(at: root)
-        let unsampled = await collector(level: .detailed, detailed: false)
-        await unsampled.rollOver(snapshot: .empty)
-        await unsampled.record(.connectLatency(.milliseconds(450)))
+        let usage = await collector(level: .usage)
+        await usage.rollOver(snapshot: .empty)
+        await usage.record(.remoteOS(.linux))
         nextDay()
-        await unsampled.rollOver(snapshot: .empty)
-        let report = await unsampled.pending().first
-        XCTAssertNotNil(report?.usage)
+        await usage.rollOver(snapshot: .empty)
+        let report = await usage.pending().first
         XCTAssertNil(report?.detail)
+    }
+
+    /// The clock starts on a Thursday or a Friday, depending on the time
+    /// zone the tests run in; three days after the next day is in the next week.
+    func testEngagedDaysAreFirstOfTheirWeekMonthAndEverOnce() async throws {
+        let collector = await collector(level: .usage)
+        await collector.rollOver(snapshot: .empty)
+        await collector.record(.feature(.terminalSessionsOpened))
+        nextDay()
+        var usage = try await finishedDay(collector)
+        XCTAssertEqual([usage.firstDayOfWeek, usage.firstDayOfMonth, usage.firstDayEver], [true, true, true])
+
+        await collector.record(.portForwardStarted(.local))
+        nextDay()
+        usage = try await finishedDay(collector)
+        XCTAssertEqual([usage.firstDayOfWeek, usage.firstDayOfMonth, usage.firstDayEver], [false, false, false], "same week and month")
+
+        nextDay(3)
+        await collector.rollOver(snapshot: .empty)
+        nextDay()
+        usage = try await finishedDay(collector)
+        XCTAssertEqual([usage.firstDayOfWeek, usage.firstDayOfMonth, usage.firstDayEver], [false, false, false], "a day the app only ran is not engaged")
+
+        await collector.record(.feature(.sftpBrowsed))
+        nextDay()
+        usage = try await finishedDay(collector)
+        XCTAssertEqual([usage.firstDayOfWeek, usage.firstDayOfMonth, usage.firstDayEver], [true, false, false], "a new week")
+    }
+
+    func testADeviceThatRanUnderAnEarlierVersionIsNotNew() async throws {
+        // Active days with no engaged days yet: the app ran before this version.
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try JSONEncoder().encode([1]).write(to: root.appending(path: "active-days.json"))
+        let collector = await collector(level: .usage)
+        await collector.rollOver(snapshot: .empty)
+        await collector.record(.feature(.terminalSessionsOpened))
+        nextDay()
+        let usage = try await finishedDay(collector)
+        XCTAssertEqual([usage.firstDayOfWeek, usage.firstDayOfMonth, usage.firstDayEver], [true, true, false])
+    }
+
+    func testANewDeviceIsNewOnItsFirstEngagedDayEvenAfterOnlyRunning() async throws {
+        let collector = await collector(level: .usage)
+        await collector.rollOver(snapshot: .empty)
+        nextDay()
+        await collector.rollOver(snapshot: .empty)
+        await collector.record(.feature(.terminalSessionsOpened))
+        nextDay()
+        let usage = try await finishedDay(collector)
+        XCTAssertTrue(usage.firstDayEver)
+
+        await collector.resetActiveDays()
+        await collector.record(.feature(.editorOpened))
+        nextDay()
+        let after = try await finishedDay(collector)
+        XCTAssertFalse(after.firstDayEver, "forgetting the days used does not make the device new")
     }
 
     func testLevelOneCountsNothing() async {
@@ -111,7 +184,7 @@ final class CollectorTests: XCTestCase {
     }
 
     func testLoweringDropsWhatTheNewLevelWouldNotSend() async {
-        let collector = await collector(level: .detailed, detailed: true)
+        let collector = await collector(level: .detailed)
         await collector.rollOver(snapshot: .empty)
         await collector.recordDiagnostics([Samples.diagnostic])
         nextDay()
@@ -201,14 +274,13 @@ final class CollectorTests: XCTestCase {
             root: root,
             sender: TelemetrySender(endpoint: URL(string: "https://telemetry.test/v1/reports")!, configuration: configuration),
             now: { [clock] in clock.date },
-            coinFlip: { false },
             initialSyncDelay: .milliseconds(20),
             debounceSyncDelay: .milliseconds(200),
             sendingAllowed: { true },
             onDidSend: { sentContinuation.yield($0) }
         )
         await collector.configure(environment: Samples.environment, snapshot: .empty, level: .usage)
-        await collector.rollOver(snapshot: TelemetrySnapshot(savedHosts: 2, identities: 1, keyTypes: [.ed25519], iCloudSyncEnabled: false, customTheme: false, redactionMode: .none))
+        await collector.rollOver(snapshot: TelemetrySnapshot(savedHosts: [.direct: 2], menuBarServers: 0, identities: 1, keyTypes: [.ed25519], iCloudSyncEnabled: false, customTheme: false, redactionMode: .none))
 
         // After the initial delay, today's presence report is queued, sent, and persisted to last-sent.json.
         let streamedFirst = try await nextSent(&sentIterator, continuation: sentContinuation)

@@ -57,6 +57,7 @@ public struct DiagnosticScrubber: Sendable {
             exceptionCode: Self.integer(meta["exceptionCode"]),
             signal: Self.integer(meta["signal"]),
             terminationReason: (meta["terminationReason"] as? String).map(Self.terminationReason),
+            terminationCode: (meta["terminationReason"] as? String).flatMap(Self.terminationCode),
             objcExceptionName: (reason["exceptionName"] as? String).flatMap { .init(rawValue: $0) },
             objcExceptionClass: (reason["className"] as? String).flatMap { .init(rawValue: $0) },
             hangDuration: (meta["hangDuration"] as? String).flatMap(Self.seconds).map { .init(seconds: $0) },
@@ -107,8 +108,17 @@ public struct DiagnosticScrubber: Sendable {
         case "DYLD": .dyld
         case "LIBSYSTEM": .libsystem
         case "OBJC": .objc
+        case "TCC": .tcc
         default: .other
         }
+    }
+
+    /// "Namespace SIGNAL, Code 11 Segmentation fault: 11" → 11; "Code 0x8badf00d" → 2343432205.
+    static func terminationCode(_ text: String) -> Int? {
+        let words = text.split(whereSeparator: { $0 == " " || $0 == "," })
+        guard let index = words.firstIndex(where: { $0.caseInsensitiveCompare("Code") == .orderedSame }), index + 1 < words.count else { return nil }
+        let word = words[index + 1].lowercased()
+        return word.hasPrefix("0x") ? Int(word.dropFirst(2), radix: 16) : Int(word)
     }
 
     /// "20 sec", "1.5 sec", "250 ms", "2 min".

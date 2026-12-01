@@ -3,7 +3,7 @@
 //  Telemetry
 //
 //  MetricKit's deliveries: diagnostics (level 1) are scrubbed into a report
-//  of their own; daily metrics (level 3) are kept for the day's report.
+//  of their own; daily metrics (level 2 and up) are kept for the day's report.
 //
 
 import Foundation

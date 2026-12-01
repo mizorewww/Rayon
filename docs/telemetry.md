@@ -1,6 +1,6 @@
 # Rayon telemetry
 
-Status: implemented (2026-11-27) in `Foundation/Telemetry` (client), `Server/Telemetry` (Worker + D1) and Settings › About › Diagnostics & Usage; the Worker is deployed at `https://telemetry.kfcv50.today` and Release builds send to it; §5 lists where the build differs from this plan. The user-facing setting is a 0–3 slider, default 2 (outside EEA/UK/CH). Every level must stay "Not Linked to You" and "Not Used to Track You" on the App Store label. Any change to what is sent must update this document, the privacy manifests and the App Store label together.
+Status: implemented (2026-11-27) in `Foundation/Telemetry` (client), `Server/Telemetry` (Worker + D1) and Settings › About › Diagnostics & Usage; the Worker is deployed at `https://telemetry.kfcv50.today` and builds from the release scripts send to it. Report schema 2 (2026-12-02, the release after 3.1) moved the performance figures to level 2, counts only the connections the person opened, by transport, and adds first-engaged-day flags for weekly, monthly and new devices; §5 lists where the build differs from this plan. The user-facing setting is a 0–3 slider, default 2 (outside EEA/UK/CH). Every level must stay "Not Linked to You" and "Not Used to Track You" on the App Store label. Any change to what is sent must update this document, the privacy manifests and the App Store label together.
 
 ## Research and recommendation
 
@@ -194,8 +194,10 @@ The norm among *privacy-respecting* native SSH clients (Prompt, ShellFish) is de
 |---|---|---|---|
 | 0 | Off | Nothing. MetricKit subscriber removed. No network call to the telemetry host at all. | – |
 | 1 | Crash Reports | Scrubbed MetricKit crash and hang diagnostics, plus app version and OS bucket | – |
-| 2 | Crash Reports and Usage | Level 1 plus **one daily aggregate report**: feature counters and environment buckets | **Yes** (non-EEA) |
-| 3 | Detailed Diagnostics | Level 2 plus performance metrics (`MXMetricPayload` histograms, bucketed connect latency) and enum-only protocol diagnostics; **10 % sampled per day** | – |
+| 2 | Crash Reports and Usage | Level 1 plus **one daily aggregate report**: feature counters, how the connections the person opened ended, settings and environment buckets, first-engaged-day flags, and performance metrics (`MXMetricPayload` daily figures, bucketed sign-in latency) | **Yes** (non-EEA) |
+| 3 | Detailed Diagnostics | Level 2 plus the operating system family of monitored servers | – |
+
+Report schema 1 (Rayon 3.0 and 3.1) sent the performance metrics at level 3 on 10 % of days; in its first five days not one level 3 report arrived, so schema 2 sends them at level 2 on every day.
 
 ### 4.2 Field allow-list
 
@@ -206,7 +208,7 @@ The report is a Swift `Codable` struct whose fields are **only enums, `Bool` and
 - `nonce`: a random UUID per report, used only for server-side dedup of retries, then dropped.
 - `level`: 1, 2 or 3.
 - `appVersion`: for example "5.2.0", from our own Info.plist.
-- `channel`: appStore / direct / testFlight / debug. Debug is never sent.
+- `channel`: appStore / testFlight / direct / nightly / development / debug, from the `RayonDistribution` Info.plist key the build scripts set (`RAYON_DISTRIBUTION`; `development` unless a release script or the nightly workflow says otherwise). Development and debug builds are never sent.
 - `platform`: macOS / iOS / iPadOS.
 - `osVersion`: **major.minor only** (15.4, not 15.4.1).
 - `deviceClass`: mac-appleSilicon / mac-intel / iPhone / iPad. No model identifier.
@@ -218,7 +220,8 @@ The report is a Swift `Codable` struct whose fields are **only enums, `Bool` and
 - `kind`: crash / hang / cpuException / diskWriteException.
 - `appVersion`, `osVersion`.
 - `exceptionType`, `signal`, `exceptionCode`: integers.
-- `terminationReason`: mapped to an enum. **Do not** send the raw string.
+- `terminationReason`: the namespace, mapped to an enum. **Do not** send the raw string.
+- `terminationCode`: the number after the namespace (a signal, a code-signing failure, a watchdog's `0x8badf00d`), as an integer.
 - `objcExceptionName` / `className`: only when it matches an allow-list of system exception names.
 - `callStackTree`: binary name, **binary UUID**, offset address. Drop frames whose binary is not ours or a system framework.
 - `hangDurationBucket`.
@@ -228,20 +231,20 @@ The report is a Swift `Codable` struct whose fields are **only enums, `Bool` and
 - `terminalSessionsOpened`, `sftpBrowsed`, `fileTransfers`, `editorOpened`
 - `portForwardsStarted` by type (local / remote / dynamic)
 - `monitorOpened`, `vncSessions`, `uuRemoteSessions`, `snippetsRun`
-- `connectionOutcome`: a count per enum value: success / authFailed / timeout / refused / hostKeyMismatch / dnsFailed / other
+- `connections`: for each transport (direct / proxyJump / cloudflareAccess / uuRemote), a count per outcome: success / authFailed / noCredentials / timeout / refused / dnsFailed / closed / hostKeyMismatch / hostKeyDeclined / negotiationFailed / tunnelFailed / other. Only connections the person opened: reconnects nobody asked for and the menu bar's monitor are left out.
 - `authMethodUsed`: password / publicKey / agent / keyboardInteractive (Bool each)
 - `keyTypes`: ed25519 / ecdsa / rsa (Bool each)
-- `savedHostsBucket`, `identitiesBucket`
+- `savedHosts` per transport, `menuBarServers` (servers shown in the Mac menu bar), `identities`
 - `iCloudSyncEnabled`, `customTheme`, `redactionMode` (enum)
-- `activeDaysLast28Bucket`: computed on the device from a local set of day numbers that never leaves the device. It gives retention without any ID.
+- `activeDaysLast28`: computed on the device from a local set of day numbers that never leaves the device. It gives retention without any ID.
+- `firstDayOfWeek`, `firstDayOfMonth`, `firstDayEver` (Bool each): whether the day is the device's first engaged day (a feature used or a port forward started) of its week, its month, or ever, worked out on the device from a local set of engaged days. Added up on the server, they count weekly, monthly and new devices without linking one day to another.
+- `metrics`: the day's `MXMetricPayload` figures (launch time, hang time, peak memory, CPU time, disk writes), re-bucketed
+- `connectLatency`: the sign-in latency histogram
 
 **Level 3, additionally:**
-- `MXMetricPayload` histograms (launch time, hang rate, peak memory, CPU time, disk writes), re-bucketed
-- `connectLatencyBucket` histogram
-- Negotiated SSH algorithms, as enums from a fixed list: kex / cipher / MAC / host-key algorithm
 - `remoteOSFamily`: linux / darwin / bsd / other, from the monitor's `uname -s` mapped to an enum
-- Remote-desktop encoding and codec enums
-- Terminal frame-time histogram bucket
+
+Considered for level 3 and not built (§5.2): negotiated SSH algorithms, remote-desktop encodings and codecs, terminal frame time.
 
 **Forbidden, at every level.** A test greps the encoded JSON of a fuzzed report for these patterns:
 - hostnames, IPs (v4 or v6), ports, usernames
@@ -267,13 +270,13 @@ The report is a Swift `Codable` struct whose fields are **only enums, `Bool` and
 
 - **Level 1:** 100 %. Crashes are rare, and MetricKit already samples.
 - **Level 2:** 100 % (one request per device per day).
-- **Level 3:** extras are included on 10 % of days, chosen by a per-day coin flip on the device.
+- **Level 3:** 100 %. Schema 1 included its extras on 10 % of days only.
 - **Queue:**
   - JSON files in `Application Support/Telemetry/pending/`, at most 14 files; older ones are dropped.
   - Send on launch, on foreground and at day rollover.
   - Use `URLSession(configuration: .ephemeral)`: no cookies, no cache, `waitsForConnectivity`, exponential backoff.
   - Up to 10 reports go in one POST, so the offline backlog is one request.
-  - Send nothing in debug builds or under `RAYON_PREVIEW_*`.
+  - Send nothing from debug or development builds or under `RAYON_PREVIEW_*`; their reports still show in "View What's Sent". The Worker also refuses the `debug` and `development` channels.
 
 ### 4.5 Level changes
 
@@ -293,8 +296,8 @@ The report is a Swift `Codable` struct whose fields are **only enums, `Bool` and
 - **Description text** under the slider, one line each:
   - 0: "Nothing is sent."
   - 1: "Crash and hang reports, without your hosts, names or terminal content."
-  - 2: "Also a daily count of which features are used. No identifier, no IP address kept."
-  - 3: "Also performance timings and protocol details, on some days."
+  - 2: "Also a daily count of which features are used, how connections ended and how the app performed. No identifier, no IP address kept."
+  - 3: "Also which operating system family the servers you monitor run, such as Linux or BSD."
 - A fixed footnote: "Never sent: server addresses, usernames, keys, commands, files or terminal content." Then a "Privacy Policy" link.
 - **"View What's Sent…"** opens a sheet with:
   - the pending reports and the last sent report, as pretty JSON in monospace, selectable;
@@ -343,23 +346,26 @@ Assume 30k daily active devices, 70 % at level ≥ 2. That is about 21k requests
 ### 5.1 Where it lives
 
 - `Foundation/Telemetry`: the report (`TelemetryReport*.swift`, enums, `Bool` and bucketed `Int` only), the MetricKit subscriber and scrubber, the on-device counters (`TelemetryCollector`), the queue in `Application Support/<bundle id>/Telemetry/pending` and the sender. `Telemetry.shared` holds the level. The app keeps it as `AppSettings.telemetryLevel` (with `telemetryNoticeShown`), scope `.deviceLocal`, so neither iCloud nor the preferences backup carries it. The tests pin the JSON in `Tests/TelemetryTests/Fixtures/report-sample.json` and every enum case in `report-enums.json`.
-- `RayonModule` re-exports Telemetry and records events at `RDMachine.connectSSH` (outcome, sign-in method, latency), `TerminalManager`, `FileTransferManager`, `FileTransferContext.upload/download`, `EditorWorkspace.open`, `PortForwardBackend`, `RemoteDesktopManager` and `BatchSnippetExecContext`. `MachineStatusView` records monitor opens and the remote OS family from `uname -s`.
-- The app: `Interface/Settings/DiagnosticsSettings.swift` (the slider, the notice card on Home, "View What's Sent…", the privacy policy sheet) and `Application/TelemetrySnapshot+Rayon.swift`. The privacy policy is bundled from `Resources/Privacy/PrivacyPolicy-{en,zh-Hans,zh-Hant,ja,fr,es}.md`; the translations say the English text prevails. `Resources/AppStore/PrivacyPolicy` is a copy of the English text for App Store Connect; keep the two identical.
+- `RayonModule` re-exports Telemetry and records events at `RDMachine.connectSSH` (the transport and outcome of each connection the person opened, the sign-in method, the latency; a connection made in the background, a reconnect or the menu bar's monitor, records nothing), `TerminalManager`, `FileTransferManager`, `FileTransferContext.upload/download`, `EditorWorkspace.open`, `PortForwardBackend`, `RemoteDesktopManager` and `BatchSnippetExecContext`. `MachineStatusView` records monitor opens and the remote OS family from `uname -s`.
+- The app: `Interface/Settings/DiagnosticsSettings.swift` (the slider, the notice card on Home, "View What's Sent…", the privacy policy sheet) and `Application/TelemetrySnapshot+Rayon.swift` (saved servers by transport, servers in the menu bar, identities, settings). The privacy policy is bundled from `Resources/Privacy/PrivacyPolicy-{en,zh-Hans,zh-Hant,ja,fr,es}.md`; the translations say the English text prevails. `Resources/AppStore/PrivacyPolicy` is a copy of the English text for App Store Connect; keep the two identical.
 - `Server/Telemetry`: the Worker, deployed with `cf` as `rayon-telemetry` on the custom domain `telemetry.kfcv50.today` with D1 database `rayon-telemetry` (APAC). Its README has the deploy commands. `TelemetryEndpoint.url` points the app at it.
 
 ### 5.2 Differences from §4
 
-- **Level 3 extras.** Built: MetricKit daily metrics (launch, hang time, peak memory, CPU time, disk writes) re-bucketed, the sign-in latency histogram and the remote OS family. Not built, because nothing in Rayon exposes the value without new plumbing: the negotiated SSH algorithms (NIOSSH does not report them), the remote-desktop encodings and codecs, and the terminal frame time. Each is a schema change when added.
-- **Connection outcome.** RayonSSH carries an `SSHConnectFailure` cause in `SSHError.connectionFailed`, read from the error's type in `SSHTransport.cause(of:)`, so `refused`, `dnsFailed` and `timeout` do not depend on how the message is worded. A declined new host key counts as `other`; only a changed key counts as `hostKeyMismatch`.
+- **Performance at level 2.** Built: MetricKit daily metrics (launch, hang time, peak memory, CPU time, disk writes) re-bucketed and the sign-in latency histogram, at level 2 since schema 2; level 3 keeps the remote OS family. Not built, because nothing in Rayon exposes the value without new plumbing: the negotiated SSH algorithms (NIOSSH does not report them), the remote-desktop encodings and codecs, and the terminal frame time. Each is a schema change when added.
+- **Connection outcome.** RayonSSH carries an `SSHConnectFailure` cause in `SSHError.connectionFailed`, read from the error's type in `SSHTransport.cause(of:)`, so `refused`, `dnsFailed`, `timeout`, `closed` and `negotiationFailed` (no key exchange, cipher or host key algorithm both sides support) do not depend on how the message is worded. A changed host key counts as `hostKeyMismatch` and a new one the person declined as `hostKeyDeclined`; no identity, an unreadable key or an unavailable agent as `noCredentials`; a jump host, Cloudflare Access or UU Remote tunnel that did not open as `tunnelFailed`. Schema 1 counted every call, reconnects and the menu bar's monitor included, over all transports together, and its `other` held most of what schema 2 tells apart.
+- **Channels.** A Release build says where it went in the `RayonDistribution` Info.plist key, from the `RAYON_DISTRIBUTION` build setting: `direct` from `release.sh`, `nightly` from the nightly workflow, `appStore` from `testflight.sh`, `development` otherwise (`install-macos.sh` and Xcode). An `appStore` build asks StoreKit's `AppTransaction`: the sandbox environment is `testFlight`, Xcode's environment or a transaction that does not verify is `development`, and no answer at all (offline before the first one) stays `appStore`.
+- **Weekly, monthly and new devices.** The device keeps its engaged days of the last 35 in `Telemetry/engaged-days.json`, which never leaves it, and sets `firstDayOfWeek` (ISO weeks, Monday first, in the device's time zone), `firstDayOfMonth` and `firstDayEver` when a day first becomes engaged. Whether it was used before is settled once, the first time schema 2 notes a day, from the active days it kept before. The server sums the flags over whole UTC weeks and months; the dashboard says when part of a period's reports came without them (schema 1).
 - **Key types** are those among the saved identities, read from the public key, the PEM header or the unencrypted header of an OpenSSH private key, not the key used that day.
-- **Call stacks.** A frame keeps its binary UUID and offset only when its UUID is the app's executable, or an image loaded from `/System/` or `/usr/lib/`, or its binary name is the app's. Other frames keep their place in the tree as `origin: other`. Binary names and absolute addresses are never sent. A crash keeps only its crashed thread, and a diagnostic at most 512 frames.
+- **Call stacks.** A frame keeps its binary UUID and offset only when its UUID is one of the app's binaries (its executable and the frameworks in its bundle, such as WCDBSwift, RoyalVNCKit and WebRTC: `origin: app`) or an image loaded from `/System/` or `/usr/lib/` (`origin: system`). Other frames, such as an input method's or an accessibility tool's injected library, keep their place in the tree as `origin: other`. Binary names and absolute addresses are never sent. A crash keeps only its crashed thread, and a diagnostic at most 512 frames. Termination reasons map their namespace (`TCC` among them) to an enum and keep the code after it as an integer.
 - **Days and same-day coalescing.** Days are the device's local calendar days; the server stamps the UTC day when a day's report first arrives. Each local day holds a single-day random `nonce` (discarded on day rollover and when lowered below level 2, deleted on the server after three days, and never carried across days). Rather than waiting until the next day, the app queues and sends today's bucketed report 15 seconds after launch, debounces subsequent bucket changes by 60 seconds (skipping updates when raw counts stay in the same bucket), flushes changed buckets on background/termination, and finalizes any unqueued change at day rollover. On the server (`0005_nonce_snapshot.sql`), `nonces.snapshot` holds that day's last counted bucket snapshot so an updated report with the same `nonce` diffs changed buckets in place (pinned to the nonce's original UTC day) without ever double-counting `reports/usage`.
 - **China storefront.** Nothing is collected until the notice is dismissed, as §3 asks. The card also links the privacy policy there.
 - **Region unknown** counts as strict: nothing is sent until a choice.
 - **The privacy policy files are not in `.lproj` folders.** Those would mark the app as localized into Chinese and switch the system-provided menus to Chinese around English rows. The sheet picks the file with `Bundle.preferredLocalizations(from:forPreferences:)`.
 - **Server rows.** `os_version` is stored as `<platform> <major.minor>` (`macOS 15.4`), because the bare number is the same for macOS and iOS 26. Zero counts and `false` flags are not written, since they follow from the `reports` totals; this keeps D1 writes per report near ten. Reports go in at `POST /v1/reports` as `{"reports": [...]}`, one to ten per request. A 400, 413 or 422 makes the app drop the batch, and anything else keeps it queued with backoff from 1 minute up to 6 hours.
 - **The sender** sets `User-Agent: Rayon`, so even Cloudflare's edge does not see the exact OS build.
-- **Unknown enum values** in a report are counted as `other` by the Worker, and the raw string is not stored, so an app newer than the Worker never loses a report. Likewise, an unknown key inside a map keyed by an enum (`usage.counts`, `portForwardsStarted`, `connectionOutcome`, `authMethodUsed`, `keyTypes`, `detail.connectLatency`, `detail.remoteOSFamily`) is dropped, value and all, and an integer bucket value that is not a known step is counted in the largest known step below it, since every step is its bucket's lower bound. Every other unknown key, at the top level or nested, a value below the lowest step, a non-integer bucket and every wrong type are still rejected with 422.
+- **Unknown enum values** in a report are counted as `other` by the Worker, and the raw string is not stored, so an app newer than the Worker never loses a report. Likewise, an unknown key inside a map keyed by an enum (`usage.counts`, `portForwardsStarted`, `connections` and each transport's outcomes, `connectionOutcome`, `authMethodUsed`, `keyTypes`, `savedHosts`, `connectLatency`, `remoteOSFamily`) is dropped, value and all, a known key an older app does not send counts as zero, and an integer bucket value that is not a known step is counted in the largest known step below it, since every step is its bucket's lower bound. Every other unknown key, at the top level or nested, a value below the lowest step, a non-integer bucket and every wrong type are still rejected with 422. The Worker takes reports of schema 1 and of schema 2, each checked against its own fields, since 3.0 and 3.1 go on sending schema 1.
+- **Derived rows.** Before a report is folded into counts, the Worker writes what only the whole report tells: `derived.engaged` (a feature used or a port forward started), and for schema 2 `derived.connectAttempted` and `derived.connectFailed`, over any transport and over each. They go in the nonce's snapshot like every other row, so a same-day update moves them without counting twice.
 - **Crash signatures.** The Worker derives a `signature` (kind, exception, first app frame) for each crash and hang item when it is stored.
 - **Dashboard.** `/dashboard` on the same domain sits behind Cloudflare Zero Trust Access (an Access group of allowed emails) and the Worker also checks the Access JWT; `Server/Telemetry/README.md` covers adding a teammate. Because reports hold only coarse daily buckets with no identifiers, `/dashboard` defaults `minimumCount` to `1` so daily active devices and crashes are immediately visible (with optional `?min=<int>` to apply per-day k-anonymity cell suppression, whereas `/v1/aggregates` defaults `minimumCount` to `10` unless `?min=` is passed); crash cells count distinct reports rather than items, and no raw report or crash stack leaves the summary endpoint.
 

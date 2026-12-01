@@ -53,6 +53,7 @@ enum Samples {
         exceptionCode: 0,
         signal: 11,
         terminationReason: .signal,
+        terminationCode: 11,
         objcExceptionName: .NSInvalidArgumentException,
         objcExceptionClass: .NSException,
         hangDuration: .under3s,
@@ -74,21 +75,25 @@ enum Samples {
         report.usage = .init(
             counts: .bucketed([.terminalSessionsOpened: 7, .sftpBrowsed: 1, .editorOpened: 3]),
             portForwardsStarted: .bucketed([.local: 2]),
-            connectionOutcome: .bucketed([.success: 9, .authFailed: 1]),
+            connections: Dictionary(uniqueKeysWithValues: TelemetryReport.Transport.allCases.map {
+                ($0, .bucketed($0 == .direct ? [.success: 9, .authFailed: 1] : $0 == .proxyJump ? [.success: 2, .timeout: 1] : [:]))
+            }),
             authMethodUsed: .flags([.publicKey]),
             keyTypes: .flags([.ed25519, .rsa]),
-            savedHosts: CountBucket(12),
+            savedHosts: .bucketed([.direct: 12, .proxyJump: 2]),
+            menuBarServers: CountBucket(3),
             identities: CountBucket(3),
             iCloudSyncEnabled: true,
             customTheme: false,
             redactionMode: .address,
-            activeDaysLast28: CountBucket(14)
-        )
-        report.detail = .init(
+            activeDaysLast28: CountBucket(14),
+            firstDayOfWeek: true,
+            firstDayOfMonth: false,
+            firstDayEver: false,
             connectLatency: .bucketed([.under300ms: 6, .under1s: 3]),
-            remoteOSFamily: .bucketed([.linux: 5, .darwin: 1]),
             metrics: .init(launchMilliseconds: 420, hangMilliseconds: 1500, peakMemoryMegabytes: 380, cpuSeconds: 75, diskWriteMegabytes: 12)
         )
+        report.detail = .init(remoteOSFamily: .bucketed([.linux: 5, .darwin: 1]))
         return report
     }
 
@@ -111,6 +116,7 @@ enum Samples {
             "regionGroup": names(TelemetryReport.RegionGroup.self),
             "feature": names(TelemetryReport.Feature.self),
             "portForwardKind": names(TelemetryReport.PortForwardKind.self),
+            "transport": names(TelemetryReport.Transport.self),
             "connectionOutcome": names(TelemetryReport.ConnectionOutcome.self),
             "authMethod": names(TelemetryReport.AuthMethod.self),
             "keyType": names(TelemetryReport.KeyType.self),

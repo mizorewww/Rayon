@@ -97,7 +97,20 @@ extension TelemetryReport.ConnectionOutcome {
         case .refused: .refused
         case .hostNotFound: .dnsFailed
         case .timedOut: .timeout
-        case .closed, .negotiationFailed, .other: .other
+        case .closed: .closed
+        case .negotiationFailed: .negotiationFailed
+        case .other: .other
+        }
+    }
+}
+
+public extension RDMachine.Transport {
+    var telemetryTransport: TelemetryReport.Transport {
+        switch self {
+        case .direct: .direct
+        case .proxyJump: .proxyJump
+        case .cloudflareAccess: .cloudflareAccess
+        case .uuRemote: .uuRemote
         }
     }
 }

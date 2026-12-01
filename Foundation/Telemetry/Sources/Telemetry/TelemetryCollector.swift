@@ -16,7 +16,8 @@ import Logger
 public enum TelemetryEvent: Sendable {
     case feature(TelemetryReport.Feature)
     case portForwardStarted(TelemetryReport.PortForwardKind)
-    case connection(TelemetryReport.ConnectionOutcome, auth: TelemetryReport.AuthMethod?)
+    /// A connection the person opened, over a transport, and how it ended.
+    case connection(TelemetryReport.Transport, TelemetryReport.ConnectionOutcome, auth: TelemetryReport.AuthMethod?)
     case connectLatency(Duration)
     case remoteOS(TelemetryReport.RemoteOSFamily)
 }
@@ -27,51 +28,71 @@ actor TelemetryCollector {
     struct Day: Codable, Equatable {
         var day: Int
         var nonce: UUID
-        /// The level-3 coin flip for this day.
-        var detailed: Bool
         var features: [TelemetryReport.Feature: Int] = [:]
         var portForwards: [TelemetryReport.PortForwardKind: Int] = [:]
-        var outcomes: [TelemetryReport.ConnectionOutcome: Int] = [:]
+        var connections: [TelemetryReport.Transport: [TelemetryReport.ConnectionOutcome: Int]] = [:]
         var authMethods: Set<TelemetryReport.AuthMethod> = []
         var latency: [TelemetryReport.LatencyBucket: Int] = [:]
         var remoteOS: [TelemetryReport.RemoteOSFamily: Int] = [:]
         var metrics: TelemetryReport.Metrics?
+        /// Set when the day first became engaged, so every report of the day says the same.
+        var firstDays: FirstDays?
         /// Last bucketed report queued for this day, so unchanged buckets are never re-sent.
         var lastQueuedReport: TelemetryReport?
 
-        init(day: Int, nonce: UUID = UUID(), detailed: Bool) {
+        init(day: Int, nonce: UUID = UUID()) {
             self.day = day
             self.nonce = nonce
-            self.detailed = detailed
         }
 
+        /// A feature was used or a port forward started: the app was not only open.
+        var engaged: Bool {
+            features.values.contains { $0 > 0 } || portForwards.values.contains { $0 > 0 }
+        }
+
+        // A day stored by an earlier version keeps its nonce, so the server
+        // replaces that day's report instead of counting the device twice.
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             day = try container.decode(Int.self, forKey: .day)
             nonce = try container.decodeIfPresent(UUID.self, forKey: .nonce) ?? UUID()
-            detailed = try container.decode(Bool.self, forKey: .detailed)
             features = try container.decodeIfPresent([TelemetryReport.Feature: Int].self, forKey: .features) ?? [:]
             portForwards = try container.decodeIfPresent([TelemetryReport.PortForwardKind: Int].self, forKey: .portForwards) ?? [:]
-            outcomes = try container.decodeIfPresent([TelemetryReport.ConnectionOutcome: Int].self, forKey: .outcomes) ?? [:]
+            connections = try container.decodeIfPresent([TelemetryReport.Transport: [TelemetryReport.ConnectionOutcome: Int]].self, forKey: .connections) ?? [:]
             authMethods = try container.decodeIfPresent(Set<TelemetryReport.AuthMethod>.self, forKey: .authMethods) ?? []
             latency = try container.decodeIfPresent([TelemetryReport.LatencyBucket: Int].self, forKey: .latency) ?? [:]
             remoteOS = try container.decodeIfPresent([TelemetryReport.RemoteOSFamily: Int].self, forKey: .remoteOS) ?? [:]
             metrics = try container.decodeIfPresent(TelemetryReport.Metrics.self, forKey: .metrics)
-            lastQueuedReport = try container.decodeIfPresent(TelemetryReport.self, forKey: .lastQueuedReport)
+            firstDays = try container.decodeIfPresent(FirstDays.self, forKey: .firstDays)
+            lastQueuedReport = try? container.decodeIfPresent(TelemetryReport.self, forKey: .lastQueuedReport)
         }
     }
 
-    static let detailedSampleRate = 0.1
+    /// Whether a day was the device's first engaged day of its week, its month, or ever.
+    struct FirstDays: Codable, Equatable {
+        var week: Bool
+        var month: Bool
+        var ever: Bool
+    }
+
+    /// The days the app was used for something, kept only as long as a week
+    /// or a month needs them, and whether there ever was one.
+    struct EngagedDays: Codable, Equatable {
+        var days: Set<Int> = []
+        var any = false
+    }
+
     static let batchSize = 10
+    static let engagedDaysKept = 35
     static let defaultInitialSyncDelay: Duration = .seconds(15)
     static let defaultDebounceSyncDelay: Duration = .seconds(60)
 
     let queue: TelemetryQueue
     private let dayFile: URL
     private let activeDaysFile: URL
+    private let engagedDaysFile: URL
     private let sender: TelemetrySender
     private let now: @Sendable () -> Date
-    private let coinFlip: @Sendable () -> Bool
     private let initialSyncDelay: Duration
     private let debounceSyncDelay: Duration
     private let sendingAllowed: @Sendable () -> Bool
@@ -94,7 +115,6 @@ actor TelemetryCollector {
         root: URL,
         sender: TelemetrySender,
         now: @escaping @Sendable () -> Date = Date.init,
-        coinFlip: @escaping @Sendable () -> Bool = { Double.random(in: 0 ..< 1) < TelemetryCollector.detailedSampleRate },
         initialSyncDelay: Duration = TelemetryCollector.defaultInitialSyncDelay,
         debounceSyncDelay: Duration = TelemetryCollector.defaultDebounceSyncDelay,
         sendingAllowed: @escaping @Sendable () -> Bool = { Telemetry.sendingAllowed },
@@ -103,9 +123,9 @@ actor TelemetryCollector {
         queue = TelemetryQueue(root: root)
         dayFile = root.appending(path: "today.json")
         activeDaysFile = root.appending(path: "active-days.json")
+        engagedDaysFile = root.appending(path: "engaged-days.json")
         self.sender = sender
         self.now = now
-        self.coinFlip = coinFlip
         self.initialSyncDelay = initialSyncDelay
         self.debounceSyncDelay = debounceSyncDelay
         self.sendingAllowed = sendingAllowed
@@ -142,9 +162,7 @@ actor TelemetryCollector {
             current = nil
             try? FileManager.default.removeItem(at: dayFile)
         } else if newLevel < .detailed, var day = current ?? loadDay() {
-            day.latency = [:]
             day.remoteOS = [:]
-            day.metrics = nil
             if day.lastQueuedReport?.level == .detailed {
                 day.lastQueuedReport = nil
             }
@@ -160,24 +178,25 @@ actor TelemetryCollector {
             day.features[feature, default: 0] += 1
         case let .portForwardStarted(kind):
             day.portForwards[kind, default: 0] += 1
-        case let .connection(outcome, auth):
-            day.outcomes[outcome, default: 0] += 1
+        case let .connection(transport, outcome, auth):
+            day.connections[transport, default: [:]][outcome, default: 0] += 1
             if let auth { day.authMethods.insert(auth) }
         case let .connectLatency(duration):
-            guard level == .detailed, day.detailed else { return }
             day.latency[.init(duration), default: 0] += 1
         case let .remoteOS(family):
-            guard level == .detailed, day.detailed else { return }
+            guard level == .detailed else { return }
             day.remoteOS[family, default: 0] += 1
+        }
+        if day.engaged, day.firstDays == nil {
+            day.firstDays = noteEngaged(day.day)
         }
         save(day)
         scheduleSyncIfNeeded(for: day, initial: false)
     }
 
     func recordMetrics(_ metrics: TelemetryReport.Metrics) {
-        guard level == .detailed else { return }
+        guard level >= .usage else { return }
         var day = today()
-        guard day.detailed else { return }
         day.metrics = metrics
         save(day)
         scheduleSyncIfNeeded(for: day, initial: false)
@@ -231,19 +250,28 @@ actor TelemetryCollector {
         return true
     }
 
+    /// Forgets the days the app was used. Whether it ever was stays, so the
+    /// device is not counted as new again.
     func resetActiveDays() {
+        var engaged = loadEngagedDays()
+        engaged.days = []
+        save(engaged)
         activeDays = []
         try? FileManager.default.removeItem(at: activeDaysFile)
     }
 
     // MARK: - Days
 
-    private func dayNumber() -> Int {
+    private func dayNumber(of date: Date) -> Int {
         let calendar = Calendar.current
-        return calendar.dateComponents([.day], from: Date(timeIntervalSince1970: 0), to: calendar.startOfDay(for: now())).day ?? 0
+        return calendar.dateComponents([.day], from: Date(timeIntervalSince1970: 0), to: calendar.startOfDay(for: date)).day ?? 0
     }
 
     private func recordActiveDay(_ number: Int) {
+        // Settled before the first day this version notes.
+        if !FileManager.default.fileExists(atPath: engagedDaysFile.path) {
+            save(loadEngagedDays())
+        }
         var days = loadActiveDays()
         if days.insert(number).inserted {
             activeDays = days.filter { $0 > number - 28 }
@@ -251,9 +279,26 @@ actor TelemetryCollector {
         }
     }
 
+    /// Notes day `number`, today, as engaged and works out which firsts it is.
+    /// Weeks start on Monday (ISO 8601), in the device's time zone.
+    private func noteEngaged(_ number: Int) -> FirstDays {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = .current
+        let date = now()
+        let weekStart = calendar.dateInterval(of: .weekOfYear, for: date).map { dayNumber(of: $0.start) } ?? number
+        let monthStart = calendar.dateInterval(of: .month, for: date).map { dayNumber(of: $0.start) } ?? number
+        var engaged = loadEngagedDays()
+        let earlier = engaged.days.filter { $0 < number }
+        let ever = !engaged.any
+        engaged.any = true
+        engaged.days = earlier.filter { $0 > number - Self.engagedDaysKept }.union([number])
+        save(engaged)
+        return FirstDays(week: !earlier.contains { $0 >= weekStart }, month: !earlier.contains { $0 >= monthStart }, ever: ever)
+    }
+
     /// Today's counts; a stored earlier day is finalized first if its buckets changed.
     private func today() -> Day {
-        let number = dayNumber()
+        let number = dayNumber(of: now())
         let stored = current ?? loadDay()
         if let stored, stored.day == number {
             if current == nil { save(stored) }
@@ -266,7 +311,7 @@ actor TelemetryCollector {
         if let stored, let finalReport = report(for: stored), finalReport != stored.lastQueuedReport {
             _ = enqueue(finalReport)
         }
-        let day = Day(day: number, detailed: coinFlip())
+        let day = Day(day: number)
         save(day)
         return day
     }
@@ -301,22 +346,24 @@ actor TelemetryCollector {
         report.usage = TelemetryReport.Usage(
             counts: .bucketed(day.features),
             portForwardsStarted: .bucketed(day.portForwards),
-            connectionOutcome: .bucketed(day.outcomes),
+            connections: Dictionary(uniqueKeysWithValues: TelemetryReport.Transport.allCases.map { ($0, .bucketed(day.connections[$0] ?? [:])) }),
             authMethodUsed: .flags(day.authMethods),
             keyTypes: .flags(snapshot.keyTypes),
-            savedHosts: CountBucket(snapshot.savedHosts),
+            savedHosts: .bucketed(snapshot.savedHosts),
+            menuBarServers: CountBucket(snapshot.menuBarServers),
             identities: CountBucket(snapshot.identities),
             iCloudSyncEnabled: snapshot.iCloudSyncEnabled,
             customTheme: snapshot.customTheme,
             redactionMode: snapshot.redactionMode,
-            activeDaysLast28: CountBucket(activeCount)
+            activeDaysLast28: CountBucket(activeCount),
+            firstDayOfWeek: day.firstDays?.week ?? false,
+            firstDayOfMonth: day.firstDays?.month ?? false,
+            firstDayEver: day.firstDays?.ever ?? false,
+            connectLatency: .bucketed(day.latency),
+            metrics: day.metrics
         )
-        if level == .detailed, day.detailed {
-            report.detail = TelemetryReport.Detail(
-                connectLatency: .bucketed(day.latency),
-                remoteOSFamily: .bucketed(day.remoteOS),
-                metrics: day.metrics
-            )
+        if level == .detailed {
+            report.detail = TelemetryReport.Detail(remoteOSFamily: .bucketed(day.remoteOS))
         }
         return report
     }
@@ -335,6 +382,17 @@ actor TelemetryCollector {
         let days = (try? Data(contentsOf: activeDaysFile)).flatMap { try? JSONDecoder().decode(Set<Int>.self, from: $0) } ?? []
         activeDays = days
         return days
+    }
+
+    /// Without a file of its own yet, a device that ran under an earlier
+    /// version is not new when it is next used.
+    private func loadEngagedDays() -> EngagedDays {
+        (try? Data(contentsOf: engagedDaysFile)).flatMap { try? JSONDecoder().decode(EngagedDays.self, from: $0) }
+            ?? EngagedDays(any: !loadActiveDays().isEmpty)
+    }
+
+    private func save(_ engaged: EngagedDays) {
+        try? JSONEncoder().encode(engaged).write(to: engagedDaysFile, options: .atomic)
     }
 
     // MARK: - Queue
