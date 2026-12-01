@@ -83,6 +83,10 @@ export interface Summary {
   };
   features: {
     engagedDeviceDays: number;
+    /** Engaged device-days by how many features they used, "5" for five or more. */
+    perDay: Share[];
+    /** The first day the Worker counted it on, whatever the filters; reports of earlier days have none. */
+    perDaySince: string | null;
     weeks: string[];
     rows: { name: string; deviceDays: number; buckets: Share[]; weekly: (number | null)[] }[];
   };
@@ -180,7 +184,7 @@ export async function summarize(run: Run, q: SummaryRequest, today = utcDay(Date
   const crashItems = `SELECT day, app_version, kind, signature, symbol, COALESCE(NULLIF(report, ''), 'row ' || id) AS report
                       FROM crashes WHERE day BETWEEN ?1 AND ?2 AND ${filtered}`;
 
-  const [cellRows, optionRows, flagRows, versionCrashRows, signatureRows] = await run([
+  const [cellRows, optionRows, flagRows, versionCrashRows, signatureRows, featuresSinceRows] = await run([
     {
       // Each day's cells; app version, OS version and platform of daily
       // reports ride along as metrics, with values under the minimum on a
@@ -239,6 +243,13 @@ export async function summarize(run: Run, q: SummaryRequest, today = utcDay(Date
                            GROUP BY 1, 2, 3, 4 HAVING COUNT(DISTINCT c.report) >= ${minimum})
             SELECT kind, signature, MAX(symbol) AS symbol, version, SUM(count) AS count, MAX(day) AS lastDay FROM cells GROUP BY 1, 2, 4`,
       params: view,
+    },
+    {
+      // Over every channel and version, so a narrow view does not move the
+      // day; still only a day whose count reaches the minimum.
+      sql: `SELECT MIN(day) AS day FROM (SELECT day FROM aggregates WHERE metric = 'derived.featuresUsed'
+                                         GROUP BY day HAVING SUM(count) >= CAST(?1 AS INTEGER))`,
+      params: [q.minimumCount],
     },
   ]);
 
@@ -393,6 +404,8 @@ export async function summarize(run: Run, q: SummaryRequest, today = utcDay(Date
     },
     features: {
       engagedDeviceDays,
+      perDay: numeric(range.shares("derived.featuresUsed")),
+      perDaySince: (featuresSinceRows[0]?.day as string | null | undefined) ?? null,
       weeks,
       rows: featureMetrics
         .map((metric) => ({
