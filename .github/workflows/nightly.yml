@@ -130,6 +130,10 @@ jobs:
           ipa=".build/DerivedData/Release/Rayon-${NIGHTLY_VERSION}.ipa"
           mv ".build/DerivedData/Release/Rayon-${MARKETING_VERSION}.dmg" "$dmg"
           mv ".build/DerivedData/Release/Rayon-${MARKETING_VERSION}.ipa" "$ipa"
+          for platform in macOS iOS; do
+            mv ".build/DerivedData/Release/Rayon-${MARKETING_VERSION}-${platform}-dSYMs.zip" \
+              ".build/DerivedData/Release/Rayon-${NIGHTLY_VERSION}-${platform}-dSYMs.zip"
+          done
           dmg_sha256="$(shasum -a 256 "$dmg" | awk '{print $1}')"
           {
             echo "DMG_PATH=${dmg}"
@@ -157,6 +161,15 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+
+      # Kept as long as the telemetry Worker keeps crash reports, for `make telemetry-crashes`.
+      - name: Keep the dSYMs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rayon-nightly-dSYMs
+          path: .build/DerivedData/Release/Rayon-*-dSYMs.zip
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Publish the nightly release
         env:

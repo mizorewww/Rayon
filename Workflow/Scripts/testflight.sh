@@ -111,9 +111,17 @@ if ! PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" xcodebuild \
 fi
 
 version="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$ARCHIVE/Info.plist")"
+
+# Kept where Xcode's Organizer lists it and Spotlight finds its dSYMs by UUID,
+# which `make telemetry-crashes` needs to name the functions in this build's
+# crash reports.
+kept="$HOME/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)/Rayon $version ($BUILD_NUMBER).xcarchive"
+mkdir -p "$(dirname "$kept")"
+ditto "$ARCHIVE" "$kept"
 if [[ "$destination" == upload ]]; then
     step "Uploaded $version ($BUILD_NUMBER)"
     printf 'It shows in App Store Connect › TestFlight once Apple has processed it (usually a few minutes).\n'
 else
     step "Exported $version ($BUILD_NUMBER): $OUTPUT_DIR/Export"
 fi
+printf 'The archive is kept in %s\n' "$kept"

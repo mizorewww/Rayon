@@ -150,6 +150,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" \
             .build/DerivedData/Release/Rayon-*.dmg .build/DerivedData/Release/Rayon-*.ipa \
+            .build/DerivedData/Release/Rayon-*-dSYMs.zip \
             --title "Rayon ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
 
       - name: Update Homebrew tap
