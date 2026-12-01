@@ -214,6 +214,18 @@ describe("dashboard", () => {
     });
   });
 
+  it("dates features per day from the first day the Worker counted them, whatever the view", async () => {
+    await insert([["2026-11-20", "derived.featuresUsed", "2", 3]], "5.1.0");
+    await insert([
+      ["2026-11-22", "derived.featuresUsed", "3", 4],
+      ["2026-11-23", "derived.featuresUsed", "1", 12],
+    ]);
+    // Another version's reports had it first.
+    expect((await summary("?from=2026-11-01&to=2026-11-30&version=5.2.0", await token())).features.perDaySince).toBe("2026-11-20");
+    // Under ?min=10 only a day that reaches it counts.
+    expect((await summary("?from=2026-11-01&to=2026-11-30&min=10", await token())).features.perDaySince).toBe("2026-11-23");
+  });
+
   it("sums the range and leaves out every cell under ?min=10", async () => {
     // Thirteen diagnostics reports, three of them from a build that stays under the minimum, and four usage reports.
     const reports = Array.from({ length: 13 }, (_, i) => withNonce(samples[1], i));

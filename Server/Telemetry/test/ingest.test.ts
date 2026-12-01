@@ -96,6 +96,9 @@ describe("ingest", () => {
       (await env.DB.prepare("SELECT SUM(count) AS n FROM aggregates WHERE metric = ? AND bucket = ?").bind(metric, bucket).first<{ n: number }>())?.n;
     expect(await sum("reports", "usage")).toBe(3);
     expect(await sum("derived.engaged", "true")).toBe(2);
+    // The sample used the terminal, the file browser, the editor and a local forward; the other day one SOCKS forward.
+    expect(await sum("derived.featuresUsed", "4")).toBe(1);
+    expect(await sum("derived.featuresUsed", "1")).toBe(1);
     expect(await sum("schema", "2")).toBe(3);
   });
 

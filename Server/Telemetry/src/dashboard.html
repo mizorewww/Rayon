@@ -971,6 +971,7 @@ function features(data, today) {
               f.rows,
             )
           : h("p", { class: "empty" }, "No feature was used in this view."),
+        featuresPerDay(f.perDay, f.perDaySince, data.from, engaged),
       ),
       tile(
         12,
@@ -1002,6 +1003,23 @@ function features(data, today) {
         ),
       ),
     ],
+  );
+}
+
+/** How many features an engaged day used. The Worker counts it at ingest, so days it took in before it did are left out, and the note says so. */
+function featuresPerDay(perDay, countedSince, viewFrom, engaged) {
+  const counted = perDay.reduce((n, r) => n + r.count, 0);
+  if (!counted) return null;
+  const several = perDay.filter((r) => Number(r.name) >= 3).reduce((n, r) => n + r.count, 0);
+  const middle = median(perDay);
+  const part = `${int(counted)} of the ${int(engaged)} engaged device-\u2060days`;
+  const coverage =
+    counted >= 0.95 * engaged ? null : countedSince > viewFrom ? `Counted from ${shortDay(countedSince)}, when the Worker began counting it: ${part}.` : `Counted on ${part}.`;
+  return h(
+    "p",
+    { class: "note" },
+    `Features used on an engaged day: ${middle === "5" ? "5 or more" : middle} at the median, 3 or more on ${percent(several, counted)}.`,
+    coverage && [h("br"), coverage],
   );
 }
 

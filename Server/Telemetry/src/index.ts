@@ -80,7 +80,9 @@ function derived(usage: NonNullable<Report["usage"]>): [string, string][] {
   const any = (counts: Record<string, number | undefined>) => Object.values(counts).some((n) => (n ?? 0) > 0);
   const rows: [string, string][] = [];
   // An engaged day: the app was used for something, not only left open (the menu bar keeps it running).
-  if (any(usage.counts) || any(usage.portForwardsStarted)) rows.push(["derived.engaged", "true"]);
+  // How many features it used, 5 standing for five or more.
+  const used = [...Object.values(usage.counts), ...Object.values(usage.portForwardsStarted)].filter((n) => (n ?? 0) > 0).length;
+  if (used > 0) rows.push(["derived.engaged", "true"], ["derived.featuresUsed", String(Math.min(used, 5))]);
   // Whether the person opened a connection that day, and whether one failed: over any transport, and over each.
   if ("connections" in usage) {
     const transports = Object.entries(usage.connections).map(([transport, outcomes = {}]) => ({ transport, outcomes }));
