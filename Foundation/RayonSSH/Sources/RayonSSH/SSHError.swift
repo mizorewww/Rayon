@@ -61,5 +61,8 @@ public enum SSHError: Error, Sendable, Equatable, LocalizedError {
 /// Why a connection could not be made, by the error's type rather than
 /// its wording, so the reason can be reworded freely.
 public enum SSHConnectFailure: Sendable, Equatable {
-    case refused, hostNotFound, timedOut, closed, other
+    case refused, hostNotFound, timedOut, closed
+    /// No key exchange, cipher or host key algorithm both sides support.
+    case negotiationFailed
+    case other
 }

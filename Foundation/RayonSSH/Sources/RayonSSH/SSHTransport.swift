@@ -169,6 +169,10 @@ extension SSHTransport {
             .timedOut
         case ChannelError.ioOnClosedChannel, ChannelError.alreadyClosed, ChannelError.eof, ChannelError.outputClosed, ChannelError.inputClosed:
             .closed
+        case let error as NIOSSHError where error.type == .keyExchangeNegotiationFailure || error.type == .unsupportedVersion:
+            .negotiationFailed
+        case let error as NIOSSHError where error.type == .tcpShutdown:
+            .closed
         default:
             .other
         }
