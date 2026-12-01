@@ -97,8 +97,9 @@ It reads one query, `GET /dashboard/api/summary`, worked out in `src/summary.ts`
 
 ### From the terminal
 
-The command below reads the deployed database with `cf d1 query`, signed in as `cf` is (`cf auth login`), so it needs neither Access nor the read secret.
+These read the deployed database with `cf d1 query`, signed in as `cf` is (`cf auth login`), so they need neither Access nor the read secret.
 
+- `make telemetry-report` prints the page's figures, worked out by the same code (`src/summary.ts`): the last 30 days of release channels unless `ARGS` says otherwise, for example `ARGS="--from 2026-11-01 --to 2026-11-30 --channels nightly --version 3.1.0"`.
 - `make telemetry-crashes` names the function each crash and hang item stopped in, writes it to `crashes.symbol` and lists the items by function. It finds the dSYM of the item's first app frame by the binary's UUID: in `~/Library/Caches/Rayon/dSYMs` and the folders given with `ARGS="--dsyms <folder>"`, then with Spotlight, which finds the archives `testflight.sh` keeps in Xcode's Archives folder, then on GitHub (`gh`, signed in): the release's `Rayon-<version>-<platform>-dSYMs.zip` for a direct build, the nightly workflow's `Rayon-nightly-dSYMs` artifact, kept 90 days, for a nightly one. Releases up to 3.1 and older nightlies carry no dSYMs, so their crashes keep their offsets.
 
 ### Sign in
