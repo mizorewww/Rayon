@@ -72,6 +72,7 @@ async function summary(url: URL, env: DashboardEnv, defaultMinimumCount: number,
     appVersions: share("app_version"),
     osVersions: share("os_version"),
     platforms: share("substr(os_version, 1, instr(os_version, ' ') - 1)"),
+    channels: share("channel"),
     // A crash cell counts distinct reports, not items: one device crash-looping
     // within a report fills no cell on its own. An item without a report id
     // (stored by a Worker older than migration 0003) counts as a report of
