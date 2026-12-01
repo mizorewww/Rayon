@@ -60,6 +60,7 @@ if ! xcodebuild \
     -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} \
     DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
     CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+    RAYON_DISTRIBUTION=appStore \
     archive > "$OUTPUT_DIR/archive.log" 2>&1; then
     grep -E 'error:' "$OUTPUT_DIR/archive.log" | sort -u | head -20 >&2
     printf 'Archive failed; the full log is %s\n' "$OUTPUT_DIR/archive.log" >&2

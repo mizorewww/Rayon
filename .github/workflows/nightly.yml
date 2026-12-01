@@ -115,9 +115,12 @@ jobs:
       - name: Build the Mac disk image
         env:
           NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          RAYON_DISTRIBUTION: nightly
         run: bash Workflow/Scripts/release.sh mac
 
       - name: Build the iOS .ipa
+        env:
+          RAYON_DISTRIBUTION: nightly
         run: bash Workflow/Scripts/release.sh ios
 
       - name: Version the release artifacts

@@ -5,6 +5,12 @@
 
 PRODUCT_BUNDLE_IDENTIFIER = me.mizorewww.rayon
 
+// Where the build goes, which telemetry reports as its channel: direct
+// (release.sh), nightly (the nightly workflow), appStore (testflight.sh; the
+// app tells TestFlight from the App Store itself) or development, which never
+// sends: Xcode, CI and install-macos.sh.
+RAYON_DISTRIBUTION = development
+
 // Both apps sign automatically with the team when built from Xcode.
 // build-macos.sh passes its own identity (ad hoc when there is no Apple
 // Development certificate), and CI builds without signing.
