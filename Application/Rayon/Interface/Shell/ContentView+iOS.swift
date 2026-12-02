@@ -260,6 +260,9 @@
         }
     }
 
+    /// More's Settings row, pushed by value.
+    private struct SettingsRoute: Hashable {}
+
     /// Identities, Snippets, Remote Desktop, the UU Remote account, Settings and Logs.
     struct MoreView: View {
         private var store: RayonStore { .shared }
@@ -289,7 +292,10 @@
                     .rxListRow()
                 } header: { RXSectionHeader("Manage") }
                 Section {
-                    NavigationLink { SettingsView() } label: { moreRow("Settings", "gearshape") }
+                    // By value: Settings opens its pages with value links, and a
+                    // view a view-destination link pushes does not register
+                    // their destinations, so the pages would not open.
+                    NavigationLink(value: SettingsRoute()) { moreRow("Settings", "gearshape") }
                         .rxListRow()
                     // The license and the source code are in Settings › About.
                     NavigationLink { LogView() } label: { moreRow("Logs", "doc.text.magnifyingglass") }
@@ -299,6 +305,7 @@
                 }
             }
             .rxGroupedList()
+            .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
             #if DEBUG
                 .navigationDestination(isPresented: $previewSettings) { SettingsView() }
             #endif
