@@ -5,7 +5,8 @@
 //  New / Edit Identity: Username, Group; Key pair (load, paste or generate
 //  an Ed25519 pair; public key; passphrase), Password (shown after the
 //  device's owner confirms) or SSH Agent; Authenticate automatically;
-//  Comment. An existing identity can deploy its public key (ssh-copy-id).
+//  Comment. The private key copies or saves to a file once the device's owner
+//  confirms. An existing identity can deploy its public key (ssh-copy-id).
 //
 
 import RayonModule
@@ -23,6 +24,8 @@ struct IdentityEditor: View {
     @State private var showsPassword = false
     /// Which key the file importer is loading.
     @State private var importing: KeyKind?
+    /// The private key being saved to a file.
+    @State private var exportingPrivateKey: Data?
 
     private enum KeyKind {
         case privateKey
@@ -146,12 +149,30 @@ struct IdentityEditor: View {
             Button("Import from Pasteboard", systemImage: "doc.on.clipboard") { load(Pasteboard.string, as: .privateKey) }
             Button("Generate Ed25519 Key Pair", systemImage: "key.horizontal", action: generateKeyPair)
                 .help("Generate a new OpenSSH Ed25519 key pair in memory")
+            if !draft.privateKey.isEmpty {
+                Button("Copy Private Key", systemImage: "doc.on.doc") {
+                    afterOwnerConfirms { Pasteboard.copy(draft.privateKey) }
+                }
+                Button("Save Private Key…", systemImage: "square.and.arrow.up") {
+                    afterOwnerConfirms { exportingPrivateKey = Data(privateKeyFile.utf8) }
+                }
+            }
             Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.privateKey = "" }
                 .disabled(draft.privateKey.isEmpty)
         } header: {
             Text("Private Key")
         } footer: {
             Text(privateKeyDescription)
+        }
+        // On the section: a second file dialog on the Form, beside the
+        // importer, would not show.
+        .fileExporter(
+            isPresented: Binding(get: { exportingPrivateKey != nil }, set: { if !$0 { exportingPrivateKey = nil } }),
+            item: exportingPrivateKey,
+            contentTypes: [.data],
+            defaultFilename: privateKeyFilename
+        ) { result in
+            if case let .failure(error) = result { Indicator.error(error.localizedDescription) }
         }
         Section {
             if !trimmedPublicKey.isEmpty {
@@ -186,6 +207,22 @@ struct IdentityEditor: View {
         guard !draft.privateKey.isEmpty else { return String(localized: "Required for a key pair.") }
         let header = draft.privateKey.split(separator: "\n").first.map(String.init) ?? ""
         return String(localized: "\(header) · \(draft.privateKey.utf8.count) bytes")
+    }
+
+    /// OpenSSH refuses a key file without its final newline.
+    private var privateKeyFile: String {
+        draft.privateKey.hasSuffix("\n") ? draft.privateKey : draft.privateKey + "\n"
+    }
+
+    /// ssh-keygen's name for the key: id_ed25519, id_ecdsa, id_rsa.
+    private var privateKeyFilename: String {
+        "id_" + (RDIdentity.detectKeyAlgorithm(publicKey: draft.publicKey, privateKey: draft.privateKey) ?? "key")
+    }
+
+    private func afterOwnerConfirms(_ action: @escaping @MainActor () -> Void) {
+        Task {
+            if await DeviceOwner.confirm("export the identity's private key") { action() }
+        }
     }
 
     private func generateKeyPair() {
