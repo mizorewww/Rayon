@@ -48,37 +48,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We are using Face ID to check your ownership of your devices before performing sensitive operation."
+            "value" : "Rayon asks for Face ID before it shows a saved password or exports a private key."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在执行敏感操作前，Rayon 使用面容 ID 确认你是此设备的主人。"
+            "value" : "Rayon 在显示已保存的密码或导出私钥前，会使用面容 ID 确认你的身份。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在執行敏感操作前，Rayon 使用 Face ID 確認你是此裝置的擁有者。"
+            "value" : "Rayon 在顯示已儲存的密碼或匯出私鑰前，會使用 Face ID 確認你的身分。"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重要な操作を実行する前に、Face ID を使ってデバイスの所有者であることを確認します。"
+            "value" : "Rayon は保存したパスワードを表示したり秘密鍵を書き出したりする前に、Face ID で本人確認を行います。"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon utilise Face ID pour vérifier que vous êtes le propriétaire de l’appareil avant toute opération sensible."
+            "value" : "Rayon demande Face ID avant d’afficher un mot de passe enregistré ou d’exporter une clé privée."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usamos Face ID para comprobar que eres el propietario de tus dispositivos antes de realizar una operación delicada."
+            "value" : "Rayon pide Face ID antes de mostrar una contraseña guardada o exportar una clave privada."
           }
         }
       }
