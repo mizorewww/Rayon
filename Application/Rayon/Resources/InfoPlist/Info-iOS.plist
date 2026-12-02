@@ -36,6 +36,8 @@
 	<string>Rayon doesn’t use the camera. A remote desktop component it includes can reach it, so iOS asks for this text; Rayon never asks for camera access.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Rayon doesn’t use the microphone. A remote desktop component it includes can reach it, so iOS asks for this text; Rayon never asks for microphone access.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Rayon asks for Face ID before it shows a saved password or exports a private key.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Rayon connects to servers and screen-sharing Macs on your local network, and looks for them nearby.</string>
 	<key>NSBonjourServices</key>
