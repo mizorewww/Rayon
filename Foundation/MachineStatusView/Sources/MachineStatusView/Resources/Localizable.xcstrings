@@ -1685,6 +1685,40 @@
         }
       }
     },
+    "The server took too long to answer the status script." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor tardó demasiado en responder al script de estado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur a mis trop de temps à répondre au script d’état."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバがステータススクリプトに応答するまでに時間がかかりすぎました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器响应状态脚本的时间过长。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器回應狀態指令碼的時間過長。"
+          }
+        }
+      }
+    },
     "This server doesn't run the status script; it needs a POSIX shell." : {
       "localizations" : {
         "es" : {
