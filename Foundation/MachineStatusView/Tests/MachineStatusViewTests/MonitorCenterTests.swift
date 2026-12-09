@@ -133,6 +133,13 @@ final class MonitorEmptyRoundTests: XCTestCase {
         XCTAssertTrue(MonitorSession.emptyRoundIsDeadLink(hasReading: false, linkAnswers: false))
     }
 
+    func testATimedOutRoundIsRetriedNotWrittenOff() {
+        // A hung NFS mount under `df` stalls the first script: the server
+        // runs commands, but it must not be marked as lacking a POSIX shell.
+        XCTAssertTrue(MonitorSession.emptyRoundIsDeadLink(hasReading: false, linkAnswers: true, timedOut: true))
+        XCTAssertTrue(MonitorSession.emptyRoundIsDeadLink(hasReading: true, linkAnswers: true, timedOut: true))
+    }
+
     func testHistorySamplesKeepMonotonicIDsPastCapacity() {
         var history = MonitorHistory()
         for step in 0 ..< 65 {

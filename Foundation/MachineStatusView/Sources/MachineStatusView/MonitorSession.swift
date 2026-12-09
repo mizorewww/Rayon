@@ -91,6 +91,15 @@ public extension ServerStatus {
     }
 }
 
+/// Whether a command of one round ran out of time; the round's probes run concurrently.
+private actor RoundTimeout {
+    private(set) var happened = false
+
+    func record() {
+        happened = true
+    }
+}
+
 @MainActor
 public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     public enum Phase: Equatable {
@@ -254,9 +263,17 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                 let timeout = Duration.seconds(max(10, refreshInterval * 2))
                 // Output counts whatever the exit status: a missing tool fails
                 // the script's last command, not its other sections.
+                let ranOutOfTime = RoundTimeout()
                 let round = await sampler.sample { command in
-                    guard let result = try? await connection.execute(command, timeout: timeout) else { return "" }
-                    return String(decoding: result.output, as: UTF8.self)
+                    do {
+                        let result = try await connection.execute(command, timeout: timeout)
+                        return String(decoding: result.output, as: UTF8.self)
+                    } catch SSHError.timedOut {
+                        await ranOutOfTime.record()
+                        return ""
+                    } catch {
+                        return ""
+                    }
                 }
                 // A loop replaced by reconnect() or ended by shutdown()
                 // must not publish over its successor.
@@ -284,18 +301,19 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                     // takes the pool's connection again, a new one if this
                     // one has dropped.
                     var linkAnswers = connection.isActive
+                    let timedOut = await ranOutOfTime.happened
                     // A server that does not answer at all (paused, or a
                     // link that has not noticed it dropped) is out of
                     // reach, not one without a POSIX shell. Asked without
                     // running anything: an account that may not run
                     // commands (internal-sftp, git-shell) answers too.
-                    if !hasReading, linkAnswers {
+                    if !hasReading, linkAnswers, !timedOut {
                         linkAnswers = await connection.answers(within: .seconds(10))
                     }
                     lease?.release()
                     lease = nil
                     if Task.isCancelled { return }
-                    guard Self.emptyRoundIsDeadLink(hasReading: hasReading, linkAnswers: linkAnswers) else {
+                    guard Self.emptyRoundIsDeadLink(hasReading: hasReading, linkAnswers: linkAnswers, timedOut: timedOut) else {
                         // Reconnecting would only sign in again (and stamp
                         // the store) every half minute for nothing.
                         setPhase(.unavailable)
@@ -305,7 +323,9 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                     // as live forever. It fails, and the next round
                     // reconnects.
                     failures += 1
-                    setPhase(.failed(hasReading
+                    setPhase(.failed(timedOut
+                        ? String(localized: "The server took too long to answer the status script.", bundle: .module)
+                        : hasReading
                         ? String(localized: "The server stopped answering.", bundle: .module)
                         : String(localized: "The server isn't answering.", bundle: .module)))
                 }
@@ -320,8 +340,11 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     /// that never answered the status script on this connection, but runs
     /// other commands, is reachable and cannot be monitored; one that
     /// answered before, or a link that runs nothing, is out of reach.
-    nonisolated static func emptyRoundIsDeadLink(hasReading: Bool, linkAnswers: Bool) -> Bool {
-        hasReading || !linkAnswers
+    /// A round that ran out of time says nothing about the shell: a hung
+    /// network mount under `df` or a loaded server stalls the script, so
+    /// it fails and is retried rather than written off.
+    nonisolated static func emptyRoundIsDeadLink(hasReading: Bool, linkAnswers: Bool, timedOut: Bool = false) -> Bool {
+        hasReading || !linkAnswers || timedOut
     }
 
     /// Stamps the server's banner and last connection once per connection,
