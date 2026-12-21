@@ -39,7 +39,9 @@ enum ServerActions {
             destructive: true
         ) { confirmed in
             guard confirmed else { return }
-            UURemoteAccount.shared.forgetDevices(ofDeleting: machines)
+            #if os(macOS)
+                UURemoteAccount.shared.forgetDevices(ofDeleting: machines)
+            #endif
             for machine in machines {
                 if let session = MonitorCenter.shared.session(for: machine) {
                     MonitorCenter.shared.end(session.id)
@@ -82,9 +84,8 @@ enum ServerActions {
 }
 
 /// Open a tool (Mac: also New Terminal, View Desktop Only, Show in Menu
-/// Bar; iPhone and iPad: UU Remote in picture in picture); Edit, Move to
-/// Folder, Duplicate; Copy Address (a UU device's id), Copy SSH Command,
-/// Forget Host Key, Check Terminfo Again; Delete.
+/// Bar); Edit, Move to Folder, Duplicate; Copy Address (a UU device's id),
+/// Copy SSH Command, Forget Host Key, Check Terminfo Again; Delete.
 struct ServerContextMenu: View {
     let machine: RDMachine.ID
     /// False where the tools already sit beside the menu (a tile's ⋯ button).
@@ -109,12 +110,6 @@ struct ServerContextMenu: View {
                     }
                     Button("Show in Menu Bar", systemImage: "menubar.rectangle") {
                         AppRouter.shared.showInMenuBar(machine: machine)
-                    }
-                #else
-                    if read.remoteDesktopProtocol == .uuRemote, UULocalBridge.officialAppInstalled {
-                        Button("UU Remote (PiP)", systemImage: "pip") {
-                            UULocalBridge.openControlInOfficialApp(for: read)
-                        }
                     }
                 #endif
             }

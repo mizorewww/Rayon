@@ -26188,40 +26188,6 @@
         }
       }
     },
-    "UU Remote (PiP)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UU Remote (PiP)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UU Remote (PiP)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UU Remote（PiP）"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UU 远程（画中画）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "UU 遠端（畫中畫）"
-          }
-        }
-      }
-    },
     "UU Remote Account" : {
       "localizations" : {
         "es" : {

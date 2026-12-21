@@ -39,11 +39,6 @@
 
         var body: some View {
             ContentView()
-                .onOpenURL { url in
-                    // uuremote:// external integration callbacks arrive on
-                    // the app's own rayon:// scheme.
-                    UULocalBridge.handleCallback(url)
-                }
             #if DEBUG
                 .fullScreenCover(isPresented: .constant(ProcessInfo.processInfo.environment["RAYON_PREVIEW_EDITOR"] != nil)) {
                     EditorPreviewScreen()

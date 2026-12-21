@@ -2,9 +2,8 @@
 //  RemoteDesktopsView+iOS.swift
 //  Rayon
 //
-//  Remote Desktop, as on the Mac: every server with a desktop (VNC or UU
-//  Remote) and whether it is open, the screen-sharing Macs and VNC servers
-//  nearby, and the UU Remote account whose devices fill a folder.
+//  Remote Desktop: every server with a desktop and whether it is open, and
+//  the screen-sharing Macs and VNC servers nearby.
 //
 
 #if os(iOS)
@@ -14,11 +13,9 @@
     struct RemoteDesktopsView: View {
         private var store: RayonStore { .shared }
         @ObservedObject var desktops = RemoteDesktopManager.shared
-        @ObservedObject var account = UURemoteAccount.shared
         @ObservedObject var nearby = VNCDiscovery.shared
 
         @State private var searchText = ""
-        @State private var openAccount = false
         @State private var openNewServer = false
         @State private var editing: RDMachine.ID?
 
@@ -30,18 +27,12 @@
             List {
                 serversSection
                 nearbySection
-                uuSection
             }
             .rxGroupedList()
             .searchable(text: $searchText, prompt: "Search desktops")
             .navigationTitle("Remote Desktop")
             .toolbar {
-                ToolbarItemGroup {
-                    Button {
-                        openAccount = true
-                    } label: {
-                        Label("UU Remote Account", systemImage: "person.crop.circle")
-                    }
+                ToolbarItem {
                     Button {
                         openNewServer = true
                     } label: {
@@ -51,12 +42,6 @@
             }
             .onAppear { nearby.start() }
             .onDisappear { nearby.stop() }
-            .task(id: account.isLoggedIn) {
-                if account.isLoggedIn { try? await account.refreshDevices() }
-            }
-            .sheet(isPresented: $openAccount) {
-                UURemoteAccountSheet()
-            }
             .sheet(isPresented: $openNewServer) {
                 ServerEditor()
             }
@@ -130,47 +115,6 @@
                 RXSectionHeader("Nearby")
             }
         }
-
-        // MARK: - UU Remote
-
-        /// The account, and where its devices are: a folder on Servers.
-        private var uuSection: some View {
-            Section {
-                Button {
-                    openAccount = true
-                } label: {
-                    HStack(spacing: RX.Space.s3) {
-                        Image(systemName: account.isLoggedIn ? "person.crop.circle.fill" : "person.crop.circle")
-                            .font(.title)
-                            .foregroundStyle(account.isLoggedIn ? Color.rxAccent : Color.rxInkSecondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(account.isLoggedIn ? (account.nickname.isEmpty ? "Signed in" : "\(account.nickname)") : "Not signed in")
-                                .foregroundStyle(.rxInk)
-                            if let failure = account.refreshError, account.isLoggedIn {
-                                Text(failure)
-                                    .font(.footnote)
-                                    .foregroundStyle(.rxDanger)
-                            } else {
-                                Text(account.isLoggedIn
-                                    ? "\(UURemoteAccount.deviceCount(account.desktopDevices.count)), in the \"\(account.folder(store: store)?.name ?? "UU Remote")\" folder on Servers"
-                                    : "Sign in, and the account's devices appear in a folder on Servers.")
-                                    .font(.footnote)
-                                    .foregroundStyle(.rxInkSecondary)
-                            }
-                        }
-                        Spacer()
-                        Text(account.isLoggedIn ? "Account…" : "Sign In…")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.rxAccent)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .rxListRow()
-            } header: {
-                RXSectionHeader("UU Remote")
-            }
-        }
     }
 
     /// A screen-sharing host on the network: saved already (Connect), or Add,
@@ -228,23 +172,18 @@
         /// The open session, if any; observed so the dot follows its phase.
         let session: RemoteDesktopSession?
         let edit: () -> Void
-        @ObservedObject private var account = UURemoteAccount.shared
         @AppSetting(AppSettings.serverRedaction) private var redaction
-
-        private var uuDevice: UUDeviceInfo? {
-            account.devices.first { $0.deviceID == machine.uuDeviceID }
-        }
 
         var body: some View {
             HStack(spacing: RX.Space.s3) {
-                Image(systemName: machine.remoteDesktopProtocol == .uuRemote ? "globe.asia.australia" : "display")
+                Image(systemName: "display")
                     .foregroundStyle(.rxAccent)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     RedactableText(machine.name, redacted: redaction == .all)
                         .foregroundStyle(.rxInk)
                         .lineLimit(1)
-                    RedactableText(machine.remoteDesktopTarget(uuDevice: uuDevice), redacted: redaction != .none)
+                    RedactableText(machine.remoteDesktopTarget(uuDeviceOnline: nil), redacted: redaction != .none)
                         .font(.footnote)
                         .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)
@@ -257,8 +196,6 @@
                 Button(session == nil ? "Connect" : "Show") { ServerActions.openDesktop(machine.id) }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    // A UU device the account lists as offline has no desktop to show.
-                    .disabled(session == nil && uuDevice?.isOnline == false)
             }
             .contentShape(Rectangle())
             .swipeActions {

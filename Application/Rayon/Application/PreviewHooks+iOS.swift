@@ -23,25 +23,21 @@
             }
         }
 
-        /// `RAYON_PREVIEW_SEED=1` adds sample UU Remote devices, enough
-        /// servers for lists that scroll under the bars.
+        /// `RAYON_PREVIEW_SEED=1` adds sample servers, enough for lists
+        /// that scroll under the bars.
         func seedPreviewServers() {
             guard ProcessInfo.processInfo.environment["RAYON_PREVIEW_SEED"] != nil else { return }
-            // A folder of its own: syncing devices into a signed-in
-            // account's folder would drop that account's real devices.
-            let preview = RDFolder.Source.uuRemote(userID: "preview")
-            let folder = store.folders.first { $0.source == preview }
-                ?? store.createFolder(named: "UU Remote Preview", source: preview)
-            let devices = (1 ... 16).map { index -> UUDeviceInfo in
-                var device = UUDeviceInfo()
-                device.deviceID = "preview-\(index)"
-                device.alias = index.isMultiple(of: 2) ? "Studio PC \(index)" : "MacBook Pro \(index)"
-                device.platform = index.isMultiple(of: 2) ? 1 : 4
-                return device
+            let folder = store.folder(named: "Preview") ?? store.createFolder(named: "Preview")
+            for index in 1 ... 16 {
+                guard let id = UUID(uuidString: String(format: "C0FFEE00-0000-4000-8000-%012d", index)) else { continue }
+                store.save(RDMachine(
+                    id: id,
+                    remoteAddress: "192.0.2.\(index)",
+                    remotePort: "22",
+                    name: index.isMultiple(of: 2) ? "Studio PC \(index)" : "MacBook Pro \(index)",
+                    folderId: folder.id
+                ))
             }
-            let changes = UURemoteFolderSync.changes(devices: devices, folder: folder.id, machines: store.machines)
-            changes.save.forEach { store.save($0) }
-            store.deleteMachines(changes.delete)
         }
 
         /// `RAYON_PREVIEW_VNC=<port>` adds a "Preview VNC" server, a VNC

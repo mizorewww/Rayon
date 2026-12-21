@@ -222,8 +222,12 @@ public extension RDMachine {
             }
             return .webSocket(SSHWebSocketEndpoint(host: host, headers: headers))
         case .uuRemote:
-            let machine = self
-            return .socket { try await machine.openUUSSHStream(timeout: timeout) }
+            #if os(macOS)
+                let machine = self
+                return .socket { try await machine.openUUSSHStream(timeout: timeout) }
+            #else
+                throw SSHFailure(message: String(localized: "\(name) is not available in this build.", bundle: .module), unreachable: true, outcome: .tunnelFailed)
+            #endif
         case .proxyJump:
             guard let jumpID = proxyJumpMachineID else {
                 throw SSHFailure(message: String(localized: "ProxyJump server is not selected.", bundle: .module), unreachable: true)

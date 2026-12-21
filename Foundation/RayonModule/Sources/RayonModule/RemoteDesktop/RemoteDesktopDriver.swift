@@ -69,7 +69,11 @@ public enum RemoteDesktopDriverFactory {
         case .vnc:
             return VNCRFBDriver(machine: machine, session: session)
         case .uuRemote:
-            return UURemoteDesktopDriver(session: session)
+            #if os(macOS)
+                return UURemoteDesktopDriver(session: session)
+            #else
+                return nil
+            #endif
         }
     }
 }

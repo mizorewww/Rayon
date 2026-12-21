@@ -51,7 +51,8 @@ let package = Package(
                 "RayonDesign",
                 "RayonEditor",
                 "RayonTerminal",
-                "UURemoteKit",
+                // iOS builds leave UU Remote out entirely.
+                .product(name: "UURemoteKit", package: "UURemoteKit", condition: .when(platforms: [.macOS])),
                 .product(name: "RoyalVNCKit", package: "royalvnc"),
                 "RayonPTY",
             ],

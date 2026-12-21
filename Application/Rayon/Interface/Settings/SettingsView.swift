@@ -395,7 +395,7 @@ private struct SettingsSearchResults: View {
 
         @MainActor init(_ query: String) {
             self.query = query
-            groups = SettingsGroup.allCases.filter { $0.isAvailable && $0.matches(query) }
+            groups = SettingsGroup.allCases.filter { $0.matches(query) }
             terminal = TerminalSettingsSearch(query)
         }
     }

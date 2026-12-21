@@ -102,9 +102,6 @@
                             }
                             .disabled(!groups.contains { !collapsedFolderIDs.contains($0.id) })
                         }
-                        Button(UURemoteAccount.shared.isLoggedIn ? "UU Remote Account…" : "Link UU Remote Account…", systemImage: "link") {
-                            FolderActions.linkUURemote()
-                        }
                         SSHConfigImportMenuItems(source: $sshConfigSource)
                         Divider()
                         Button {

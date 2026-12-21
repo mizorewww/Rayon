@@ -284,7 +284,7 @@
                     rowBody(target: target, offline: offline)
                 }
             } else {
-                rowBody(target: machine.remoteDesktopTarget(uuDevice: nil), offline: false)
+                rowBody(target: machine.remoteDesktopTarget(uuDeviceOnline: nil), offline: false)
             }
         }
 
@@ -340,7 +340,7 @@
 
         var body: some View {
             let device = account.devices.first { $0.deviceID == machine.uuDeviceID }
-            content(machine.remoteDesktopTarget(uuDevice: device), device?.isOnline == false)
+            content(machine.remoteDesktopTarget(uuDeviceOnline: device?.isOnline), device?.isOnline == false)
         }
     }
 

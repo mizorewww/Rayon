@@ -105,7 +105,7 @@
             case servers
             case identities
             case snippets
-            /// Every server with a remote desktop, and the UU Remote account.
+            /// Every server with a remote desktop.
             case desktops
             case settings
             /// A server's (or Quick Connect command's) page.
@@ -263,10 +263,9 @@
     /// More's Settings row, pushed by value.
     private struct SettingsRoute: Hashable {}
 
-    /// Identities, Snippets, Remote Desktop, the UU Remote account, Settings and Logs.
+    /// Identities, Snippets, Remote Desktop, Settings and Logs.
     struct MoreView: View {
         private var store: RayonStore { .shared }
-        @State private var openUUAccount = false
         #if DEBUG
             @State private var previewSettings = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS"] != nil
         #endif
@@ -284,10 +283,6 @@
                     .rxListRow()
                     NavigationLink { RemoteDesktopsView() } label: {
                         moreRow("Remote Desktop", "display", count: store.remoteDesktopCount)
-                    }
-                    .rxListRow()
-                    Button { openUUAccount = true } label: {
-                        moreRow("UU Remote Account", "person.crop.circle")
                     }
                     .rxListRow()
                 } header: { RXSectionHeader("Manage") }
@@ -310,9 +305,6 @@
                 .navigationDestination(isPresented: $previewSettings) { SettingsView() }
             #endif
                 .navigationTitle("More")
-                .sheet(isPresented: $openUUAccount) {
-                    UURemoteAccountSheet()
-                }
         }
 
         func moreRow(_ title: LocalizedStringResource, _ icon: String, count: Int? = nil) -> some View {

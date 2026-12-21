@@ -20,7 +20,9 @@ struct ServerPicker: View {
 
     @Environment(\.dismiss) private var dismiss
     private var store: RayonStore { .shared }
-    @ObservedObject private var uuAccount = UURemoteAccount.shared
+    #if os(macOS)
+        @ObservedObject private var uuAccount = UURemoteAccount.shared
+    #endif
     @AppSetting(AppSettings.serverRedaction) private var redaction
     @State private var selection = Set<RDMachine.ID>()
     @State private var searchText = ""
@@ -87,21 +89,34 @@ struct ServerPicker: View {
         uuOnline(machine) != false
     }
 
-    /// Whether a UU Remote device is online; nil for any other server.
+    /// Whether a UU Remote device is online; nil for any other server, and
+    /// on iOS, which has no UU Remote.
     private func uuOnline(_ machine: RDMachine) -> Bool? {
-        guard machine.isUURemoteDevice else { return nil }
-        return uuAccount.devices.first { $0.deviceID == machine.uuDeviceID }?.isOnline ?? false
+        #if os(macOS)
+            guard machine.isUURemoteDevice else { return nil }
+            return uuAccount.devices.first { $0.deviceID == machine.uuDeviceID }?.isOnline ?? false
+        #else
+            nil
+        #endif
     }
 
     @ViewBuilder private func address(_ machine: RDMachine) -> some View {
-        if let online = uuOnline(machine) {
-            Text(online ? "UU Remote · Online" : "UU Remote · Offline")
-                .foregroundStyle(.secondary)
-        } else {
-            RedactableText(machine.displayAddress, redacted: redaction != .none)
-                .font(.rxCode)
-                .foregroundStyle(.secondary)
-        }
+        #if os(macOS)
+            if let online = uuOnline(machine) {
+                Text(online ? "UU Remote · Online" : "UU Remote · Offline")
+                    .foregroundStyle(.secondary)
+            } else {
+                serverAddress(machine)
+            }
+        #else
+            serverAddress(machine)
+        #endif
+    }
+
+    private func serverAddress(_ machine: RDMachine) -> some View {
+        RedactableText(machine.displayAddress, redacted: redaction != .none)
+            .font(.rxCode)
+            .foregroundStyle(.secondary)
     }
 
     #if os(macOS)

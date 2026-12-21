@@ -81,8 +81,10 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     /// Wakes a local or UU Remote terminal's loop: on typing, a resize and
     /// closing the tab. Finishing it ends the loop.
     var wake: AsyncStream<Void>.Continuation?
-    /// The UU terminal behind this tab, when it is one.
-    var uuTerminalLink: UUTerminalLink?
+    #if os(macOS)
+        /// The UU terminal behind this tab, when it is one.
+        var uuTerminalLink: UUTerminalLink?
+    #endif
 
     public var terminalSize: CGSize = defaultTerminalSize {
         didSet {
@@ -207,7 +209,11 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
                     putInformation("[!] \(String(localized: "Local shell is only supported on macOS.", bundle: .module))")
                 #endif
             } else if machine.isUURemoteDevice {
-                await runUURemoteTerminal()
+                #if os(macOS)
+                    await runUURemoteTerminal()
+                #else
+                    putInformation("[!] \(String(localized: "\(machine.name) is not available in this build.", bundle: .module))")
+                #endif
             } else {
                 await runSSHTerminal()
             }

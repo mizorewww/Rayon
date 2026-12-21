@@ -3,10 +3,10 @@
 //  Rayon
 //
 //  New / Edit Server: Name and Comment; Connect through (direct, a ProxyJump
-//  bastion, Cloudflare Access or UU Remote) with its address and port;
-//  Remote Desktop (VNC or UU Remote); Identity and user name; Folder and
-//  SFTP start folder; Last banner (read-only). A new server can be checked
-//  and connected before it is saved.
+//  bastion, Cloudflare Access or, on the Mac, UU Remote) with its address and
+//  port; Remote Desktop (VNC or, on the Mac, UU Remote); Identity and user
+//  name; Folder and SFTP start folder; Last banner (read-only). A new server
+//  can be checked and connected before it is saved.
 //
 
 import RayonModule
@@ -18,7 +18,9 @@ struct ServerEditor: View {
 
     @Environment(\.dismiss) private var dismiss
     private var store: RayonStore { .shared }
-    @ObservedObject private var uuAccount = UURemoteAccount.shared
+    #if os(macOS)
+        @ObservedObject private var uuAccount = UURemoteAccount.shared
+    #endif
 
     @State private var draft: ServerDraft
     /// What the server said last; shown, not edited.
@@ -26,7 +28,9 @@ struct ServerEditor: View {
     @State private var connecting = false
     @State private var connectError: String?
     @State private var picksIdentity = false
-    @State private var showsUURemoteAccount = false
+    #if os(macOS)
+        @State private var showsUURemoteAccount = false
+    #endif
 
     /// - Parameter template: what a new server starts from (a host found
     ///   nearby); nothing is saved until Add.
@@ -141,16 +145,14 @@ struct ServerEditor: View {
                 createAndConnect()
             }
         }
+        #if os(macOS)
         .sheet(isPresented: $showsUURemoteAccount) {
-            #if os(macOS)
-                UURemoteAccountSheet(onConnectDesktop: { machineID in
-                    showsUURemoteAccount = false
-                    AppRouter.shared.openDesktop(machine: machineID)
-                }, close: { showsUURemoteAccount = false })
-            #else
-                UURemoteAccountSheet()
-            #endif
+            UURemoteAccountSheet(onConnectDesktop: { machineID in
+                showsUURemoteAccount = false
+                AppRouter.shared.openDesktop(machine: machineID)
+            }, close: { showsUURemoteAccount = false })
         }
+        #endif
     }
 
     // MARK: - Sections
@@ -161,7 +163,9 @@ struct ServerEditor: View {
                 Text("Direct (TCP)").tag(RDMachine.Transport.direct)
                 Text("ProxyJump (Bastion)").tag(RDMachine.Transport.proxyJump)
                 Text("Cloudflare Access").tag(RDMachine.Transport.cloudflareAccess)
-                Text("NetEase UU Remote").tag(RDMachine.Transport.uuRemote)
+                #if os(macOS)
+                    Text("NetEase UU Remote").tag(RDMachine.Transport.uuRemote)
+                #endif
             }
             if draft.transport == .proxyJump {
                 let choices = store.jumpServerChoices(for: machine)
@@ -187,8 +191,10 @@ struct ServerEditor: View {
             switch draft.transport {
             case .cloudflareAccess:
                 FormField("Access hostname", text: address, prompt: Text("ssh.example.com"), code: true)
-            case .uuRemote:
-                FormField("Device ID", text: address, prompt: Text("UU Remote device id"), code: true)
+            #if os(macOS)
+                case .uuRemote:
+                    FormField("Device ID", text: address, prompt: Text("UU Remote device id"), code: true)
+            #endif
             default:
                 FormField("Address", text: address, prompt: Text("Host name or IP address"), code: true)
             }
@@ -202,8 +208,12 @@ struct ServerEditor: View {
                     .foregroundStyle(.rxDanger)
             } else if draft.transport == .proxyJump {
                 Text("Reaches this server through an SSH tunnel opened on the jump server (ssh -J).")
-            } else if draft.transport == .uuRemote {
-                Text("Files, Monitor and the editor reach the device's own SSH server through UU Remote, signed in with the identity below; on a Mac, turn on System Settings › General › Sharing › Remote Login. The terminal is UU Remote's own and needs neither.")
+            } else {
+                #if os(macOS)
+                    if draft.transport == .uuRemote {
+                        Text("Files, Monitor and the editor reach the device's own SSH server through UU Remote, signed in with the identity below; on a Mac, turn on System Settings › General › Sharing › Remote Login. The terminal is UU Remote's own and needs neither.")
+                    }
+                #endif
             }
         }
     }
@@ -218,7 +228,9 @@ struct ServerEditor: View {
             Picker("Remote Desktop", selection: $draft.remoteDesktopProtocol) {
                 Text("None").tag(RDMachine.RemoteDesktopProtocolType.none)
                 Text("VNC").tag(RDMachine.RemoteDesktopProtocolType.vnc)
-                Text("NetEase UU Remote").tag(RDMachine.RemoteDesktopProtocolType.uuRemote)
+                #if os(macOS)
+                    Text("NetEase UU Remote").tag(RDMachine.RemoteDesktopProtocolType.uuRemote)
+                #endif
             }
             if draft.remoteDesktopProtocol == .vnc {
                 // Reached over an SSH local forward when the port only listens
@@ -229,8 +241,12 @@ struct ServerEditor: View {
                 FormField("Mac user name", text: $draft.vncUsername, prompt: Text("Use identity user name"), code: true)
                 Toggle("Tunnel over SSH", isOn: $draft.vncOverSSH)
                 Toggle("Shared session", isOn: $draft.vncShared)
-            } else if draft.remoteDesktopProtocol == .uuRemote {
-                uuFields
+            } else {
+                #if os(macOS)
+                    if draft.remoteDesktopProtocol == .uuRemote {
+                        uuFields
+                    }
+                #endif
             }
         } header: {
             Text("Remote Desktop")
@@ -242,43 +258,49 @@ struct ServerEditor: View {
                     Text(ServerDraft.Problem.invalidVNCPort.localizedDescription)
                         .foregroundStyle(.rxDanger)
                 }
-            } else if draft.remoteDesktopProtocol == .uuRemote, !uuAccount.isLoggedIn {
-                Text("Sign in to a UU Remote account to pick a device, or paste a device id / assist code below.")
+            } else {
+                #if os(macOS)
+                    if draft.remoteDesktopProtocol == .uuRemote, !uuAccount.isLoggedIn {
+                        Text("Sign in to a UU Remote account to pick a device, or paste a device id / assist code below.")
+                    }
+                #endif
             }
         }
     }
 
-    /// Which UU Remote device draws the screen: one off the signed-in
-    /// account, a pasted id, or an assist code.
-    @ViewBuilder private var uuFields: some View {
-        let devices = uuAccount.desktopDevices
-        if !devices.isEmpty {
-            Picker("UU Remote device", selection: $draft.uuDeviceID) {
-                Text("Manual / assist").tag("")
-                // A device no longer on the account: a tagged row, or the Picker draws blank.
-                if !draft.uuDeviceID.isEmpty, !devices.contains(where: { $0.deviceID == draft.uuDeviceID }) {
-                    Text("\(draft.uuDeviceID) · not on this account").tag(draft.uuDeviceID)
+    #if os(macOS)
+        /// Which UU Remote device draws the screen: one off the signed-in
+        /// account, a pasted id, or an assist code.
+        @ViewBuilder private var uuFields: some View {
+            let devices = uuAccount.desktopDevices
+            if !devices.isEmpty {
+                Picker("UU Remote device", selection: $draft.uuDeviceID) {
+                    Text("Manual / assist").tag("")
+                    // A device no longer on the account: a tagged row, or the Picker draws blank.
+                    if !draft.uuDeviceID.isEmpty, !devices.contains(where: { $0.deviceID == draft.uuDeviceID }) {
+                        Text("\(draft.uuDeviceID) · not on this account").tag(draft.uuDeviceID)
+                    }
+                    ForEach(devices, id: \.deviceID) { device in
+                        Text("\(device.alias.isEmpty ? device.deviceID : device.alias) · \(UUDeviceInfo.platformName(device.platform))")
+                            .tag(device.deviceID)
+                    }
                 }
-                ForEach(devices, id: \.deviceID) { device in
-                    Text("\(device.alias.isEmpty ? device.deviceID : device.alias) · \(UUDeviceInfo.platformName(device.platform))")
-                        .tag(device.deviceID)
+            }
+            // Typed in, or not on the account: the field stays while it is typed.
+            if !devices.contains(where: { $0.deviceID == draft.uuDeviceID }) {
+                FormField("Device ID", text: $draft.uuDeviceID, prompt: Text("From the account's device list"), code: true)
+                FormField("Assist connect ID", text: $draft.uuAssistID, prompt: Text("Optional"), code: true)
+                FormField("Assist code", text: $draft.uuAssistCode, prompt: Text("Optional"), secure: true, code: true)
+            }
+            LabeledContent {
+                Button("UU Remote Account & Devices…") { showsUURemoteAccount = true }
+            } label: {
+                if uuAccount.isLoggedIn {
+                    Text(UURemoteAccount.deviceCount(devices.count))
                 }
             }
         }
-        // Typed in, or not on the account: the field stays while it is typed.
-        if !devices.contains(where: { $0.deviceID == draft.uuDeviceID }) {
-            FormField("Device ID", text: $draft.uuDeviceID, prompt: Text("From the account's device list"), code: true)
-            FormField("Assist connect ID", text: $draft.uuAssistID, prompt: Text("Optional"), code: true)
-            FormField("Assist code", text: $draft.uuAssistCode, prompt: Text("Optional"), secure: true, code: true)
-        }
-        LabeledContent {
-            Button("UU Remote Account & Devices…") { showsUURemoteAccount = true }
-        } label: {
-            if uuAccount.isLoggedIn {
-                Text(UURemoteAccount.deviceCount(devices.count))
-            }
-        }
-    }
+    #endif
 
     private var identitySection: some View {
         Section {

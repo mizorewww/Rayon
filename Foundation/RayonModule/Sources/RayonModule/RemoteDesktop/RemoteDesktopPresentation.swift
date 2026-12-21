@@ -11,8 +11,8 @@ import Foundation
 
 public extension RDMachine {
     /// "VNC · host:5900 · over SSH" or "UU Remote · device · Online".
-    /// `uuDevice` is the account's listing of the device, when known.
-    func remoteDesktopTarget(uuDevice: UUDeviceInfo?) -> String {
+    /// `uuDeviceOnline` is the account's listing of the device, when known.
+    func remoteDesktopTarget(uuDeviceOnline: Bool?) -> String {
         switch remoteDesktopProtocol {
         case .vnc:
             var parts = ["VNC", remoteAddress + ":" + vncPort]
@@ -23,7 +23,7 @@ public extension RDMachine {
             // The device's name only when the server's says something else.
             let alias = uuDeviceAlias
             if !alias.isEmpty, alias != name { parts.append(alias) }
-            if let uuDevice { parts.append(uuDevice.isOnline ? String(localized: "Online", bundle: .module) : String(localized: "Offline", bundle: .module)) }
+            if let uuDeviceOnline { parts.append(uuDeviceOnline ? String(localized: "Online", bundle: .module) : String(localized: "Offline", bundle: .module)) }
             return parts.joined(separator: " · ")
         case .none:
             return ""

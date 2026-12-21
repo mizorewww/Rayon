@@ -104,7 +104,6 @@ public struct RemoteDesktopStageView: View {
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
     @State private var gestureHintShown = false
-    @State private var officialAppInstalled = false
     @AppSetting(AppSettings.remoteDesktopTouchMode) private var touchMode
     @State private var stagePixels = CGSize(width: 1920, height: 1080)
     @Environment(\.displayScale) private var displayScale
@@ -135,11 +134,6 @@ public struct RemoteDesktopStageView: View {
             toastTask?.cancel()
             toastTask = nil
         }
-        #if os(iOS)
-            .onAppear {
-                if session.protocolType == .uuRemote { officialAppInstalled = UULocalBridge.officialAppInstalled }
-            }
-        #endif
         .overlay(alignment: .bottom) {
             if let toast {
                 Text(toast)
@@ -344,7 +338,6 @@ public struct RemoteDesktopStageView: View {
                 }
                 if session.protocolType == .uuRemote {
                     Menu { qualityChoices } label: { Label(.init("Quality", bundle: .module), systemImage: "slider.horizontal.3") }
-                    Menu { officialAppChoices } label: { Label(.init("UU Remote App", bundle: .module), systemImage: "pip") }
                 }
                 Section {
                     Button { showGestureHint(force: true) } label: { Label(.init("Touch Gestures", bundle: .module), systemImage: "hand.tap") }
@@ -404,7 +397,7 @@ public struct RemoteDesktopStageView: View {
         clipboardMenu
         refreshAction(stageStyled: true)
             .help(.init("Ask the host for a full refresh", bundle: .module))
-        #if !targetEnvironment(macCatalyst)
+        #if os(macOS)
             if session.protocolType == .uuRemote {
                 Menu { officialAppChoices } label: {
                     Label(.init("Official App", bundle: .module), systemImage: "pip").stageControl()
@@ -696,8 +689,8 @@ public struct RemoteDesktopStageView: View {
         .help(.init("The clipboard syncs itself while connected; these push and pull by hand", bundle: .module))
     }
 
-    @ViewBuilder private var officialAppChoices: some View {
-        #if os(macOS)
+    #if os(macOS)
+        @ViewBuilder private var officialAppChoices: some View {
             if UULocalBridge.cliInstalled || UULocalBridge.officialAppInstalled {
                 Button(.init("Open in UU Remote app", bundle: .module)) {
                     UULocalBridge.openControlInOfficialApp(for: session.machine)
@@ -710,19 +703,8 @@ public struct RemoteDesktopStageView: View {
             } else {
                 Text("UURemote.app is not installed", bundle: .module)
             }
-        #else
-            if officialAppInstalled {
-                Button(.init("Open in UU Remote app (PiP)", bundle: .module)) {
-                    UULocalBridge.openControlInOfficialApp(for: session.machine)
-                }
-                Button(.init("Re-authorize this device", bundle: .module)) {
-                    UULocalBridge.openAuthorizeInOfficialApp(for: session.machine)
-                }
-            } else {
-                Text("UURemote app is not installed", bundle: .module)
-            }
-        #endif
-    }
+        }
+    #endif
 
     private var textInputPopover: some View {
         VStack(alignment: .leading, spacing: 8) {

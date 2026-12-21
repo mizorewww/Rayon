@@ -98,7 +98,7 @@ enum SettingsPage: Hashable {
 
     /// Rayon's groups on this page; on a terminal page they come first.
     var groups: [SettingsGroup] {
-        SettingsGroup.allCases.filter { $0.page == self && $0.isAvailable }
+        SettingsGroup.allCases.filter { $0.page == self }
     }
 }
 
@@ -122,7 +122,10 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     case sync
     case data
     case ssh
-    case uuRemote
+    #if os(macOS)
+        /// The iPhone and iPad leave UU Remote out.
+        case uuRemote
+    #endif
     case monitor
     case terminalClipboard
     case about
@@ -136,7 +139,10 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     var page: SettingsPage {
         switch self {
         case .appearance, .language, .sessions, .recent, .sync, .data: .general
-        case .ssh, .uuRemote, .monitor: .connection
+        case .ssh, .monitor: .connection
+        #if os(macOS)
+            case .uuRemote: .connection
+        #endif
         case .terminalClipboard: SettingsPage(id: "input") ?? .general
         case .about, .diagnostics, .acknowledgements: .about
         }
@@ -151,7 +157,9 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .sync: String(localized: "iCloud Sync")
         case .data: String(localized: "Data")
         case .ssh: String(localized: "SSH")
-        case .uuRemote: String(localized: "NetEase UU Remote")
+        #if os(macOS)
+            case .uuRemote: String(localized: "NetEase UU Remote")
+        #endif
         case .monitor: String(localized: "Monitor")
         case .terminalClipboard: String(localized: "Copy on Select")
         case .about: String(localized: "Rayon")
@@ -170,7 +178,9 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .sync: "icloud sync cloud servers identities snippets port forwards terminal settings credentials devices"
         case .data: "data container files log diagnostics backup export import restore ssh config openssh archive"
         case .ssh: "ssh timeout connect wait host key known hosts fingerprint terminfo ghostty"
-        case .uuRemote: "uu remote netease remote desktop device account qr login"
+        #if os(macOS)
+            case .uuRemote: "uu remote netease remote desktop device account qr login"
+        #endif
         case .monitor: "monitor refresh interval status"
         case .terminalClipboard: "copy on select selection clipboard pasteboard automatically share remote osc52 programs"
         case .about: "version build license source github issues agreement"
@@ -189,21 +199,6 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         return nil
     }
 
-    /// The iPhone and iPad keep the UU Remote account under More.
-    var isAvailable: Bool {
-        #if os(macOS)
-            true
-        #else
-            self != .uuRemote
-        #endif
-    }
-
-    @MainActor @ViewBuilder private var uuRemoteRows: some View {
-        #if os(macOS)
-            UURemoteSettings()
-        #endif
-    }
-
     func matches(_ query: String) -> Bool {
         let text = "\(page.title) \(title) \(keywords)".lowercased()
         return query.lowercased().split(whereSeparator: \.isWhitespace).allSatisfy { text.contains($0) }
@@ -218,7 +213,9 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .sync: CloudSyncSettings()
         case .data: DataSettings()
         case .ssh: SSHSettings()
-        case .uuRemote: uuRemoteRows
+        #if os(macOS)
+            case .uuRemote: UURemoteSettings()
+        #endif
         case .monitor: MonitorSettings()
         case .terminalClipboard: TerminalClipboardSettings()
         case .about: AboutSettings()

@@ -58,19 +58,19 @@ enum FolderActions {
         }
     }
 
-    /// Fetches the linked account's devices again; they fill its folder.
-    static func refreshLinked() async {
-        do {
-            try await UURemoteAccount.shared.refreshDevices()
-        } catch {
-            Indicator.error(error.localizedDescription)
+    #if os(macOS)
+        /// Fetches the linked account's devices again; they fill its folder.
+        static func refreshLinked() async {
+            do {
+                try await UURemoteAccount.shared.refreshDevices()
+            } catch {
+                Indicator.error(error.localizedDescription)
+            }
         }
-    }
 
-    /// Signs in to UU Remote; once signed in, the account's devices fill a
-    /// folder of their own.
-    static func linkUURemote() {
-        #if os(macOS)
+        /// Signs in to UU Remote; once signed in, the account's devices fill a
+        /// folder of their own.
+        static func linkUURemote() {
             AppRouter.shared.present { dismiss in
                 UURemoteAccountSheet(onConnectDesktop: { machineID in
                     dismiss()
@@ -80,10 +80,8 @@ enum FolderActions {
                     ServerTool.terminal.show(machineID)
                 }, close: dismiss)
             }
-        #else
-            RayonUtil.presentModalSheet(rootView: UURemoteAccountSheet())
-        #endif
-    }
+        }
+    #endif
 
     // MARK: - Drag & Drop
 
@@ -231,9 +229,11 @@ struct FolderHeader: View {
                 .padding(.vertical, 1)
                 .background(Capsule().fill(Color.rxSurfaceSunken))
 
-            if let folder, case .uuRemote = folder.source {
-                UUFolderAccountBadge(folder: folder)
-            }
+            #if os(macOS)
+                if let folder, case .uuRemote = folder.source {
+                    UUFolderAccountBadge(folder: folder)
+                }
+            #endif
             if machines.isEmpty {
                 Text(folder?.isLinked == true ? "No desktop devices on the account" : "Empty — move servers here from their menu")
                     .foregroundStyle(.rxInkSecondary)
@@ -289,20 +289,22 @@ struct FolderHeader: View {
     }
 }
 
-/// Mounted only for UU Remote linked folders so local folders never subscribe to `UURemoteAccount`.
-struct UUFolderAccountBadge: View {
-    let folder: RDFolder
-    private var store: RayonStore { .shared }
-    @ObservedObject private var account = UURemoteAccount.shared
+#if os(macOS)
+    /// Mounted only for UU Remote linked folders so local folders never subscribe to `UURemoteAccount`.
+    struct UUFolderAccountBadge: View {
+        let folder: RDFolder
+        private var store: RayonStore { .shared }
+        @ObservedObject private var account = UURemoteAccount.shared
 
-    var body: some View {
-        let signedIn = account.isLoggedIn && folder == account.folder(store: store)
-        Text(signedIn ? (account.nickname.isEmpty ? String(localized: "Signed in") : account.nickname) : String(localized: "Signed out"))
-            .foregroundStyle(signedIn ? Color.rxInkSecondary : Color.rxWarning)
-            .lineLimit(1)
-            .textCase(nil)
+        var body: some View {
+            let signedIn = account.isLoggedIn && folder == account.folder(store: store)
+            Text(signedIn ? (account.nickname.isEmpty ? String(localized: "Signed in") : account.nickname) : String(localized: "Signed out"))
+                .foregroundStyle(signedIn ? Color.rxInkSecondary : Color.rxWarning)
+                .lineLimit(1)
+                .textCase(nil)
+        }
     }
-}
+#endif
 
 /// Finder-style folder context menu shared across List headers, Icon View tiles,
 /// the Icon View path bar, and iOS folder sections.
@@ -347,10 +349,12 @@ struct FolderMenuItems: View {
                 }
             }
         }
-        if let resolvedFolder, case .uuRemote = resolvedFolder.source {
-            Divider()
-            UUFolderMenuItems(folder: resolvedFolder)
-        }
+        #if os(macOS)
+            if let resolvedFolder, case .uuRemote = resolvedFolder.source {
+                Divider()
+                UUFolderMenuItems(folder: resolvedFolder)
+            }
+        #endif
         if !name.isEmpty {
             Divider()
             Button("Rename Folder…", systemImage: "pencil") {
@@ -368,19 +372,21 @@ struct FolderMenuItems: View {
     }
 }
 
-private struct UUFolderMenuItems: View {
-    let folder: RDFolder
-    private var store: RayonStore { .shared }
-    @ObservedObject private var account = UURemoteAccount.shared
+#if os(macOS)
+    private struct UUFolderMenuItems: View {
+        let folder: RDFolder
+        private var store: RayonStore { .shared }
+        @ObservedObject private var account = UURemoteAccount.shared
 
-    var body: some View {
-        Button(account.isLoggedIn ? "UU Remote Account…" : "Sign In…", systemImage: "person.crop.circle") {
-            FolderActions.linkUURemote()
-        }
-        if account.isLoggedIn, folder == account.folder(store: store) {
-            Button("Refresh Devices", systemImage: "arrow.clockwise") {
-                Task { await FolderActions.refreshLinked() }
+        var body: some View {
+            Button(account.isLoggedIn ? "UU Remote Account…" : "Sign In…", systemImage: "person.crop.circle") {
+                FolderActions.linkUURemote()
+            }
+            if account.isLoggedIn, folder == account.folder(store: store) {
+                Button("Refresh Devices", systemImage: "arrow.clockwise") {
+                    Task { await FolderActions.refreshLinked() }
+                }
             }
         }
     }
-}
+#endif

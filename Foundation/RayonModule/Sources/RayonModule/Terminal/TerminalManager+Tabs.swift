@@ -155,18 +155,20 @@ public extension TerminalManager {
         return dropped.id
     }
 
-    /// The sessions on a UU Remote device that no open tab shows: the ones
-    /// a new terminal can resume.
-    func resumableUUSessions(for machine: RDMachine) async throws -> [UUTerminalSession] {
-        let locallyAttachedIDs = Set(
-            sessionContexts
-                .filter { $0.remoteType == .machine && $0.machine.id == machine.id && !$0.closed }
-                .compactMap(\.uuSessionID)
-        )
-        return try await UURemoteConnections.shared.sessions(for: machine).filter {
-            !locallyAttachedIDs.contains($0.id)
+    #if os(macOS)
+        /// The sessions on a UU Remote device that no open tab shows: the ones
+        /// a new terminal can resume.
+        func resumableUUSessions(for machine: RDMachine) async throws -> [UUTerminalSession] {
+            let locallyAttachedIDs = Set(
+                sessionContexts
+                    .filter { $0.remoteType == .machine && $0.machine.id == machine.id && !$0.closed }
+                    .compactMap(\.uuSessionID)
+            )
+            return try await UURemoteConnections.shared.sessions(for: machine).filter {
+                !locallyAttachedIDs.contains($0.id)
+            }
         }
-    }
+    #endif
 }
 
 public extension TerminalContext {

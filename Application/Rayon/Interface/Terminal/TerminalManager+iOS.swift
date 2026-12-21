@@ -27,7 +27,7 @@
                 Indicator.error(String(localized: "Unknown Bad Data"))
                 return
             }
-            createSession(withMachineObject: machine, askingToResume: true)
+            createSession(withMachineObject: machine)
         }
 
         func begin(for command: SSHCommandReader, force: Bool = false) {
@@ -48,31 +48,8 @@
             createSession(withCommand: command)
         }
 
-        /// A terminal to `machine`. A UU Remote device may have sessions to
-        /// resume: they are offered first, as on the Mac.
-        func createSession(
-            withMachineObject machine: RDMachine,
-            askingToResume: Bool,
-            completion: @escaping (TerminalContext) -> Void = { _ in }
-        ) {
-            guard askingToResume, machine.isUURemoteDevice else {
-                createSession(withMachineObject: machine, resuming: nil, completion: completion)
-                return
-            }
-            UURemoteSessionPickerSheet.present(machine: machine) { choice in
-                switch choice {
-                case .new:
-                    self.createSession(withMachineObject: machine, resuming: nil, completion: completion)
-                case let .resume(id):
-                    self.createSession(withMachineObject: machine, resuming: id, completion: completion)
-                case nil:
-                    break
-                }
-            }
-        }
-
-        /// One more tab like `context`: the same server (asking to resume on a
-        /// UU Remote device) or the same Quick Connect command.
+        /// One more tab like `context`: the same server or the same Quick
+        /// Connect command.
         func openAnotherTab(like context: TerminalContext, completion: @escaping (TerminalContext) -> Void = { _ in }) {
             switch context.remoteType {
             case .machine:
@@ -80,7 +57,7 @@
                     Indicator.error(String(localized: "This server's details could not be read."))
                     return
                 }
-                createSession(withMachineObject: machine, askingToResume: true, completion: completion)
+                createSession(withMachineObject: machine, completion: completion)
             case .command:
                 if let command = context.command {
                     completion(createSession(withCommand: command))

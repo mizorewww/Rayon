@@ -6410,40 +6410,6 @@
         }
       }
     },
-    "Open in UU Remote app (PiP)": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir en la app UU Remote (PiP)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir dans l’app UU Remote (PiP)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UU Remote App で開く（PiP）"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 UU 远程 App 中打开（画中画）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 UU 遠端 App 中開啟（畫中畫）"
-          }
-        }
-      }
-    },
     "Open remote terminal (uuyc-cli)": {
       "localizations": {
         "es": {
@@ -7404,40 +7370,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rayon 將退出 UU 遠端登入；裝置仍保留在帳號中。"
-          }
-        }
-      }
-    },
-    "Re-authorize this device": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volver a autorizar este dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réautoriser cet appareil"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このデバイスを再認証"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新授权此设备"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新授權此裝置"
           }
         }
       }
@@ -11544,40 +11476,6 @@
         }
       }
     },
-    "UU Remote App": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App UU Remote"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App UU Remote"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UU Remote App"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UU 远程 App"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UU 遠端 App"
-          }
-        }
-      }
-    },
     "UU Remote account": {
       "localizations": {
         "es": {
@@ -11642,40 +11540,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "UU 遠端協助會話"
-          }
-        }
-      }
-    },
-    "UURemote app is not installed": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La app UU Remote no está instalada"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’app UU Remote n’est pas installée"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UURemote App がインストールされていません"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未安装 UU 远程 App"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未安裝 UU 遠端 App"
           }
         }
       }
