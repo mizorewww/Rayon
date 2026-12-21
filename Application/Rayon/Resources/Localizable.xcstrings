@@ -3564,6 +3564,40 @@
         }
       }
     },
+    "Choose VNC under Remote Desktop when you edit a server." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige VNC en Escritorio remoto al editar un servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez VNC sous Bureau à distance en modifiant un serveur."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバを編集するときに、「リモートデスクトップ」で VNC を選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑服务器时，在“远程桌面”下选取 VNC。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯伺服器時，在“遠端桌面”下選取 VNC。"
+          }
+        }
+      }
+    },
     "Choose a jump server…" : {
       "localizations" : {
         "es" : {
@@ -17160,6 +17194,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟終端…"
+          }
+        }
+      }
+    },
+    "Open a VNC desktop" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir un escritorio VNC"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un bureau VNC"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VNC のデスクトップを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 VNC 桌面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 VNC 桌面"
           }
         }
       }

@@ -123,9 +123,9 @@ public final class RayonStore {
         licenseAgreed = defaults.bool(forKey: Self.licenseAgreedKey)
 
         let loaded = storage.loadStoreRecords()
-        machines = loaded.machines
+        machines = Self.listed(loaded.machines)
         identities = loaded.identities
-        folders = Self.sorted(loaded.folders)
+        folders = Self.sorted(Self.listed(loaded.folders))
         snippets = loaded.snippets
         portForwards = loaded.portForwards
         recentRecord = loaded.recentConnections.compactMap(RecentConnection.init(record:))
@@ -173,10 +173,11 @@ public final class RayonStore {
     /// elsewhere (sync, a restored backup).
     public func reload() {
         let loaded = storage.loadStoreRecords()
-        let sortedFolders = Self.sorted(loaded.folders)
+        let loadedMachines = Self.listed(loaded.machines)
+        let sortedFolders = Self.sorted(Self.listed(loaded.folders))
         let loadedRecent = loaded.recentConnections.compactMap(RecentConnection.init(record:))
-        let removedMachines = Set(machines.map(\.id)).subtracting(loaded.machines.map(\.id))
-        if machines != loaded.machines { machines = loaded.machines }
+        let removedMachines = Set(machines.map(\.id)).subtracting(loadedMachines.map(\.id))
+        if machines != loadedMachines { machines = loadedMachines }
         if identities != loaded.identities { identities = loaded.identities }
         if folders != sortedFolders { folders = sortedFolders }
         if snippets != loaded.snippets { snippets = loaded.snippets }
@@ -628,6 +629,26 @@ extension RayonStore {
             usage[identity, default: 0] += 1
         }
         return usage
+    }
+
+    /// The servers this platform lists. iOS has no UU Remote: UU devices
+    /// (and servers reached only through it) stay in the database and in
+    /// sync for the Mac, but are not listed.
+    nonisolated static func listed(_ machines: [RDMachine]) -> [RDMachine] {
+        #if os(macOS)
+            machines
+        #else
+            machines.filter { !$0.isUURemoteDevice && $0.transport != .uuRemote }
+        #endif
+    }
+
+    /// The folders this platform lists: on iOS, not a UU Remote account's.
+    nonisolated static func listed(_ folders: [RDFolder]) -> [RDFolder] {
+        #if os(macOS)
+            folders
+        #else
+            folders.filter { !$0.isLinked }
+        #endif
     }
 
     nonisolated static func sorted(_ folders: [RDFolder]) -> [RDFolder] {

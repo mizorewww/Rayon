@@ -225,7 +225,7 @@ struct ServerEditor: View {
 
     private var remoteDesktopSection: some View {
         Section {
-            Picker("Remote Desktop", selection: $draft.remoteDesktopProtocol) {
+            Picker("Remote Desktop", selection: remoteDesktopProtocol) {
                 Text("None").tag(RDMachine.RemoteDesktopProtocolType.none)
                 Text("VNC").tag(RDMachine.RemoteDesktopProtocolType.vnc)
                 #if os(macOS)
@@ -266,6 +266,19 @@ struct ServerEditor: View {
                 #endif
             }
         }
+    }
+
+    /// iOS has no UU Remote: a server's UU desktop (set on a Mac) shows as
+    /// None there, and is kept unless another is chosen.
+    private var remoteDesktopProtocol: Binding<RDMachine.RemoteDesktopProtocolType> {
+        #if os(macOS)
+            $draft.remoteDesktopProtocol
+        #else
+            Binding(
+                get: { draft.remoteDesktopProtocol == .uuRemote ? .none : draft.remoteDesktopProtocol },
+                set: { draft.remoteDesktopProtocol = $0 }
+            )
+        #endif
     }
 
     #if os(macOS)

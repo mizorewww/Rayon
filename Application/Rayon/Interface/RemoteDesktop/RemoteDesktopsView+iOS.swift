@@ -2,8 +2,8 @@
 //  RemoteDesktopsView+iOS.swift
 //  Rayon
 //
-//  Remote Desktop: every server with a desktop and whether it is open, and
-//  the screen-sharing Macs and VNC servers nearby.
+//  Remote Desktop: every server with a VNC desktop and whether it is open,
+//  and the screen-sharing Macs and VNC servers nearby.
 //
 
 #if os(iOS)
@@ -60,7 +60,7 @@
                     ContentUnavailableView {
                         Label("No remote desktops", systemImage: "display")
                     } description: {
-                        Text("Choose VNC or UU Remote under Remote Desktop when you edit a server.")
+                        Text("Choose VNC under Remote Desktop when you edit a server.")
                     } actions: {
                         Button("New Server") { openNewServer = true }
                             .buttonStyle(.borderedProminent)

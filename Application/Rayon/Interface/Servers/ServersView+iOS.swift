@@ -153,17 +153,11 @@
                         RedactableText(machine.name, redacted: redaction == .all)
                             .foregroundStyle(.rxInk)
                             .lineLimit(1)
-                        if machine.isUURemoteDevice {
-                            Text("UU Remote")
-                                .font(.footnote)
-                                .foregroundStyle(.rxInkSecondary)
-                        } else {
-                            RedactableText(machine.displayAddress, redacted: redaction != .none)
-                                .font(.rxCode)
-                                .foregroundStyle(.rxInkSecondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
+                        RedactableText(machine.displayAddress, redacted: redaction != .none)
+                            .font(.rxCode)
+                            .foregroundStyle(.rxInkSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
                     Spacer()
                     if let monitorSession {

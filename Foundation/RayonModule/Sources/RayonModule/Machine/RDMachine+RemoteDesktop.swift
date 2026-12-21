@@ -21,7 +21,12 @@ public extension RDMachine {
 
     /// True when the server is configured for a graphical session.
     var hasRemoteDesktop: Bool {
-        remoteDesktopProtocol != .none
+        #if os(macOS)
+            remoteDesktopProtocol != .none
+        #else
+            // iOS has no UU Remote: a UU desktop is not one there.
+            remoteDesktopProtocol == .vnc
+        #endif
     }
 
     /// A device on a UU Remote account, reached through UU Remote alone:

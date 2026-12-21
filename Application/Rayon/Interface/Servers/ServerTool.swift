@@ -45,7 +45,12 @@ enum ServerTool: CaseIterable, Identifiable {
         case .files: return "Browse, upload and download files over SFTP"
         case .editor: return "Edit text files on this server"
         case .monitor: return "Watch CPU, memory, disk and network usage"
-        case .desktop: return "Open a VNC or UU Remote desktop"
+        case .desktop:
+            #if os(macOS)
+                return "Open a VNC or UU Remote desktop"
+            #else
+                return "Open a VNC desktop"
+            #endif
         }
     }
 
@@ -62,12 +67,16 @@ enum ServerTool: CaseIterable, Identifiable {
 
     /// The tooltip for this tool on `machine`.
     func help(for machine: RDMachine) -> LocalizedStringResource {
-        if self == .terminal, machine.isUURemoteDevice { return "Open a terminal session on the device through UU Remote" }
+        #if os(macOS)
+            if self == .terminal, machine.isUURemoteDevice { return "Open a terminal session on the device through UU Remote" }
+        #endif
         return help
     }
 
     func help(for summary: RayonStore.MachineSummary) -> LocalizedStringResource {
-        if self == .terminal, summary.isUURemoteDevice { return "Open a terminal session on the device through UU Remote" }
+        #if os(macOS)
+            if self == .terminal, summary.isUURemoteDevice { return "Open a terminal session on the device through UU Remote" }
+        #endif
         return help
     }
 }
