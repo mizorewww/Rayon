@@ -369,17 +369,6 @@
         var body: some View {
             HStack(spacing: RX.Space.s2) {
                 Button(action: closeFolder) {
-                    Label("All Servers", systemImage: "chevron.left")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .keyboardShortcut(.upArrow, modifiers: .command)
-                .help("Back to All Servers")
-
-                Hairline(vertical: true)
-                    .frame(height: 16)
-
-                Button(action: closeFolder) {
                     HStack(spacing: 4) {
                         Image(systemName: "server.rack")
                             .font(.caption)
@@ -388,7 +377,7 @@
                             .font(.rxBody)
                     }
                     .foregroundStyle(isDropTargeted ? Color.rxAccent : Color.rxInkSecondary)
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 3)
                     .background(
                         RoundedRectangle(cornerRadius: RX.Radius.sm, style: .continuous)
@@ -401,6 +390,7 @@
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(.upArrow, modifiers: .command)
                 .help("Click to return, or drop servers here to move them to Default")
                 .dropDestination(for: String.self) { items, _ in
                     FolderActions.moveDroppedServers(items, toFolderNamed: "")
