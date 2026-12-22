@@ -48,7 +48,7 @@ struct DiagnosticsSettings: View {
         }
         LabeledContent {
             HStack {
-                Button("Privacy Policy") { showsPolicy = true }
+                Button("Privacy Policy…") { showsPolicy = true }
                 Button("View What's Sent…") { showsReports = true }
             }
             #if os(iOS)
