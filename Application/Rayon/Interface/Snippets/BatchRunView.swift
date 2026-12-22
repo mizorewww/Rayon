@@ -22,6 +22,7 @@ struct BatchRunView: View {
     @State private var selection: RDMachine.ID?
     @AppSetting(AppSettings.serverRedaction) private var redaction
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -183,7 +184,7 @@ struct BatchRunView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
-                .fill(Color.rxTerminalBackground)
+                .fill(TerminalSettings.shared.backgroundColor(dark: colorScheme == .dark))
         )
         .environmentObject(context)
     }
