@@ -19,7 +19,6 @@
             Window("Settings", id: Self.id) {
                 GeometryReader { proxy in
                     SettingsView()
-                        .tint(.rxAccent)
                         .environment(RayonStore.shared)
                         .background(SettingsWindowConfigurator())
                         .frame(width: proxy.size.width, height: proxy.size.height)

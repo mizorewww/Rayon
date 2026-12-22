@@ -104,7 +104,6 @@
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .tint(nil)
         }
     }
 
@@ -143,7 +142,6 @@
             Button(account.isLoggedIn ? "Account…" : "Sign In…") { FolderActions.linkUURemote() }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .tint(nil)
         }
     }
 

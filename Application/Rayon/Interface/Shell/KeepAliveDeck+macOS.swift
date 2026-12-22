@@ -476,7 +476,6 @@
             slotContent
                 .environment(\.isPageVisible, state.isVisible)
                 .environment(RayonStore.shared)
-                .tint(.rxAccent)
         }
 
         @ViewBuilder private var slotContent: some View {
