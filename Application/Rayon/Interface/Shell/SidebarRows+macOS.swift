@@ -164,9 +164,9 @@
                     EditorRow(workspace: workspace, shortcut: shortcut)
                 }
             case let .monitor(id):
-                ToolRow(tool: .monitor, title: nil, closeTitle: "Close Monitor", shortcut: shortcut) {
-                    MonitorCenter.shared.end(id)
-                } status: {}
+                if let session = MonitorCenter.shared.session(withID: id) {
+                    MonitorRow(session: session, shortcut: shortcut)
+                }
             case let .desktop(id):
                 if let session = RemoteDesktopManager.shared.session(withID: id) {
                     DesktopRow(session: session, shortcut: shortcut)
@@ -230,17 +230,14 @@
         var body: some View {
             switch context.phase {
             case .connecting:
-                spinner("Connecting")
+                StatusSpinner("Connecting")
             case .reconnecting:
-                spinner("Reconnecting")
+                StatusSpinner("Reconnecting")
             case .ended:
-                Image(systemName: "bolt.slash")
-                    .foregroundStyle(context.isDisconnected ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-                    .help("Disconnected")
-                    .accessibilityLabel("Disconnected")
+                DisconnectedMark(isLost: context.isDisconnected)
             case .running:
                 if context.silentSince != nil {
-                    spinner("Checking the connection…")
+                    StatusSpinner("Checking the connection…")
                 } else if context.isMuted {
                     Text("Muted")
                         .font(.subheadline)
@@ -255,12 +252,30 @@
                 }
             }
         }
+    }
 
-        private func spinner(_ label: LocalizedStringKey) -> some View {
+    private struct StatusSpinner: View {
+        let label: LocalizedStringKey
+
+        init(_ label: LocalizedStringKey) { self.label = label }
+
+        var body: some View {
             ProgressView()
                 .controlSize(.mini)
                 .help(label)
                 .accessibilityLabel(label)
+        }
+    }
+
+    private struct DisconnectedMark: View {
+        /// Not closed by anybody: the person is to see it.
+        let isLost: Bool
+
+        var body: some View {
+            Image(systemName: "bolt.slash")
+                .foregroundStyle(isLost ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .help("Disconnected")
+                .accessibilityLabel("Disconnected")
         }
     }
 
@@ -304,7 +319,33 @@
         var body: some View {
             ToolRow(tool: .files, title: context.folderTitle, closeTitle: "Close Files", shortcut: shortcut) {
                 FileTransferSessionActions.close(context)
-            } status: {}
+            } status: {
+                if context.isReconnecting {
+                    StatusSpinner("Reconnecting")
+                } else if context.processConnection {
+                    StatusSpinner("Connecting")
+                } else if !context.connected, !context.isProgressRunning {
+                    DisconnectedMark(isLost: true)
+                }
+            }
+        }
+    }
+
+    private struct MonitorRow: View {
+        @ObservedObject var session: MonitorSession
+        let shortcut: String?
+
+        var body: some View {
+            ToolRow(tool: .monitor, title: nil, closeTitle: "Close Monitor", shortcut: shortcut) {
+                MonitorCenter.shared.end(session.id)
+            } status: {
+                switch session.phase {
+                case .connecting: StatusSpinner("Connecting")
+                // It goes on trying.
+                case .failed: DisconnectedMark(isLost: true)
+                case .connected, .unavailable, .closed: EmptyView()
+                }
+            }
         }
     }
 
@@ -328,13 +369,9 @@
                 RemoteDesktopManager.shared.end(session.id)
             } status: {
                 if session.phase.isTerminal {
-                    Image(systemName: "bolt.slash")
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel("Disconnected")
+                    DisconnectedMark(isLost: false)
                 } else if session.phase != .connected, session.phase != .idle {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .accessibilityLabel("Connecting")
+                    StatusSpinner("Connecting")
                 }
             }
         }
