@@ -150,7 +150,7 @@
                 .disabled(!isEnabled)
                 .help(help ?? title)
                 .accessibilityLabel(title)
-                .toolbarOverflowItem { ClosureMenuItem(localizedTitle, systemImage: systemImage, isEnabled: isEnabled, run: action) }
+                .toolbarOverflowItem { NSMenuItem(verbatim: localizedTitle, systemImage: systemImage, isEnabled: isEnabled, run: action) }
             } else {
                 Button(action: action) {
                     Label(title, systemImage: systemImage)
@@ -160,7 +160,7 @@
                 .disabled(!isEnabled)
                 .help(help ?? title)
                 .accessibilityLabel(title)
-                .toolbarOverflowItem { ClosureMenuItem(localizedTitle, systemImage: systemImage, isEnabled: isEnabled, run: action) }
+                .toolbarOverflowItem { NSMenuItem(verbatim: localizedTitle, systemImage: systemImage, isEnabled: isEnabled, run: action) }
             }
         }
     }
@@ -216,7 +216,7 @@
                     .help(item.help)
                     .accessibilityLabel(item.title)
                     .toolbarOverflowItem {
-                        ClosureMenuItem(item.title, systemImage: item.systemImage, isEnabled: item.isEnabled, run: item.action)
+                        NSMenuItem(verbatim: item.title, systemImage: item.systemImage, isEnabled: item.isEnabled, run: item.action)
                     }
                 }
             }

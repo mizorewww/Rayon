@@ -64,8 +64,8 @@
             .help("Switch between list and folder views")
             .toolbarOverflowMenu(String(localized: "View")) {
                 [
-                    ClosureMenuItem("List", isSelected: displayMode == .list) { displayMode = .list },
-                    ClosureMenuItem("Folders", isSelected: displayMode == .icons) { displayMode = .icons },
+                    NSMenuItem("List", isSelected: displayMode == .list) { displayMode = .list },
+                    NSMenuItem("Folders", isSelected: displayMode == .icons) { displayMode = .icons },
                 ]
             }
         }
@@ -292,9 +292,9 @@
             .accessibilityLabel("New Folder")
             .toolbarOverflowMenu(String(localized: "New Folder"), systemImage: "folder.badge.plus") { [isLoggedIn = account.isLoggedIn] in
                 [
-                    ClosureMenuItem("New Folder…") { FolderActions.newFolder() },
-                    ClosureMenuItem("Import ~/.ssh/config…", run: importSSHConfig),
-                    ClosureMenuItem(isLoggedIn ? "UU Remote Account…" : "Link UU Remote Account…") { FolderActions.linkUURemote() },
+                    NSMenuItem("New Folder…") { FolderActions.newFolder() },
+                    NSMenuItem("Import ~/.ssh/config…", run: importSSHConfig),
+                    NSMenuItem(isLoggedIn ? "UU Remote Account…" : "Link UU Remote Account…") { FolderActions.linkUURemote() },
                 ]
             }
         }
@@ -331,9 +331,9 @@
             .accessibilityValue(redaction.tooltip)
             .toolbarOverflowMenu(String(localized: "Privacy"), systemImage: redaction == .none ? "eye" : "eye.slash") {
                 [
-                    ClosureMenuItem("Show Everything", isSelected: redaction == .none) { redaction = .none },
-                    ClosureMenuItem("Hide Addresses", isSelected: redaction == .sensitive) { redaction = .sensitive },
-                    ClosureMenuItem("Hide Names and Addresses", isSelected: redaction == .all) { redaction = .all },
+                    NSMenuItem("Show Everything", isSelected: redaction == .none) { redaction = .none },
+                    NSMenuItem("Hide Addresses", isSelected: redaction == .sensitive) { redaction = .sensitive },
+                    NSMenuItem("Hide Names and Addresses", isSelected: redaction == .all) { redaction = .all },
                 ]
             }
         }

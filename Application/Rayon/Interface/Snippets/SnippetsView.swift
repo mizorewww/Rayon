@@ -36,9 +36,9 @@ import SwiftUI
                     .fixedSize()
                     .help("Filter by group")
                     .toolbarOverflowMenu(String(localized: "Group")) {
-                        [ClosureMenuItem("All Groups", isSelected: model.groupFilter == nil) { model.groupFilter = nil }, .separator()]
+                        [NSMenuItem("All Groups", isSelected: model.groupFilter == nil) { model.groupFilter = nil }, .separator()]
                             + groupNames.map { name in
-                                ClosureMenuItem(name, isSelected: model.groupFilter == name) { model.groupFilter = name }
+                                NSMenuItem(verbatim: name, isSelected: model.groupFilter == name) { model.groupFilter = name }
                             }
                     }
                 }

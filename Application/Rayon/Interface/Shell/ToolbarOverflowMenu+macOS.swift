@@ -12,27 +12,31 @@
     import AppKit
     import SwiftUI
 
-    /// A menu item that runs a closure.
-    final class ClosureMenuItem: NSMenuItem {
+    /// The target of a menu item that runs a closure.
+    private final class MenuAction: NSObject {
         private let run: () -> Void
 
-        init(_ title: String, systemImage: String? = nil, isEnabled: Bool = true, isSelected: Bool = false, run: @escaping () -> Void) {
-            self.run = run
-            super.init(title: title, action: #selector(runClosure), keyEquivalent: "")
-            target = self
+        init(_ run: @escaping () -> Void) { self.run = run }
+
+        @objc func runClosure() { run() }
+    }
+
+    extension NSMenuItem {
+        convenience init(verbatim title: String, systemImage: String? = nil, isEnabled: Bool = true, isSelected: Bool = false, run: @escaping () -> Void) {
+            let action = MenuAction(run)
+            self.init(title: title, action: #selector(MenuAction.runClosure), keyEquivalent: "")
+            target = action
+            // Held here, as an item does not hold its target; a copy, which
+            // NSToolbar makes of every item for the [»] menu, holds it too.
+            representedObject = action
             image = systemImage.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
             self.isEnabled = isEnabled
             state = isSelected ? .on : .off
         }
 
         convenience init(_ title: LocalizedStringResource, isSelected: Bool = false, run: @escaping () -> Void) {
-            self.init(String(localized: title), isSelected: isSelected, run: run)
+            self.init(verbatim: String(localized: title), isSelected: isSelected, run: run)
         }
-
-        @available(*, unavailable)
-        required init(coder _: NSCoder) { fatalError() }
-
-        @objc private func runClosure() { run() }
     }
 
     extension View {
@@ -96,14 +100,22 @@
         func menuItem(for slot: NSView?, title: String) -> NSMenuItem? {
             self.slot = slot
             let anchors = anchors
-            guard anchors.count > 1 else { return anchors.first?.makeItem() }
-            item.title = title
-            item.submenu?.title = title
+            guard let first = anchors.first?.makeItem() else { return nil }
+            let isAlone = anchors.count == 1
+            if isAlone, first.submenu == nil { return first }
+            item.title = isAlone ? first.title : title
+            item.image = isAlone ? first.image : nil
+            item.submenu?.title = item.title
             return item
         }
 
         func menuNeedsUpdate(_ menu: NSMenu) {
-            menu.items = anchors.map { $0.makeItem() }
+            var items = anchors.map { $0.makeItem() }
+            if items.count == 1, let submenu = items[0].submenu {
+                items = submenu.items
+                submenu.removeAllItems()
+            }
+            menu.items = items
         }
 
         /// From left to right.
