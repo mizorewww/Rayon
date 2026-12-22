@@ -2,15 +2,6 @@
   "originHash" : "bf8d72095e1099d9ea79f25fa747383eb81d9ea7377d6eb4abf18c4520f6a17e",
   "pins" : [
     {
-      "identity" : "bettercodable",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/marksands/BetterCodable",
-      "state" : {
-        "revision" : "61153170668db7a46a20a87e35e70f80b24d4eb5",
-        "version" : "0.4.0"
-      }
-    },
-    {
       "identity" : "bigint",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/attaswift/BigInt.git",

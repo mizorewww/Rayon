@@ -1,5 +1,5 @@
 {
-  "originHash" : "b40389f4e0f8ee11aa4a167a9e80b314008a4f5d8999a1bd38cabebdc54aab79",
+  "originHash" : "af8681585605c786bac85bbc65213882b6a812de876a8316fec2d7c96b116673",
   "pins" : [
     {
       "identity" : "alertcontroller",
@@ -8,15 +8,6 @@
       "state" : {
         "revision" : "02806b7fb8424a609ddad9b5a60bb235c63e92cd",
         "version" : "3.0.0"
-      }
-    },
-    {
-      "identity" : "bettercodable",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/marksands/BetterCodable",
-      "state" : {
-        "revision" : "61153170668db7a46a20a87e35e70f80b24d4eb5",
-        "version" : "0.4.0"
       }
     },
     {
