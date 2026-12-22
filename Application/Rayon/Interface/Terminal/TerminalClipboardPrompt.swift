@@ -54,7 +54,7 @@ extension TerminalClipboardQuestion {
     func title(in context: TerminalContext) -> String {
         let host = context.remoteType == .local
             ? String(localized: "this Mac")
-            : context.hostName(shownBy: AppSettings.serverRedaction.value) ?? String(localized: "the server")
+            : context.hostName(shownBy: AppSettings.serverRedaction.value) ?? RDMachine.hiddenName
         return switch kind {
         case .paste: String(localized: "Paste text that could run commands?")
         case .read: String(localized: "Let a program on \(host) read the clipboard?")

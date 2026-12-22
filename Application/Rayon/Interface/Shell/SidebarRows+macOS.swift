@@ -39,7 +39,7 @@
         }
 
         private var title: String { host.owner.title }
-        private var shownTitle: String { host.owner.isHidden(by: redaction) ? String(localized: "the server") : title }
+        private var shownTitle: String { host.owner.isHidden(by: redaction) ? RDMachine.hiddenName : title }
 
         private var systemImage: String {
             switch host.owner {

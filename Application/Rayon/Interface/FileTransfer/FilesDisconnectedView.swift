@@ -43,7 +43,7 @@ struct FilesDisconnectedView: View {
     }
 
     private var title: LocalizedStringKey {
-        let host = context.machine.nameInQuestions
+        let host = context.machine.nameInSentences
         if context.destroyedSession { return "Connection closed" }
         return context.failure == nil ? "Disconnected from \(host)" : "Could not connect to \(host)"
     }

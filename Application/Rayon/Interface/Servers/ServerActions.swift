@@ -194,9 +194,4 @@ extension RDMachine {
     var displayAddress: String {
         remotePort.isEmpty || remotePort == "22" ? remoteAddress : "\(remoteAddress):\(remotePort)"
     }
-
-    /// What a question calls it: not by its name while names are hidden.
-    @MainActor var nameInQuestions: String {
-        AppSettings.serverRedaction.value == .all ? String(localized: "the server") : name
-    }
 }

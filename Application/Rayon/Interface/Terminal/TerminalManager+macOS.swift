@@ -17,7 +17,7 @@
             let index = sessionContexts.firstIndex { $0.machine.id == machine.id }
             if index != nil, !force {
                 Indicator.confirm(
-                    message: "A terminal is already open on \(machine.nameInQuestions)",
+                    message: "A terminal is already open on \(machine.nameInSentences)",
                     confirmTitle: "Open Another",
                     skippable: true
                 ) { confirmed in

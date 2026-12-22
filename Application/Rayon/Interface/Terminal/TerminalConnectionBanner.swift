@@ -65,7 +65,7 @@ struct TerminalConnectionBanner: View {
             : "Trying again in \(seconds) s. Attempt \(retry.attempt), stops after \(limit.title)."
     }
 
-    private var host: String { target.hostName(shownBy: redaction) ?? String(localized: "the server") }
+    private var host: String { target.hostName(shownBy: redaction) ?? RDMachine.hiddenName }
 
     private func title(of ending: TerminalContext.Ending) -> LocalizedStringKey {
         switch ending {

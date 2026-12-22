@@ -104,7 +104,7 @@
             guard manager.sessionAlive(forContext: context.id), !context.machine.isUURemoteDevice else {
                 return perform()
             }
-            let host = context.hostName(shownBy: AppSettings.serverRedaction.value) ?? String(localized: "the server")
+            let host = context.hostName(shownBy: AppSettings.serverRedaction.value) ?? RDMachine.hiddenName
             Indicator.confirm(
                 message: "Close this terminal tab?",
                 informative: "Its session on \(host) ends.",
