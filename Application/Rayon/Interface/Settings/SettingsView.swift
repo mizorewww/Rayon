@@ -105,7 +105,7 @@ struct SettingsView: View {
                     )
                 }
                 .transaction { $0.disablesAnimations = true }
-                .navigationSplitViewColumnWidth(min: 200, ideal: 215, max: 280)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
             } detail: {
                 GeometryReader { proxy in
                     NavigationStack(path: $pushed) {
