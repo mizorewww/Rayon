@@ -24,8 +24,20 @@
         @State private var query = ""
 
         var body: some View {
-            LauncherPanel(prompt: "Search commands, terminals, servers and snippets", width: 580, query: $query, items: items, close: close) { _ in
-                LauncherHint(keys: "↩", title: "Run")
+            LauncherPanel(prompt: "Search commands, terminals, servers and snippets", width: 580, query: $query, items: items, close: close) { item in
+                let command = item.flatMap { AppCommand(rawValue: $0.id) }
+                HStack(spacing: RX.Space.s4) {
+                    LauncherHint(keys: "↩", title: "Run")
+                    Button {
+                        guard let command else { return }
+                        close()
+                        AppRouter.shared.openShortcut(of: command)
+                    } label: {
+                        LauncherHint(keys: "⌥↩", title: "Change Shortcut")
+                    }
+                    .keyboardShortcut(.return, modifiers: .option)
+                    .disabled(command == nil)
+                }
             }
         }
 
