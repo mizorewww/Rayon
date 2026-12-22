@@ -79,10 +79,18 @@ extension View {
 
 private struct CommandShortcut: ViewModifier {
     let command: AppCommand?
-    @AppSetting(AppSettings.shortcuts) private var shortcuts
+    #if os(macOS)
+        @AppSetting(AppSettings.shortcuts) private var shortcuts
+    #endif
 
     func body(content: Content) -> some View {
-        content.keyboardShortcut(command.flatMap { shortcuts[$0] }?.keyboardShortcut)
+        #if os(macOS)
+            content.keyboardShortcut(command.flatMap { shortcuts[$0] }?.keyboardShortcut)
+        #else
+            // The keys recorded on a Mac are for Macs: there is no page here
+            // to see or change them.
+            content.keyboardShortcut(command?.defaultShortcut?.keyboardShortcut)
+        #endif
     }
 }
 
