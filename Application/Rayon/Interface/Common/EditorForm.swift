@@ -212,6 +212,9 @@ private struct EditorSheetModifier<ExtraActions: View>: ViewModifier {
                                 Button(actions.confirmTitle, action: actions.onConfirm)
                                     .buttonStyle(.borderedProminent)
                                     .keyboardShortcut(actions.confirmShortcut)
+                                    // As a default button has it: one with
+                                    // another shortcut stays colored.
+                                    .tint(actions.canConfirm ? nil : .gray)
                                     .disabled(!actions.canConfirm)
                             }
                             .padding(.horizontal, 20)
