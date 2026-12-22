@@ -47,16 +47,9 @@ public extension RayonStore {
         public var equivalentSSHCommand: String {
             switch self {
             case let .command(command):
-                return command.command
+                command.command
             case let .machine(machineID):
-                guard let machine = RayonStore.shared.machine(machineID),
-                      let identity = RayonStore.shared.associatedIdentity(for: machine)
-                else {
-                    return ""
-                }
-                let username = machine.sshLoginUsername(identity: identity)
-                let proxy = machine.transport == .cloudflareAccess ? SSHCommandReader.cloudflareProxyOption + " " : ""
-                return "ssh \(proxy)\(username)@\(machine.remoteAddress) -p \(machine.remotePort)"
+                RayonStore.shared.machine(machineID)?.getCommand { RayonStore.shared.machine($0) } ?? ""
             }
         }
     }

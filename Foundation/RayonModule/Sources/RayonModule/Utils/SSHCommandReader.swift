@@ -221,10 +221,12 @@ public extension SSHCommandReader {
 
     /// The first candidate worth offering as a completion of what was
     /// typed into Quick Connect: it shares the typed prefix, is not the
-    /// typed string itself, and the input is long enough to mean something.
+    /// typed string itself, Quick Connect can read it (a server reached
+    /// through a jump has "-J"), and the input is long enough to mean
+    /// something.
     static func suggestion(for input: String, in candidates: some Sequence<String>) -> String? {
         guard input.count > 2 else { return nil }
         let typed = input.hasPrefix("ssh ") ? input : "ssh " + input
-        return candidates.lazy.first { !$0.isEmpty && $0.hasPrefix(typed) && $0 != typed }
+        return candidates.lazy.first { $0.hasPrefix(typed) && $0 != typed && SSHCommandReader(command: $0) != nil }
     }
 }

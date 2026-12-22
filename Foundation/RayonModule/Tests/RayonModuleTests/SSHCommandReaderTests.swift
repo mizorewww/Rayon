@@ -95,7 +95,7 @@ struct SSHCommandReaderTests {
         ["ssh root@alpha -p 22", "ssh ubuntu@beta -p 2222", nil, nil, nil] as [String?]
     ))
     func suggestionCompletesPrefixSkippingEmptyShortAndExactMatches(typed: String, expected: String?) {
-        let recent = ["", "ssh root@alpha -p 22", "ssh ubuntu@beta -p 2222"]
+        let recent = ["", "ssh -J jump root@alpha", "ssh root", "ssh root@alpha -p 22", "ssh ubuntu@beta -p 2222"]
         #expect(SSHCommandReader.suggestion(for: typed, in: recent) == expected)
     }
 
