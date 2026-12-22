@@ -136,18 +136,19 @@ public final class TerminalManager: ObservableObject {
     }
 
     @Published public private(set) var closedLast: ClosedTerminal?
+    /// Waits until the chance to take it back is over.
+    private var undoEnd: Task<Void, Never>?
     public nonisolated static let undoTime: Duration = .seconds(8)
 
     public func closeWithUndo(_ id: TerminalContext.ID) {
         guard let index = sessionContexts.firstIndex(where: { $0.id == id }) else { return }
         forgetClosed()
-        let closed = ClosedTerminal(context: sessionContexts[index], index: index, split: splitGroup(containing: id))
-        closedLast = closed
+        closedLast = ClosedTerminal(context: sessionContexts[index], index: index, split: splitGroup(containing: id))
         sessionContexts.remove(at: index).setShown(false, focus: false)
         removeFromSplitGroups(id)
-        Task {
+        undoEnd = Task {
             try? await Task.sleep(for: Self.undoTime)
-            if closedLast == closed { forgetClosed() }
+            if !Task.isCancelled { forgetClosed() }
         }
     }
 
@@ -155,13 +156,15 @@ public final class TerminalManager: ObservableObject {
     @discardableResult
     public func reopenClosed() -> TerminalContext? {
         guard let closed = closedLast else { return nil }
+        undoEnd?.cancel()
         closedLast = nil
         sessionContexts.insert(closed.context, at: min(closed.index, sessionContexts.count))
         if let split = closed.split, let position = split.memberIDs.firstIndex(of: closed.context.id) {
             let open = Set(sessionContexts.map(\.id))
             let before = split.memberIDs[..<position].last { open.contains($0) }
             let after = split.memberIDs[(position + 1)...].first { open.contains($0) }
-            if let anchor = before ?? after {
+            // Unless that pane has joined another split since.
+            if let anchor = before ?? after, splitGroup(containing: anchor)?.memberIDs.allSatisfy(split.memberIDs.contains) ?? true {
                 groupSessions(anchorID: anchor, newID: closed.context.id, orientation: split.orientation, insertBeforeAnchor: before == nil)
             }
         }
@@ -170,6 +173,7 @@ public final class TerminalManager: ObservableObject {
 
     /// Ends the session of the terminal closed last.
     public func forgetClosed() {
+        undoEnd?.cancel()
         closedLast?.context.shutdown()
         closedLast = nil
     }
