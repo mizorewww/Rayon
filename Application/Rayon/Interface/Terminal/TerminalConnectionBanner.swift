@@ -95,8 +95,9 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
     let explanation: LocalizedStringKey
     let symbol: Symbol
     let actions: Actions
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric private var symbolWidth: CGFloat = 18
+    /// The least that reads as text and not as a column of words.
+    @ScaledMetric private var textWidth: CGFloat = 150
 
     init(
         _ title: LocalizedStringKey,
@@ -111,33 +112,16 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
     }
 
     var body: some View {
-        // Beside buttons in the largest sizes, no word of the text would fit.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: RX.Space.s2))
-            : AnyLayout(HStackLayout(spacing: RX.Space.s3))
-        layout {
+        // In a narrow pane, or in the largest text sizes, the buttons go below.
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: RX.Space.s3) {
-                symbol
-                    .frame(width: symbolWidth)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.rxInk)
-                    Text(explanation)
-                        .font(.footnote)
-                        .monospacedDigit()
-                        .foregroundStyle(.rxInkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: RX.Space.s2)
+                message
+                buttons
             }
-            HStack(spacing: RX.Space.s2) { actions }
-            #if os(iOS)
-                // As on the Mac, where a button has a border by itself.
-                .buttonStyle(.bordered)
-            #endif
-                .controlSize(.small)
-                .fixedSize()
+            VStack(alignment: .leading, spacing: RX.Space.s2) {
+                message
+                buttons
+            }
         }
         .padding(.horizontal, RX.Space.s3)
         .padding(.vertical, RX.Space.s2)
@@ -151,5 +135,33 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
         .padding(RX.Space.s3)
         .transition(.move(edge: .top).combined(with: .opacity))
         .accessibilityElement(children: .contain)
+    }
+
+    private var message: some View {
+        HStack(spacing: RX.Space.s3) {
+            symbol
+                .frame(width: symbolWidth)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.rxInk)
+                Text(explanation)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.rxInkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(idealWidth: textWidth, maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: RX.Space.s2) { actions }
+        #if os(iOS)
+            // As on the Mac, where a button has a border by itself.
+            .buttonStyle(.bordered)
+        #endif
+            .controlSize(.small)
+            .fixedSize()
     }
 }
