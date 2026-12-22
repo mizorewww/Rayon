@@ -5,6 +5,7 @@
 //  Shared SFTP session context across macOS and iOS.
 //
 
+import Observation
 import os
 import RayonSSH
 import SwiftUI
@@ -61,43 +62,30 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
 
     @Published public var isProgressRunning: Bool = true
 
-    public struct TransferProgressState {
-        public var totalProgress: Progress = .init()
-        public var currentProcessingFile: String = ""
-        public var currentProgress: Progress = .init()
-        public var currentSpeed: Int = 0
-        public var currentProgressCancelable: Bool = false
+    /// How far the running operation is, apart from the session: it changes
+    /// up to 20 times a second, and only the card showing it is to redraw.
+    @MainActor
+    @Observable
+    public final class TransferProgress {
+        public fileprivate(set) var total = Progress()
+        /// The file it is on, and how much of it is done.
+        public fileprivate(set) var file = ""
+        public fileprivate(set) var current = Progress()
+        public fileprivate(set) var bytesPerSecond = 0
+        public fileprivate(set) var isCancelable = false
 
-        public init() {}
+        fileprivate func reset() {
+            total = Progress()
+            file = ""
+            current = Progress()
+            bytesPerSecond = 0
+            isCancelable = false
+        }
     }
 
-    @Published public var transferState = TransferProgressState()
+    public let transfer = TransferProgress()
     @Published public var currentHint: String = ""
 
-    public var totalProgress: Progress {
-        get { transferState.totalProgress }
-        set { transferState.totalProgress = newValue }
-    }
-
-    public var currentProcessingFile: String {
-        get { transferState.currentProcessingFile }
-        set { transferState.currentProcessingFile = newValue }
-    }
-
-    public var currentProgress: Progress {
-        get { transferState.currentProgress }
-        set { transferState.currentProgress = newValue }
-    }
-
-    public var currentSpeed: Int {
-        get { transferState.currentSpeed }
-        set { transferState.currentSpeed = newValue }
-    }
-
-    public var currentProgressCancelable: Bool {
-        get { transferState.currentProgressCancelable }
-        set { transferState.currentProgressCancelable = newValue }
-    }
     public var continueCurrentProgress = false {
         didSet {
             // Stopping a transfer cancels it between two chunks.
@@ -286,7 +274,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     func resetCurrentProgress() {
-        transferState = TransferProgressState()
+        transfer.reset()
         currentHint = ""
     }
 
@@ -303,17 +291,14 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         return String(localized: "\(fallback): \(SFTPSession.describe(error))", bundle: .module)
     }
 
-    /// SFTP reports progress from its own threads, already throttled to 20 Hz;
-    /// update `transferState` in a single `@Published` assignment.
+    /// SFTP reports progress from its own threads, already throttled to 20 Hz.
     private nonisolated func reportProgress(_ progress: SFTPProgress) {
         Task { @MainActor in
             let current = Progress(totalUnitCount: max(progress.total, 1))
             current.completedUnitCount = progress.completed
-            var next = self.transferState
-            next.currentProcessingFile = progress.file
-            next.currentProgress = current
-            next.currentSpeed = progress.bytesPerSecond
-            self.transferState = next
+            self.transfer.file = progress.file
+            self.transfer.current = current
+            self.transfer.bytesPerSecond = progress.bytesPerSecond
         }
     }
 
@@ -415,12 +400,12 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         continueCurrentProgress = true
         enqueue(cleanup: { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }) { [self] sftp in
             self.isProgressRunning = true
-            self.currentProgressCancelable = true
+            self.transfer.isCancelable = true
             putInformation(String(localized: "Uploading...", bundle: .module))
             do {
                 for (index, url) in urls.enumerated() {
                     try Task.checkCancellation()
-                    totalProgress = Self.progress(index, of: urls.count)
+                    transfer.total = Self.progress(index, of: urls.count)
                     try await sftp?.upload(url, toDirectory: base.path) { [weak self] in self?.reportProgress($0) }
                 }
                 putInformation(String(localized: "Upload Completed", bundle: .module))
@@ -453,16 +438,14 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         continueCurrentProgress = true
         enqueue { [self] sftp in
             self.isProgressRunning = true
-            self.currentProgressCancelable = true
+            self.transfer.isCancelable = true
             putInformation(String(localized: "Deleting...", bundle: .module))
             do {
                 let lastReported = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
                 for (index, item) in items.enumerated() {
                     try Task.checkCancellation()
-                    var next = transferState
-                    next.totalProgress = Self.progress(index, of: items.count)
-                    next.currentProcessingFile = item.path
-                    transferState = next
+                    transfer.total = Self.progress(index, of: items.count)
+                    transfer.file = item.path
                     try await sftp?.removeItem(at: item.path) { [weak self] file in
                         let shouldReport = lastReported.withLock { last -> Bool in
                             let now = ContinuousClock.now
@@ -471,7 +454,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
                             return true
                         }
                         guard shouldReport else { return }
-                        Task { @MainActor in self?.currentProcessingFile = file }
+                        Task { @MainActor in self?.transfer.file = file }
                     }
                 }
                 putInformation(String(localized: "Delete Completed", bundle: .module))
@@ -490,12 +473,12 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         continueCurrentProgress = true
         enqueue { [self] sftp in
             self.isProgressRunning = true
-            self.currentProgressCancelable = true
+            self.transfer.isCancelable = true
             putInformation(String(localized: "Downloading...", bundle: .module))
             do {
                 for (index, item) in items.enumerated() {
                     try Task.checkCancellation()
-                    totalProgress = Self.progress(index, of: items.count)
+                    transfer.total = Self.progress(index, of: items.count)
                     let destination = Self.freeDestination(for: item, in: toDir)
                     try await sftp?.download(item.path, to: destination) { [weak self] in self?.reportProgress($0) }
                 }

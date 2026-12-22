@@ -34,8 +34,7 @@ final class FileBrowser: ObservableObject {
     @Published var prompt: FilePrompt?
 
     /// The whole folder in `sortOrder`. Sorted when the folder or the order
-    /// changes, not on every redraw: a transfer's progress redraws the page
-    /// many times a second.
+    /// changes, not on every redraw.
     private var sorted: [File] = []
     /// Counts the sorts, so a slow sort of an old listing is dropped.
     private var listing = 0
