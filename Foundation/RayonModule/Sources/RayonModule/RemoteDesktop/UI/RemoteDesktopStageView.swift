@@ -700,11 +700,11 @@ public struct RemoteDesktopStageView: View {
         #if os(macOS)
             if UULocalBridge.cliInstalled || UULocalBridge.officialAppInstalled {
                 Button(.init("Open in UU Remote app", bundle: .module)) {
-                    UULocalBridge.openControlInOfficialApp(for: session.machine)
+                    flashError { try await UULocalBridge.openControlInOfficialApp(for: session.machine) }
                 }
                 if UULocalBridge.cliInstalled {
                     Button(.init("Open remote terminal (uuyc-cli)", bundle: .module)) {
-                        try? UULocalBridge.cliTerminal(deviceID: session.machine.uuDeviceID)
+                        flashError { try await UULocalBridge.openTerminalInOfficialApp(for: session.machine) }
                     }
                 }
             } else {
@@ -747,6 +747,15 @@ public struct RemoteDesktopStageView: View {
         textDraft = ""
         showsTextInput = false
     }
+
+    #if os(macOS)
+        /// Runs `action`, and says so when it fails.
+        private func flashError(_ action: @escaping @MainActor () async throws -> Void) {
+            Task {
+                do { try await action() } catch { flash(error.localizedDescription, for: 4) }
+            }
+        }
+    #endif
 
     private func flash(_ message: String, for seconds: Double = 2) {
         toastTask?.cancel()
