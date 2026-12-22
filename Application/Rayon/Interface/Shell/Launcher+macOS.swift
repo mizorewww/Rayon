@@ -240,11 +240,16 @@
                     tool(.files, keys: "⌘↩", modifiers: .command, on: item?.machine)
                     tool(.monitor, keys: "⌥↩", modifiers: .option, on: item?.machine)
                     Spacer(minLength: 0)
-                    Button("New Server…") {
+                    Button {
                         close()
                         ServerActions.create()
+                    } label: {
+                        if let keys = shortcuts[.newServer] {
+                            LauncherHint(keys: keys.text, title: "New Server…")
+                        } else {
+                            Text("New Server…")
+                        }
                     }
-                    .help(.newServer)
                 }
             }
         }
