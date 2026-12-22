@@ -7,13 +7,15 @@ import SwiftUI
     import UIKit
 #endif
 
-/// A shortcut's keys as caps; while recording, a prompt for the next key
-/// combination. Click it to record: the combination is saved at once, Esc
-/// cancels, and Delete clears when `clear` is given (otherwise Delete is
-/// recorded like any other key).
+/// A shortcut's keys as caps, "Record" without any; while recording, a prompt
+/// for the next key combination. Click it to record: the combination is saved
+/// at once, Esc cancels, and Delete clears when `clear` is given (otherwise
+/// Delete is recorded like any other key).
 struct ShortcutRecorder: View {
     let steps: [String]
     @Binding var isRecording: Bool
+    /// Keys it does not take sound the alert and leave it waiting.
+    var accepts: (String) -> Bool = { _ in true }
     let record: (String) -> Void
     var clear: (() -> Void)?
 
@@ -48,6 +50,7 @@ struct ShortcutRecorder: View {
             if isRecording {
                 KeyRecorder(
                     active: true,
+                    accepts: accepts,
                     record: { step in
                         isRecording = false
                         record(step)
@@ -67,12 +70,21 @@ struct ShortcutRecorder: View {
     }
 }
 
-/// A shortcut's keys as caps, with "then" between the steps of a sequence.
+/// A shortcut's keys as caps, with "then" between the steps of a sequence;
+/// "Record" when it has none.
 struct ShortcutCaps: View {
     let steps: [String]
 
     var body: some View {
         HStack(spacing: 4) {
+            if steps.isEmpty {
+                Text("Record", bundle: .module)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.quaternary))
+            }
             ForEach(Array(steps.enumerated()), id: \.offset) { offset, step in
                 if offset > 0 { Text(KeybindingNames.then).font(.caption).foregroundStyle(.secondary) }
                 KeyCaps(text: KeybindingNames.step(step))
@@ -166,7 +178,8 @@ enum PlatformKeyTranslation {
                scalar.value > 0x20, scalar.value != 0x7F,
                !(0xF700 ... 0xF8FF).contains(scalar.value)
             {
-                return lowered
+                // As a character it would end the keys in `keys=action`.
+                return lowered == "=" ? "equal" : lowered
             }
         }
         if let terminalKey {
@@ -186,6 +199,7 @@ enum PlatformKeyTranslation {
     /// sheet key equivalents (`⌘,`, `⌘W`, `Esc`) are captured before dispatch.
     private struct KeyRecorder: NSViewRepresentable {
         let active: Bool
+        let accepts: (String) -> Bool
         let record: (String) -> Void
         let cancel: () -> Void
         let clear: (() -> Void)?
@@ -195,6 +209,7 @@ enum PlatformKeyTranslation {
             var handle: ((RecordedPress) -> Void)?
             var cancelled: (() -> Void)?
             var canClear = false
+            var accepts: (String) -> Bool = { _ in true }
             var armed = false
 
             override var acceptsFirstResponder: Bool { true }
@@ -223,6 +238,7 @@ enum PlatformKeyTranslation {
 
         func updateNSView(_ view: RecorderView, context _: Context) {
             view.canClear = clear != nil
+            view.accepts = accepts
             view.cancelled = cancel
             view.handle = { press in
                 switch press {
@@ -244,11 +260,15 @@ enum PlatformKeyTranslation {
                     view.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak view] event in
                         guard let view, view.armed else { return event }
                         let press = RecordedPress(
-                            mods: Self.mods(event.modifierFlags),
-                            key: Self.key(for: event),
+                            mods: PlatformKeyTranslation.modifiers(event.modifierFlags),
+                            key: PlatformKeyTranslation.key(for: event),
                             canClear: view.canClear
                         )
                         if case .ignore = press { return nil }
+                        if case let .step(step) = press, !view.accepts(step) {
+                            NSSound.beep()
+                            return nil
+                        }
                         view.armed = false
                         view.stopMonitoring()
                         view.handle?(press)
@@ -262,8 +282,11 @@ enum PlatformKeyTranslation {
                 }
             }
         }
+    }
 
-        private static func mods(_ flags: NSEvent.ModifierFlags) -> [String] {
+    extension PlatformKeyTranslation {
+        /// Ghostty's names of the modifiers held.
+        static func modifiers(_ flags: NSEvent.ModifierFlags) -> [String] {
             var mods: [String] = []
             if flags.contains(.control) { mods.append("ctrl") }
             if flags.contains(.option) { mods.append("alt") }
@@ -272,10 +295,9 @@ enum PlatformKeyTranslation {
             return mods
         }
 
-        private static func key(for event: NSEvent) -> String? {
-            let terminalKey = PlatformKeyTranslation.appKitKeys[event.keyCode]
-            return PlatformKeyTranslation.ghosttyKeyString(
-                terminalKey: terminalKey,
+        static func key(for event: NSEvent) -> String? {
+            ghosttyKeyString(
+                terminalKey: appKitKeys[event.keyCode],
                 unshiftedText: event.characters(byApplyingModifiers: [])
             )
         }
@@ -285,6 +307,7 @@ enum PlatformKeyTranslation {
     /// a hardware keyboard.
     private struct KeyRecorder: UIViewRepresentable {
         let active: Bool
+        let accepts: (String) -> Bool
         let record: (String) -> Void
         let cancel: () -> Void
         let clear: (() -> Void)?
@@ -292,6 +315,7 @@ enum PlatformKeyTranslation {
         final class Catcher: UIView {
             var handle: ((RecordedPress) -> Void)?
             var canClear = false
+            var accepts: (String) -> Bool = { _ in true }
             var cancelled: (() -> Void)?
             var armed = false
             override var canBecomeFirstResponder: Bool { true }
@@ -301,6 +325,7 @@ enum PlatformKeyTranslation {
                     guard let key = press.key else { continue }
                     let recorded = RecordedPress(mods: KeyRecorder.mods(key.modifierFlags), key: KeyRecorder.key(for: key), canClear: canClear)
                     if case .ignore = recorded { continue }
+                    if case let .step(step) = recorded, !accepts(step) { continue }
                     armed = false
                     handle?(recorded)
                     return
@@ -318,6 +343,7 @@ enum PlatformKeyTranslation {
 
         func updateUIView(_ view: Catcher, context _: Context) {
             view.canClear = clear != nil
+            view.accepts = accepts
             view.cancelled = cancel
             view.handle = { press in
                 switch press {

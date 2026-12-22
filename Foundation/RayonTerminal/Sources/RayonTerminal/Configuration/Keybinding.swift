@@ -195,6 +195,8 @@ struct Keybinding: Equatable, Sendable {
 
     static func canonicalStep(_ text: String) -> String {
         let (mods, key) = splitStep(text)
-        return (mods.sorted() + [key]).joined(separator: "+")
+        // "equal" and "=" are one key; the keypad's are keys of their own.
+        let name = key.hasPrefix("numpad_") ? key : KeyCombination.key(named: key) ?? key
+        return (mods.sorted() + [name]).joined(separator: "+")
     }
 }

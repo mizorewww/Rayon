@@ -1,27 +1,33 @@
 import RayonDesign
 import SwiftUI
-#if os(macOS)
-    import AppKit
-#endif
 
-// MARK: - List
+// MARK: - Shortcuts in effect
 
 struct ParsedShortcut {
     let index: Int
     let raw: String
     let binding: Keybinding
     let applies: Bool
+    /// Ghostty's own, as it comes.
+    let isDefault: Bool
     let searchText: String
-    let conflict: String?
+    /// What else in the terminal has the same keys.
+    let usedBy: [String]
+
+    func answers(_ query: ShortcutQuery) -> Bool {
+        applies && query.matches(searchText, steps: binding.steps)
+    }
 }
 
 extension TerminalSettings {
+    nonisolated static let defaultShortcuts = SettingCatalog.shared.setting("keybind")?.defaultValue.values ?? []
+
     /// The shortcuts in effect: after the last `keybind = clear`, the
     /// ones set; else Ghostty's defaults and then the ones set.
     var shortcuts: [String] {
         let own = rawValues("keybind")
         if let clear = own.lastIndex(of: "clear") { return Array(own[(clear + 1)...]) }
-        return (SettingCatalog.shared.setting("keybind")?.defaultValue.values ?? []) + own
+        return Self.defaultShortcuts + own
     }
 
     /// Parsed shortcut models cached against the current `keybind` slot so
@@ -31,34 +37,21 @@ extension TerminalSettings {
         if cachedShortcutSource == entries {
             return cachedParsedShortcuts
         }
+        let defaults = Set(Self.defaultShortcuts)
         let parsed = entries.map(Keybinding.init)
         let applies = parsed.map(KeybindingNames.applies)
-        let shownIndices = parsed.indices.filter { applies[$0] }
-        let byKeys = Dictionary(grouping: shownIndices.filter { parsed[$0].errors.isEmpty }) { parsed[$0].canonical }
+        let byKeys = Dictionary(grouping: parsed.indices.filter { applies[$0] && parsed[$0].errors.isEmpty }) { parsed[$0].canonical }
         let built = entries.indices.map { index -> ParsedShortcut in
             let binding = parsed[index]
-            let isShown = applies[index]
-            let conflictText: String?
-            if isShown, let same = byKeys[binding.canonical], same.count > 1, same.contains(index) {
-                let names = { (indices: [Int]) in
-                    indices.map { "“\(KeybindingNames.summary(parsed[$0]))”" }.formatted(.list(type: .and))
-                }
-                let later = same.filter { $0 > index }
-                if !later.isEmpty {
-                    conflictText = String(localized: "\(names(later)) uses the same keys and is set later, so it wins.", bundle: .module)
-                } else {
-                    conflictText = String(localized: "Uses the same keys as \(names(same.filter { $0 < index })); this one is set later, so it wins.", bundle: .module)
-                }
-            } else {
-                conflictText = nil
-            }
+            let same = applies[index] ? byKeys[binding.canonical] ?? [] : []
             return ParsedShortcut(
                 index: index,
                 raw: entries[index],
                 binding: binding,
-                applies: isShown,
-                searchText: isShown ? KeybindingNames.searchText(binding, raw: entries[index]) : "",
-                conflict: conflictText
+                applies: applies[index],
+                isDefault: defaults.contains(entries[index]),
+                searchText: applies[index] ? KeybindingNames.searchText(binding, raw: entries[index]) : "",
+                usedBy: same.contains(index) ? same.filter { $0 != index }.map { KeybindingNames.summary(parsed[$0]) } : []
             )
         }
         cachedShortcutSource = entries
@@ -68,22 +61,22 @@ extension TerminalSettings {
 
     /// Makes `list` the whole set of shortcuts.
     func setShortcuts(_ list: [String]) {
-        set("keybind", ["clear"] + list)
+        set("keybind", Set(list) == Set(Self.defaultShortcuts) ? [] : ["clear"] + list)
     }
 }
 
-/// The Keyboard page: every shortcut Rayon's terminal takes, grouped by what
-/// it does. Click a shortcut to record new keys; pick its action from the
-/// menu beside it; Advanced… edits sequences and Ghostty's own syntax.
+// MARK: - List
+
+/// Every shortcut Rayon's terminal takes, as form sections by what it does.
+/// Click the keys to record others; pick the action from the menu beside
+/// them; Advanced… edits sequences and Ghostty's own syntax. One of
+/// Ghostty's own that was removed stays listed without keys.
 struct KeybindingList: View {
-    /// Settings search: only the shortcuts with every word of it show.
-    var query = ""
-    /// The Mac's Keyboard page: a table with +, − and Restore Defaults
-    /// beneath it. Otherwise form sections, for a form around them.
-    var table = false
-    /// Keys restored when clicking Restore Defaults (defaults to `["keybind"]`,
-    /// or all Keyboard category keys on macOS).
-    var resetKeys: [String] = ["keybind"]
+    /// Only the shortcuts that answer it show.
+    var query = ShortcutQuery("")
+    /// What outside the terminal has these keys too; whether the terminal's
+    /// shortcut is still Ghostty's own comes with them.
+    var usedBy: (KeyCombination, _ isDefault: Bool) -> [String] = { _, _ in [] }
     private var settings: TerminalSettings { .shared }
     @State private var editing: Editing?
     /// The row whose recorder is listening; one at a time.
@@ -93,7 +86,6 @@ struct KeybindingList: View {
     /// A shortcut being added: its action is chosen, its keys are being
     /// recorded. It is saved once they are, and dropped if recording stops.
     @State private var draft: Keybinding?
-    @State private var selection: Set<Int> = []
     @State private var confirmReset = false
 
     private static let draftID = -1
@@ -105,23 +97,60 @@ struct KeybindingList: View {
         var raw: String
     }
 
-    /// A shortcut as shown: `id` is its place in the list.
+    /// A shortcut as shown.
     private struct Row: Identifiable {
+        /// Its place in the list; below zero for one that is not in it.
         let id: Int
-        let binding: Keybinding
+        /// Without steps when it has no keys.
+        var binding: Keybinding
         let raw: String
-        /// Why another shortcut with the same keys matters to this one.
-        var conflict: String?
+        /// What else has the same keys.
+        var usedBy: [String] = []
+        /// The one of Ghostty's own it was before it was changed.
+        var original: String?
     }
 
     var body: some View {
-        let (groups, hidden) = rows()
-        if table {
-            #if os(macOS)
-                presenting(tableView(groups, hidden: hidden))
-            #endif
-        } else {
-            formSections(groups, hidden: hidden)
+        let groups = groups()
+        #if os(macOS)
+            let option = SettingCatalog.shared.setting("macos-option-as-alt").flatMap { setting in
+                query.matches(SettingsLayout.searchBlobByKey[setting.key] ?? "", steps: []) ? setting : nil
+            }
+            if option != nil || !groups.isEmpty || draft != nil {
+                presenting(Section {
+                    if let option { SettingRow(setting: option) }
+                    draftRow
+                } header: {
+                    HStack {
+                        Text("Inside the Terminal", bundle: .module)
+                        Spacer()
+                        addMenu
+                            .menuStyle(.button)
+                            .controlSize(.small)
+                    }
+                })
+            }
+        #else
+            let hidden = settings.parsedShortcuts.filter { !$0.applies }.count
+            presenting(Section {
+                HStack {
+                    addMenu
+                    Spacer()
+                    Button(.init("Restore Defaults…", bundle: .module)) { confirmReset = true }
+                        .disabled(!settings.isSet("keybind"))
+                }
+                .buttonStyle(.borderless)
+                draftRow
+            } footer: {
+                if hidden > 0 {
+                    Text("\(hidden) of Ghostty's shortcuts are for windows, tabs and splits, which Rayon manages itself; they are not shown.", bundle: .module)
+                }
+            })
+        #endif
+        ForEach(groups, id: \.title) { group in
+            Section(group.title) {
+                ForEach(group.rows) { row($0) }
+            }
         }
     }
 
@@ -129,11 +158,11 @@ struct KeybindingList: View {
     private func presenting(_ content: some View) -> some View {
         content
             .confirmationDialog(Text("Restore the default shortcuts?", bundle: .module), isPresented: $confirmReset) {
-                Button(.init("Restore", bundle: .module), role: .destructive) { settings.reset(resetKeys) }
+                Button(.init("Restore", bundle: .module), role: .destructive) { settings.reset("keybind") }
             }
             .sheet(item: $editing) { item in
                 KeybindingBuilder(raw: item.raw) { raw in
-                    save(Keybinding(raw), at: item.index ?? Self.draftID)
+                    save(Keybinding(raw), at: item.index)
                     editing = nil
                 } cancel: {
                     editing = nil
@@ -144,39 +173,108 @@ struct KeybindingList: View {
 
     // MARK: Rows
 
-    private func rows() -> (groups: [(title: String, rows: [Row])], hidden: Int) {
-        let allParsed = settings.parsedShortcuts
-        let shown = allParsed.filter(\.applies)
-        var rows = shown
-            .filter { query.isEmpty || KeybindingNames.contains($0.searchText, every: query) }
-            .map { Row(id: $0.index, binding: $0.binding, raw: $0.raw, conflict: $0.conflict) }
-        if let draft { rows.append(Row(id: Self.draftID, binding: draft, raw: draft.rendered)) }
-        let groups = (KeybindingNames.groups.map(\.title) + [KeybindingNames.otherGroup]).compactMap { title -> (title: String, rows: [Row])? in
-            let members = rows.filter { KeybindingNames.group(of: $0.binding.action) == title }
-            return members.isEmpty ? nil : (title, members)
+    private static let defaults = TerminalSettings.defaultShortcuts.map { (raw: $0, binding: Keybinding($0)) }
+        .filter { KeybindingNames.applies($0.binding) }
+
+    private func groups() -> [(title: String, rows: [Row])] {
+        let list = settings.parsedShortcuts
+        let present = Set(list.map(\.raw))
+        var missing = Array(Self.defaults.enumerated().filter { !present.contains($0.element.raw) })
+        var rows = list.filter(\.applies).map { entry in
+            var row = Row(id: entry.index, binding: entry.binding, raw: entry.raw, usedBy: entry.usedBy)
+            if let keys = entry.binding.steps.count == 1 ? KeyCombination(rawValue: entry.binding.steps[0]) : nil {
+                row.usedBy += usedBy(keys, entry.isDefault)
+            }
+            if !entry.isDefault, let index = missing.firstIndex(where: {
+                $0.element.binding.action == entry.binding.action && $0.element.binding.argument == entry.binding.argument
+            }) {
+                row.original = missing.remove(at: index).element.raw
+            }
+            return row
         }
-        return (groups, allParsed.count - shown.count)
+        rows += missing.map { offset, element in
+            var binding = element.binding
+            binding.steps = []
+            return Row(id: Self.draftID - 1 - offset, binding: binding, raw: element.raw, original: element.raw)
+        }
+        if !query.isEmpty {
+            rows = rows.filter { query.matches(KeybindingNames.searchText($0.binding, raw: $0.raw), steps: $0.binding.steps) }
+        }
+        let placed = Dictionary(grouping: rows.map { (row: $0, place: KeybindingNames.place(of: $0.binding)) }, by: \.place.group)
+        return KeybindingNames.listedGroups.compactMap { title in
+            placed[title].map { members in
+                (title, members.sorted { ($0.place.index, KeybindingNames.summary($0.row.binding)) < ($1.place.index, KeybindingNames.summary($1.row.binding)) }.map(\.row))
+            }
+        }
+    }
+
+    private func row(_ row: Row) -> some View {
+        ShortcutRow(
+            steps: row.binding.steps,
+            usedBy: row.usedBy,
+            isRecording: isRecording(row.id),
+            record: row.binding.steps.count > 1 || !ShortcutRecorder.canRecord ? nil : { step in
+                var next = row.binding
+                next.steps = [step]
+                save(next, at: row.id)
+            },
+            edit: { advanced(row) },
+            clear: { remove(row) },
+            reset: row.original.map { original in { save(Keybinding(original), at: row.id) } }
+        ) {
+            HStack(spacing: 6) {
+                actionMenu(row)
+                if !row.binding.errors.isEmpty {
+                    let errors = row.binding.errors.joined(separator: "\n")
+                    Image(systemName: "exclamationmark.octagon.fill")
+                        .foregroundStyle(.red)
+                        .help(errors)
+                        .accessibilityLabel(errors)
+                }
+            }
+        }
+        .contextMenu {
+            Button(.init("Advanced…", bundle: .module)) { advanced(row) }
+            if row.id >= 0 {
+                Button(.init("Delete", bundle: .module), role: .destructive) { remove(row) }
+            }
+        }
+        #if os(iOS)
+        .swipeActions {
+            if row.id >= 0 {
+                Button(.init("Delete", bundle: .module), role: .destructive) { remove(row) }
+            }
+        }
+        #endif
+    }
+
+    /// The shortcut being added, on top, where its prompt is in sight.
+    @ViewBuilder private var draftRow: some View {
+        if let draft {
+            row(Row(id: Self.draftID, binding: draft, raw: draft.rendered))
+        }
     }
 
     // MARK: Changes
 
-    /// Puts `binding` at `index`, or adds it for the draft or a new one.
-    private func save(_ binding: Keybinding, at index: Int) {
+    /// Puts `binding` at `index`, or adds it for one that is not in the list.
+    private func save(_ binding: Keybinding, at index: Int?) {
         var next = settings.shortcuts
-        if next.indices.contains(index) { next[index] = binding.rendered } else { next.append(binding.rendered) }
+        if let index, next.indices.contains(index) { next[index] = binding.rendered } else { next.append(binding.rendered) }
         settings.setShortcuts(next)
     }
 
     /// Ghostty has no line for an action without keys, so clearing a
     /// shortcut's keys removes it; Undo brings it back.
-    private func remove(_ indices: Set<Int>) {
-        guard indices.contains(where: { $0 != Self.draftID }) else { return }
-        settings.setShortcuts(settings.shortcuts.enumerated().filter { !indices.contains($0.offset) }.map(\.element))
-        selection = []
+    private func remove(_ row: Row) {
+        var next = settings.shortcuts
+        guard next.indices.contains(row.id) else { return }
+        next.remove(at: row.id)
+        settings.setShortcuts(next)
     }
 
     private func advanced(_ row: Row) {
-        editing = Editing(index: row.id == Self.draftID ? nil : row.id, raw: row.raw)
+        editing = Editing(index: row.id < 0 ? nil : row.id, raw: row.raw)
     }
 
     /// Gives `row` (nil: a new shortcut) another action. One that needs text
@@ -188,9 +286,13 @@ struct KeybindingList: View {
         next.argument = argument ?? Self.defaultArgument(action)
         let definition = KeybindingCatalog.shared.actionsByName[action]
         let needsText = next.argument == nil && ["text", "free"].contains(definition?.type) && definition?.allowEmpty != true
-        if let row, row.id != Self.draftID {
+        if let row, row.id >= 0 {
             if needsText { editing = Editing(index: row.id, raw: next.rendered) } else { save(next, at: row.id) }
-        } else if needsText || !ShortcutRecorder.canRecord {
+            return
+        }
+        // One without keys gets some to change in the advanced editor.
+        if next.steps.isEmpty { next.steps = Keybinding().steps }
+        if needsText || !ShortcutRecorder.canRecord {
             recording = nil
             editing = Editing(index: nil, raw: next.rendered)
         } else {
@@ -251,163 +353,79 @@ struct KeybindingList: View {
         }
     }
 
-    @ViewBuilder private func actionChoices(for row: Row?) -> some View {
-        ForEach(KeybindingNames.groups, id: \.title) { group in
-            Section(group.title) {
-                ForEach(group.actions, id: \.self) { action in
-                    Button(KeybindingNames.action(action)) { choose(action, argument: nil, for: row) }
-                }
-            }
-        }
-        Section(KeybindingNames.lineEditing) {
-            ForEach(KeybindingNames.lineEditingSequences, id: \.title) { sequence in
-                Button(sequence.title) { choose(sequence.action, argument: sequence.argument, for: row) }
-            }
-        }
-    }
-
-    /// The keys, as a recorder; a sequence, or iOS without a keyboard,
-    /// opens the advanced editor instead. Warnings follow.
-    @ViewBuilder private func shortcutCell(_ row: Row) -> some View {
-        HStack(spacing: 6) {
-            if row.binding.steps.count == 1, ShortcutRecorder.canRecord {
-                ShortcutRecorder(steps: row.binding.steps, isRecording: isRecording(row.id)) { step in
-                    var next = row.binding
-                    next.steps = [step]
-                    save(next, at: row.id)
-                } clear: {
-                    remove([row.id])
-                }
-            } else {
-                Button { advanced(row) } label: { ShortcutCaps(steps: row.binding.steps) }
-                    .buttonStyle(.plain)
-                    .help(Text("Edit in the advanced editor", bundle: .module))
-            }
-            if !row.binding.errors.isEmpty {
-                let errors = row.binding.errors.joined(separator: "\n")
-                Image(systemName: "exclamationmark.octagon.fill")
-                    .foregroundStyle(.red)
-                    .help(errors)
-                    .accessibilityLabel(errors)
-            }
-            if let conflict = row.conflict {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.yellow)
-                    .help(conflict)
-                    .accessibilityLabel(conflict)
-            }
-        }
-    }
-
-    @ViewBuilder private func rowMenu(_ rows: [Row]) -> some View {
-        if rows.count == 1, let row = rows.first {
-            Button(.init("Advanced…", bundle: .module)) { advanced(row) }
-        }
-        if rows.contains(where: { $0.id != Self.draftID }) {
-            Button(.init("Delete", bundle: .module), role: .destructive) { remove(Set(rows.map(\.id))) }
-        }
-    }
-
     private var addMenu: some View {
-        Group {
-            actionChoices(for: nil)
+        Menu {
+            ForEach(KeybindingNames.groups, id: \.title) { group in
+                Section(group.title) {
+                    ForEach(group.actions, id: \.self) { action in
+                        Button(KeybindingNames.action(action)) { choose(action, argument: nil, for: nil) }
+                    }
+                }
+            }
+            Section(KeybindingNames.lineEditing) {
+                ForEach(KeybindingNames.lineEditingSequences, id: \.title) { sequence in
+                    Button(sequence.title) { choose(sequence.action, argument: sequence.argument, for: nil) }
+                }
+            }
             Divider()
             Button(.init("Advanced…", bundle: .module)) {
                 recording = nil
                 editing = Editing(index: nil, raw: Keybinding().rendered)
             }
+        } label: {
+            Label(.init("Add Shortcut", bundle: .module), systemImage: "plus")
         }
+        .fixedSize()
     }
-
-    private func hiddenNote(_ hidden: Int) -> Text {
-        Text("\(hidden) of Ghostty's shortcuts are for windows, tabs and splits, which Rayon manages itself; they are not shown.", bundle: .module)
-    }
-
-    // MARK: Layouts
-
-    @ViewBuilder private func formSections(_ groups: [(title: String, rows: [Row])], hidden: Int) -> some View {
-        presenting(Section {
-            HStack {
-                Menu { addMenu } label: { Label(.init("Add Shortcut", bundle: .module), systemImage: "plus") }
-                    .fixedSize()
-                Spacer()
-                Button(.init("Restore Defaults…", bundle: .module)) { confirmReset = true }
-                    .disabled(!resetKeys.contains(where: settings.isSet))
-            }
-            .buttonStyle(.borderless)
-        } footer: {
-            if hidden > 0 { hiddenNote(hidden) }
-        })
-        ForEach(groups, id: \.title) { group in
-            Section(group.title) {
-                ForEach(group.rows) { row in
-                    HStack {
-                        actionMenu(row)
-                        Spacer()
-                        shortcutCell(row)
-                    }
-                    .contextMenu { rowMenu([row]) }
-                    .swipeActions {
-                        if row.id != Self.draftID {
-                            Button(.init("Delete", bundle: .module), role: .destructive) { remove([row.id]) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #if os(macOS)
-        private func tableView(_ groups: [(title: String, rows: [Row])], hidden: Int) -> some View {
-            let all = groups.flatMap(\.rows)
-            return VStack(spacing: 0) {
-                Table(of: Row.self, selection: $selection) {
-                    TableColumn(String(localized: "Action", bundle: .module)) { actionMenu($0) }
-                    TableColumn(String(localized: "Shortcut", bundle: .module)) { shortcutCell($0) }
-                } rows: {
-                    ForEach(groups, id: \.title) { group in
-                        Section(group.title) {
-                            ForEach(group.rows) { TableRow($0) }
-                        }
-                    }
-                }
-                .scrollContentBackground(.hidden)
-                .background(TableCornerCleaner())
-                .contextMenu(forSelectionType: Int.self) { ids in
-                    rowMenu(all.filter { ids.contains($0.id) })
-                } primaryAction: { ids in
-                    if ids.count == 1, let row = all.first(where: { ids.contains($0.id) }) { advanced(row) }
-                }
-                Divider()
-                HStack(spacing: 8) {
-                    ControlGroup {
-                        Menu { addMenu } label: { Label(.init("Add Shortcut", bundle: .module), systemImage: "plus") }
-                            .menuIndicator(.hidden)
-                        Button { remove(selection) } label: { Label(.init("Delete Shortcut", bundle: .module), systemImage: "minus") }
-                            .disabled(!selection.contains(where: { $0 != Self.draftID }))
-                    }
-                    .labelStyle(.iconOnly)
-                    .fixedSize()
-                    if hidden > 0 {
-                        hiddenNote(hidden)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .layoutPriority(1)
-                    }
-                    Spacer()
-                    Button(.init("Restore Defaults…", bundle: .module)) { confirmReset = true }
-                        .disabled(!resetKeys.contains(where: settings.isSet))
-                        .fixedSize()
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-            }
-            .rxCardChrome(radius: RX.Radius.lg)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 14)
-        }
-    #endif
 }
+
+#if os(macOS)
+    /// The terminal's own shortcuts, for the app's Shortcuts page.
+    public struct TerminalShortcutSections: View {
+        private let query: ShortcutQuery
+        private let usedBy: (KeyCombination, Bool) -> [String]
+
+        /// `usedBy` names the app's commands with the same keys; it is told
+        /// whether the terminal's shortcut is still Ghostty's own.
+        public init(query: ShortcutQuery, usedBy: @escaping (KeyCombination, _ isDefault: Bool) -> [String]) {
+            self.query = query
+            self.usedBy = usedBy
+        }
+
+        public var body: some View {
+            KeybindingList(query: query, usedBy: usedBy)
+        }
+    }
+
+    public extension TerminalSettings {
+        private static let shortcutKeys = ["keybind", "macos-option-as-alt"]
+
+        /// Whether anything `TerminalShortcutSections` shows was changed.
+        var hasOwnShortcuts: Bool {
+            Self.shortcutKeys.contains(where: isSet)
+        }
+
+        func resetShortcuts() {
+            reset(Self.shortcutKeys)
+        }
+
+        /// What the terminal does with these keys, for the app's commands to
+        /// name; `includingDefaults` with Ghostty's own shortcuts.
+        func shortcuts(using keys: KeyCombination, includingDefaults: Bool) -> [String] {
+            parsedShortcuts.filter { entry in
+                entry.applies && (includingDefaults || !entry.isDefault)
+                    && entry.binding.steps.count == 1 && KeyCombination(rawValue: entry.binding.steps[0]) == keys
+            }
+            .map { KeybindingNames.summary($0.binding) }
+        }
+
+        /// Whether `TerminalShortcutSections` shows anything for `query`.
+        func hasShortcuts(for query: ShortcutQuery) -> Bool {
+            query.matches(SettingsLayout.searchBlobByKey["macos-option-as-alt"] ?? "", steps: [])
+                || parsedShortcuts.contains { $0.answers(query) }
+        }
+    }
+#endif
 
 // MARK: - Builder
 
@@ -658,31 +676,3 @@ private struct ActionPickerPopover: View {
         .buttonStyle(.plain)
     }
 }
-
-#if os(macOS)
-    /// Clears AppKit's opaque white `NSTableView.cornerView` above the vertical
-    /// scroller when `Table` uses `.scrollContentBackground(.hidden)`.
-    private struct TableCornerCleaner: NSViewRepresentable {
-        final class ProbeView: NSView {
-            override func viewDidMoveToWindow() {
-                super.viewDidMoveToWindow()
-                DispatchQueue.main.async { [weak self] in
-                    guard let root = self?.window?.contentView else { return }
-                    Self.clearCorners(in: root)
-                }
-            }
-
-            private static func clearCorners(in view: NSView) {
-                if let table = view as? NSTableView, table.headerView != nil {
-                    table.cornerView = nil
-                }
-                for subview in view.subviews {
-                    clearCorners(in: subview)
-                }
-            }
-        }
-
-        func makeNSView(context _: Context) -> ProbeView { ProbeView() }
-        func updateNSView(_: ProbeView, context _: Context) {}
-    }
-#endif

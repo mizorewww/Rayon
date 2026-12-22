@@ -38,7 +38,7 @@ enum SettingsLayout {
 
         /// Shows the live terminal preview with it.
         var previews: Bool {
-            id != "keyboard"
+            id != SettingsLayout.shortcutsCategory
         }
     }
 
@@ -89,7 +89,7 @@ enum SettingsLayout {
                 "cursor-click-to-move", "link-url", "right-click-action", "middle-click-action", "click-repeat-interval", "selection-word-chars",
             ], isSubpage: true),
         ]),
-        Category(id: "keyboard", title: String(localized: "Keyboard", bundle: .module), icon: "keyboard", groups: keyboardGroups),
+        shortcuts,
         Category(id: "advanced", title: String(localized: "Advanced", bundle: .module), icon: "slider.horizontal.3", groups: [
             Group("memory", String(localized: "Memory", bundle: .module), keys: ["scrollback-limit", "image-storage-limit"]),
             Group("rendering", String(localized: "Rendering", bundle: .module), keys: ["alpha-blending", "window-colorspace"]),
@@ -99,14 +99,24 @@ enum SettingsLayout {
         ]),
     ]
 
-    private static var keyboardGroups: [Group] {
-        var groups = [Group("keybinds", String(localized: "Shortcuts", bundle: .module), keys: ["keybind"])]
-        #if os(macOS)
+    /// The page with the terminal's shortcuts. The Mac's lists the app's too,
+    /// and the app makes it (`TerminalShortcutSections`); this is what
+    /// search and the terminal's configuration know of it.
+    #if os(macOS)
+        static let shortcutsCategory = "shortcuts"
+
+        private static let shortcuts = Category(id: shortcutsCategory, title: String(localized: "Shortcuts", bundle: .module), icon: "command", groups: [
             // libghostty reads the Option key setting only on macOS.
-            groups.insert(Group("option", String(localized: "Option Key", bundle: .module), keys: ["macos-option-as-alt"]), at: 0)
-        #endif
-        return groups
-    }
+            Group("option", String(localized: "Option Key", bundle: .module), keys: ["macos-option-as-alt"]),
+            Group("keybinds", String(localized: "Inside the Terminal", bundle: .module), keys: ["keybind"]),
+        ])
+    #else
+        static let shortcutsCategory = "keyboard"
+
+        private static let shortcuts = Category(id: shortcutsCategory, title: String(localized: "Keyboard", bundle: .module), icon: "keyboard", groups: [
+            Group("keybinds", String(localized: "Shortcuts", bundle: .module), keys: ["keybind"]),
+        ])
+    #endif
 
     static func category(_ id: String) -> Category? {
         categories.first { $0.id == id }

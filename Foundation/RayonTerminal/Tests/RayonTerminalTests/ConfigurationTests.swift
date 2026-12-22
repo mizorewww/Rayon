@@ -134,6 +134,8 @@ final class ConfigurationTests: XCTestCase {
         XCTAssertEqual(PlatformKeyTranslation.ghosttyKeyString(terminalKey: PlatformKeyTranslation.appKitKeys[0x50], unshiftedText: nil), "f19")
         XCTAssertEqual(PlatformKeyTranslation.ghosttyKeyString(terminalKey: PlatformKeyTranslation.appKitKeys[0x45], unshiftedText: "+"), "numpad_add")
         XCTAssertEqual(PlatformKeyTranslation.ghosttyKeyString(terminalKey: PlatformKeyTranslation.appKitKeys[0x5D], unshiftedText: nil), "intl_yen")
+        // `super+==…` has no key: the first "=" ends the trigger.
+        XCTAssertEqual(PlatformKeyTranslation.ghosttyKeyString(terminalKey: nil, unshiftedText: "="), "equal")
     }
 
     func testShortcutsReadAsKeyCaps() {

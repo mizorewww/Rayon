@@ -151,19 +151,25 @@ enum KeybindingNames {
         return String(localized: "\(title) (\(shown))", bundle: .module)
     }
 
-    /// Rayon applies a binding only if its action exists here and it is not global.
-    static func group(of action: String) -> String {
-        groups.first { $0.actions.contains(action) }?.title ?? otherGroup
+    /// The groups shortcuts are listed in, Line Editing's sequences apart
+    /// from other text sent to the terminal.
+    static let listedGroups = groups.map(\.title) + [lineEditing, otherGroup]
+
+    /// Where a shortcut is listed: its group, and its place in it by what it
+    /// does, so that a change of keys does not move it.
+    static func place(of binding: Keybinding) -> (group: String, index: Int) {
+        if let index = lineEditingSequences.firstIndex(where: { $0.action == binding.action && $0.argument == binding.argument }) {
+            return (lineEditing, index)
+        }
+        for group in groups {
+            if let index = group.actions.firstIndex(of: binding.action) { return (group.title, index) }
+        }
+        return (otherGroup, 0)
     }
 
     /// What a shortcut is found by: its keys, what it does and its line.
     static func searchText(_ binding: Keybinding, raw: String) -> String {
         "\(trigger(binding)) \(summary(binding)) \(raw)"
-    }
-
-    /// Whether `text` holds every word of `query`, in any order and case.
-    static func contains(_ text: String, every query: String) -> Bool {
-        query.split(whereSeparator: \.isWhitespace).allSatisfy { text.localizedCaseInsensitiveContains($0) }
     }
 
     static func applies(_ binding: Keybinding) -> Bool {
