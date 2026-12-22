@@ -35,34 +35,34 @@
                         .foregroundStyle(file.isFolder ? .secondary : .primary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .width(min: 48, ideal: 58, max: 84)
+                .width(min: 62, ideal: 66, max: 84)
                 TableColumn("Modified", sortUsing: RemoteFileComparator(.modified)) { file in
                     Text(file.modifiedText)
                         .monospacedDigit()
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 126, ideal: 130, max: 160)
+                .width(min: 160, ideal: 164, max: 190)
                 TableColumn("Kind", sortUsing: RemoteFileComparator(.kind)) { file in
                     Text(file.kind)
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 48, ideal: 58, max: 90)
+                .width(min: 50, ideal: 58, max: 90)
                 TableColumn("Permissions") { file in
                     Text(file.fstat.permissionDescription)
                         .font(.rxCode)
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 66, ideal: 72, max: 86)
+                .width(min: 82, ideal: 84, max: 92)
                 TableColumn("Owner") { file in
                     Text(file.ownerText)
                         .monospacedDigit()
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 38, ideal: 44, max: 80)
+                .width(min: 46, ideal: 48, max: 80)
             }
             .contextMenu(forSelectionType: File.ID.self) { chosen in
                 let files = browser.files.filter { chosen.contains($0.id) }
