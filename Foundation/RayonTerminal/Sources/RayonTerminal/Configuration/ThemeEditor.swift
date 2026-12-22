@@ -24,6 +24,11 @@ extension TerminalSettings {
         }
     }
 
+    /// What is behind the terminal's text, for the app to draw around it.
+    public func backgroundColor(dark: Bool) -> Color {
+        Color(configHex: effectiveColor("background", dark: dark))
+    }
+
     /// Palette entries set here, by index.
     var paletteOverrides: [Int: String] {
         var result: [Int: String] = [:]

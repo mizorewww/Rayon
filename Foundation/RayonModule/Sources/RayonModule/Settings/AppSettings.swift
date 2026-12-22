@@ -16,6 +16,13 @@ public enum AppSettings {
     /// The moving background behind Quick Connect.
     public static let animatesHome = SettingKey("appearance.animatesHome", default: true, scope: .synced)
 
+    // MARK: Interface
+
+    /// Where the Mac lists the terminals of the host in front.
+    public static let terminalTabPlacement = SettingKey("interface.terminalTabs", default: TerminalTabPlacement.sidebar, scope: .synced)
+    /// How much of a split pane without the focus shows, from 0.3 to 1.
+    public static let inactivePaneOpacity = SettingKey("interface.inactivePaneOpacity", default: 0.75, scope: .synced)
+
     // MARK: Sessions
 
     /// Switch to a session's page as soon as it connects.
@@ -97,6 +104,7 @@ public enum AppSettings {
 
     public static let all: [any AnySettingKey] = [
         appearance, animatesHome,
+        terminalTabPlacement, inactivePaneOpacity,
         showsSessionOnConnect, confirmsClosingSession,
         remembersRecent, recentLimit, remembersRecentCommands,
         connectionTimeout, installsTerminfo, monitorInterval,
@@ -112,6 +120,22 @@ public enum AppSettings {
 
     /// The keys iCloud carries.
     public static let syncedKeys: Set<String> = Set(all.filter { $0.scope == .synced }.map(\.key))
+}
+
+/// Where the Mac lists the terminals of the host in front. The sidebar lists
+/// every host's either way.
+public enum TerminalTabPlacement: String, Codable, CaseIterable, Sendable {
+    /// The sidebar alone; a strip takes over while it is hidden.
+    case sidebar
+    /// A strip above the terminal as well.
+    case aboveTerminal
+
+    public var title: String {
+        switch self {
+        case .sidebar: String(localized: "Sidebar", bundle: .module)
+        case .aboveTerminal: String(localized: "Above Terminal", bundle: .module)
+        }
+    }
 }
 
 /// Light or dark, or as the system is.

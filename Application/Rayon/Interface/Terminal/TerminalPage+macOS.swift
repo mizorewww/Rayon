@@ -148,7 +148,10 @@
         let isSidebarHidden: Bool
         @ObservedObject var terminals = TerminalManager.shared
         @Environment(\.isPageVisible) private var isPageVisible
+        @Environment(\.colorScheme) private var colorScheme
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
+        @AppSetting(AppSettings.terminalTabPlacement) private var tabPlacement
+        @AppSetting(AppSettings.inactivePaneOpacity) private var inactivePaneOpacity
 
         @State private var activeSnapZone: TerminalSnapZone?
         @State private var surfaceGeoSize: CGSize = .init(width: 800, height: 500)
@@ -180,7 +183,7 @@
         }
 
         private var showsTabStrip: Bool {
-            isSidebarHidden && context.tabSiblings.count > 1
+            (isSidebarHidden || tabPlacement == .aboveTerminal) && context.tabSiblings.count > 1
         }
 
         var body: some View {
@@ -538,6 +541,15 @@
                         pane.setShown(isPageVisible, focus: isPageVisible && focused)
                     }
                     .id(pane.id)
+                    // Toward the terminal's own background, as Ghostty dims
+                    // its splits: the window behind may be light.
+                    .overlay {
+                        if showHeader, !isFocused {
+                            TerminalSettings.shared.backgroundColor(dark: colorScheme == .dark)
+                                .opacity(1 - inactivePaneOpacity)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .simultaneousGesture(TapGesture().onEnded {
                         if AppRouter.shared.route != .terminal(pane.id) {
                             AppRouter.shared.route = .terminal(pane.id)

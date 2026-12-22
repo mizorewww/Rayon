@@ -2,7 +2,8 @@
 //  GeneralSettings.swift
 //  Rayon
 //
-//  Settings › General: appearance, sessions, recent servers and iCloud sync.
+//  Settings › General: sessions, recent servers and iCloud sync, and the
+//  appearance, which the Mac shows under Interface.
 //  The Data group is each platform's own (DataSettings).
 //
 
@@ -14,14 +15,20 @@ struct AppearanceSettings: View {
     @AppSetting(AppSettings.animatesHome, title: "Animate Home") private var animatesHome
 
     var body: some View {
-        Picker(selection: $appearance) {
-            ForEach(Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
-        } label: {
-            Text("Light or dark")
-            Text("Terminal colors are set under Colors.")
-        }
         #if os(macOS)
-        .pickerStyle(.segmented)
+            LabeledContent {
+                AppearancePicker(selection: $appearance)
+            } label: {
+                Text("Light or dark")
+                Text("Terminal colors are set under Colors.")
+            }
+        #else
+            Picker(selection: $appearance) {
+                ForEach(Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
+            } label: {
+                Text("Light or dark")
+                Text("Terminal colors are set under Colors.")
+            }
         #endif
         Toggle(isOn: $animatesHome) {
             Text("Animate Home")
