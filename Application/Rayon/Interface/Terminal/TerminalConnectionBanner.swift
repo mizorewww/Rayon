@@ -129,7 +129,9 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
     }
 
     var body: some View {
-        // In a narrow pane, or in the largest text sizes, the buttons go below.
+        // In a narrow pane, or in the largest text sizes, the buttons go below;
+        // in the narrowest the symbol goes above, which leaves the text all of
+        // the width.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: RX.Space.s3) {
                 message
@@ -138,6 +140,14 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
             VStack(alignment: .leading, spacing: RX.Space.s2) {
                 message
                 buttons
+            }
+            VStack(alignment: .leading, spacing: RX.Space.s2) {
+                symbol
+                text
+                ViewThatFits(in: .horizontal) {
+                    buttons
+                    VStack(alignment: .leading, spacing: RX.Space.s2) { styled(actions) }
+                }
             }
         }
         .padding(.horizontal, RX.Space.s3)
@@ -158,22 +168,30 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
         HStack(spacing: RX.Space.s3) {
             symbol
                 .frame(width: symbolWidth)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.rxInk)
-                Text(explanation)
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(.rxInkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(idealWidth: textWidth, maxWidth: .infinity, alignment: .leading)
+            text
         }
     }
 
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.rxInk)
+            Text(explanation)
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.rxInkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(idealWidth: textWidth, maxWidth: .infinity, alignment: .leading)
+    }
+
     private var buttons: some View {
-        HStack(spacing: RX.Space.s2) { actions }
+        styled(HStack(spacing: RX.Space.s2) { actions })
+    }
+
+    private func styled(_ actions: some View) -> some View {
+        actions
         #if os(iOS)
             // As on the Mac, where a button has a border by itself.
             .buttonStyle(.bordered)
