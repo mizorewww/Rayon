@@ -26,6 +26,11 @@ public enum AppSettings {
     /// How much of a split pane without the focus shows, from 0.3 to 1.
     public static let inactivePaneOpacity = SettingKey("interface.inactivePaneOpacity", default: 0.75, scope: .synced)
 
+    // MARK: Shortcuts
+
+    /// The menu bar's commands whose keys were changed.
+    public static let shortcuts = SettingKey("shortcuts.commands", default: CommandShortcuts(), scope: .synced)
+
     // MARK: Notifications
 
     /// What the Mac does about each event in a terminal nobody is looking at.
@@ -127,6 +132,7 @@ public enum AppSettings {
     public static let all: [any AnySettingKey] = [
         appearance, animatesHome,
         terminalTabPlacement, libraryShowsIcons, inactivePaneOpacity,
+        shortcuts,
         alertSound,
         showsSessionOnConnect, confirmsClosingSession,
         remembersRecent, recentLimit, remembersRecentCommands,
