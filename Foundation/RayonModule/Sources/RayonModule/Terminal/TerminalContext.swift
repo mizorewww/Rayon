@@ -100,7 +100,10 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     /// Where the session stands: the one place that says it.
     @Published public private(set) var phase: Phase = .connecting {
-        didSet { wake?.yield() }
+        didSet {
+            wake?.yield()
+            TerminalManager.shared.updateConnectedMachines()
+        }
     }
 
     public var closed: Bool {

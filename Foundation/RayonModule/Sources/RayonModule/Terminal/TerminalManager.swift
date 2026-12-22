@@ -61,7 +61,18 @@ public final class TerminalManager: ObservableObject {
         }
     }
 
-    @Published public var sessionContexts: [TerminalContext] = []
+    @Published public var sessionContexts: [TerminalContext] = [] {
+        didSet { updateConnectedMachines() }
+    }
+
+    /// The servers a terminal is connected to.
+    @Published public private(set) var connectedMachines: Set<RDMachine.ID> = []
+
+    func updateConnectedMachines() {
+        let connected = Set(sessionContexts.lazy.filter { $0.remoteType == .machine && $0.phase == .running }.map(\.machine.id))
+        if connectedMachines != connected { connectedMachines = connected }
+    }
+
     @Published public var splitGroups: [SplitGroup] = []
     public var onAutoOpen: ((TerminalContext) -> Void)?
 

@@ -51,13 +51,6 @@
         }
     }
 
-    extension TerminalManager {
-        /// The saved servers a terminal is open on.
-        var connectedMachines: Set<RDMachine.ID> {
-            Set(sessionContexts.lazy.filter { $0.remoteType == .machine && !$0.closed }.map(\.machine.id))
-        }
-    }
-
     extension MonitorCenter {
         var sessionsByMachine: [RDMachine.ID: MonitorSession] {
             Dictionary(sessions.map { ($0.machine.id, $0) }, uniquingKeysWith: { first, _ in first })
