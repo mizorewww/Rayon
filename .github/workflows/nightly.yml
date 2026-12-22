@@ -26,7 +26,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The daily run makes up for a push whose nightly failed; once one of the
+  # commit has succeeded there is nothing to build.
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          done=0
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            done="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml --commit "$GITHUB_SHA" \
+              --status success --json databaseId --jq length)"
+          fi
+          echo "build=$([[ "$done" == 0 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   nightly:
+    needs: due
+    if: needs.due.outputs.build == 'true'
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
