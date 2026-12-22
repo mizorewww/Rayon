@@ -46,7 +46,8 @@
             let output = OSAllocatedUnfairLock(initialState: "")
             let io = PseudoTerminalIO(descriptor: terminal.master) { data in
                 output.withLock { $0 += String(decoding: data, as: UTF8.self) }
-            } ended: {}
+                return true
+            } room: {} ended: {}
             defer { io.close() }
             XCTAssertTrue(waitUntil { output.withLock { $0.contains("ready") } })
             io.send(Data(repeating: UInt8(ascii: "x"), count: 300_000))
@@ -59,7 +60,7 @@
         func testClosingDropsWhatAProgramDoesNotRead() throws {
             let terminal = try spawn("exec sleep 30")
             defer { reap(terminal) }
-            let io = PseudoTerminalIO(descriptor: terminal.master) { _ in } ended: {}
+            let io = PseudoTerminalIO(descriptor: terminal.master) { _ in true } room: {} ended: {}
             // Lines: the terminal drops a line longer than it holds, but
             // stops taking whole lines once its input queue is full.
             io.send(Data(String(repeating: "echo pasted-line\n", count: 50000).utf8))
@@ -80,16 +81,42 @@
             let release = DispatchSemaphore(value: 0)
             let once = OSAllocatedUnfairLock(initialState: false)
             let io = PseudoTerminalIO(descriptor: terminal.master) { _ in
-                guard once.withLock({ first in defer { first = true }; return !first }) else { return }
+                guard once.withLock({ first in defer { first = true }; return !first }) else { return true }
                 reading.fulfill()
                 release.wait()
-            } ended: {}
+                return true
+            } room: {} ended: {}
             wait(for: [reading], timeout: 5)
             io.close()
             Thread.sleep(forTimeInterval: 0.2)
             XCTAssertTrue(isOpen(terminal.master), "closed under a reader")
             release.signal()
             XCTAssertTrue(waitUntil({ !isOpen(terminal.master) }, seconds: 2))
+        }
+
+        /// Output there is no room for stays with the program, which waits;
+        /// closing meanwhile still closes the terminal.
+        func testAFloodWaitsForRoom() throws {
+            let terminal = try spawn("exec yes")
+            defer { reap(terminal) }
+            let state = OSAllocatedUnfairLock(initialState: (bytes: 0, chunks: 0))
+            let (rooms, room) = AsyncStream<Void>.makeStream()
+            let io = PseudoTerminalIO(descriptor: terminal.master) { data in
+                state.withLock {
+                    $0.bytes += data.count
+                    $0.chunks += 1
+                }
+                return false
+            } room: {
+                for await _ in rooms { break }
+            } ended: {}
+            XCTAssertTrue(waitUntil { state.withLock { $0.chunks } == 1 })
+            Thread.sleep(forTimeInterval: 0.2)
+            XCTAssertEqual(state.withLock { $0.chunks }, 1, "read on without room")
+            room.yield()
+            XCTAssertTrue(waitUntil { state.withLock { $0.chunks } == 2 }, "did not go on once there was room")
+            io.close()
+            XCTAssertTrue(waitUntil({ !isOpen(terminal.master) }, seconds: 2), "a paused terminal never closed")
         }
     }
 #endif

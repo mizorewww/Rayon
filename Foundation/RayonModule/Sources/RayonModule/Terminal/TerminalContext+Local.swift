@@ -52,6 +52,8 @@
             let termInterface = termInterface
             let io = PseudoTerminalIO(descriptor: masterFD) { data in
                 termInterface.write(data)
+            } room: {
+                await termInterface.waitForRoom()
             } ended: {
                 ended.finish()
             }

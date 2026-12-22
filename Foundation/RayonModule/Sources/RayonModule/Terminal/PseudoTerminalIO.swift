@@ -5,7 +5,8 @@
 //  Reads and writes the controlling side of a pseudo-terminal on dispatch
 //  sources, without ever blocking: input the terminal cannot take yet (a
 //  paste larger than its buffer, a program that is not reading) waits here
-//  and goes out as the terminal drains.
+//  and goes out as the terminal drains. Output is read only while there is
+//  room for it, so a program that floods waits, as on any terminal.
 //
 
 #if os(macOS)
@@ -26,14 +27,22 @@
             var pending = Data()
             /// Whether the writer is resumed, waiting for room in the terminal.
             var waitingForRoom = false
+            /// Set while the reader is suspended: ends when its output has room.
+            var pause: Task<Void, Never>?
             var closed = false
         }
 
         /// Takes over `descriptor`, a non-blocking terminal, and closes it
         /// in `close()`. `output` is called with what the program writes,
-        /// on a queue of this terminal's; `ended` once, when the program's
+        /// on a queue of this terminal's; when it returns false, reading
+        /// goes on after `room`. `ended` is called once, when the program's
         /// side has closed.
-        init(descriptor: Int32, output: @escaping @Sendable (Data) -> Void, ended: @escaping @Sendable () -> Void) {
+        init(
+            descriptor: Int32,
+            output: @escaping @Sendable (Data) -> Bool,
+            room: @escaping @Sendable () async -> Void,
+            ended: @escaping @Sendable () -> Void
+        ) {
             self.descriptor = descriptor
             reader = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
             writer = DispatchSource.makeWriteSource(fileDescriptor: descriptor, queue: queue)
@@ -52,7 +61,7 @@
                 case eof
             }
             let readBuffer = OSAllocatedUnfairLock(initialState: [UInt8](repeating: 0, count: 65536))
-            reader.setEventHandler { [reader] in
+            reader.setEventHandler { [weak self, reader] in
                 while true {
                     let step: ReadStep = readBuffer.withLock { buffer in
                         let count = Darwin.read(descriptor, &buffer, buffer.count)
@@ -62,7 +71,10 @@
                     }
                     switch step {
                     case let .chunk(data):
-                        output(data)
+                        guard output(data) else {
+                            self?.pauseReading(until: room)
+                            return
+                        }
                     case .wouldBlock:
                         return
                     case .eof:
@@ -73,6 +85,27 @@
                 }
             }
             writer.setEventHandler { [weak self] in self?.flush() }
+            reader.resume()
+        }
+
+        /// Called on `queue`, by the reader.
+        private func pauseReading(until room: @escaping @Sendable () async -> Void) {
+            reader.suspend()
+            let pause = Task { [self] in
+                await room()
+                queue.async { self.resumeReading() }
+            }
+            state.withLock { $0.pause = pause }
+        }
+
+        /// Called on `queue`; does nothing unless reading is paused.
+        private func resumeReading() {
+            let pause = state.withLock { state in
+                defer { state.pause = nil }
+                return state.pause
+            }
+            guard let pause else { return }
+            pause.cancel()
             reader.resume()
         }
 
@@ -93,6 +126,7 @@
                     return !state.waitingForRoom
                 }
                 // A suspended source never finishes cancelling.
+                resumeReading()
                 if resumeWriter { writer.resume() }
                 writer.cancel()
                 reader.cancel()

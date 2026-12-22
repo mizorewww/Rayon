@@ -19,9 +19,17 @@ public struct RayonTerminalView: Sendable {
 
     nonisolated public init() { session = RayonTerminalSession() }
 
-    nonisolated public func write(_ data: Data) {
-        guard !data.isEmpty else { return }
-        session.backend.receive(data)
+    /// Shows `data`; false when so much waits to be shown that a source
+    /// that can pause should `waitForRoom()` before the next.
+    @discardableResult
+    nonisolated public func write(_ data: Data) -> Bool {
+        if !data.isEmpty { session.backend.receive(data) }
+        return !session.backlog.isFull
+    }
+
+    /// Returns once there is room for more output, or the task is cancelled.
+    nonisolated public func waitForRoom() async {
+        await session.backlog.waitForRoom()
     }
 
     nonisolated public func write(_ string: String) {
@@ -120,6 +128,7 @@ final class RayonTerminalSession: Sendable {
     /// Output that arrives before the view attaches is kept by Ghostty itself
     /// (up to 1 MiB) and replayed on attach.
     let backend: InMemoryTerminalSession
+    let backlog: TerminalBacklog
     @MainActor private var presentation: TerminalPresentation?
 
     init() {
@@ -130,6 +139,7 @@ final class RayonTerminalSession: Sendable {
             resize: { callbacks.receiveSize(columns: Int($0.columns), rows: Int($0.rows)) }
         )
         self.backend = backend
+        backlog = TerminalBacklog(backend: backend)
     }
 
     @MainActor func platformView() -> PlatformTerminalView {
@@ -182,6 +192,7 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
 {
     let view: PlatformTerminalView
     private let callbacks: TerminalCallbacks
+    private let backlog: TerminalBacklog
     private var initialFontPreferenceApplied = false
     private var hasExplicitSessionFontSize = false
     private var lastAppliedFontSize: Double?
@@ -194,6 +205,7 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
 
     init(session: RayonTerminalSession) {
         callbacks = session.callbacks
+        backlog = session.backlog
         #if os(macOS)
             view = PlatformTerminalView(frame: .zero)
         #else
@@ -276,7 +288,9 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         }
     }
 
-    func terminalDidDetachSurface() {}
+    /// Without a surface nothing is parsed, and Ghostty keeps only the end
+    /// of what arrives: a source need not wait for the view to come back.
+    func terminalDidDetachSurface() { backlog.releaseAll() }
     func terminalDidChangeTitle(_ title: String) { callbacks.receiveTitle(title) }
     func terminalDidRingBell() { callbacks.receiveBell() }
 

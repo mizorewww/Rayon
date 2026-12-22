@@ -253,8 +253,10 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             // Ghostty's VT parser handles streaming UTF-8 bytes across packet
             // boundaries directly and queues output from any thread.
             _ = try await shell.run(input: input) { [weak self] chunk in
-                guard chunk.readableBytes > 0 else { return }
-                self?.termInterface.write(Data(chunk.readableBytesView))
+                guard chunk.readableBytes > 0, let termInterface = self?.termInterface else { return }
+                termInterface.write(Data(chunk.readableBytesView))
+                // The server is asked for more only after this returns.
+                await termInterface.waitForRoom()
             }
         } catch {
             if continueDecision {

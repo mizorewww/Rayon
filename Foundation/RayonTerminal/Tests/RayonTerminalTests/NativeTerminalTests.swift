@@ -234,6 +234,39 @@ final class NativeTerminalTests: XCTestCase {
 
     /// Find uses Ghostty's scrollback search: navigating to a match scrolls
     /// the viewport to it, and ending the search leaves the viewport usable.
+    /// A source that waits for room holds a flood's backlog to the high
+    /// water mark, and is let go when its task ends or the view goes away.
+    @MainActor
+    func testAFloodIsPacedByTheTerminal() async throws {
+        let terminal = RayonTerminalView()
+        let window = TestHost(terminal.session.platformView())
+        try await Task.sleep(for: .milliseconds(100))
+        let chunk = Data(String(repeating: "yes yes yes yes\r\n", count: 3855).utf8)
+        let backend = terminal.session.backend
+        let peak = await Task.detached {
+            var peak = 0
+            for _ in 0 ..< 500 {
+                terminal.write(chunk)
+                peak = max(peak, backend.pendingOutputByteCount)
+                await terminal.waitForRoom()
+            }
+            return peak
+        }.value
+        XCTAssertLessThan(peak, TerminalBacklog.highWater + chunk.count)
+
+        // Far more than is parsed while this checks.
+        for _ in 0 ..< 1000 { terminal.write(chunk) }
+        XCTAssertFalse(terminal.write(chunk))
+        let cancelled = Task { await terminal.waitForRoom() }
+        try await Task.sleep(for: .milliseconds(20))
+        cancelled.cancel()
+        await cancelled.value
+        let detached = Task { await terminal.waitForRoom() }
+        try await Task.sleep(for: .milliseconds(20))
+        window.close()
+        await detached.value
+    }
+
     @MainActor
     func testSearchScrollsViewportToMatchInScrollback() async throws {
         let terminal = RayonTerminalView()
