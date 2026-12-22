@@ -53,6 +53,9 @@ struct FormField: View {
         }
         .font(code ? .rxCode : nil)
         .autocorrectionDisabled(code)
+        // The row's label is a text beside the field: VoiceOver would read the
+        // field by its prompt alone.
+        .accessibilityLabel(Text(title))
     }
 }
 
