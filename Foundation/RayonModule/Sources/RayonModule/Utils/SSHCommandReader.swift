@@ -26,9 +26,13 @@ public struct SSHCommandReader: Codable, Equatable, Sendable {
         return "ssh \(proxy)\(username)@\(remoteAddress) -p \(remotePort)"
     }
 
-    /// The command without its leading "ssh ", for a recent's chip. One
-    /// inside the arguments (cloudflared's "access ssh") is part of it.
-    public var title: String { String(command.dropFirst("ssh ".count)) }
+    /// What to type into Quick Connect for it, for a recent's chip:
+    /// `user@host:port`, and the options only where that does not say it all.
+    /// An "ssh" inside them (cloudflared's "access ssh") is part of it.
+    public var title: String {
+        if usesCloudflareAccess || remoteAddress.contains(":") { return String(command.dropFirst("ssh ".count)) }
+        return "\(username)@\(remoteAddress)" + (remotePort == "22" ? "" : ":\(remotePort)")
+    }
 
     /// The server this command connects to, as the terminal opens it.
     public var machine: RDMachine {
