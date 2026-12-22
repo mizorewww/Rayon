@@ -28,6 +28,7 @@
                 let command = item.flatMap { AppCommand(rawValue: $0.id) }
                 HStack(spacing: RX.Space.s4) {
                     LauncherHint(keys: "↩", title: "Run")
+                        .opacity(item == nil ? 0.5 : 1)
                     Button {
                         guard let command else { return }
                         close()
@@ -47,8 +48,8 @@
             // With nothing typed, the way back to what was in use and what
             // there is to do; the rest has its own pages.
             typed.isEmpty
-                ? Array(open.prefix(4)) + commands
-                : open + servers + commands + snippets
+                ? Array(open.prefix(4)) + commands + updates
+                : open + servers + commands + updates + snippets
         }
 
         private func matches(_ texts: String...) -> Bool {
@@ -87,6 +88,14 @@
                     run: action
                 )
             }
+        }
+
+        private var updates: [LauncherItem] {
+            let title = String(localized: "Check for Updates…")
+            guard UpdateManager.shared.canCheckForUpdates, matches(title) else { return [] }
+            return [LauncherItem(id: "updates", group: "Commands", title: title, systemImage: "arrow.down.circle") {
+                Task { await UpdateManager.shared.check() }
+            }]
         }
 
         private var snippets: [LauncherItem] {

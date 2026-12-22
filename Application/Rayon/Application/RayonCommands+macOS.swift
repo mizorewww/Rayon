@@ -22,7 +22,7 @@
         var body: some Commands {
             if UpdateManager.shared.canCheckForUpdates {
                 CommandGroup(after: .appInfo) {
-                    Button("Check for Updates…") { Task { await checkForUpdates() } }
+                    Button("Check for Updates…") { Task { await UpdateManager.shared.check() } }
                 }
             }
             CommandGroup(replacing: .appSettings) {
@@ -83,17 +83,19 @@
             }
             .shortcut(.closeTab)
         }
+    }
 
-        @MainActor private func checkForUpdates() async {
-            let manager = UpdateManager.shared
+    extension UpdateManager {
+        /// Tells what came of it, and leads to the download.
+        @MainActor func check() async {
             do {
-                guard let package = try await manager.availableUpdate() else {
-                    Indicator.alert("Rayon is up to date", message: "Version \(manager.currentVersion) is the latest release.")
+                guard let package = try await availableUpdate() else {
+                    Indicator.alert("Rayon is up to date", message: "Version \(currentVersion) is the latest release.")
                     return
                 }
                 Indicator.confirm(
                     message: "Rayon \(package.version) is available",
-                    informative: "You are running version \(manager.currentVersion).",
+                    informative: "You are running version \(currentVersion).",
                     confirmTitle: "Download"
                 ) { download in
                     if download { NSWorkspace.shared.open(package.downloadURL) }

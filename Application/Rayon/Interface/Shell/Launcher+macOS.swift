@@ -229,12 +229,14 @@
         let close: () -> Void
         private var store: RayonStore { .shared }
         @AppSetting(AppSettings.serverRedaction) private var redaction
+        @AppSetting(AppSettings.shortcuts) private var shortcuts
         @State private var query = ""
 
         var body: some View {
             LauncherPanel(prompt: "Search servers, or type user@host", width: 440, query: $query, items: items, close: close) { item in
                 HStack(spacing: RX.Space.s4) {
                     LauncherHint(keys: "↩", title: ServerTool.terminal.title)
+                        .opacity(item == nil ? 0.5 : 1)
                     tool(.files, keys: "⌘↩", modifiers: .command, on: item?.machine)
                     tool(.monitor, keys: "⌥↩", modifiers: .option, on: item?.machine)
                     Spacer(minLength: 0)
@@ -242,6 +244,7 @@
                         close()
                         ServerActions.create()
                     }
+                    .help(.newServer)
                 }
             }
         }
@@ -277,7 +280,7 @@
             }
             let local = String(localized: "New Local Terminal")
             if typed.isEmpty || local.localizedCaseInsensitiveContains(typed) {
-                items.append(LauncherItem(id: "local", group: "This Mac", title: local, systemImage: "laptopcomputer") {
+                items.append(LauncherItem(id: "local", group: "This Mac", title: local, detail: shortcuts[.newLocalTerminal]?.text ?? "", systemImage: "laptopcomputer") {
                     AppRouter.shared.openLocalTerminal(another: true)
                 })
             }
