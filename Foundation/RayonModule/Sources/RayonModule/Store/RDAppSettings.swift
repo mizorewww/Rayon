@@ -17,15 +17,18 @@ public struct RDAppSettings: StoredRecord {
     public static let recordID = UUID(uuidString: "3B6F0D2E-8C41-4A97-B5E3-71D9A2C4F058")!
 
     /// A setting's value. In the record a list is a string, `listTag` and
-    /// its JSON: Rayon 3.1 and earlier read a record with any other kind of
-    /// value in it as empty, and reset every setting.
+    /// its JSON, and a fraction one too, after `fractionTag`: Rayon 3.1 and
+    /// earlier read a record with any other kind of value in it as empty,
+    /// and reset every setting.
     public enum Value: Codable, Equatable, Sendable {
         case bool(Bool)
         case int(Int)
+        case fraction(Double)
         case string(String)
         case strings([String])
 
         private static let listTag = "list:"
+        private static let fractionTag = "fraction:"
 
         public init(from decoder: Decoder) throws {
             let container = try decoder.singleValueContainer()
@@ -39,6 +42,8 @@ public struct RDAppSettings: StoredRecord {
                    let list = try? JSONDecoder().decode([String].self, from: Data(value.dropFirst(Self.listTag.count).utf8))
                 {
                     self = .strings(list)
+                } else if value.hasPrefix(Self.fractionTag), let fraction = Double(value.dropFirst(Self.fractionTag.count)) {
+                    self = .fraction(fraction)
                 } else {
                     self = .string(value)
                 }
@@ -50,6 +55,7 @@ public struct RDAppSettings: StoredRecord {
             switch self {
             case let .bool(value): try container.encode(value)
             case let .int(value): try container.encode(value)
+            case let .fraction(value): try container.encode(Self.fractionTag + String(value))
             case let .string(value): try container.encode(value)
             case let .strings(value): try container.encode(Self.listTag + String(decoding: JSONEncoder().encode(value), as: UTF8.self))
             }
@@ -64,6 +70,8 @@ public struct RDAppSettings: StoredRecord {
                 self = .bool(value)
             } else if let value = try? decoder.decode(Int.self, from: stored) {
                 self = .int(value)
+            } else if let value = try? decoder.decode(Double.self, from: stored) {
+                self = .fraction(value)
             } else if let value = try? decoder.decode(String.self, from: stored) {
                 self = .string(value)
             } else {
@@ -73,8 +81,11 @@ public struct RDAppSettings: StoredRecord {
 
         /// The value as ConfigurableKit stores it.
         var stored: Data? {
-            guard case let .strings(value) = self else { return try? JSONEncoder().encode(self) }
-            return try? JSONEncoder().encode(value)
+            switch self {
+            case let .strings(value): try? JSONEncoder().encode(value)
+            case let .fraction(value): try? JSONEncoder().encode(value)
+            default: try? JSONEncoder().encode(self)
+            }
         }
 
         var isList: Bool {

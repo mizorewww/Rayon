@@ -54,17 +54,14 @@ struct SettingsRecordSyncTests {
     }
 }
 
-private extension AnySettingKey {
-    func encodedDefault() throws -> Data {
-        func encode<Value>(_ key: SettingKey<Value>) throws -> Data { try JSONEncoder().encode(key.defaultValue) }
-        switch self {
-        case let key as SettingKey<Bool>: return try encode(key)
-        case let key as SettingKey<Int>: return try encode(key)
-        case let key as SettingKey<[String]>: return try encode(key)
-        case let key as SettingKey<Appearance>: return try encode(key)
-        case let key as SettingKey<RDMachine.RedactedLevel>: return try encode(key)
-        default: throw CocoaError(.coderInvalidValue, userInfo: [NSDebugDescriptionErrorKey: "no case for \(self.key)"])
-        }
+/// Whatever the value's type.
+private protocol EncodableDefault {
+    func encodedDefault() throws -> Data
+}
+
+extension SettingKey: EncodableDefault {
+    fileprivate func encodedDefault() throws -> Data {
+        try JSONEncoder().encode(defaultValue)
     }
 }
 
@@ -106,7 +103,7 @@ struct AppSettingsSyncTests {
     @Test
     func everySyncedDefaultFitsTheRecord() throws {
         for setting in AppSettings.all where setting.scope == .synced {
-            let stored = try setting.encodedDefault()
+            let stored = try #require(setting as? EncodableDefault).encodedDefault()
             let value = try #require(RDAppSettings.Value(stored: stored), "\(setting.key)")
             #expect(value.stored == stored)
             #expect(RDAppSettings(entries: [setting.key: value]).values == [setting.key: value])
