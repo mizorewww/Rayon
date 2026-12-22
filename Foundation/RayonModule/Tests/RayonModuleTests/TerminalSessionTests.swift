@@ -50,4 +50,39 @@ struct TerminalSessionTests {
         #expect(context.getBuffer().isEmpty)
         #expect(TerminalContext.modeReset.contains("\u{1B}7\u{1B}[?1049l"))
     }
+
+    @Test @MainActor
+    func aSessionStaysEndedUntilItIsReconnected() {
+        let context = TerminalContext(
+            machine: RDMachine(remoteAddress: "127.0.0.1", remotePort: "22", name: "phases"),
+            startImmediately: false
+        )
+        #expect(context.phase == .connecting && !context.closed)
+        context.setRunning(true)
+        #expect(context.phase == .running)
+        context.setRunning(false)
+        #expect(context.phase == .connecting)
+        context.processShutdown()
+        #expect(context.phase == .ended && context.closed)
+        // An answer still on its way when the session ended.
+        context.setRunning(true)
+        #expect(context.phase == .ended)
+    }
+
+    @Test @MainActor
+    func aBellIsUnseenOnlyWhileTheTerminalIsNotShown() {
+        let context = TerminalContext(
+            machine: RDMachine(remoteAddress: "127.0.0.1", remotePort: "22", name: "bell"),
+            startImmediately: false
+        )
+        context.bellRang()
+        #expect(context.hasUnseenBell)
+        context.setShown(true, focus: false)
+        #expect(!context.hasUnseenBell)
+        context.bellRang()
+        #expect(!context.hasUnseenBell)
+        context.setShown(false, focus: false)
+        context.bellRang()
+        #expect(context.hasUnseenBell)
+    }
 }

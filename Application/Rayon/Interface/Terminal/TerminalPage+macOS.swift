@@ -271,14 +271,14 @@
             }
             // Off screen, the terminals stop drawing; their sessions go on.
             .onDisappear {
-                for pane in visiblePanes { pane.termInterface.setActive(false, focus: false) }
+                for pane in visiblePanes { pane.setShown(false, focus: false) }
             }
         }
 
         private func syncActivePanes() {
             guard isPageVisible else {
                 for session in terminals.sessionContexts {
-                    session.termInterface.setActive(false, focus: false)
+                    session.setShown(false, focus: false)
                 }
                 return
             }
@@ -286,13 +286,13 @@
             let panes = visiblePanes(for: focused)
             let visibleIDs = Set(panes.map(\.id))
             for session in terminals.sessionContexts where !visibleIDs.contains(session.id) {
-                session.termInterface.setActive(false, focus: false)
+                session.setShown(false, focus: false)
             }
             for pane in panes where pane.id != focused.id {
-                pane.termInterface.setActive(true, focus: false)
+                pane.setShown(true, focus: false)
             }
             // Activate the focused pane with keyboard firstResponder.
-            focused.termInterface.setActive(true, focus: !model.showSearch || !searchFieldFocused)
+            focused.setShown(true, focus: !model.showSearch || !searchFieldFocused)
         }
 
         static func openAnotherTab(for context: TerminalContext) {
@@ -524,10 +524,10 @@
                 pane.termInterface
                     .onAppear {
                         pane.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
-                        pane.termInterface.setActive(isPageVisible, focus: isPageVisible && isFocused)
+                        pane.setShown(isPageVisible, focus: isPageVisible && isFocused)
                     }
                     .onChange(of: isFocused) { focused in
-                        pane.termInterface.setActive(isPageVisible, focus: isPageVisible && focused)
+                        pane.setShown(isPageVisible, focus: isPageVisible && focused)
                     }
                     .id(pane.id)
                     .simultaneousGesture(TapGesture().onEnded {

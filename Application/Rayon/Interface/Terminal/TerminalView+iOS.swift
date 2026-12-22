@@ -324,11 +324,11 @@
             let shown = panes
             let shownIDs = Set(shown.map(\.id))
             for sibling in siblings where !shownIDs.contains(sibling.id) {
-                sibling.termInterface.setActive(false, focus: false)
+                sibling.setShown(false, focus: false)
             }
             for pane in shown {
                 pane.interfaceToken = interfaceToken
-                pane.termInterface.setActive(true, focus: pane.id == focused.id)
+                pane.setShown(true, focus: pane.id == focused.id)
             }
             TerminalFocus.shared.show(focused.id, on: interfaceToken)
         }
@@ -431,10 +431,10 @@
                 pane.termInterface
                     .onAppear {
                         pane.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
-                        pane.termInterface.setActive(true, focus: isFocused)
+                        pane.setShown(true, focus: isFocused)
                     }
                     .onChange(of: isFocused) { focused in
-                        pane.termInterface.setActive(true, focus: focused)
+                        pane.setShown(true, focus: focused)
                     }
                     .padding(compact ? 2 : 6)
             } else {

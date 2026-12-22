@@ -71,7 +71,43 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     // MARK: - SHELL CONTEXT
 
-    public var closed: Bool { !continueDecision }
+    public enum Phase: Sendable {
+        /// Signing in, opening the shell, or picking a dropped session up again.
+        case connecting
+        case running
+        /// The shell ended, or never opened. `reconnect()` starts over.
+        case ended
+    }
+
+    /// Where the session stands: the one place that says it.
+    @Published public private(set) var phase: Phase = .connecting {
+        didSet { wake?.yield() }
+    }
+
+    public var closed: Bool { phase == .ended }
+
+    /// The shell answers, or its connection dropped and is being restored;
+    /// a session that has ended stays ended.
+    func setRunning(_ running: Bool) {
+        guard !closed, (phase == .running) != running else { return }
+        phase = running ? .running : .connecting
+    }
+
+    /// The bell rang while no page showed this terminal.
+    @Published public private(set) var hasUnseenBell = false
+    private var isShown = false
+
+    /// Whether a page shows this terminal, and whether it takes the
+    /// keyboard: only a shown one draws.
+    public func setShown(_ shown: Bool, focus: Bool) {
+        isShown = shown
+        if shown, hasUnseenBell { hasUnseenBell = false }
+        termInterface.setActive(shown, focus: focus)
+    }
+
+    func bellRang() {
+        if !isShown, !hasUnseenBell { hasUnseenBell = true }
+    }
 
     @Published public var interfaceToken: UUID = .init()
 
@@ -121,10 +157,6 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         }
         dataBuffer += str
         wake?.yield()
-    }
-
-    @Published public var continueDecision: Bool = true {
-        didSet { wake?.yield() }
     }
 
     // MARK: SHELL CONTEXT -
@@ -183,13 +215,16 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         if remoteType != .local {
             putInformation("[*] \(String(localized: "Creating Connection", bundle: .module))")
         }
-        continueDecision = true
+        phase = .connecting
 
         termInterface.setupBufferChain { [weak self] buffer in
             self?.insertBuffer(buffer)
         }
         termInterface.setupTitleChain { [weak self] str in
             self?.title = str
+        }
+        termInterface.setupBellChain { [weak self] in
+            self?.bellRang()
         }
         termInterface.setupSizeChain { [weak self] size in
             self?.terminalSize = size
@@ -224,7 +259,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             return
         }
         defer { lease.release() }
-        guard continueDecision else { return }
+        guard !closed else { return }
         let connection = lease.connection
 
         if remoteType == .machine {
@@ -244,6 +279,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         let (input, continuation) = AsyncStream<ByteBuffer>.makeStream()
         ssh.shell = shell
         ssh.input = continuation
+        setRunning(true)
         if !dataBuffer.isEmpty { continuation.yield(ByteBuffer(string: dataBuffer)) }
         dataBuffer = ""
         // The renderer's size may have changed while the shell opened.
@@ -259,7 +295,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
                 await termInterface.waitForRoom()
             }
         } catch {
-            if continueDecision {
+            if !closed {
                 putInformation("[!] " + Self.shellEndedMessage(error, linkActive: connection.isActive, address: machine.remoteAddress))
             }
         }
@@ -314,7 +350,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             putInformation("")
             putInformation("[*] \(String(localized: "Connection Closed", bundle: .module))")
         }
-        continueDecision = false
+        phase = .ended
         endSSH()
     }
 

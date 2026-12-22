@@ -45,6 +45,7 @@
                 putInformation("[!] \(String(localized: "Failed to start the local shell (\(String(describing: error))).", bundle: .module))")
                 return
             }
+            setRunning(true)
             let pid = terminal.pid
             let masterFD = terminal.master
 

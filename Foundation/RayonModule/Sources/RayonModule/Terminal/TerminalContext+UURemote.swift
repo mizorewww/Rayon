@@ -80,6 +80,7 @@ final class UUTerminalLink {
                 }
                 self.terminalID = id
                 context.uuSessionID = id
+                context.setRunning(true)
                 if attaching != nil {
                     context.putInformation("[*] \(String(localized: "Resumed the session on \(self.machine.name)", bundle: .module))")
                     let cols = Int(max(size.width, 8)), rows = Int(max(size.height, 8))
@@ -152,6 +153,7 @@ final class UUTerminalLink {
             return
         }
         if counts { resumes.append(now) }
+        context.setRunning(false)
         context.putInformation("\r\n[*] \(String(localized: "The UU Remote connection dropped, reconnecting", bundle: .module))")
         Task { @MainActor [weak self, weak context] in
             try? await Task.sleep(nanoseconds: 1_000_000_000)
