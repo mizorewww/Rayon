@@ -17,29 +17,16 @@ struct UURemoteAccountSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ScrollView {
-            UURemoteAccountView(
-                onConnectDesktop: onConnectDesktop ?? defaultConnectDesktop,
-                onOpenTerminal: onOpenTerminal ?? defaultOpenTerminal
-            )
-            #if os(macOS)
-            .padding(.horizontal, RX.Space.s4)
-            .padding(.vertical, RX.Space.s1)
-            #else
-            .padding(RX.Space.s4)
-            #endif
-        }
-        #if os(macOS)
-        // The scroll view ends at the sheet's edge, not at the cards', whose
-        // shadows it would cut off.
-        .padding(.horizontal, -RX.Space.s4)
-        #endif
+        UURemoteAccountView(
+            onConnectDesktop: onConnectDesktop ?? defaultConnectDesktop,
+            onOpenTerminal: onOpenTerminal ?? defaultOpenTerminal
+        )
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") { finish() }
             }
         }
-        .modalSheet("UU Remote", width: 540, height: 460)
+        .editorSheet("UU Remote", width: 520)
     }
 
     private func finish() {
