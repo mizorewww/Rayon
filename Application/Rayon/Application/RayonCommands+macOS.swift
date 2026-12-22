@@ -13,8 +13,6 @@
     import SwiftUI
 
     struct MacAppCommands: Commands {
-        /// The terminal's ⌘1…⌘9 pick its tabs, so the places give them up.
-        let terminalInFront: Bool
         @ObservedObject private var router = AppRouter.shared
         @ObservedObject private var desktops = RemoteDesktopManager.shared
         @Environment(\.openWindow) private var openWindow
@@ -95,7 +93,41 @@
 
         private func place(_ title: LocalizedStringResource, _ route: Route, key: KeyEquivalent) -> some View {
             Button(title) { AppRouter.shared.route = route }
-                .keyboardShortcut(terminalInFront ? nil : KeyboardShortcut(key, modifiers: .command))
+                // ⌘1…⌘9 go to what is open, if anything is.
+                .keyboardShortcut(router.openHosts.isEmpty ? KeyboardShortcut(key, modifiers: .command) : nil)
+        }
+    }
+
+    /// Going from one open session to another, in the sidebar's order.
+    struct SessionCommands: View {
+        @ObservedObject private var router = AppRouter.shared
+
+        var body: some View {
+            let open = router.openRoutes
+            Button("Previous Tab", action: run { show(-1, in: open) })
+                .keyboardShortcut("[", modifiers: [.command, .shift])
+                .disabled(open.allSatisfy { $0 == router.route })
+            Button("Next Tab", action: run { show(1, in: open) })
+                .keyboardShortcut("]", modifiers: [.command, .shift])
+                .disabled(open.allSatisfy { $0 == router.route })
+            if let last = open.last {
+                Divider()
+                // ⌘1…⌘8 pick that session, ⌘9 the last.
+                ForEach(0 ..< min(open.count, 8), id: \.self) { index in
+                    Button("Tab \(index + 1)", action: run { router.route = open[index] })
+                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                }
+                Button("Last Tab", action: run { router.route = last })
+                    .keyboardShortcut("9", modifiers: .command)
+            }
+        }
+
+        /// The session `offset` places along from the one in front, wrapping
+        /// around; from a page that is none, the first or the last.
+        private func show(_ offset: Int, in open: [Route]) {
+            guard !open.isEmpty else { return }
+            let current = open.firstIndex(of: router.route) ?? (offset > 0 ? -1 : open.count)
+            router.route = open[(current + offset + open.count) % open.count]
         }
     }
 

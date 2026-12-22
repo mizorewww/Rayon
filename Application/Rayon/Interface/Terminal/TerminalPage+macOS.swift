@@ -18,6 +18,8 @@
         var searchQuery = ""
         var searchFocusRequest = 0
         var showSnippetDrawer = false
+        /// The terminal whose name is being typed in the sidebar.
+        var renaming: TerminalContext.ID?
         /// The terminal being dragged, from the sidebar or the tab strip, to
         /// reorder it or to split the terminal it is dropped on.
         var draggedTabID: TerminalContext.ID?
@@ -52,10 +54,10 @@
                         TerminalPage.openAnotherTab(for: context)
                     },
                     ToolbarGroupItem("Split Right (⌘D)", systemImage: "rectangle.split.2x1") {
-                        TerminalPage.splitWithNewOrExisting(context: context, orientation: .horizontal)
+                        TerminalPage.split(context, .horizontal)
                     },
                     ToolbarGroupItem("Split Down (⌘⇧D)", systemImage: "rectangle.split.1x2") {
-                        TerminalPage.splitWithNewOrExisting(context: context, orientation: .vertical)
+                        TerminalPage.split(context, .vertical)
                     },
                     ToolbarGroupItem("Split with Server… (⌥⌘D)", systemImage: "square.grid.2x2") {
                         TerminalPage.splitWithServer(context: context)
@@ -112,21 +114,11 @@
         }
 
         private var commands: TerminalCommandActions {
-            let tabs = context.tabSiblings
-            let current = tabs.firstIndex { $0.id == context.id } ?? 0
-            return TerminalCommandActions(
+            TerminalCommandActions(
                 find: { model.triggerFind() },
-                splitRight: { TerminalPage.splitWithNewOrExisting(context: context, orientation: .horizontal) },
-                splitDown: { TerminalPage.splitWithNewOrExisting(context: context, orientation: .vertical) },
+                splitRight: { TerminalPage.split(context, .horizontal) },
+                splitDown: { TerminalPage.split(context, .vertical) },
                 splitWithServer: { TerminalPage.splitWithServer(context: context) },
-                tabCount: tabs.count,
-                selectTab: { index in
-                    if tabs.indices.contains(index) { AppRouter.shared.route = .terminal(tabs[index].id) }
-                },
-                cycleTab: { delta in
-                    guard tabs.count > 1 else { return }
-                    AppRouter.shared.route = .terminal(tabs[(current + delta + tabs.count) % tabs.count].id)
-                },
                 adjustFontSize: { Self.adjustFontSize($0, for: context, fontSize: $fontSize) }
             )
         }
@@ -190,7 +182,7 @@
             VStack(spacing: 0) {
                 if showsTabStrip {
                     HStack(spacing: RX.Space.s2) {
-                        SessionTabs(current: context, draggedTabID: $model.draggedTabID)
+                        SessionTabs(current: context, page: model)
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, RX.Space.s3)
@@ -315,21 +307,8 @@
             }
         }
 
-        static func splitWithNewOrExisting(context: TerminalContext, orientation: TerminalManager.SplitOrientation) {
-            let terminals = TerminalManager.shared
-            let currentMemberIDs = Set(terminals.splitGroup(containing: context.id)?.memberIDs ?? [context.id])
-            // If there is already another ungrouped tab for this server/local shell, group with it first.
-            if let ungroupedSibling = context.tabSiblings.first(where: {
-                !currentMemberIDs.contains($0.id) && terminals.splitGroup(containing: $0.id) == nil
-            }) {
-                withAnimation(.rxMove) {
-                    terminals.groupSessions(anchorID: context.id, newID: ungroupedSibling.id, orientation: orientation)
-                    AppRouter.shared.route = .terminal(ungroupedSibling.id)
-                }
-                return
-            }
-
-            // Otherwise create a new tab and immediately join it into the current split group.
+        /// Opens another terminal to the same host in a split with `context`.
+        static func split(_ context: TerminalContext, _ orientation: TerminalManager.SplitOrientation) {
             switch context.remoteType {
             case .machine:
                 openAndJoin(machine: context.machine.id, anchorID: context.id, orientation: orientation)
@@ -577,7 +556,7 @@
 
     struct SessionTabs: View {
         @ObservedObject var current: TerminalContext
-        @Binding var draggedTabID: TerminalContext.ID?
+        @Bindable var page: TerminalPageModel
         @ObservedObject var terminals = TerminalManager.shared
 
         private var siblings: [TerminalContext] { current.tabSiblings }
@@ -688,6 +667,7 @@
             SessionTab(
                 context: context,
                 current: current,
+                page: page,
                 selected: context.id == current.id,
                 visibleInSplit: isVisibleInSplit && context.id != current.id,
                 inSplitGroup: inSplitGroup,
@@ -697,14 +677,14 @@
             .id(context.id)
             .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
             .onDrag {
-                draggedTabID = context.id
+                page.draggedTabID = context.id
                 return NSItemProvider(object: context.id.uuidString as NSString)
             }
             .onDrop(
                 of: [UTType.text],
                 delegate: TerminalTabDropDelegate(
                     targetID: context.id,
-                    draggedID: $draggedTabID
+                    draggedID: $page.draggedTabID
                 )
             )
         }
@@ -722,6 +702,7 @@
 
         @ObservedObject var context: TerminalContext
         let current: TerminalContext
+        let page: TerminalPageModel
         let selected: Bool
         var visibleInSplit = false
         var inSplitGroup = false
@@ -789,112 +770,15 @@
                     .animation(.rxQuick, value: hovered)
             }
             .onHover { hovered = $0 }
-            .contextMenu { TerminalTabMenu(context: context, current: current) }
-        }
-    }
-
-    /// What can be done with a terminal from the sidebar or the tab strip,
-    /// while `current` is the terminal in front.
-    struct TerminalTabMenu: View {
-        let context: TerminalContext
-        let current: TerminalContext?
-
-        var body: some View {
-            Section {
-                if let current, current.id != context.id {
-                    Button("Split Right with Current Tab") { split(with: current, .horizontal) }
-                    Button("Split Down with Current Tab") { split(with: current, .vertical) }
-                }
-                if TerminalManager.shared.splitGroup(containing: context.id) != nil {
-                    Button("Remove from Split Group") {
-                        withAnimation(.rxMove) { TerminalManager.shared.ungroupSession(context.id) }
-                    }
-                }
-            }
-            Section {
-                if context.closed { Button("Reconnect") { context.reconnect() } }
-                Button("Close Session") { TerminalSessionActions.close(context) }
-            }
-        }
-
-        private func split(with current: TerminalContext, _ orientation: TerminalManager.SplitOrientation) {
-            withAnimation(.rxMove) {
-                TerminalManager.shared.groupSessions(anchorID: current.id, newID: context.id, orientation: orientation)
-            }
+            .contextMenu { TerminalMenu(context: context, front: current, page: page) }
         }
     }
 
     extension TerminalSessionActions {
-        /// Closes the tab; the server's last tab is replaced by a new
-        /// terminal to it.
-        @MainActor
-        static func closeTab(_ context: TerminalContext) {
-            let manager = TerminalManager.shared
-            let keepsSession = context.machine.isUURemoteDevice
-            let replace = context.tabSiblings.count == 1 && !keepsSession
-            let perform = { @MainActor in
-                guard manager.sessionContexts.contains(where: { $0.id == context.id }) else { return }
-                if replace, let fresh = openReplacement(for: context) {
-                    AppRouter.shared.route = .terminal(fresh.id)
-                } else {
-                    showNeighbour(of: context)
-                }
-                manager.closeSession(withContextID: context.id)
-            }
-            confirmClose(
-                context,
-                informative: replace
-                    ? "Its session on \(context.displayName) ends, and a new terminal to the same server opens in its place."
-                    : nil,
-                then: perform
-            )
-        }
-
-        @MainActor
-        private static func openReplacement(for context: TerminalContext) -> TerminalContext? {
-            let manager = TerminalManager.shared
-            switch context.remoteType {
-            case .machine:
-                guard let machine = RayonStore.shared.machine(context.machine.id) else { return nil }
-                var created: TerminalContext?
-                manager.createSession(withMachineObject: machine, force: true) { created = $0 }
-                return created
-            case .command:
-                return context.command.map { manager.createSession(withCommand: $0) }
-            case .local:
-                return manager.createLocalSession()
-            }
-        }
-
+        /// Nothing to ask: its session can be taken back for a while.
         @MainActor
         static func close(_ context: TerminalContext) {
-            let manager = TerminalManager.shared
-            confirmClose(context) {
-                showNeighbour(of: context)
-                manager.closeSession(withContextID: context.id)
-            }
-        }
-
-        @MainActor
-        private static func showNeighbour(of context: TerminalContext) {
-            guard AppRouter.shared.route == .terminal(context.id) else { return }
-            let panes = TerminalManager.shared.visiblePanes(for: context)
-            if let index = panes.firstIndex(where: { $0.id == context.id }), panes.count > 1 {
-                let neighbour = index + 1 < panes.count ? panes[index + 1] : panes[index - 1]
-                AppRouter.shared.route = .terminal(neighbour.id)
-                return
-            }
-            let siblings = context.tabSiblings
-            guard let index = siblings.firstIndex(where: { $0.id == context.id }), siblings.count > 1 else {
-                if context.remoteType == .machine,
-                   let desktop = RemoteDesktopManager.shared.sessions.first(where: { $0.machine.id == context.machine.id })
-                {
-                    AppRouter.shared.route = .desktop(desktop.id)
-                }
-                return
-            }
-            let neighbour = index + 1 < siblings.count ? siblings[index + 1] : siblings[index - 1]
-            AppRouter.shared.route = .terminal(neighbour.id)
+            withAnimation(.rxMove) { TerminalManager.shared.closeWithUndo(context.id) }
         }
     }
 

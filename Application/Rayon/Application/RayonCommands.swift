@@ -20,7 +20,7 @@ struct RayonCommands: Commands {
 
     var body: some Commands {
         #if os(macOS)
-            MacAppCommands(terminalInFront: terminal != nil)
+            MacAppCommands()
         #endif
         CommandGroup(after: .newItem) {
             #if os(iOS)
@@ -81,22 +81,26 @@ struct RayonCommands: Commands {
                 .keyboardShortcut("+", modifiers: .command)
                 .disabled(terminal?.adjustFontSize == nil || fontSize >= 30)
             Divider()
-            Button("Previous Tab") { terminal?.cycleTab(-1) }
-                .keyboardShortcut("[", modifiers: [.command, .shift])
-                .disabled((terminal?.tabCount ?? 0) < 2)
-            Button("Next Tab") { terminal?.cycleTab(1) }
-                .keyboardShortcut("]", modifiers: [.command, .shift])
-                .disabled((terminal?.tabCount ?? 0) < 2)
-            if let terminal, terminal.tabCount > 0 {
-                Divider()
-                // ⌘1…⌘8 pick that tab, ⌘9 the last.
-                ForEach(0 ..< min(terminal.tabCount, 8), id: \.self) { index in
-                    Button("Tab \(index + 1)") { terminal.selectTab(index) }
-                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+            #if os(macOS)
+                SessionCommands()
+            #else
+                Button("Previous Tab") { terminal?.cycleTab(-1) }
+                    .keyboardShortcut("[", modifiers: [.command, .shift])
+                    .disabled((terminal?.tabCount ?? 0) < 2)
+                Button("Next Tab") { terminal?.cycleTab(1) }
+                    .keyboardShortcut("]", modifiers: [.command, .shift])
+                    .disabled((terminal?.tabCount ?? 0) < 2)
+                if let terminal, terminal.tabCount > 0 {
+                    Divider()
+                    // ⌘1…⌘8 pick that tab, ⌘9 the last.
+                    ForEach(0 ..< min(terminal.tabCount, 8), id: \.self) { index in
+                        Button("Tab \(index + 1)") { terminal.selectTab(index) }
+                            .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                    }
+                    Button("Last Tab") { terminal.selectTab(terminal.tabCount - 1) }
+                        .keyboardShortcut("9", modifiers: .command)
                 }
-                Button("Last Tab") { terminal.selectTab(terminal.tabCount - 1) }
-                    .keyboardShortcut("9", modifiers: .command)
-            }
+            #endif
         }
         CommandMenu("Go") {
             Button("Back", action: run(files?.back))

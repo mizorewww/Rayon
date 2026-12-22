@@ -2,30 +2,25 @@
 //  SidebarView+macOS.swift
 //  Rayon
 //
-//  What is open comes first: Home and Dashboard, then each host with a row
-//  for every terminal and page open on it. The Library (servers, identities,
-//  snippets…) follows and folds away, and Settings is pinned at the bottom
-//  (⌘,).
+//  What is open, host by host, with a row for every terminal and page. The
+//  Library (home, servers, identities, snippets…) stays at the bottom, where
+//  opening and closing sessions does not move it; its title folds it into a
+//  row of icons. Below it, iCloud's state and Settings.
 //
 
 #if os(macOS)
-    import MachineStatusView
     import RayonDesign
     import RayonModule
     import SwiftUI
-    import UniformTypeIdentifiers
 
     struct SidebarView: View {
         let deckStore: ShellDeckStore
-        private var store: RayonStore { .shared }
         @ObservedObject private var router = AppRouter.shared
         @ObservedObject private var terminals = TerminalManager.shared
-        @ObservedObject private var monitors = MonitorCenter.shared
-        @ObservedObject private var transfers = FileTransferManager.shared
-        @ObservedObject private var editors = EditorCenter.shared
-        @ObservedObject private var desktops = RemoteDesktopManager.shared
-        @SceneStorage("SidebarLibraryExpanded") private var libraryExpanded = true
         @State private var collapsed: Set<SessionOwner> = []
+        /// While ⌘ is held, the rows say which key goes with it.
+        @State private var showsShortcuts = false
+        @State private var shortcutsDelay: Task<Void, Never>?
         @FocusState private var isListFocused: Bool
 
         private var selection: Binding<Route?> {
@@ -33,40 +28,67 @@
         }
 
         var body: some View {
+            let open = router.openRoutes
             List(selection: selection) {
-                place(.home, "Home", systemImage: "house")
-                place(.dashboard, "Dashboard", systemImage: "square.grid.2x2")
-
-                ForEach(router.openOwners, id: \.self) { owner in
-                    let routes = router.routes(of: owner)
-                    Section(isExpanded: isExpanded(owner)) {
-                        ForEach(routes, id: \.self) { row($0).tag($0) }
+                ForEach(router.openHosts) { host in
+                    Section(isExpanded: isExpanded(host.owner)) {
+                        ForEach(host.routes, id: \.self) { route in
+                            SessionRow(
+                                route: route,
+                                front: router.terminalInFront,
+                                bracket: bracket(of: route, among: host.routes),
+                                shortcut: showsShortcuts ? Self.shortcut(of: route, among: open) : nil,
+                                page: deckStore.terminal
+                            )
+                            .tag(route)
+                        }
                     } header: {
-                        SessionOwnerHeader(owner: owner, routes: routes, isCollapsed: collapsed.contains(owner))
+                        OpenHostHeader(host: host, isCollapsed: collapsed.contains(host.owner))
                     }
-                }
-
-                Section("Library", isExpanded: $libraryExpanded) {
-                    place(.servers, "Servers", systemImage: "server.rack", badge: store.machineCount)
-                    place(.identities, "Identities", systemImage: "person.badge.key", badge: store.identityCount)
-                    place(.snippets, "Snippets", systemImage: "chevron.left.forwardslash.chevron.right", badge: store.snippetCount)
-                    place(.portForward, "Port Forward", systemImage: "arrow.left.arrow.right", badge: store.portForwardCount)
-                    place(.desktops, "Remote Desktop", systemImage: "display", badge: store.remoteDesktopCount)
                 }
             }
             .listStyle(.sidebar)
-            .labelStyle(SidebarLabelStyle())
+            .overlay {
+                if open.isEmpty {
+                    Text("Nothing open. Press + to connect.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding()
+                }
+            }
             .focused($isListFocused)
-            // AppKit selects the row first and gives the list the focus after
-            // that, so a click on a terminal would leave the keyboard here.
-            // Reached with the keyboard, the list keeps it.
+            // AppKit gives the list the focus after a click selects a row, so
+            // a click on a terminal would leave the keyboard here, and any
+            // other the selection in the accent color. Reached with the
+            // keyboard, the list keeps the focus.
             .onChange(of: isListFocused) { _, isFocused in
-                if isFocused, NSApp.currentEvent?.type != .keyDown {
-                    router.terminalInFront?.setShown(true, focus: true)
+                guard isFocused, NSApp.currentEvent?.type != .keyDown, deckStore.terminal.renaming == nil else { return }
+                if let terminal = router.terminalInFront {
+                    terminal.setShown(true, focus: true)
+                } else {
+                    isListFocused = false
+                }
+            }
+            .onModifierKeysChanged(mask: .command, initial: false) { _, keys in
+                shortcutsDelay?.cancel()
+                guard keys == .command else { return showsShortcuts = false }
+                // Not for every ⌘C on the way.
+                shortcutsDelay = Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    if !Task.isCancelled { showsShortcuts = true }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                SidebarSettingsFooter()
+                VStack(spacing: 0) {
+                    SidebarLibrary()
+                    SidebarFooter()
+                }
+                .overlay(alignment: .top) {
+                    ClosedTerminalNotice()
+                        .padding(.horizontal, 10)
+                        .alignmentGuide(.top) { $0[.bottom] + RX.Space.s2 }
+                }
             }
             .toolbar {
                 ToolbarItem { NewSessionMenu() }
@@ -79,254 +101,196 @@
             })
         }
 
-        private func place(_ route: Route, _ title: LocalizedStringResource, systemImage: String, badge: Int = 0) -> some View {
-            Label(title, systemImage: systemImage)
-                .badge(badge)
-                .tag(route)
+        /// ⌘1…⌘8 go to that session, ⌘9 to the last.
+        static func shortcut(of route: Route, among open: [Route]) -> String? {
+            open.firstIndex(of: route).flatMap { SessionTabs.shortcut(index: $0, count: open.count) }
         }
 
-        @ViewBuilder private func row(_ route: Route) -> some View {
-            switch route {
-            case let .terminal(id):
-                if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
-                    let siblings = context.tabSiblings
-                    let front = router.terminalInFront
-                    TerminalSidebarRow(
-                        context: context,
-                        current: front,
-                        group: terminals.splitGroup(containing: id),
-                        index: siblings.count > 1 ? siblings.firstIndex(of: context) : nil,
-                        count: siblings.count,
-                        // ⌘1…⌘9 pick among the front terminal's own host.
-                        hasShortcut: front?.tabGroupKey == context.tabGroupKey,
-                        page: deckStore.terminal
-                    )
-                }
-            case let .transfer(id):
-                if let context = transfers.transfers.first(where: { $0.id == id }) {
-                    ToolSidebarRow(tool: .files, closeTitle: "Close Files") { FileTransferSessionActions.close(context) }
-                }
-            case let .editor(id):
-                if let workspace = editors.workspaces.first(where: { $0.id == id }) {
-                    ToolSidebarRow(tool: .editor, closeTitle: "Close Editor") { EditorSessionActions.close(workspace) }
-                }
-            case let .monitor(id):
-                ToolSidebarRow(tool: .monitor, closeTitle: "Close Monitor") { MonitorCenter.shared.end(id) }
-            case let .desktop(id):
-                ToolSidebarRow(tool: .desktop, closeTitle: "Close Desktop") { RemoteDesktopManager.shared.end(id) }
-            default:
-                EmptyView()
+        /// How the rows of a split are held together; those of its panes that
+        /// are on another host stay out of it.
+        private func bracket(of route: Route, among routes: [Route]) -> SplitBracket.Part? {
+            guard case let .terminal(id) = route, let split = terminals.splitGroup(containing: id),
+                  let index = routes.firstIndex(of: route) else { return nil }
+            func isInSplit(_ index: Int) -> Bool {
+                guard routes.indices.contains(index), case let .terminal(other) = routes[index] else { return false }
+                return split.memberIDs.contains(other)
+            }
+            return switch (isInSplit(index - 1), isInSplit(index + 1)) {
+            case (false, true): .first
+            case (true, true): .middle
+            case (true, false): .last
+            case (false, false): nil
             }
         }
     }
 
-    /// Icons in the text's own gray, not the accent color, so that the
-    /// statuses are the only color. `listItemTint(.monochrome)` leaves them
-    /// in the accent color while the window is active.
-    private struct SidebarLabelStyle: LabelStyle {
+    // MARK: - Library
+
+    private struct SidebarLibrary: View {
+        private var store: RayonStore { .shared }
+        @ObservedObject private var router = AppRouter.shared
+        @ObservedObject private var forwards = PortForwardBackend.shared
+        @AppSetting(AppSettings.libraryShowsIcons) private var showsIcons
+
+        private struct Place: Identifiable {
+            let route: Route
+            let title: LocalizedStringResource
+            let systemImage: String
+            var detail = ""
+
+            var id: Route { route }
+        }
+
+        private var places: [Place] {
+            func count(_ number: Int) -> String { number > 0 ? number.formatted() : "" }
+            let running = forwards.container.count
+            return [
+                Place(route: .home, title: "Home", systemImage: "house"),
+                Place(route: .dashboard, title: "Dashboard", systemImage: "square.grid.2x2"),
+                Place(route: .servers, title: "Servers", systemImage: "server.rack", detail: count(store.machineCount)),
+                Place(route: .identities, title: "Identities", systemImage: "person.badge.key", detail: count(store.identityCount)),
+                Place(route: .snippets, title: "Snippets", systemImage: "chevron.left.forwardslash.chevron.right", detail: count(store.snippetCount)),
+                Place(
+                    route: .portForward, title: "Port Forward", systemImage: "arrow.left.arrow.right",
+                    detail: running > 0 ? String(localized: "\(running) on") : count(store.portForwardCount)
+                ),
+                Place(route: .desktops, title: "Remote Desktop", systemImage: "display", detail: count(store.remoteDesktopCount)),
+            ]
+        }
+
+        var body: some View {
+            VStack(spacing: 0) {
+                Hairline()
+                Button {
+                    withAnimation(.rxMove) { showsIcons.toggle() }
+                } label: {
+                    HStack {
+                        Text("Library")
+                        Spacer(minLength: 0)
+                        Image(systemName: showsIcons ? "chevron.up" : "chevron.down")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(showsIcons ? "Show as a List" : "Show as Icons")
+                .padding(.top, RX.Space.s1)
+                if showsIcons {
+                    HStack(spacing: 0) {
+                        ForEach(places) { place in
+                            Button { router.route = place.route } label: {
+                                Image(systemName: place.systemImage)
+                                    .frame(maxWidth: .infinity, minHeight: 28)
+                            }
+                            .buttonStyle(SidebarButtonStyle(isSelected: router.route == place.route))
+                            .help(place.title)
+                            .accessibilityLabel(place.title)
+                        }
+                    }
+                } else {
+                    ForEach(places) { place in
+                        Button { router.route = place.route } label: {
+                            HStack(spacing: RX.Space.s2) {
+                                Image(systemName: place.systemImage)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 20)
+                                Text(place.title)
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                                Text(place.detail)
+                                    .font(.subheadline)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.horizontal, 8)
+                            .frame(height: 26)
+                        }
+                        .buttonStyle(SidebarButtonStyle(isSelected: router.route == place.route))
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.bottom, RX.Space.s2)
+        }
+    }
+
+    /// A row outside the list, selected and hovered as the list's are.
+    private struct SidebarButtonStyle: ButtonStyle {
+        let isSelected: Bool
+        @State private var isHovered = false
+
         func makeBody(configuration: Configuration) -> some View {
-            Label {
-                configuration.title
-            } icon: {
-                configuration.icon.foregroundStyle(.secondary)
-            }
+            configuration.label
+                .contentShape(Rectangle())
+                .background(
+                    isSelected ? AnyShapeStyle(Color(nsColor: .unemphasizedSelectedContentBackgroundColor))
+                        : AnyShapeStyle(isHovered || configuration.isPressed ? Color.rxRowHover : .clear),
+                    in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                )
+                .onHover { isHovered = $0 }
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
     }
 
-    // MARK: - Hosts
+    // MARK: - Footer
 
-    /// The host a group of rows is open on, with + to open more on it.
-    private struct SessionOwnerHeader: View {
-        let owner: SessionOwner
-        let routes: [Route]
-        let isCollapsed: Bool
-        @AppSetting(AppSettings.serverRedaction) private var redaction
+    private struct SidebarFooter: View {
+        @ObservedObject private var sync = CloudSyncModel.shared
 
-        private var title: String {
-            switch owner {
-            case let .server(id): ActiveSessionDirectory.serverTitle(for: id)
-            case .command: AppRouter.shared.terminals(of: owner).first?.displayName ?? String(localized: "Terminal")
-            case .local: String(localized: "This Mac")
+        var body: some View {
+            VStack(spacing: 0) {
+                Hairline()
+                HStack(spacing: RX.Space.s2) {
+                    Button { AppRouter.shared.openSettings("sync") } label: {
+                        Label(title, systemImage: systemImage)
+                            .font(.subheadline)
+                            .foregroundStyle(needsAttention ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                            .lineLimit(1)
+                            .padding(.horizontal, 8)
+                            .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+                    }
+                    .buttonStyle(SidebarButtonStyle(isSelected: false))
+                    .help(sync.statusText)
+                    Button { AppRouter.shared.openSettings() } label: {
+                        Image(systemName: "gearshape")
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 26)
+                    }
+                    .buttonStyle(SidebarButtonStyle(isSelected: false))
+                    .help("Settings (⌘,)")
+                    .accessibilityLabel("Settings")
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+            }
+        }
+
+        private var title: LocalizedStringResource {
+            switch sync.status {
+            case .off, .unavailable: "iCloud sync is off"
+            case .noAccount, .accountChanged, .failed: "iCloud needs attention"
+            case .syncing: "Syncing…"
+            case .idle: "iCloud up to date"
             }
         }
 
         private var systemImage: String {
-            switch owner {
-            case .server: "server.rack"
-            case .command: "terminal"
-            case .local: "laptopcomputer"
+            switch sync.status {
+            case .off, .unavailable: "icloud.slash"
+            case .noAccount, .accountChanged, .failed: "exclamationmark.icloud"
+            case .syncing: "arrow.triangle.2.circlepath.icloud"
+            case .idle: "checkmark.icloud"
             }
         }
 
-        var body: some View {
-            HStack(spacing: RX.Space.s2) {
-                Label {
-                    RedactableText(title, redacted: owner != .local && redaction == .all)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                } icon: {
-                    Image(systemName: systemImage)
-                }
-                .foregroundStyle(.primary)
-                Spacer(minLength: 0)
-                if isCollapsed {
-                    Text(routes.count, format: .number)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-                Menu { openItems } label: {
-                    Image(systemName: "plus")
-                }
-                .menuStyle(.button)
-                .buttonStyle(.borderless)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("Open something else on \(title)")
-                .accessibilityLabel("Open on \(title)")
+        private var needsAttention: Bool {
+            switch sync.status {
+            case .noAccount, .accountChanged, .failed: true
+            case .off, .unavailable, .syncing, .idle: false
             }
-            .contextMenu {
-                openItems
-                Divider()
-                Button("Close All") { closeAll() }
-            }
-        }
-
-        @ViewBuilder private var openItems: some View {
-            Button("New Terminal", systemImage: ServerTool.terminal.systemImage) {
-                AppRouter.shared.newTerminal(on: owner)
-            }
-            if case let .server(id) = owner, let summary = ActiveSessionDirectory.machineSummary(for: id) {
-                ForEach(ServerTool.available(for: summary).filter { $0 != .terminal }) { tool in
-                    Button(tool.openTitle, systemImage: tool.systemImage) { tool.show(id) }
-                }
-            }
-        }
-
-        private func closeAll() {
-            let unsaved = routes.contains { route in
-                guard case let .editor(id) = route else { return false }
-                return EditorCenter.shared.workspaces.first { $0.id == id }?.hasUnsavedChanges ?? false
-            }
-            Indicator.confirm(
-                message: "Close everything open on \(title)?",
-                informative: unsaved ? "Unsaved changes in the editor will be lost." : nil,
-                confirmTitle: unsaved ? "Discard Changes and Close" : "Close All",
-                destructive: true,
-                skippable: !unsaved
-            ) { confirmed in
-                if confirmed { AppRouter.shared.closeAll(owner) }
-            }
-        }
-    }
-
-    // MARK: - Rows
-
-    /// One terminal: its title, and at the end what it is up to. Observes the
-    /// session itself, so a retitle redraws this row and nothing else.
-    private struct TerminalSidebarRow: View {
-        @ObservedObject var context: TerminalContext
-        /// The terminal in front, which a split starts from.
-        let current: TerminalContext?
-        let group: TerminalManager.SplitGroup?
-        /// Its place among its host's terminals, when there are several.
-        let index: Int?
-        let count: Int
-        let hasShortcut: Bool
-        @Bindable var page: TerminalPageModel
-
-        var body: some View {
-            let title = context.tabTitle(number: index.map { $0 + 1 })
-            SidebarSessionRow(closeTitle: "Close \(title)") {
-                TerminalSessionActions.close(context)
-            } label: {
-                Label {
-                    Text(title)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .opacity(context.closed ? 0.6 : 1)
-                } icon: {
-                    Image(systemName: group?.orientation.systemImage ?? ServerTool.terminal.systemImage)
-                }
-            } status: {
-                status
-            }
-            .help(title)
-            .contextMenu { TerminalTabMenu(context: context, current: current) }
-            .onDrag {
-                page.draggedTabID = context.id
-                return NSItemProvider(object: context.id.uuidString as NSString)
-            }
-            .onDrop(of: [.text], delegate: TerminalTabDropDelegate(targetID: context.id, draggedID: $page.draggedTabID))
-        }
-
-        @ViewBuilder private var status: some View {
-            switch context.phase {
-            case .connecting, .reconnecting:
-                ProgressView()
-                    .controlSize(.mini)
-                    .accessibilityLabel("Connecting")
-            case .ended:
-                Image(systemName: "bolt.slash")
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Disconnected")
-            case .running:
-                if context.unseen != nil {
-                    Image(systemName: "bell.badge.fill")
-                        .foregroundStyle(.orange)
-                        .accessibilityLabel("Unread")
-                } else if hasShortcut, let index, let shortcut = SessionTabs.shortcut(index: index, count: count) {
-                    Text(shortcut)
-                        .font(.rxCaption)
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-            }
-        }
-    }
-
-    /// Files, the editor, the monitor or the desktop of a server.
-    private struct ToolSidebarRow: View {
-        let tool: ServerTool
-        let closeTitle: LocalizedStringResource
-        let close: () -> Void
-
-        var body: some View {
-            SidebarSessionRow(closeTitle: closeTitle, close: close) {
-                Label(tool.title, systemImage: tool.systemImage)
-            } status: {
-                EmptyView()
-            }
-            .contextMenu { Button(closeTitle, action: close) }
-        }
-    }
-
-    /// A session's row: under the pointer, its close button takes the place of
-    /// its status.
-    private struct SidebarSessionRow<RowLabel: View, Status: View>: View {
-        let closeTitle: LocalizedStringResource
-        let close: () -> Void
-        @ViewBuilder let label: RowLabel
-        @ViewBuilder let status: Status
-        @State private var isHovered = false
-
-        var body: some View {
-            HStack(spacing: RX.Space.s2) {
-                label
-                Spacer(minLength: 0)
-                if isHovered {
-                    Button(action: close) {
-                        Label(closeTitle, systemImage: "xmark")
-                            .labelStyle(.iconOnly)
-                            .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.borderless)
-                    .help(closeTitle)
-                } else {
-                    status
-                }
-            }
-            .contentShape(Rectangle())
-            .onHover { isHovered = $0 }
         }
     }
 
@@ -357,45 +321,43 @@
         }
     }
 
-    // MARK: - Settings
+    // MARK: - Undo
 
-    /// Isolates hover state from `SidebarView` so hovering or clicking Settings
-    /// (and `MainWindow` losing hover as `SettingsWindow` opens in front of it)
-    /// never re-evaluates `SidebarView.body` or flickers sidebar icons.
-    private struct SidebarSettingsFooter: View {
-        @Environment(\.controlActiveState) private var controlActiveState
-        @State private var isHovered = false
+    /// The terminal closed last, for as long as it can be taken back. The
+    /// sidebar shows it; the page does while the sidebar is hidden.
+    struct ClosedTerminalNotice: View {
+        @ObservedObject private var terminals = TerminalManager.shared
 
         var body: some View {
-            VStack(spacing: 0) {
-                Hairline()
-                Button {
-                    AppRouter.shared.openSettings()
-                } label: {
+            Group {
+                if let closed = terminals.closedLast?.context {
+                    let title = closed.tabTitle(number: nil)
                     HStack(spacing: RX.Space.s2) {
-                        Label("Settings", systemImage: "gearshape")
-                        Spacer(minLength: RX.Space.s2)
-                        Text(verbatim: "⌘,")
-                            .font(.rxCaption)
-                            .foregroundStyle(.tertiary)
+                        Text("Closed “\(title)”")
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 0)
+                        Button("Undo") {
+                            withAnimation(.rxMove) { _ = terminals.reopenClosed() }
+                            AppRouter.shared.route = .terminal(closed.id)
+                        }
+                        .controlSize(.small)
                     }
-                    .opacity(controlActiveState == .inactive ? 0.55 : 1)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
-                    .background(
-                        RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
-                            .fill(isHovered ? Color.rxRowHover : Color.clear)
-                    )
+                    .font(.callout)
+                    .padding(.leading, RX.Space.s3)
+                    .padding(.trailing, RX.Space.s2)
+                    .padding(.vertical, RX.Space.s2)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                            .strokeBorder(Color.rxHairline)
+                    }
+                    .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .onAppear { AccessibilityNotification.Announcement(String(localized: "Closed “\(title)”")).post() }
                 }
-                .buttonStyle(.plain)
-                .onHover { isHovered = $0 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .help("Settings (⌘,)")
-                .accessibilityLabel("Settings")
             }
+            .animation(.rxMove, value: terminals.closedLast)
         }
     }
 

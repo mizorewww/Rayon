@@ -5,6 +5,7 @@
 
 #if os(macOS)
     import MachineStatusView
+    import RayonDesign
     import RayonModule
     import SwiftUI
 
@@ -25,6 +26,10 @@
             .navigationTitle("Rayon")
             .toolbar(removing: .title)
             .routerSheets()
+            // A terminal's name is typed in its row.
+            .onChange(of: deckStore.terminal.renaming) { _, renaming in
+                if renaming != nil { deckStore.sidebarVisibility = .all }
+            }
             .sheet(isPresented: $openLicenseAgreement) {
                 AgreementSheet()
             }
@@ -43,6 +48,13 @@
                     serverColumns: $serverColumns
                 )
                 ActiveRouteChrome(deckStore: deckStore)
+            }
+            .overlay(alignment: .bottomLeading) {
+                if deckStore.sidebarVisibility == .detailOnly {
+                    ClosedTerminalNotice()
+                        .frame(width: 280)
+                        .padding(RX.Space.s5)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)

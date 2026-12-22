@@ -143,8 +143,8 @@ public final class TerminalManager: ObservableObject {
         forgetClosed()
         let closed = ClosedTerminal(context: sessionContexts[index], index: index, split: splitGroup(containing: id))
         closedLast = closed
+        sessionContexts.remove(at: index).setShown(false, focus: false)
         removeFromSplitGroups(id)
-        sessionContexts.remove(at: index)
         Task {
             try? await Task.sleep(for: Self.undoTime)
             if closedLast == closed { forgetClosed() }

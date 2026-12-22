@@ -93,6 +93,28 @@
     }
 
     extension TerminalSessionActions {
+        /// A live session asks first, except on a UU Remote device, whose
+        /// session outlives its tab and can be resumed.
+        @MainActor
+        private static func confirmClose(
+            _ context: TerminalContext,
+            then perform: @escaping @MainActor () -> Void
+        ) {
+            let manager = TerminalManager.shared
+            guard manager.sessionAlive(forContext: context.id), !context.machine.isUURemoteDevice else {
+                return perform()
+            }
+            Indicator.confirm(
+                message: "Close this terminal tab?",
+                informative: "Its session on \(context.displayName) ends.",
+                confirmTitle: "Close Tab",
+                destructive: true,
+                skippable: true
+            ) { confirmed in
+                if confirmed { MainActor.assumeIsolated { perform() } }
+            }
+        }
+
         @MainActor
         static func close(_ context: TerminalContext, then: @escaping @MainActor () -> Void = {}) {
             confirmClose(context) {

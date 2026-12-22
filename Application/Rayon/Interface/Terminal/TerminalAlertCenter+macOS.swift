@@ -57,7 +57,8 @@
         }
 
         private func tell(of event: TerminalEvent, in context: TerminalContext, message: String?) {
-            guard !inSight.contains(context.id) else { return }
+            // A closed terminal runs on for a moment, in case it is taken back.
+            guard TerminalManager.shared.sessionContexts.contains(context), !inSight.contains(context.id) else { return }
             let alerts = AppSettings.alerts(for: event).value
             if alerts.contains(.dockBadge) { waiting.insert(context.id) }
             if alerts.contains(.sound) { Self.playSound() }
