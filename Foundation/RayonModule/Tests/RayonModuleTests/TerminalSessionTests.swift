@@ -85,4 +85,20 @@ struct TerminalSessionTests {
         context.bellRang()
         #expect(context.hasUnseenBell)
     }
+
+    @Test @MainActor
+    func aTabOfAnotherHostJoinsTheSplitItIsDroppedOn() {
+        let manager = TerminalManager.shared
+        let tabs = ["web", "db"].map {
+            TerminalContext(machine: RDMachine(remoteAddress: $0, remotePort: "22", name: $0), startImmediately: false)
+        }
+        manager.sessionContexts = tabs
+        defer { manager.closeAll() }
+        #expect(manager.applySnap(droppedID: tabs[1].id, onto: tabs[0], zone: .left) == tabs[1].id)
+        #expect(manager.visiblePanes(for: tabs[0]).map(\.id) == [tabs[1].id, tabs[0].id])
+        #expect(manager.splitSpansServers(tabs[0]))
+        // Dropped in the middle, it leaves the split and shows on its own.
+        #expect(manager.applySnap(droppedID: tabs[1].id, onto: tabs[0], zone: .center) == tabs[1].id)
+        #expect(manager.splitGroups.isEmpty)
+    }
 }

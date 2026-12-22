@@ -135,11 +135,11 @@ public extension TerminalManager {
         return count >= 3 ? .grid : (group?.orientation ?? .horizontal)
     }
 
-    /// Drops the tab `droppedID` on the terminal showing `anchor`, in
-    /// `zone`. Returns the tab to show in front, nil when nothing changed.
+    /// Drops the tab `droppedID`, of any server, on the terminal showing
+    /// `anchor`, in `zone`. Returns the tab to show in front, nil when nothing changed.
     @discardableResult
     func applySnap(droppedID: TerminalContext.ID, onto anchor: TerminalContext, zone: TerminalSnapZone) -> TerminalContext.ID? {
-        guard let dropped = anchor.tabSiblings.first(where: { $0.id == droppedID }) else { return nil }
+        guard let dropped = sessionContexts.first(where: { $0.id == droppedID }) else { return nil }
         switch zone {
         case .center:
             ungroupSession(dropped.id)
