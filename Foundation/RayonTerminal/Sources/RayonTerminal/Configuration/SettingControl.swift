@@ -158,6 +158,7 @@ struct SettingRow: View {
             let summary = SettingsLayout.summary(setting)
             if !summary.isEmpty {
                 Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
