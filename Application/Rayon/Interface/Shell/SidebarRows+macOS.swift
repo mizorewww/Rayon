@@ -30,6 +30,14 @@
             terminals.sessionContexts.filter { $0.owner == host.owner }
         }
 
+        private var files: [FileTransferContext] {
+            FileTransferManager.shared.transfers.filter { host.routes.contains(.transfer($0.id)) }
+        }
+
+        private var monitors: [MonitorSession] {
+            MonitorCenter.shared.sessions.filter { host.routes.contains(.monitor($0.id)) }
+        }
+
         private var title: String { host.owner.title }
         private var shownTitle: String { host.owner.isHidden(by: redaction) ? String(localized: "the server") : title }
 
@@ -82,22 +90,28 @@
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
             .contextMenu { openItems }
-            // Its terminals' own, which do not redraw the header.
-            .onReceive(
-                Publishers.MergeMany(contexts.map { $0.$phase.map { _ in () }.merge(with: $0.$silentSince.map { _ in () }) })
-                    .receive(on: DispatchQueue.main)
-            ) { _ in
-                trouble = Self.trouble(of: contexts)
-            }
+            // Its sessions' own, which do not redraw the header.
+            .onReceive(changes.receive(on: DispatchQueue.main)) { trouble = currentTrouble }
             // Of the last one closed, nothing more is heard.
-            .onChange(of: contexts.map(\.id)) { trouble = Self.trouble(of: contexts) }
+            .onChange(of: host.routes) { trouble = currentTrouble }
         }
 
-        /// The worst its terminals say of the connection to it.
-        private static func trouble(of contexts: [TerminalContext]) -> LocalizedStringResource? {
-            if contexts.contains(where: \.isReconnecting) { return "Reconnecting" }
-            if contexts.contains(where: \.isDisconnected) { return "Disconnected" }
-            if contexts.contains(where: { $0.silentSince != nil }) { return "Checking…" }
+        /// Whenever a session on it may think otherwise of the connection.
+        private var changes: some Publisher<Void, Never> {
+            Publishers.MergeMany(
+                contexts.flatMap { [$0.$phase.map { _ in () }.eraseToAnyPublisher(), $0.$silentSince.map { _ in () }.eraseToAnyPublisher()] }
+                    + files.flatMap { [$0.$connected.map { _ in () }.eraseToAnyPublisher(), $0.$processConnection.map { _ in () }.eraseToAnyPublisher()] }
+                    + monitors.map { $0.$phase.map { _ in () }.eraseToAnyPublisher() }
+            )
+        }
+
+        /// The worst its sessions say of the connection to it.
+        private var currentTrouble: LocalizedStringResource? {
+            if contexts.contains(where: \.isReconnecting) || files.contains(where: \.isReconnecting) { return "Reconnecting" }
+            if contexts.contains(where: \.isDisconnected) || files.contains(where: \.isDisconnected) || monitors.contains(where: \.isDisconnected) {
+                return "Disconnected"
+            }
+            if contexts.contains(where: { $0.silentSince != nil }) || monitors.contains(where: \.isChecking) { return "Checking…" }
             return nil
         }
 
@@ -324,7 +338,7 @@
                     StatusSpinner("Reconnecting")
                 } else if context.processConnection {
                     StatusSpinner("Connecting")
-                } else if !context.connected, !context.isProgressRunning {
+                } else if context.isDisconnected {
                     DisconnectedMark(isLost: true)
                 }
             }
@@ -582,6 +596,18 @@
         /// Its connection was lost, and not made again.
         var isDisconnected: Bool {
             if case .ended(.lost) = phase { true } else { false }
+        }
+    }
+
+    extension FileTransferContext {
+        /// Its connection was lost, or could not be made.
+        var isDisconnected: Bool { !connected && !processConnection && !isProgressRunning }
+    }
+
+    extension MonitorSession {
+        /// Its last try to reach the server failed; it goes on trying.
+        var isDisconnected: Bool {
+            if case .failed = phase { true } else { false }
         }
     }
 
