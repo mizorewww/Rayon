@@ -96,7 +96,7 @@ struct MonitorSettings: View {
             LabeledContent {
                 HStack {
                     if account.isLoggedIn {
-                        Label(account.nickname.isEmpty ? "Signed in" : account.nickname, systemImage: "person.crop.circle")
+                        Label(account.nickname.isEmpty ? String(localized: "Signed in") : account.nickname, systemImage: "person.crop.circle")
                             .lineLimit(1)
                         Button("Manage…") { showsAccountSheet = true }
                         Button("Sign Out") { account.logout() }
