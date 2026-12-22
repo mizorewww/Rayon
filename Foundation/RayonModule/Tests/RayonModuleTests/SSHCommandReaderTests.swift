@@ -65,6 +65,14 @@ struct SSHCommandReaderTests {
     }
 
     @Test
+    func titleDropsOnlyTheLeadingSSH() throws {
+        let direct = try #require(SSHCommandReader(command: "ssh root@example.com"))
+        #expect(direct.title == "root@example.com -p 22")
+        let proxied = try #require(SSHCommandReader(command: "ssh \(SSHCommandReader.cloudflareProxyOption) root@example.com"))
+        #expect(proxied.title == "\(SSHCommandReader.cloudflareProxyOption) root@example.com -p 22")
+    }
+
+    @Test
     func quickConnectParsesShorthandAndTypedUsernameOverridesIdentity() throws {
         #expect(SSHCommandReader(quickConnect: "root@example.com")?.remotePort == "22")
         #expect(SSHCommandReader(quickConnect: "root@example.com:2222")?.remotePort == "2222")

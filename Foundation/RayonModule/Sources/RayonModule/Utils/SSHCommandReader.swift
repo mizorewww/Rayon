@@ -26,6 +26,10 @@ public struct SSHCommandReader: Codable, Equatable, Sendable {
         return "ssh \(proxy)\(username)@\(remoteAddress) -p \(remotePort)"
     }
 
+    /// The command without its leading "ssh ", for a recent's chip. One
+    /// inside the arguments (cloudflared's "access ssh") is part of it.
+    public var title: String { String(command.dropFirst("ssh ".count)) }
+
     /// The server this command connects to, as the terminal opens it.
     public var machine: RDMachine {
         var machine = RDMachine(

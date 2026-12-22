@@ -357,11 +357,7 @@
         var title: String {
             switch record {
             case let .command(command):
-                // Only the leading "ssh " is decoration; one inside the
-                // arguments is part of the command.
-                var title = command.command
-                if title.hasPrefix("ssh ") { title.removeFirst("ssh ".count) }
-                return title
+                return command.title
             case let .machine(id):
                 return store.machineSummary(for: id)?.name ?? String(localized: "Deleted server")
             }

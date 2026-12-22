@@ -254,7 +254,7 @@
                     switch record {
                     case let .command(command):
                         Image(systemName: "terminal")
-                        Text(command.command.replacingOccurrences(of: "ssh ", with: ""))
+                        Text(command.title)
                             .font(.rxCode)
                     case let .machine(id):
                         Image(systemName: "server.rack")
