@@ -141,7 +141,8 @@
                     .frame(width: 26, height: 28)
             }
             .menuIndicator(.hidden)
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
             .fixedSize()
             .padding(.horizontal, 3)
             .frame(height: 30)

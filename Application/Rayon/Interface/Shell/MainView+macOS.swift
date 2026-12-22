@@ -67,6 +67,8 @@
                         KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
                     }
                     .sharedBackgroundVisibility(.hidden)
+                    // Without a title, nothing else pushes them apart.
+                    ToolbarSpacer(.flexible)
                     ToolbarItem(id: "trailing", placement: .primaryAction) {
                         KeepAliveToolbarSlot(role: .trailing, deckStore: deckStore)
                     }
@@ -77,6 +79,7 @@
                     ToolbarItem(id: "leading", placement: .navigation) {
                         KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
                     }
+                    ToolbarItem(placement: .principal) { Spacer() }
                     ToolbarItem(id: "trailing", placement: .primaryAction) {
                         KeepAliveToolbarSlot(role: .trailing, deckStore: deckStore)
                     }
