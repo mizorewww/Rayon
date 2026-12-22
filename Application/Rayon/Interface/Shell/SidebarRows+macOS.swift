@@ -83,6 +83,8 @@
             ) { _ in
                 trouble = Self.trouble(of: contexts)
             }
+            // Of the last one closed, nothing more is heard.
+            .onChange(of: contexts.map(\.id)) { trouble = Self.trouble(of: contexts) }
         }
 
         /// The worst its terminals say of the connection to it.
