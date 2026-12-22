@@ -28,14 +28,14 @@ struct TerminalConnectionBanner: View {
             EmptyView()
         case .running:
             if let since = target.silentSince {
-                card("Checking the connection…", "No answer since \(Self.time(since)). Nothing is closed until the check fails.") {
+                ConnectionCard("Checking the connection…", "No answer since \(Self.time(since)). Nothing is closed until the check fails.") {
                     ProgressView().controlSize(.small)
                 } actions: {}
             }
         case let .reconnecting(retry):
             // Another attempt within seconds; a tick each second counts down.
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                card("Connection lost", progress(of: retry, at: timeline.date)) {
+                ConnectionCard("Connection lost", progress(of: retry, at: timeline.date)) {
                     ProgressView().controlSize(.small)
                 } actions: {
                     Button("Stop") { target.stopReconnecting() }
@@ -44,7 +44,7 @@ struct TerminalConnectionBanner: View {
                 }
             }
         case let .ended(ending):
-            card(title(of: ending), explanation(of: ending)) {
+            ConnectionCard(title(of: ending), explanation(of: ending)) {
                 Image(systemName: "bolt.slash.fill")
                     .foregroundStyle(ending == .closed ? Color.rxInkSecondary : .rxWarning)
             } actions: {
@@ -52,44 +52,6 @@ struct TerminalConnectionBanner: View {
                     .buttonStyle(.borderedProminent)
             }
         }
-    }
-
-    private func card(
-        _ title: LocalizedStringKey,
-        _ explanation: LocalizedStringKey,
-        @ViewBuilder symbol: () -> some View,
-        @ViewBuilder actions: () -> some View
-    ) -> some View {
-        HStack(spacing: RX.Space.s3) {
-            symbol()
-                .frame(width: 18)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.rxInk)
-                Text(explanation)
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(.rxInkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: RX.Space.s2)
-            HStack(spacing: RX.Space.s2) { actions() }
-                .controlSize(.small)
-                .fixedSize()
-        }
-        .padding(.horizontal, RX.Space.s3)
-        .padding(.vertical, RX.Space.s2)
-        .frame(maxWidth: 560)
-        .background(.background, in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
-                .strokeBorder(Color.rxHairline)
-        }
-        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
-        .padding(RX.Space.s3)
-        .transition(.move(edge: .top).combined(with: .opacity))
-        .accessibilityElement(children: .contain)
     }
 
     private func progress(of retry: TerminalContext.Retry, at now: Date) -> LocalizedStringKey {
@@ -123,5 +85,58 @@ struct TerminalConnectionBanner: View {
 
     private static func time(_ date: Date) -> String {
         date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+/// A card over a session's page about its connection.
+struct ConnectionCard<Symbol: View, Actions: View>: View {
+    let title: LocalizedStringKey
+    let explanation: LocalizedStringKey
+    let symbol: Symbol
+    let actions: Actions
+
+    init(
+        _ title: LocalizedStringKey,
+        _ explanation: LocalizedStringKey,
+        @ViewBuilder symbol: () -> Symbol,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.title = title
+        self.explanation = explanation
+        self.symbol = symbol()
+        self.actions = actions()
+    }
+
+    var body: some View {
+        HStack(spacing: RX.Space.s3) {
+            symbol
+                .frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.rxInk)
+                Text(explanation)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.rxInkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: RX.Space.s2)
+            HStack(spacing: RX.Space.s2) { actions }
+                .controlSize(.small)
+                .fixedSize()
+        }
+        .padding(.horizontal, RX.Space.s3)
+        .padding(.vertical, RX.Space.s2)
+        .frame(maxWidth: 560)
+        .background(.background, in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                .strokeBorder(Color.rxHairline)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+        .padding(RX.Space.s3)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .accessibilityElement(children: .contain)
     }
 }

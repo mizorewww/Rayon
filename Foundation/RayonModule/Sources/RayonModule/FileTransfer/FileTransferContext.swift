@@ -5,6 +5,7 @@
 //  Shared SFTP session context across macOS and iOS.
 //
 
+import NIOCore
 import Observation
 import os
 import RayonSSH
@@ -39,12 +40,16 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         var sftp: SFTPSession?
         var last: Task<Void, Never>?
         var current: Task<Void, Never>?
+        /// Waits for the connection to close.
+        var watch: Task<Void, Never>?
     }
 
     var session = Session()
 
     @Published public var connected: Bool = false
     @Published public var processConnection: Bool = false
+    /// The connection was lost and is being made again; the folder stays.
+    @Published public private(set) var isReconnecting = false
 
     /// Why there is no folder to show: the server could not be reached, or
     /// would not list it.
@@ -180,6 +185,10 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             endConnecting(error.localizedDescription)
             return
         }
+        await open(on: lease)
+    }
+
+    private func open(on lease: SSHLease) async {
         let sftp: SFTPSession
         do {
             sftp = try await lease.connection.openSFTP()
@@ -199,11 +208,55 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         session.sftp = sftp
         await replaced.1?.close()
         replaced.0?.release()
+        session.watch?.cancel()
+        let closed = lease.connection.closed
+        session.watch = Task { [weak self] in
+            _ = try? await closed.get()
+            if !Task.isCancelled { self?.connectionDropped() }
+        }
 
         Logger.network.infoFile("sftp session \(id) connected")
         RayonStore.shared.noteConnected(machine.id, banner: lease.connection.serverVersion)
         connected = true
         loadCurrentFileList()
+    }
+
+    /// The connection, or only the SFTP session on it, is gone without
+    /// anybody having closed it.
+    private func connectionDropped() {
+        guard connected else { return }
+        connected = false
+        isProgressRunning = false
+        disconnect()
+        guard AppSettings.reconnects.value else { return }
+        putInformation(String(localized: "Connecting...", bundle: .module))
+        processConnection = true
+        isReconnecting = true
+        enqueue(needsSession: false) { _ in await self.connectAgain() }
+    }
+
+    private func connectAgain() async {
+        defer {
+            processConnection = false
+            isReconnecting = false
+        }
+        let outage = Outage()
+        while let delay = outage.nextDelay() {
+            try? await Task.sleep(for: delay, clock: .suspending)
+            guard !Task.isCancelled, !destroyedSession else { return }
+            do {
+                let lease = try await SSHConnectionPool.shared.lease(for: machine, background: true)
+                return await open(on: lease)
+            } catch let error as RDMachine.SSHFailure where error.unreachable {
+                Logger.network.infoFile("sftp session \(id) attempt \(outage.attempts): server unreachable")
+            } catch {
+                return endConnecting(error.localizedDescription)
+            }
+        }
+    }
+
+    public func stopReconnecting() {
+        if isReconnecting { session.current?.cancel() }
     }
 
     private func endConnecting(_ reason: String) {
@@ -232,6 +285,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         let (lease, sftp, current) = (session.lease, session.sftp, session.current)
         session.lease = nil
         session.sftp = nil
+        session.watch?.cancel()
         current?.cancel()
         Task {
             await sftp?.close()
@@ -240,7 +294,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     /// Runs `operation` after the ones queued before it. One that needs the
-    /// SFTP session is skipped, and the session ended, when it has dropped.
+    /// SFTP session is skipped when it has dropped.
     func enqueue(
         needsSession: Bool = true,
         cleanup: (@MainActor () -> Void)? = nil,
@@ -253,7 +307,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             let sftp = self.session.sftp
             if needsSession {
                 guard let sftp, sftp.isActive else {
-                    if sftp != nil || self.connected { self.processShutdown() }
+                    self.connectionDropped()
                     return
                 }
             }
@@ -263,10 +317,11 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         }
     }
 
-    /// The live SFTP session; nil, after ending the session, when it dropped.
+    /// Whether there is a live SFTP session; one that has dropped is made
+    /// again.
     public func connectionAvailableCheckPassed() -> Bool {
         guard let sftp = session.sftp, sftp.isActive else {
-            processShutdown()
+            connectionDropped()
             return false
         }
         resetCurrentProgress()

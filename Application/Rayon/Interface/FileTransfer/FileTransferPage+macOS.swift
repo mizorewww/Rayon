@@ -187,7 +187,7 @@
                         .frame(maxWidth: .infinity)
                         .rxCard()
                         Spacer()
-                    } else if context.processConnection, context.currentFileList.isEmpty {
+                    } else if context.processConnection, !context.isReconnecting, context.currentFileList.isEmpty {
                         VStack(spacing: RX.Space.s3) {
                             ProgressView()
                                 .rxSpinner()
@@ -201,6 +201,16 @@
                         Spacer()
                     } else {
                         fileTable
+                            .overlay(alignment: .top) {
+                                if context.isReconnecting {
+                                    ConnectionCard("Connection lost", "Connecting again. The folder stays as it was until then.") {
+                                        ProgressView().controlSize(.small)
+                                    } actions: {
+                                        Button("Stop") { context.stopReconnecting() }
+                                    }
+                                }
+                            }
+                            .animation(.rxMove, value: context.isReconnecting)
                     }
                     if context.isProgressRunning, !context.processConnection {
                         TransferCard(context: context)
