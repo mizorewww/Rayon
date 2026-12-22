@@ -215,6 +215,7 @@ public struct RemoteDesktopStageView: View {
     ) -> some View {
         ZStack {
             Color.black.opacity(0.55)
+                .ignoresSafeArea()
             VStack(spacing: 10) {
                 if spinning {
                     ProgressView()
@@ -240,7 +241,6 @@ public struct RemoteDesktopStageView: View {
             }
             .foregroundStyle(.white)
         }
-        .ignoresSafeArea()
         .allowsHitTesting(true)
     }
 
