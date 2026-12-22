@@ -164,7 +164,14 @@ release_mac() {
     local image="$OUTPUT_DIR/Rayon-$version.dmg"
     rm -f "$image"
     ln -s /Applications "$stage/Applications"
-    hdiutil create -volname "Rayon $version" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$image" >/dev/null
+    # On CI runners something (Spotlight, XProtect) can hold the temporary
+    # volume, and hdiutil then fails with "Resource busy"; it works moments later.
+    local attempt
+    for attempt in 1 2 3 4 5; do
+        hdiutil create -volname "Rayon $version" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$image" >/dev/null && break
+        [[ "$attempt" -lt 5 ]] || exit 1
+        sleep $((attempt * 5))
+    done
     if [[ "$identity" == "-" ]]; then
         printf 'Signed ad hoc: %s will not open on another Mac.\n' "$(basename "$image")"
     else
