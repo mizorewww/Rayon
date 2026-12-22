@@ -71,14 +71,16 @@ struct ShortcutRecorder: View {
 }
 
 /// A shortcut's keys as caps, with "then" between the steps of a sequence;
-/// "Record" when it has none.
+/// when it has none, what a click does: "Record" or, where keys are picked
+/// in the advanced editor, "Choose…".
 struct ShortcutCaps: View {
     let steps: [String]
+    var records = true
 
     var body: some View {
         HStack(spacing: 4) {
             if steps.isEmpty {
-                Text("Record", bundle: .module)
+                (records ? Text("Record", bundle: .module) : Text("Choose…", bundle: .module))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 6)

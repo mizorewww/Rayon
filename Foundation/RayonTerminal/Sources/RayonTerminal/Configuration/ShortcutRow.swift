@@ -73,7 +73,7 @@ public struct ShortcutRow<Name: View>: View {
                 if let record {
                     ShortcutRecorder(steps: steps, isRecording: $isRecording, accepts: accepts, record: record, clear: clear)
                 } else {
-                    Button(action: edit) { ShortcutCaps(steps: steps) }
+                    Button(action: edit) { ShortcutCaps(steps: steps, records: false) }
                         .buttonStyle(.plain)
                         .help(Text("Edit in the advanced editor", bundle: .module))
                 }
