@@ -23,7 +23,7 @@ public struct RayonTerminalView: Sendable {
     /// that can pause should `waitForRoom()` before the next.
     @discardableResult
     nonisolated public func write(_ data: Data) -> Bool {
-        if !data.isEmpty { session.backend.receive(data) }
+        if !data.isEmpty { session.receive(data) }
         return !session.backlog.isFull
     }
 
@@ -34,7 +34,7 @@ public struct RayonTerminalView: Sendable {
 
     nonisolated public func write(_ string: String) {
         guard !string.isEmpty else { return }
-        session.backend.receive(Data(string.utf8))
+        session.receive(Data(string.utf8))
     }
 
     /// Searches the terminal's screen and scrollback with Ghostty's own
@@ -153,6 +153,11 @@ final class RayonTerminalSession: Sendable {
         )
         self.backend = backend
         backlog = TerminalBacklog(backend: backend)
+    }
+
+    func receive(_ output: Data) {
+        backend.receive(output)
+        backlog.deliverReports()
     }
 
     @MainActor func platformView() -> PlatformTerminalView {
@@ -288,6 +293,7 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
     }
 
     func terminalDidAttachSurface(_ surface: TerminalSurface) {
+        backlog.setHasSurface(true)
         if !didAttach {
             lastAppliedFontSize = nil
             applyConfiguredFontSize()
@@ -305,9 +311,7 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         }
     }
 
-    /// Without a surface nothing is parsed, and Ghostty keeps only the end
-    /// of what arrives: a source need not wait for the view to come back.
-    func terminalDidDetachSurface() { backlog.releaseAll() }
+    func terminalDidDetachSurface() { backlog.setHasSurface(false) }
     func terminalDidChangeTitle(_ title: String) { callbacks.receiveTitle(title) }
     func terminalDidRingBell() { callbacks.receiveBell() }
 

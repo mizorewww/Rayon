@@ -304,25 +304,54 @@ final class NativeTerminalTests: XCTestCase {
         await detached.value
     }
 
-    /// Out of a window Ghostty stops at the 64th title nobody took. The
-    /// source goes on, and what it sent is there when the terminal is back.
+    /// Out of a window Ghostty would stop at the 64th title nobody took. The
+    /// source goes on, the titles arrive, and what it sent is there when the
+    /// terminal is back.
     @MainActor
     func testATerminalOutOfItsWindowHoldsNothingBack() async throws {
         let terminal = RayonTerminalView()
         let view = terminal.session.platformView()
         TestHost(view).close()
+        let lastTitle = expectation(description: "the last title")
+        terminal.setupTitleChain { if $0 == "title 199" { lastTitle.fulfill() } }
         terminal.write((0 ..< 200).map { "\u{1B}]2;title \($0)\u{07}" }.joined())
         terminal.write(Data(repeating: UInt8(ascii: "x"), count: TerminalBacklog.highWater * 2))
         let goesOn = expectation(description: "the source goes on")
         Task { await terminal.waitForRoom(); goesOn.fulfill() }
-        await fulfillment(of: [goesOn], timeout: 5)
-        XCTAssertGreaterThan(terminal.session.backend.pendingOutputByteCount, TerminalBacklog.highWater)
+        await fulfillment(of: [goesOn, lastTitle], timeout: 5)
 
         let window = TestHost(view)
         defer { window.close() }
         terminal.write("\r\nback again\r\n")
         XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
         XCTAssertTrue(terminal.session.backend.readViewportText()?.contains("back again") == true)
+    }
+
+    /// What a terminal reports is what brings somebody back to it, so it has
+    /// to come through while its page is hidden or closed.
+    @MainActor
+    func testATerminalNobodyIsLookingAtStillReports() async throws {
+        let terminal = RayonTerminalView()
+        let view = terminal.session.platformView()
+        let window = TestHost(view)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(100))
+
+        let hidden = expectation(description: "a bell behind another page")
+        terminal.setupBellChain { hidden.fulfill() }
+        terminal.setActive(false)
+        view.isHidden = true
+        try await Task.sleep(for: .milliseconds(100))
+        terminal.write("\u{07}")
+        await fulfillment(of: [hidden], timeout: 2)
+
+        let detached = expectation(description: "a bell with no window")
+        terminal.setupBellChain { detached.fulfill() }
+        window.close()
+        // Ghostty drops a bell that follows another at once.
+        try await Task.sleep(for: .milliseconds(200))
+        terminal.write("\u{07}")
+        await fulfillment(of: [detached], timeout: 2)
     }
 
     /// Find uses Ghostty's scrollback search: navigating to a match scrolls

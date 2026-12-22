@@ -4,7 +4,8 @@
 //
 //  Lets a source of output wait until the terminal has caught up with it:
 //  a flood (`yes`, a large `cat`) is then paced by the terminal, instead of
-//  piling up in memory and in front of what follows a Ctrl-C.
+//  piling up in memory and in front of what follows a Ctrl-C. And sees to it
+//  that a terminal nobody is looking at is read as well.
 //
 
 import Foundation
@@ -18,7 +19,13 @@ final class TerminalBacklog: Sendable {
 
     private struct State {
         var isInWindow = false
+        var hasSurface = false
+        /// Output arrived that nobody has taken the reports of.
+        var owesReports = false
+        var isDelivering = false
         var waiting: [UUID: CheckedContinuation<Void, Never>] = [:]
+
+        var readsAlone: Bool { hasSurface && !isInWindow }
     }
 
     private let backend: InMemoryTerminalSession
@@ -31,19 +38,64 @@ final class TerminalBacklog: Sendable {
         }
     }
 
-    var isFull: Bool { state.withLock { $0.isInWindow } && backend.pendingOutputByteCount >= Self.highWater }
+    var isFull: Bool { backend.pendingOutputByteCount >= Self.highWater }
 
-    /// Out of a window nothing waits: with no terminal in one, Ghostty leaves
-    /// the titles and bells it was sent unread, and stops parsing once there
-    /// are 64. The program behind the output would stand still until someone
-    /// looks at it.
     func setInWindow(_ isInWindow: Bool) {
         state.withLock { $0.isInWindow = isInWindow }
-        if !isInWindow { releaseAll() }
+        deliverReports()
+    }
+
+    /// Without a surface nothing is parsed, and Ghostty keeps only the end
+    /// of what arrives: a source need not wait for the view to come back.
+    func setHasSurface(_ hasSurface: Bool) {
+        state.withLock { $0.hasSurface = hasSurface }
+        if !hasSurface { releaseAll() }
+    }
+
+    /// Hands over the titles, bells and progress in the output so far. The
+    /// package does so only while some terminal is in a window. With none in
+    /// one nobody would hear of them, and Ghostty would stop reading at the
+    /// 64th, with the program behind it.
+    func deliverReports() {
+        let starts = state.withLock { state in
+            state.owesReports = true
+            guard state.readsAlone, !state.isDelivering else { return false }
+            state.isDelivering = true
+            return true
+        }
+        guard starts else { return }
+        Task { @MainActor in
+            let controller = RayonTerminalConfiguration.controller
+            while takeOwedReports() {
+                let makesRoom = Task { @MainActor in
+                    while !Task.isCancelled {
+                        controller.tick()
+                        try? await Task.sleep(for: .milliseconds(20))
+                    }
+                }
+                await withCheckedContinuation { continuation in
+                    // It blocks its thread until all of it is read.
+                    DispatchQueue.global(qos: .utility).async { [backend] in
+                        backend.waitForPendingOutput()
+                        continuation.resume()
+                    }
+                }
+                makesRoom.cancel()
+                controller.tick()
+            }
+        }
+    }
+
+    private func takeOwedReports() -> Bool {
+        state.withLock { state in
+            state.isDelivering = state.owesReports && state.readsAlone
+            if state.isDelivering { state.owesReports = false }
+            return state.isDelivering
+        }
     }
 
     /// Returns at once unless the backlog is full; then once it is mostly
-    /// gone, the terminal leaves its window or the task is cancelled.
+    /// gone, the terminal loses its surface or the task is cancelled.
     func waitForRoom() async {
         guard isFull else { return }
         let id = UUID()
