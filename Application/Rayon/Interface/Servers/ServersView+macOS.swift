@@ -62,6 +62,12 @@
             .labelsHidden()
             .fixedSize()
             .help("Switch between list and folder views")
+            .toolbarOverflowMenu(String(localized: "View")) {
+                [
+                    ClosureMenuItem("List", isSelected: displayMode == .list) { displayMode = .list },
+                    ClosureMenuItem("Folders", isSelected: displayMode == .icons) { displayMode = .icons },
+                ]
+            }
         }
     }
 
@@ -284,21 +290,13 @@
             .modifier(ToolbarGroupChrome())
             .help("Make a folder, or fill one from a UU Remote account")
             .accessibilityLabel("New Folder")
-            .background(
-                ToolbarOverflowItemAnchor(
-                    title: String(localized: "New Folder"),
-                    systemImage: "folder.badge.plus",
-                    submenuBuilder: { [isLoggedIn = account.isLoggedIn] in
-                        [
-                            .item("New Folder…") { FolderActions.newFolder() },
-                            .item("Import ~/.ssh/config…", invoke: importSSHConfig),
-                            isLoggedIn
-                                ? .item("UU Remote Account…") { FolderActions.linkUURemote() }
-                                : .item("Link UU Remote Account…") { FolderActions.linkUURemote() },
-                        ]
-                    }
-                )
-            )
+            .toolbarOverflowMenu(String(localized: "New Folder"), systemImage: "folder.badge.plus") { [isLoggedIn = account.isLoggedIn] in
+                [
+                    ClosureMenuItem("New Folder…") { FolderActions.newFolder() },
+                    ClosureMenuItem("Import ~/.ssh/config…", run: importSSHConfig),
+                    ClosureMenuItem(isLoggedIn ? "UU Remote Account…" : "Link UU Remote Account…") { FolderActions.linkUURemote() },
+                ]
+            }
         }
     }
 
@@ -331,19 +329,13 @@
             .help(redaction.tooltip)
             .accessibilityLabel("Privacy")
             .accessibilityValue(redaction.tooltip)
-            .background(
-                ToolbarOverflowItemAnchor(
-                    title: String(localized: "Privacy"),
-                    systemImage: redaction == .none ? "eye" : "eye.slash",
-                    submenuBuilder: {
-                        [
-                            .item("Show Everything", isSelected: redaction == .none) { redaction = .none },
-                            .item("Hide Addresses", isSelected: redaction == .sensitive) { redaction = .sensitive },
-                            .item("Hide Names and Addresses", isSelected: redaction == .all) { redaction = .all },
-                        ]
-                    }
-                )
-            )
+            .toolbarOverflowMenu(String(localized: "Privacy"), systemImage: redaction == .none ? "eye" : "eye.slash") {
+                [
+                    ClosureMenuItem("Show Everything", isSelected: redaction == .none) { redaction = .none },
+                    ClosureMenuItem("Hide Addresses", isSelected: redaction == .sensitive) { redaction = .sensitive },
+                    ClosureMenuItem("Hide Names and Addresses", isSelected: redaction == .all) { redaction = .all },
+                ]
+            }
         }
     }
 
