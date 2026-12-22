@@ -46,7 +46,9 @@ struct TerminalClipboardSettings: View {
     var body: some View {
         Toggle(isOn: $copiesOnSelect) {
             Text("Copy on select")
+            // As in the terminal's own rows, which it is among.
             Text("Copy text to the clipboard as soon as you finish selecting it.")
+                .font(.caption)
         }
     }
 }

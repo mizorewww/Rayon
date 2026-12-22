@@ -222,6 +222,7 @@ struct SearchResults: View {
 
     let query: String
     let results: [Match]
+    var rows: [String: AnyView] = [:]
     let show: (String) -> Void
 
     /// Whether a shortcut in use answers `query` by its keys or its action.
@@ -258,6 +259,7 @@ struct SearchResults: View {
                 GroupSection(
                     group: SettingsLayout.Group(group.id, "\(category.title) › \(group.title)", keys: group.keys),
                     keys: keys,
+                    rows: rows[group.id],
                     query: query,
                     openCategory: show
                 )

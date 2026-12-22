@@ -456,6 +456,13 @@ private struct SettingsSearchResults: View {
             groups.isEmpty && terminal.isEmpty && commands.isEmpty
         }
 
+        /// Copy on Select, when it goes among the terminal's settings found
+        /// under the same heading, as on their page.
+        var copyRows: [String: AnyView] {
+            guard groups.contains(.terminalClipboard), terminal.contains(group: "copy") else { return [:] }
+            return ["copy": AnyView(TerminalClipboardSettings())]
+        }
+
         /// The pages with a result, Rayon's own first.
         var pages: [SettingsPage] {
             let all = groups.map(\.page) + (commands.isEmpty ? [] : [.shortcuts]) + terminal.matchingCategories.compactMap { SettingsPage(id: $0.id) }
@@ -479,7 +486,8 @@ private struct SettingsSearchResults: View {
                                 }
                             }
                         }
-                        ForEach(found.groups) { group in
+                        let copyRows = found.copyRows
+                        ForEach(found.groups.filter { $0 != .terminalClipboard || copyRows.isEmpty }) { group in
                             SettingsGroupSection(group: group, prefix: group.page.title)
                         }
                         #if os(macOS)
@@ -487,7 +495,7 @@ private struct SettingsSearchResults: View {
                                 CommandSearchSection(commands: found.commands) { show(SettingsPage.shortcuts.id) }
                             }
                         #endif
-                        TerminalSettingsSearchSections(found.terminal, show: show)
+                        TerminalSettingsSearchSections(found.terminal, rows: copyRows, show: show)
                     }
                     .settingsForm()
                 }

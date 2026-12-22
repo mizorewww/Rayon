@@ -111,6 +111,12 @@ public struct TerminalSettingsSearch {
     public var isEmpty: Bool {
         results.isEmpty
     }
+
+    /// Whether any setting of this group matches.
+    public func contains(group id: String) -> Bool {
+        results.contains { $0.1.contains { $0.0.id == id } }
+    }
+
     /// Matching terminal categories `(id, title, icon)` for consolidated jump bars.
     public var matchingCategories: [(id: String, title: String, icon: String)] {
         results.map { ($0.0.id, $0.0.title, $0.0.icon) }
@@ -118,18 +124,20 @@ public struct TerminalSettingsSearch {
 }
 
 /// A search's terminal settings as form sections under their categories;
-/// `show` opens a category.
+/// `rows` go on top of the group with their id, and `show` opens a category.
 public struct TerminalSettingsSearchSections: View {
     private let search: TerminalSettingsSearch
+    private let rows: [String: AnyView]
     private let show: (String) -> Void
 
-    public init(_ search: TerminalSettingsSearch, show: @escaping (String) -> Void) {
+    public init(_ search: TerminalSettingsSearch, rows: [String: AnyView] = [:], show: @escaping (String) -> Void) {
         self.search = search
+        self.rows = rows
         self.show = show
     }
 
     public var body: some View {
-        SearchResults(query: search.query, results: search.results, show: show)
+        SearchResults(query: search.query, results: search.results, rows: rows, show: show)
     }
 }
 
