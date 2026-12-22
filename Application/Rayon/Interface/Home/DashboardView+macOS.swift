@@ -83,7 +83,7 @@
                         ForEach(snapshot.machines) { machine in
                             ServerTile(
                                 machine: machine,
-                                identityName: Self.identityName(for: machine, in: snapshot.identityNames),
+                                identityName: ServerIdentityDisplay.name(for: machine, in: snapshot.identityNames),
                                 redaction: redaction,
                                 isConnected: connectedIDs.contains(machine.id),
                                 monitorSession: sessionsByMachine[machine.id]
@@ -95,21 +95,9 @@
                 }
             }
         }
-
-        private static func identityName(for machine: RDMachine, in usernames: [RDIdentity.ID: String]) -> String {
-            guard let uid = machine.associatedIdentity else {
-                return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
-            }
-            guard let username = usernames[uid], !username.isEmpty else {
-                return String(localized: "Missing")
-            }
-            return machine.sshUsernameOverride ?? username
-        }
     }
 
     // MARK: - Tiles
-
-    private let serverTileHeight: CGFloat = 168
 
     /// A server at a glance: name, address, state, CPU and memory while monitored,
     /// and its actions. Singleton and store observation are hoisted to `DashboardView`
@@ -203,7 +191,7 @@
                     Spacer(minLength: RX.Space.s3)
                     actions(offline: offline)
                 }
-                .frame(height: serverTileHeight - RX.Space.s4 * 2)
+                .frame(height: DashboardView.tileHeight - RX.Space.s4 * 2)
             }
             .rxCard()
             .rxCardHover(hovered)
@@ -314,7 +302,7 @@
                 }
                 .foregroundStyle(hovered ? Color.rxAccent : Color.rxInkSecondary)
                 .frame(maxWidth: .infinity)
-                .frame(height: serverTileHeight)
+                .frame(height: DashboardView.tileHeight)
                 .background(
                     RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
                         .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
