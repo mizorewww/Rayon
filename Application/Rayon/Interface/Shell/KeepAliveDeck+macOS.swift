@@ -88,7 +88,7 @@
         /// What the page's actions leave of its toolbar for a title; without
         /// the sidebar, the window's buttons are in it too.
         var titleWidth: CGFloat {
-            let taken = trailingToolbarSize.width + (sidebarVisibility == .detailOnly ? 200 : 60)
+            let taken = trailingToolbarSize.width + (sidebarVisibility == .detailOnly ? 260 : 60)
             return min(520, max(120, detailWidth - taken))
         }
         var leadingToolbarSize = CGSize(width: 1, height: 1)
