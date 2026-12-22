@@ -39,7 +39,8 @@ struct OpenSSHConfig {
     }
 
     private var blocks: [Block] = []
-    private var readFiles = Set<String>()
+    /// The files being read, each included by the one before it.
+    private var openFiles: [String] = []
 
     init(_ text: String, directory: URL) {
         read(text, in: directory, scope: ["*"])
@@ -55,7 +56,10 @@ struct OpenSSHConfig {
     func host(_ alias: String) -> Host {
         let matching = blocks.filter { Self.matches($0.patterns, alias) }
         func first(_ option: String) -> String? { matching.lazy.compactMap { $0.options[option] }.first }
-        let identity = matching.first { $0.options["identityfile"] != nil }
+        // ssh tries every key it meets; a server here has one. That is the
+        // key given for the name itself, before one given for a pattern.
+        let withKey = matching.filter { $0.options["identityfile"] != nil }
+        let identity = withKey.first { $0.patterns.contains(alias) } ?? withKey.first
         return Host(
             alias: alias,
             hostName: (first("hostname") ?? alias).replacingOccurrences(of: "%h", with: alias),
@@ -120,10 +124,12 @@ struct OpenSSHConfig {
             case "include":
                 blocks.append(block)
                 for file in values.flatMap({ Self.files(matching: $0, in: directory) }) {
-                    guard readFiles.insert(file.resolvingSymlinksInPath().standardizedFileURL.path).inserted,
-                          let included = try? String(contentsOf: file, encoding: .utf8)
-                    else { continue }
+                    // Several blocks may include one file, but not a file itself.
+                    let path = file.resolvingSymlinksInPath().standardizedFileURL.path
+                    guard !openFiles.contains(path), let included = try? String(contentsOf: file, encoding: .utf8) else { continue }
+                    openFiles.append(path)
                     read(included, in: file.deletingLastPathComponent(), scope: block.patterns)
+                    openFiles.removeLast()
                 }
                 block.options = [:]
             case let option:

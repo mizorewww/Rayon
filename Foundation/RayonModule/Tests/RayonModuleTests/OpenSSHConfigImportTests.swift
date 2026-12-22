@@ -89,6 +89,48 @@ struct OpenSSHConfigImportTests {
         #expect(config.host("web-2") == .init(alias: "web-2", hostName: "web-2.example.com", user: "everyone", port: "2022"))
     }
 
+    @Test("A server's own key comes before one for a pattern")
+    func ownKeyComesFirst() {
+        let config = config("""
+        IdentityFile /keys/default
+        Host work
+            IdentityFile /keys/work
+        Host play
+        """)
+        #expect(config.host("work").identityFile?.path == "/keys/work")
+        #expect(config.host("play").identityFile?.path == "/keys/default")
+    }
+
+    @Test("A file two blocks include applies to both")
+    func fileIncludedTwice() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("rayon-ssh-config-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try "User deploy\nPort 2200".write(to: directory.appendingPathComponent("common"), atomically: true, encoding: .utf8)
+        let config = OpenSSHConfig("Host a\nInclude common\nHost b\nInclude common", directory: directory)
+        for alias in ["a", "b"] {
+            #expect(config.host(alias) == .init(alias: alias, hostName: alias, user: "deploy", port: "2200"))
+        }
+    }
+
+    @Test("A jump goes to the server of that name before one at that address")
+    func jumpPrefersTheName() throws {
+        let testStorage = try TestStorage()
+        let store = RayonStore(storage: testStorage.storage)
+        store.importOpenSSHConfig("""
+        Host gate-root
+            HostName gate.example.com
+            User root
+        Host gate.example.com
+            User ops
+        Host inner
+            ProxyJump gate.example.com
+        """)
+        let gate = try #require(store.machines.first { $0.name == "gate.example.com" })
+        #expect(store.machine(matchingAlias: "inner")?.proxyJumpMachineID == gate.id)
+        withExtendedLifetime(testStorage) {}
+    }
+
     @Test("A jump is read as [user@]host[:port], an IPv6 address or a URI", arguments: [
         ("none", []),
         ("bastion", [OpenSSHConfig.Jump(host: "bastion")]),

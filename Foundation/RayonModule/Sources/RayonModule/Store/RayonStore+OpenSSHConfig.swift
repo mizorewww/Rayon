@@ -78,14 +78,15 @@ private struct OpenSSHConfigImporter {
     /// The server a hop goes to: one there is already when it is the same
     /// in what the hop says, else one of its own.
     private mutating func jumpServer(_ jump: OpenSSHConfig.Jump, through previous: RDMachine?, for target: RDMachine.ID) -> RDMachine {
-        let same = (machines + store.machines).first { machine in
+        let candidates = (machines + store.machines).filter { machine in
             machine.id != target
-                && (machine.name == jump.host || machine.remoteAddress == jump.host)
                 && (jump.user == nil || jump.user == machine.sshUsername)
                 && (jump.port == nil || jump.port == machine.remotePort)
                 && (previous == nil || previous?.id == machine.proxyJumpMachineID)
         }
-        if let same { return same }
+        if let same = candidates.first(where: { $0.name == jump.host }) ?? candidates.first(where: { $0.remoteAddress == jump.host }) {
+            return same
+        }
         var host = config.host(jump.host)
         // Named as `ssh -J` takes it, with the hops before it.
         host.alias = [previous.map { $0.name + "," }, jump.user.map { $0 + "@" }, jump.host, jump.port.map { ":" + $0 }].compactMap { $0 }.joined()
