@@ -291,15 +291,17 @@
     private struct SavedServerTarget: View {
         private var store: RayonStore { .shared }
         let machine: RDMachine
+        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
+            let hidesAddress = redaction != .none
             HStack(spacing: RX.Space.s2) {
-                QuickConnectToken(title: "Server", value: machine.name, systemImage: "server.rack", tint: .rxAccent)
+                QuickConnectToken(title: "Server", value: machine.name, isHidden: redaction == .all, systemImage: "server.rack", tint: .rxAccent)
                 let username = machine.sshLoginUsername(identity: store.associatedIdentity(for: machine))
                 if !username.isEmpty {
-                    QuickConnectToken(title: "User", value: username, systemImage: "person", tint: .rxAccent)
+                    QuickConnectToken(title: "User", value: username, isHidden: hidesAddress, systemImage: "person", tint: .rxAccent)
                 }
-                QuickConnectToken(title: "Host", value: machine.remoteAddress, systemImage: "network", tint: .rxSeries2)
+                QuickConnectToken(title: "Host", value: machine.remoteAddress, isHidden: hidesAddress, systemImage: "network", tint: .rxSeries2)
                 QuickConnectToken(title: "Port", value: machine.remotePort, systemImage: "number", tint: .rxInkSecondary)
             }
             .accessibilityElement(children: .combine)
@@ -310,6 +312,8 @@
     private struct QuickConnectToken: View {
         let title: LocalizedStringResource
         let value: String
+        /// Not while it is being typed, only for what Rayon knows of it.
+        var isHidden = false
         let systemImage: String
         let tint: Color
 
@@ -323,7 +327,7 @@
                     .font(.rxCaption)
                     .tracking(rxCapsTracking)
                     .foregroundStyle(.rxInkSecondary)
-                Text(value)
+                RedactableText(value, redacted: isHidden)
                     .font(.rxCode.weight(.medium))
                     .foregroundStyle(.rxInk)
                     .lineLimit(1)
@@ -340,10 +344,11 @@
     private struct RecentChip: View {
         let command: SSHCommandReader
         @State private var isHovered = false
+        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
             Button { AppRouter.shared.openTerminal(command: command) } label: {
-                Text(command.title)
+                RedactableText(command.title, redacted: redaction != .none)
                     .font(.rxCode)
                     .foregroundStyle(.rxInk)
                     .lineLimit(1)

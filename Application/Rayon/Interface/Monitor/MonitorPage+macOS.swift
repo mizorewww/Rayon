@@ -39,7 +39,7 @@
 
         var body: some View {
             PageCanvas {
-                MonitorFacts(session: presented, redactAddress: redaction != .none)
+                MonitorFacts(session: presented, redaction: redaction)
             } content: {
                 MonitorStage(presented: presented, retry: { session.reconnect() })
             }

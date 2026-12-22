@@ -67,6 +67,7 @@
         private var store: RayonStore { .shared }
         @AppSetting(AppSettings.remembersRecentCommands) private var remembersCommands
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
+        @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var command = ""
         @State private var suggestion: String?
 
@@ -159,12 +160,16 @@
                         }
                         .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     } else if let savedServer {
-                        Label("\(savedServer.name) · \(savedServerTarget(savedServer))", systemImage: "server.rack")
-                            .font(.rxCode)
-                            .foregroundStyle(.rxInkSecondary)
-                            .lineLimit(1)
-                            .accessibilityLabel("Connects to the saved server \(savedServer.name)")
-                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                        Label {
+                            RedactableText("\(savedServer.name) · \(savedServerTarget(savedServer))", redacted: redaction != .none)
+                        } icon: {
+                            Image(systemName: "server.rack")
+                        }
+                        .font(.rxCode)
+                        .foregroundStyle(.rxInkSecondary)
+                        .lineLimit(1)
+                        .accessibilityLabel("Connects to the saved server \(savedServer.nameInSentences)")
+                        .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     }
                 }
                 .frame(minHeight: 28)
@@ -254,7 +259,7 @@
                     switch record {
                     case let .command(command):
                         Image(systemName: "terminal")
-                        Text(command.title)
+                        RedactableText(command.title, redacted: redaction != .none)
                             .font(.rxCode)
                     case let .machine(id):
                         Image(systemName: "server.rack")

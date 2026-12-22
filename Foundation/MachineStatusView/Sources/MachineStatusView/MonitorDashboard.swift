@@ -65,20 +65,20 @@ public struct MonitorDashboard: View {
 /// Hostname, OS, Uptime and Address under the page title.
 public struct MonitorFacts: View {
     @ObservedObject var session: MonitorSession
-    let redactAddress: Bool
+    let redaction: RDMachine.RedactedLevel
 
-    public init(session: MonitorSession, redactAddress: Bool = false) {
+    public init(session: MonitorSession, redaction: RDMachine.RedactedLevel) {
         self.session = session
-        self.redactAddress = redactAddress
+        self.redaction = redaction
     }
 
     public var body: some View {
         let system = session.status.system
         FactsRow([
-            .init(.init("Hostname", bundle: .module), value: system.hostname.isEmpty ? "—" : system.hostname),
+            .init(.init("Hostname", bundle: .module), value: system.hostname.isEmpty ? "—" : system.hostname, redacted: redaction == .all),
             .init(.init("OS", bundle: .module), value: system.releaseName.isEmpty ? "—" : system.releaseName),
             .init(.init("Uptime", bundle: .module), value: RXFormat.duration(system.uptimeSec)),
-            .init(.init("Address", bundle: .module), value: session.machine.remoteAddress, redacted: redactAddress),
+            .init(.init("Address", bundle: .module), value: session.machine.remoteAddress, redacted: redaction != .none),
         ])
     }
 }
@@ -100,7 +100,7 @@ public struct MonitorPlaceholder: View {
                 ContentUnavailableView {
                     Label(.init("Can't connect", bundle: .module), systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text(message)
+                    Text(session.machine.hidingAddress(in: message))
                 } actions: {
                     if let retry {
                         Button(String(localized: "Try Again", bundle: .module), action: retry)

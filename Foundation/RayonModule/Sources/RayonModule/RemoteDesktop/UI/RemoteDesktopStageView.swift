@@ -106,6 +106,7 @@ public struct RemoteDesktopStageView: View {
     @State private var gestureHintShown = false
     @State private var officialAppInstalled = false
     @AppSetting(AppSettings.remoteDesktopTouchMode) private var touchMode
+    @AppSetting(AppSettings.serverRedaction) private var redaction
     @State private var stagePixels = CGSize(width: 1920, height: 1080)
     @Environment(\.displayScale) private var displayScale
 
@@ -228,7 +229,7 @@ public struct RemoteDesktopStageView: View {
                 Text(title)
                     .font(.headline)
                 if !detail.isEmpty {
-                    Text(detail)
+                    Text(session.machine.hidingAddress(in: detail))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -418,9 +419,10 @@ public struct RemoteDesktopStageView: View {
     /// while `statusOverlay` in the center of the stage already shows the phase.
     private var barTitle: String {
         if session.phase == .connected {
-            return session.desktopName.isEmpty ? String(localized: "Connected", bundle: .module) : session.desktopName
+            return session.desktopName.isEmpty || redaction == .all ? session.phaseTitle : session.desktopName
         }
-        return session.machine.name.isEmpty ? session.machine.remoteAddress : session.machine.name
+        let machine = session.machine
+        return machine.name.isEmpty ? machine.hidingAddress(in: machine.remoteAddress) : machine.nameInSentences
     }
 
     private var metricsText: String {

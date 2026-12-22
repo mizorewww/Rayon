@@ -56,7 +56,7 @@
                 button.action = #selector(statusButtonClicked)
                 button.sendAction(on: [.leftMouseUp, .rightMouseUp])
                 button.imagePosition = .imageLeading
-                button.toolTip = machine.name
+                button.toolTip = machine.nameInSentences
                 button.image = idleFrame
             }
 
@@ -258,7 +258,7 @@
 
         var header: some View {
             let system = session.status.system
-            let hostname = system.hostname == session.machine.name ? "" : system.hostname
+            let hostname = redaction == .all || system.hostname == session.machine.name ? "" : system.hostname
             let facts = [hostname, system.releaseName, system.uptimeSec > 0 ? String(localized: "up \(RXFormat.duration(system.uptimeSec))") : ""]
                 .filter { !$0.isEmpty }
             return HStack(alignment: .center, spacing: RX.Space.s2) {

@@ -24,7 +24,7 @@ enum ServerActions {
         let store = RayonStore.shared
         guard !machines.isEmpty else { return }
         let message: LocalizedStringResource = machines.count == 1
-            ? (store.machine(machines[0]).map { "Delete \($0.name)?" } ?? "Delete this server?")
+            ? (store.machine(machines[0]).map { "Delete \($0.nameInSentences)?" } ?? "Delete this server?")
             : "Delete \(machines.count) servers?"
         let informative: LocalizedStringResource
         if machines.contains(where: { store.machine($0)?.isUURemoteDevice == true }) {
@@ -55,7 +55,7 @@ enum ServerActions {
     static func forgetHostKey(_ machine: RDMachine.ID) {
         guard let read = RayonStore.shared.machine(machine) else { return }
         Indicator.confirm(
-            message: "Forget the host key of \(read.name)?",
+            message: "Forget the host key of \(read.nameInSentences)?",
             informative: "The key the server presents on the next connection is saved as its key. Do this only when you know its keys were replaced.",
             confirmTitle: "Forget"
         ) { confirmed in

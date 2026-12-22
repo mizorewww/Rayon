@@ -20,6 +20,7 @@ struct BatchRunView: View {
 
     @StateObject private var context: BatchSnippetExecContext
     @State private var selection: RDMachine.ID?
+    @AppSetting(AppSettings.serverRedaction) private var redaction
     @Environment(\.dismiss) private var dismiss
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -109,7 +110,7 @@ struct BatchRunView: View {
             HStack(spacing: RX.Space.s2) {
                 stateIcon(state)
                     .frame(width: 18)
-                Text(context.names[machine] ?? String(localized: "Unknown server"))
+                RedactableText(context.names[machine] ?? String(localized: "Unknown server"), redacted: redaction == .all)
                     .font(.rxBody)
                     .lineLimit(1)
                 Spacer()

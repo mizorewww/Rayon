@@ -188,7 +188,7 @@
                     .foregroundStyle(.rxAccent)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(host.displayName)
+                    RedactableText(host.displayName, redacted: redaction == .all)
                         .foregroundStyle(.rxInk)
                         .lineLimit(1)
                     RedactableText("\(host.hostName):\(host.port)", redacted: redaction != .none)
@@ -196,7 +196,7 @@
                         .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)
                     if let saved {
-                        Text(saved.name == host.displayName ? "Saved" : "Saved as \(saved.name)")
+                        Text(redaction == .all || saved.name == host.displayName ? "Saved" : "Saved as \(saved.name)")
                             .font(.caption)
                             .foregroundStyle(.rxInkSecondary)
                     }

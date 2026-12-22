@@ -30,7 +30,7 @@ struct FilesDisconnectedView: View {
             Label(title, systemImage: "bolt.slash")
         } description: {
             if let failure = context.failure {
-                Text(failure)
+                Text(context.machine.hidingAddress(in: failure))
             } else if !context.destroyedSession {
                 Text("The folder is listed again once you reconnect.")
             }

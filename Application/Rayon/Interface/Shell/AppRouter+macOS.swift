@@ -148,7 +148,7 @@
             }
             if !another, TerminalManager.shared.sessionContexts.contains(where: { $0.machine.id == machine }) {
                 Indicator.confirm(
-                    message: "\(object.name) already has a terminal open",
+                    message: "\(object.nameInSentences) already has a terminal open",
                     confirmTitle: "Open Another",
                     skippable: true
                 ) { confirmed in
