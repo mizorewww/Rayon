@@ -512,7 +512,7 @@
                         redaction: redaction
                     )
                 }
-                .width(min: 62, ideal: 86)
+                .width(min: 62, ideal: 108)
                 .customizationID("name")
 
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
@@ -523,7 +523,7 @@
                         redaction: redaction
                     )
                 }
-                .width(min: 72, ideal: 94)
+                .width(min: 90, ideal: 138)
                 .customizationID("address")
 
                 TableColumn("Identity") { machine in
@@ -536,7 +536,7 @@
                             .lineLimit(1)
                     }
                 }
-                .width(min: 46, ideal: 56, max: 116)
+                .width(min: 46, ideal: 60, max: 116)
                 .customizationID("identity")
 
                 TableColumn("CPU") { machine in
@@ -550,7 +550,7 @@
                         }
                     }
                 }
-                .width(min: 34, ideal: 38, max: 50)
+                .width(min: 34, ideal: 34, max: 44)
                 .customizationID("cpu")
 
                 TableColumn("Last used", value: \.lastConnection) { machine in
@@ -558,7 +558,7 @@
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                .width(min: 48, ideal: 62, max: 110)
+                .width(min: 48, ideal: 76, max: 110)
                 .customizationID("lastUsed")
 
                 TableColumn("Tools") { machine in
