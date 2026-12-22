@@ -210,8 +210,12 @@
             NavigationLink {
                 LogView()
             } label: {
-                Text("App log")
-                Text("Diagnostics for reporting a problem.")
+                LabeledContent {
+                    EmptyView()
+                } label: {
+                    Text("App log")
+                    Text("Diagnostics for reporting a problem.")
+                }
             }
         }
     }
