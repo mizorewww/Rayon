@@ -370,6 +370,7 @@ struct AddValueField: View {
                 .textInputAutocapitalization(.never)
                 #endif
             Button(.init("Add", bundle: .module), systemImage: "plus", action: commit)
+                .rxFormButtons()
                 .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
         }
     }

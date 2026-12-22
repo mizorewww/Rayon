@@ -107,7 +107,30 @@ public extension View {
             )
         #endif
     }
+
+    /// For buttons that share a form's row with something else. On the iPhone
+    /// and iPad a tap on the row would press every plain one in it, and a
+    /// label the row measures without a width loses its title and swells it.
+    @ViewBuilder func rxFormButtons() -> some View {
+        #if os(iOS)
+            buttonStyle(.bordered)
+                .labelStyle(InlineLabelStyle())
+        #else
+            self
+        #endif
+    }
 }
+
+#if os(iOS)
+    private struct InlineLabelStyle: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: RX.Space.s1) {
+                configuration.icon
+                configuration.title
+            }
+        }
+    }
+#endif
 
 /// Caps section header for grouped lists.
 public struct RXSectionHeader: View {

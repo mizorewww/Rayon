@@ -137,13 +137,19 @@ struct KeybindingList: View {
             let hasOwnRows = true
             let hidden = settings.parsedShortcuts.filter { !$0.applies }.count
             presenting(Section {
-                HStack {
-                    addMenu
-                    Spacer()
-                    Button(.init("Restore Defaults…", bundle: .module)) { confirmReset = true }
-                        .disabled(!settings.isSet("keybind"))
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        addMenu
+                        Spacer()
+                        restoreButton
+                    }
+                    VStack(alignment: .leading) {
+                        addMenu
+                        restoreButton
+                    }
                 }
                 .buttonStyle(.borderless)
+                .rxFormButtons()
                 draftRow
             } footer: {
                 if hidden > 0 {
@@ -162,6 +168,13 @@ struct KeybindingList: View {
             }
         }
     }
+
+    #if os(iOS)
+        private var restoreButton: some View {
+            Button(.init("Restore Defaults…", bundle: .module)) { confirmReset = true }
+                .disabled(!settings.isSet("keybind"))
+        }
+    #endif
 
     /// The dialogs, on one view only: on a group of sections each would get its own.
     private func presenting(_ content: some View) -> some View {

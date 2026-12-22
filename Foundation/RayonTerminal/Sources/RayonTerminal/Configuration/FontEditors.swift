@@ -151,6 +151,7 @@ struct FontFamilyEditor: View {
                 } else {
                     Button(.init("Add Fallback", bundle: .module), systemImage: "plus") { addingFallback = true }
                         .buttonStyle(.borderless)
+                        .rxFormButtons()
                         .help(.init("Used for characters the font does not have", bundle: .module))
                 }
             }
@@ -235,6 +236,7 @@ struct FontFeatureEditor: View {
                             .help(.init("Remove \(entry)", bundle: .module))
                     }
                 }
+                .rxFormButtons()
             }
             AddValueField(placeholder: String(localized: "Other feature, e.g. ss07 or -liga", bundle: .module)) { value in
                 settings.set("font-feature", entries.filter { Self.parse($0).tag != Self.parse(value).tag } + [value])
@@ -334,6 +336,7 @@ struct CodepointMapEditor: View {
                 Button(.init("Add Rule", bundle: .module), systemImage: "plus") {
                     pending = CodepointMapping(ranges: CodepointRangeSet.presets[0].ranges, family: "")
                 }
+                .rxFormButtons()
             }
         }
     }

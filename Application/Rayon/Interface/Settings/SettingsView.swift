@@ -485,6 +485,7 @@ private struct SettingsSearchResults: View {
                                     Button("Show \(page.title)", systemImage: page.icon) { show(page.id) }
                                 }
                             }
+                            .rxFormButtons()
                         }
                         let copyRows = found.copyRows
                         ForEach(found.groups.filter { $0 != .terminalClipboard || copyRows.isEmpty }) { group in
