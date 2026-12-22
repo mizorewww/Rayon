@@ -5,7 +5,8 @@
 //  Finder-style folder and server icon browser on macOS: folder tiles at root
 //  with double-click to enter, a breadcrumb path bar inside an open folder,
 //  drag-and-drop onto folder tiles or "All Servers", multi-selection, and
-//  context menus on folders, servers, and empty canvas space.
+//  context menus on folders, servers, and empty canvas space. The hosts
+//  nearby come after the servers.
 //
 
 #if os(macOS)
@@ -16,10 +17,8 @@
     import SwiftUI
 
     struct ServersFinderGridView: View {
-        let groups: [ServerGroup]
-        let searchText: String
+        let listing: ServersListing
         let sortOrder: [KeyPathComparator<RDMachine>]
-        let identityUsernames: [RDIdentity.ID: String]
         @Binding var selection: Set<RDMachine.ID>
         @Binding var openedFolderID: RDFolder.ID?
         let importSSHConfig: () -> Void
@@ -30,20 +29,16 @@
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var selectedFolderID: RDFolder.ID?
 
+        private var groups: [ServerGroup] { listing.groups }
+        private var searchText: String { listing.searchText }
+
         private var openedFolder: RDFolder? {
             openedFolderID.flatMap { store.folder($0) }
         }
 
         var body: some View {
-            let connectedIDs = Set(
-                terminals.sessionContexts.lazy
-                    .filter { $0.remoteType == .machine && !$0.closed }
-                    .map(\.machine.id)
-            )
-            let sessionsByMachine = Dictionary(
-                monitors.sessions.map { ($0.machine.id, $0) },
-                uniquingKeysWith: { first, _ in first }
-            )
+            let connectedIDs = terminals.connectedMachines
+            let sessionsByMachine = monitors.sessionsByMachine
 
             VStack(alignment: .leading, spacing: RX.Space.s3) {
                 if let folder = openedFolder {
@@ -88,7 +83,7 @@
             let serverItems = rootVisibleServers
             let orderedServerIDs = serverItems.map(\.machine.id)
 
-            if !searchText.isEmpty, folderItems.isEmpty, serverItems.isEmpty {
+            if !searchText.isEmpty, folderItems.isEmpty, serverItems.isEmpty, listing.nearby.isEmpty {
                 ContentUnavailableView.search(text: searchText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .rxCard()
@@ -98,12 +93,8 @@
             } else {
                 GeometryReader { proxy in
                     if proxy.size.width > 0 {
-                        let folderColumns = DeterministicGrid.columns(
-                            for: proxy.size.width,
-                            minimum: 204,
-                            maximum: 280,
-                            spacing: RX.Space.s3
-                        )
+                        let columns = Self.columns(for: proxy.size.width)
+                        let hasFolderTiles = !folderItems.isEmpty || listing.showsSignIn
                         ScrollView {
                             ZStack(alignment: .topLeading) {
                                 Color.clear
@@ -114,16 +105,10 @@
                                     }
 
                                 VStack(alignment: .leading, spacing: RX.Space.s5) {
-                                    if !folderItems.isEmpty {
+                                    if hasFolderTiles {
                                         VStack(alignment: .leading, spacing: RX.Space.s2) {
-                                            if !serverItems.isEmpty {
-                                                CapsLabel("Folders")
-                                            }
-                                            LazyVGrid(
-                                                columns: folderColumns,
-                                                alignment: .leading,
-                                                spacing: RX.Space.s3
-                                            ) {
+                                            SectionTitle("Folders")
+                                            LazyVGrid(columns: columns, alignment: .leading, spacing: RX.Space.s3) {
                                                 ForEach(folderItems, id: \.folder.id) { item in
                                                     FinderFolderTile(
                                                         folder: item.folder,
@@ -138,22 +123,40 @@
                                                         }
                                                     )
                                                 }
+                                                if listing.showsSignIn {
+                                                    UUSignInTile()
+                                                }
                                             }
                                         }
                                     }
 
                                     if !serverItems.isEmpty {
                                         VStack(alignment: .leading, spacing: RX.Space.s2) {
-                                            if !folderItems.isEmpty {
-                                                CapsLabel(searchText.isEmpty ? "Default" : "Matching Servers")
+                                            if hasFolderTiles || listing.showsNearby {
+                                                SectionTitle(searchText.isEmpty ? "Default" : "Matching Servers")
                                             }
                                             serverGrid(
-                                                width: proxy.size.width,
+                                                columns: columns,
                                                 items: serverItems,
                                                 orderedIDs: orderedServerIDs,
                                                 connectedIDs: connectedIDs,
                                                 sessionsByMachine: sessionsByMachine
                                             )
+                                        }
+                                    }
+
+                                    if listing.showsNearby {
+                                        VStack(alignment: .leading, spacing: RX.Space.s2) {
+                                            HStack(spacing: RX.Space.s2) {
+                                                SectionTitle("Nearby")
+                                                NearbyStatus()
+                                                    .font(.rxHelp)
+                                            }
+                                            LazyVGrid(columns: columns, alignment: .leading, spacing: RX.Space.s3) {
+                                                ForEach(listing.nearby) { server in
+                                                    NearbyTile(server: server, redaction: redaction)
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -211,7 +214,7 @@
                                     }
 
                                 serverGrid(
-                                    width: proxy.size.width,
+                                    columns: Self.columns(for: proxy.size.width),
                                     items: items,
                                     orderedIDs: orderedIDs,
                                     connectedIDs: connectedIDs,
@@ -228,15 +231,20 @@
             }
         }
 
+        /// Folders, servers and hosts nearby share one grid.
+        private static func columns(for width: CGFloat) -> [GridItem] {
+            DeterministicGrid.columns(for: width, minimum: ServerCard.minimumWidth, spacing: RX.Space.s3)
+        }
+
         private func serverGrid(
-            width: CGFloat,
+            columns: [GridItem],
             items: [FinderServerItem],
             orderedIDs: [RDMachine.ID],
             connectedIDs: Set<RDMachine.ID>,
             sessionsByMachine: [RDMachine.ID: MonitorSession]
         ) -> some View {
             LazyVGrid(
-                columns: DeterministicGrid.columns(for: width, minimum: ServerCard.minimumWidth, spacing: RX.Space.s3),
+                columns: columns,
                 alignment: .leading,
                 spacing: RX.Space.s3
             ) {
@@ -245,10 +253,11 @@
                     FinderServerTile(
                         card: ServerCard(
                             machine: machine,
-                            identity: ServerIdentityDisplay(machine, usernames: identityUsernames),
+                            identity: ServerIdentityDisplay(machine, usernames: listing.identityUsernames),
                             redaction: redaction,
                             isConnected: connectedIDs.contains(machine.id),
                             monitorSession: sessionsByMachine[machine.id],
+                            primary: listing.filter.primaryTool,
                             folder: item.folderBadge,
                             openFolder: openFolder
                         ),
@@ -299,7 +308,7 @@
             var result: [FinderFolderItem] = []
             for folder in store.folders where seen.insert(folder.name).inserted {
                 guard folder.name.localizedStandardContains(searchText) else { continue }
-                let ids = store.machines.filter { store.folderName(of: $0) == folder.name }.map(\.id)
+                let ids = store.machines.filter { store.folderName(of: $0) == folder.name && listing.filter.includes($0) }.map(\.id)
                 result.append(FinderFolderItem(folder: folder, machines: ids))
             }
             return result
@@ -321,7 +330,7 @@
             }
             guard searchText.isEmpty else { return [] }
             return store.machines
-                .filter { store.folderName(of: $0) == folder.name }
+                .filter { store.folderName(of: $0) == folder.name && listing.filter.includes($0) }
                 .sorted(using: sortOrder)
         }
 
@@ -427,7 +436,9 @@
 
                 Spacer(minLength: RX.Space.s2)
 
-                if !folder.isLinked {
+                if folder.isLinked {
+                    UUAccountButton()
+                } else {
                     Button {
                         ServerActions.create(inFolder: folder.name)
                     } label: {
@@ -564,6 +575,60 @@
             }
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isButton)
+        }
+    }
+
+    /// Where the folder of the UU Remote account will be.
+    private struct UUSignInTile: View {
+        var body: some View {
+            HStack(spacing: RX.Space.s3) {
+                Image(systemName: "link")
+                    .font(.system(size: 20))
+                    .foregroundStyle(.rxInkSecondary)
+                    .frame(width: 26)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("UU Remote")
+                        .font(.rxBodyStrong)
+                        .foregroundStyle(.rxInk)
+                    Text("Not signed in")
+                        .font(.rxHelp)
+                        .foregroundStyle(.rxInkSecondary)
+                }
+                .lineLimit(1)
+                Spacer(minLength: RX.Space.s1)
+                UUAccountButton()
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 60)
+            .cardSurface()
+            .help("Sign in, and the account's devices appear in a folder here.")
+        }
+    }
+
+    private struct NearbyTile: View {
+        let server: NearbyServer
+        let redaction: RDMachine.RedactedLevel
+
+        var body: some View {
+            HStack(spacing: RX.Space.s3) {
+                VStack(alignment: .leading, spacing: 2) {
+                    RedactableText(server.host.displayName, redacted: redaction == .all)
+                        .font(.rxBodyStrong)
+                        .foregroundStyle(.rxInk)
+                    RedactableText(server.address, redacted: redaction != .none)
+                        .font(.rxCode)
+                        .foregroundStyle(.rxInkSecondary)
+                        .truncationMode(.middle)
+                }
+                .lineLimit(1)
+                Spacer(minLength: RX.Space.s1)
+                NearbyServerButton(server: server)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 60)
+            .cardSurface()
+            .help(server.note(redacted: redaction == .all) ?? "")
         }
     }
 

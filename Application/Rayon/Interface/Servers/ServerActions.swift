@@ -104,6 +104,9 @@ struct ServerContextMenu: View {
                             AppRouter.shared.openDesktop(machine: machine, viewOnly: true)
                         }
                     }
+                    if let desktop = RemoteDesktopManager.shared.session(for: read) {
+                        Button("Close Desktop", systemImage: "xmark") { RemoteDesktopManager.shared.end(desktop.id) }
+                    }
                     Button("New Terminal", systemImage: "plus.rectangle") {
                         AppRouter.shared.openTerminal(machine: machine)
                     }

@@ -22,6 +22,7 @@
 		126FF72D1892819D6034FD7A /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E247320B0E86BDCD94E59D /* ConnectionSettings.swift */; };
 		1398A6BD502A1219FE380292 /* SettingsWindow+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 275E4585E05149AE9946572B /* SettingsWindow+macOS.swift */; };
 		141B9A3D5BB5AB274C289C47 /* DataBackupSettings+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223A263F84AFBF12F7AC4E89 /* DataBackupSettings+iOS.swift */; };
+		14ABE33D16751A02E249CD2B /* ServersFilter+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90882BD5C8368E117329A330 /* ServersFilter+macOS.swift */; };
 		1D3D3FE1B2353A98278271B1 /* EditorPage+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11F79E80302AD81398C5EBD /* EditorPage+macOS.swift */; };
 		1FC9588959E5DC3392C7E58A /* TransferCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BBADE7AB127A8B23C164E44 /* TransferCard.swift */; };
 		21EF0AB5A37B8FA07698F58B /* EULA in Resources */ = {isa = PBXBuildFile; fileRef = 776D8C4423211AB4BF7EEBC3 /* EULA */; };
@@ -221,6 +222,7 @@
 		8C33FB7EDEB1D6F9AAB710CA /* FocusedCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusedCommands.swift; sourceTree = "<group>"; };
 		8E7421FF7080E8EE418FC35E /* DiagnosticsSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsSettings.swift; sourceTree = "<group>"; };
 		8F806565BA78078ED4E95B38 /* FileBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowser.swift; sourceTree = "<group>"; };
+		90882BD5C8368E117329A330 /* ServersFilter+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ServersFilter+macOS.swift"; sourceTree = "<group>"; };
 		9219BB34AF7DEC1AB81DF950 /* PortForwardEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortForwardEditor.swift; sourceTree = "<group>"; };
 		92B3F2B0E48F627ECB88E470 /* ServerActions+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ServerActions+macOS.swift"; sourceTree = "<group>"; };
 		92DD35551F8B3F531FAF2D1E /* AgreementView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AgreementView+iOS.swift"; sourceTree = "<group>"; };
@@ -452,6 +454,7 @@
 				70B41E65BC34805167FFB292 /* ServerCard+macOS.swift */,
 				E33D1511527A7FE53A19C7BC /* ServerEditor.swift */,
 				AA74C3D92BD950F96112FAD2 /* ServerGroup.swift */,
+				90882BD5C8368E117329A330 /* ServersFilter+macOS.swift */,
 				DE8BDEAB54E1493E7395715E /* ServersFinderView+macOS.swift */,
 				E03C916E94043159FA948E16 /* ServersView+iOS.swift */,
 				599B6104F9D67675A1DD1762 /* ServersView+macOS.swift */,
@@ -869,6 +872,7 @@
 				E8423E2105556F0B5DBC98D2 /* ServerTool.swift in Sources */,
 				3390FCBCEC990604AA21E1A7 /* ServerToolButtons+macOS.swift in Sources */,
 				23BF21BC95FFA9650D516E06 /* ServerWorkspaceView+iOS.swift in Sources */,
+				14ABE33D16751A02E249CD2B /* ServersFilter+macOS.swift in Sources */,
 				5C44A830FF6CC3134A416F2E /* ServersFinderView+macOS.swift in Sources */,
 				59633B558C86B6AEB646041A /* ServersView+iOS.swift in Sources */,
 				11F37129F22DCD299C26236F /* ServersView+macOS.swift in Sources */,

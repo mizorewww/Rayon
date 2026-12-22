@@ -81,7 +81,7 @@
     @MainActor
     @Observable
     final class ShellDeckStore {
-        let servers = ServersPageModel()
+        let servers = ServersPageModel.shared
         let identities = IdentitiesPageModel()
         let snippets = SnippetsPageModel()
         let portForward = PortForwardPageModel()

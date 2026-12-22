@@ -26,6 +26,9 @@ public struct VNCDiscoveredHost: Identifiable, Equatable, Sendable {
         self.port = port
     }
 
+    /// The same at every look, for a list whose other rows are servers.
+    public var rowID: UUID { UUID(derivedFrom: "me.mizorewww.rayon.nearby.\(name)") }
+
     /// The service name as people write it: underscores read as spaces.
     public var displayName: String {
         name.replacingOccurrences(of: "_", with: " ")

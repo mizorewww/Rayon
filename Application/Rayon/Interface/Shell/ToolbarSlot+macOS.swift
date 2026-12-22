@@ -305,7 +305,7 @@
             switch role {
             case .leading:
                 switch route {
-                case .servers, .snippets, .terminal, .transfer: true
+                case .snippets, .terminal, .transfer: true
                 default: false
                 }
             case .trailing:

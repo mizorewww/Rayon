@@ -20,8 +20,6 @@
 
         var body: some View {
             switch route {
-            case .servers:
-                ServersLeadingToolbar()
             case .snippets:
                 SnippetsLeadingToolbar(model: deckStore.snippets)
             case let .terminal(id):
