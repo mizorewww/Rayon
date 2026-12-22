@@ -81,7 +81,7 @@ struct TerminalConnectionBanner: View {
         .padding(.horizontal, RX.Space.s3)
         .padding(.vertical, RX.Space.s2)
         .frame(maxWidth: 560)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
+        .background(.background, in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
                 .strokeBorder(Color.rxHairline)
