@@ -145,7 +145,14 @@ public final class LogStore: Sendable {
     }
 
     static func defaultBaseDirectory() -> URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        #if DEBUG
+            // A preview is signed anew at every start, and macOS asks each new
+            // signature before it lets it into Documents.
+            if let path = ProcessInfo.processInfo.environment["RAYON_PREVIEW_LOGS"] {
+                return URL(fileURLWithPath: path, isDirectory: true)
+            }
+        #endif
+        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
     }
 
