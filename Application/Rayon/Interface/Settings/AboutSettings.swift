@@ -70,9 +70,10 @@ struct AboutSettings: View {
         #if os(macOS)
             LabeledContent {
                 Link(destination: url) {
+                    // Not a tint: a link's Label does not take it.
                     Label(link, systemImage: "arrow.up.right.square")
+                        .foregroundStyle(.rxAccent)
                 }
-                .tint(.rxAccent)
             } label: {
                 Text(title)
                 Text(detail)

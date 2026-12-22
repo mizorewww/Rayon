@@ -124,8 +124,8 @@ private struct LibraryLicenseView: View {
                 if let url = library.url, let repository = library.repository {
                     Link(destination: url) {
                         Label(repository, systemImage: "arrow.up.right.square")
+                            .foregroundStyle(.rxAccent)
                     }
-                    .tint(.rxAccent)
                     .help(url.absoluteString)
                 }
                 Text([library.version, library.license ?? String(localized: "No license file")].compactMap(\.self).joined(separator: " · "))
