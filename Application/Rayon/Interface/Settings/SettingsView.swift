@@ -82,32 +82,36 @@ struct SettingsView: View {
                     )
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    List(selection: Binding(get: { search.isEmpty ? selected.sidebarPage.id : nil }, set: { id in
-                        guard let id else { return }
-                        search = ""
-                        navigation.go(id)
-                        // The focus may be here already, after a popover.
-                        if NSApp.currentEvent?.type != .keyDown { isListFocused = false }
-                    })) {
-                        ForEach(SettingsPage.sections) { section in
-                            Section { rows(section) }
+                    ScrollViewReader { reader in
+                        List(selection: Binding(get: { search.isEmpty ? selected.sidebarPage.id : nil }, set: { id in
+                            guard let id else { return }
+                            search = ""
+                            navigation.go(id)
+                            // The focus may be here already, after a popover.
+                            if NSApp.currentEvent?.type != .keyDown { isListFocused = false }
+                        })) {
+                            ForEach(SettingsPage.sections) { section in
+                                Section { rows(section) }
+                            }
                         }
-                    }
-                    .listStyle(.sidebar)
-                    .focused($isListFocused)
-                    // A click would leave the focus here, and the selection
-                    // in the accent color. Reached with the keyboard, the
-                    // list keeps it, for the arrow keys.
-                    .onChange(of: isListFocused) { _, isFocused in
-                        if isFocused, NSApp.currentEvent?.type != .keyDown { isListFocused = false }
-                    }
-                    .background(
-                        SidebarOutlineReclickObserver {
-                            guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
-                            navigation.go(selected.sidebarPage.id)
-                            pushed = NavigationPath()
+                        .listStyle(.sidebar)
+                        .focused($isListFocused)
+                        // A click would leave the focus here, and the selection
+                        // in the accent color. Reached with the keyboard, the
+                        // list keeps it, for the arrow keys.
+                        .onChange(of: isListFocused) { _, isFocused in
+                            if isFocused, NSApp.currentEvent?.type != .keyDown { isListFocused = false }
                         }
-                    )
+                        .background(
+                            SidebarOutlineReclickObserver {
+                                guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
+                                navigation.go(selected.sidebarPage.id)
+                                pushed = NavigationPath()
+                            }
+                        )
+                        // In a low window the page may be further down.
+                        .onChange(of: selected.sidebarPage, initial: true) { _, page in reader.scrollTo(page) }
+                    }
                 }
                 .transaction { $0.disablesAnimations = true }
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
