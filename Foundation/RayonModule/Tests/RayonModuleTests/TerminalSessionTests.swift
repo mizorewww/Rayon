@@ -58,15 +58,33 @@ struct TerminalSessionTests {
             startImmediately: false
         )
         #expect(context.phase == .connecting && !context.closed)
-        context.setRunning(true)
+        context.move(to: .running)
         #expect(context.phase == .running)
-        context.setRunning(false)
-        #expect(context.phase == .connecting)
-        context.processShutdown()
-        #expect(context.phase == .ended && context.closed)
+        context.shutdown()
+        #expect(context.phase == .ended(.closed) && context.closed)
         // An answer still on its way when the session ended.
-        context.setRunning(true)
-        #expect(context.phase == .ended)
+        context.move(to: .running)
+        #expect(context.phase == .ended(.closed))
+    }
+
+    /// What is typed at a shell that is gone must not reach the next one.
+    @Test @MainActor
+    func nothingTypedWhileReconnectingIsKept() {
+        let context = TerminalContext(
+            machine: RDMachine(remoteAddress: "127.0.0.1", remotePort: "22", name: "typing"),
+            startImmediately: false
+        )
+        context.insertBuffer("early")
+        #expect(context.getBuffer() == "early")
+        context.move(to: .running)
+        context.move(to: .reconnecting(.init(attempt: 1, begins: nil)))
+        context.insertBuffer("rm -r build\n")
+        #expect(context.getBuffer().isEmpty)
+    }
+
+    @Test
+    func reconnectingWaitsLongerEachTimeUpToFifteenSeconds() {
+        #expect((1 ... 6).map(TerminalContext.reconnectDelay) == [1, 2, 4, 8, 15, 15].map { .seconds($0) })
     }
 
     @Test @MainActor

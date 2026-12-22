@@ -261,7 +261,7 @@
 
         @ViewBuilder private var status: some View {
             switch context.phase {
-            case .connecting:
+            case .connecting, .reconnecting:
                 ProgressView()
                     .controlSize(.mini)
                     .accessibilityLabel("Connecting")

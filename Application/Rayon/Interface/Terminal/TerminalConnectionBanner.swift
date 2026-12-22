@@ -1,0 +1,124 @@
+//
+//  TerminalConnectionBanner.swift
+//  Rayon
+//
+//  What a terminal says about its connection when it is not well: the
+//  server stopped answering, the connection is being made again, or the
+//  session is over. It lies over the terminal, whose size it leaves alone:
+//  a resize would redraw whatever runs there.
+//
+
+import RayonDesign
+import RayonModule
+import SwiftUI
+
+struct TerminalConnectionBanner: View {
+    @ObservedObject var target: TerminalContext
+
+    var body: some View {
+        content
+            .animation(.rxMove, value: target.phase)
+            .animation(.rxMove, value: target.silentSince)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch target.phase {
+        case .connecting:
+            EmptyView()
+        case .running:
+            if let since = target.silentSince {
+                card("Checking the connection…", "No answer since \(Self.time(since)). Nothing is closed until the check fails.") {
+                    ProgressView().controlSize(.small)
+                } actions: {}
+            }
+        case let .reconnecting(retry):
+            // Another attempt within seconds; a tick each second counts down.
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                card("Connection lost", progress(of: retry, at: timeline.date)) {
+                    ProgressView().controlSize(.small)
+                } actions: {
+                    Button("Stop") { target.stopReconnecting() }
+                    Button("Try Now") { target.reconnectNow() }
+                        .disabled(retry.begins == nil)
+                }
+            }
+        case let .ended(ending):
+            card(title(of: ending), explanation(of: ending)) {
+                Image(systemName: "bolt.slash.fill")
+                    .foregroundStyle(ending == .closed ? Color.rxInkSecondary : .rxWarning)
+            } actions: {
+                Button("Reconnect") { target.reconnect() }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    private func card(
+        _ title: LocalizedStringKey,
+        _ explanation: LocalizedStringKey,
+        @ViewBuilder symbol: () -> some View,
+        @ViewBuilder actions: () -> some View
+    ) -> some View {
+        HStack(spacing: RX.Space.s3) {
+            symbol()
+                .frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.rxInk)
+                Text(explanation)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.rxInkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: RX.Space.s2)
+            HStack(spacing: RX.Space.s2) { actions() }
+                .controlSize(.small)
+                .fixedSize()
+        }
+        .padding(.horizontal, RX.Space.s3)
+        .padding(.vertical, RX.Space.s2)
+        .frame(maxWidth: 560)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                .strokeBorder(Color.rxHairline)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+        .padding(RX.Space.s3)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func progress(of retry: TerminalContext.Retry, at now: Date) -> LocalizedStringKey {
+        let limit = AppSettings.reconnectLimit.value
+        guard let begins = retry.begins, begins > now else {
+            return limit == .never ? "Connecting. Attempt \(retry.attempt)." : "Connecting. Attempt \(retry.attempt), stops after \(limit.title)."
+        }
+        let seconds = Int(begins.timeIntervalSince(now).rounded(.up))
+        return limit == .never
+            ? "Trying again in \(seconds) s. Attempt \(retry.attempt)."
+            : "Trying again in \(seconds) s. Attempt \(retry.attempt), stops after \(limit.title)."
+    }
+
+    private func title(of ending: TerminalContext.Ending) -> LocalizedStringKey {
+        switch ending {
+        case .closed: "The session ended"
+        case .failed: "Could not connect to \(target.displayName)"
+        case .lost: "Disconnected from \(target.displayName)"
+        }
+    }
+
+    private func explanation(of ending: TerminalContext.Ending) -> LocalizedStringKey {
+        switch ending {
+        case .closed: "Its text stays until you close the terminal."
+        case .failed: "The terminal below says why."
+        case let .lost(lastAnswer): "Last answer at \(Self.time(lastAnswer)). The text stays until you close the terminal."
+        }
+    }
+
+    private static func time(_ date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
+    }
+}

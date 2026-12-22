@@ -199,10 +199,6 @@
                 }
                 HStack(spacing: RX.Space.s3) {
                     VStack(spacing: 0) {
-                        if context.closed, visiblePanes.count == 1 {
-                            TerminalDisconnectedBanner(target: context)
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                        }
                         if model.showSearch {
                             TerminalFindBar(
                                 context: context,
@@ -528,9 +524,6 @@
                     }
                     Hairline()
                 }
-                if pane.closed, showHeader {
-                    TerminalDisconnectedBanner(target: pane)
-                }
                 // onAppear inside the id: it must run again for each tab shown here.
                 pane.termInterface
                     .onAppear {
@@ -555,6 +548,7 @@
                             AppRouter.shared.route = .terminal(pane.id)
                         }
                     })
+                    .overlay(alignment: .top) { TerminalConnectionBanner(target: pane) }
             }
             .overlay(
                 Rectangle()

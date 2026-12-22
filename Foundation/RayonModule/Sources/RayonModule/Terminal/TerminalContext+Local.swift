@@ -11,7 +11,7 @@
     import Foundation
 
     extension TerminalContext {
-        func runLocalTerminal() async {
+        func runLocalTerminal() async -> Ending {
             let initial = terminalSize
 
             let pw = getpwuid(getuid())
@@ -43,9 +43,9 @@
                 )
             } catch {
                 putInformation("[!] \(String(localized: "Failed to start the local shell (\(String(describing: error))).", bundle: .module))")
-                return
+                return .failed
             }
-            setRunning(true)
+            move(to: .running)
             let pid = terminal.pid
             let masterFD = terminal.master
 
@@ -92,6 +92,7 @@
             // another process already.
             var status: Int32 = 0
             if waitpid(pid, &status, WNOHANG) == 0 { LocalPseudoTerminal.hangUp(pid) }
+            return .closed
         }
     }
 #endif

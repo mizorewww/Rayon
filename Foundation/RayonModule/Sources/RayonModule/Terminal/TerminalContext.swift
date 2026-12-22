@@ -71,12 +71,28 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     // MARK: - SHELL CONTEXT
 
-    public enum Phase: Sendable {
-        /// Signing in, opening the shell, or picking a dropped session up again.
+    public enum Phase: Equatable, Sendable {
+        /// Signing in and opening the first shell.
         case connecting
         case running
-        /// The shell ended, or never opened. `reconnect()` starts over.
-        case ended
+        /// The connection dropped and is being made again.
+        case reconnecting(Retry)
+        /// `reconnect()` starts over.
+        case ended(Ending)
+    }
+
+    public struct Retry: Equatable, Sendable {
+        public let attempt: Int
+        /// When the attempt begins; nil once it has.
+        public let begins: Date?
+    }
+
+    public enum Ending: Equatable, Sendable {
+        /// The shell exited, or the person closed or stopped it.
+        case closed
+        /// It never opened; the terminal's text says why.
+        case failed
+        case lost(lastAnswer: Date)
     }
 
     /// Where the session stands: the one place that says it.
@@ -84,14 +100,29 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         didSet { wake?.yield() }
     }
 
-    public var closed: Bool { phase == .ended }
-
-    /// The shell answers, or its connection dropped and is being restored;
-    /// a session that has ended stays ended.
-    func setRunning(_ running: Bool) {
-        guard !closed, (phase == .running) != running else { return }
-        phase = running ? .running : .connecting
+    public var closed: Bool {
+        if case .ended = phase { true } else { false }
     }
+
+    public var isReconnecting: Bool {
+        if case .reconnecting = phase { true } else { false }
+    }
+
+    /// A session that has ended stays ended.
+    func move(to next: Phase) {
+        guard !closed, phase != next else { return }
+        phase = next
+    }
+
+    /// When the server was last heard, while it leaves Rayon's asks
+    /// unanswered. Nothing is closed yet.
+    @Published public internal(set) var silentSince: Date?
+
+    /// What the server was found to know; the same after reconnecting.
+    private var terminalType: String?
+
+    /// The pause before the next attempt to reconnect.
+    var pause: Task<Void, Never>?
 
     /// The bell rang while no page showed this terminal.
     @Published public private(set) var hasUnseenBell = false
@@ -151,7 +182,8 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     }
 
     public func insertBuffer(_ str: String) {
-        guard !closed else { return }
+        // What is typed at a shell that is gone must not reach the next one.
+        guard !closed, !isReconnecting else { return }
         if let input = ssh.input {
             input.yield(ByteBuffer(string: str))
             return
@@ -236,38 +268,53 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         }
 
         let task = Task { [self] in
+            let ending: Ending
             if remoteType == .local {
                 #if os(macOS)
-                    await runLocalTerminal()
+                    ending = await runLocalTerminal()
                 #else
                     putInformation("[!] \(String(localized: "Local shell is only supported on macOS.", bundle: .module))")
+                    ending = .failed
                 #endif
             } else if machine.isUURemoteDevice {
-                await runUURemoteTerminal()
+                ending = await runUURemoteTerminal()
             } else {
-                await runSSHTerminal()
+                ending = await runSSHTerminal()
             }
-            // Not one the person closed.
-            let ended = !closed
-            processShutdown(exitFromShell: true)
-            if ended { TerminalManager.shared.onEvent?(self, .connectionLost, nil) }
+            guard !closed else { return }
+            finish(ending)
+            // Cancelled, it was the person who stopped it.
+            if case .lost = ending, !Task.isCancelled { TerminalManager.shared.onEvent?(self, .connectionLost, nil) }
         }
         ssh.task = task
     }
 
-    private func runSSHTerminal() async {
-        let lease: SSHLease
+    private func runSSHTerminal() async -> Ending {
         do {
-            lease = try await SSHConnectionPool.shared.lease(for: machine) { [weak self] hint in
+            let lease = try await SSHConnectionPool.shared.lease(for: machine) { [weak self] hint in
                 self?.putInformation(hint)
             }
+            var ending = await runShell(on: lease)
+            var outage = Outage()
+            while case let .lost(lastAnswer) = ending, let lease = await connectAgain(outage) {
+                let opened = SuspendingClock.now
+                ending = await runShell(on: lease, isAgain: true)
+                // One that keeps dropping is still the same outage.
+                if SuspendingClock.now - opened > .seconds(30) { outage = Outage() }
+                if case .failed = ending { ending = .lost(lastAnswer: lastAnswer) }
+            }
+            return ending
         } catch {
             // A cancelled one was closed by the person.
             if !Task.isCancelled { putInformation(error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n")) }
-            return
+            return .failed
         }
+    }
+
+    /// Opens a shell on the connection and runs it to its end.
+    private func runShell(on lease: SSHLease, isAgain: Bool = false) async -> Ending {
         defer { lease.release() }
-        guard !closed else { return }
+        guard !closed else { return .closed }
         let connection = lease.connection
 
         if remoteType == .machine {
@@ -275,50 +322,119 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             RayonStore.shared.noteConnected(machine.id, banner: banner)
         }
 
-        let terminalType = await prepareTerminalType(on: connection)
+        let terminalType = if isAgain, let terminalType { terminalType } else { await prepareTerminalType(on: connection) }
+        self.terminalType = terminalType
         let size = Self.usableSize(terminalSize)
         let shell: SSHShell
         do {
             shell = try await connection.openShell(terminalType: terminalType, columns: Int(size.width), rows: Int(size.height))
         } catch {
             putInformation("[!] " + error.localizedDescription)
-            return
+            return .failed
         }
         let (input, continuation) = AsyncStream<ByteBuffer>.makeStream()
         ssh.shell = shell
         ssh.input = continuation
-        setRunning(true)
+        move(to: .running)
+        if isAgain {
+            let now = Date().formatted(date: .omitted, time: .shortened)
+            putInformation("\u{1B}[2m\(String(localized: "Reconnected at \(now). This is a new shell: what ran in the old one ended with it.", bundle: .module))\u{1B}[0m")
+        }
+        let listening = Task { [weak self] in
+            for await since in connection.silences { self?.silentSince = since }
+        }
+        defer {
+            listening.cancel()
+            silentSince = nil
+        }
         if !dataBuffer.isEmpty { continuation.yield(ByteBuffer(string: dataBuffer)) }
         dataBuffer = ""
         // The renderer's size may have changed while the shell opened.
         let current = Self.usableSize(terminalSize)
         if current != size { shell.resize(columns: Int(current.width), rows: Int(current.height)) }
+        var status: Int32?
+        var failure: Error?
         do {
             // Ghostty's VT parser handles streaming UTF-8 bytes across packet
             // boundaries directly and queues output from any thread.
-            _ = try await shell.run(input: input) { [weak self] chunk in
+            status = try await shell.run(input: input) { [weak self] chunk in
                 guard chunk.readableBytes > 0, let termInterface = self?.termInterface else { return }
                 termInterface.write(Data(chunk.readableBytesView))
                 // The server is asked for more only after this returns.
                 await termInterface.waitForRoom()
             }
         } catch {
-            if !closed {
-                putInformation("[!] " + Self.shellEndedMessage(error, linkActive: connection.isActive, address: machine.remoteAddress))
-            }
+            failure = error
         }
         ssh.shell = nil
         ssh.input = nil
         Logger.terminal.infoFile("terminal \(id) for \(machine.id) ended")
+        guard !closed else { return .closed }
+        let lastAnswer = silentSince ?? Date()
+        // A dropped connection ends the shell too, before it reads as
+        // closed, so the server is asked.
+        if status == nil, await !connection.answers(within: .seconds(3)) { return .lost(lastAnswer: lastAnswer) }
+        if let failure {
+            putInformation("[!] \(String(localized: "The shell ended (\(SSHTransport.describe(failure))).", bundle: .module))")
+        }
+        return .closed
     }
 
-    /// Why the shell ended, worded for the person. A dropped connection
-    /// fails the shell with swift-nio-ssh's error, whose description is
-    /// only "NIOSSHError error 1", and the link may not read as closed yet.
-    nonisolated static func shellEndedMessage(_ error: Error, linkActive: Bool, address: String) -> String {
-        linkActive
-            ? String(localized: "The shell ended (\(SSHTransport.describe(error))).", bundle: .module)
-            : String(localized: "The connection to \(address) was lost.", bundle: .module)
+    // MARK: - RECONNECTING
+
+    /// From when a connection dropped until one holds again. Time asleep
+    /// does not count towards giving up.
+    private final class Outage {
+        let began = SuspendingClock.now
+        var attempts = 0
+    }
+
+    /// Connects until it works; nil when reconnecting is off, was stopped or
+    /// given up, or the server turned the sign-in down.
+    private func connectAgain(_ outage: Outage) async -> SSHLease? {
+        // The program that had the screen is gone with its shell.
+        termInterface.write(Self.modeReset)
+        guard AppSettings.reconnects.value else { return nil }
+        while !closed, !Task.isCancelled {
+            outage.attempts += 1
+            let delay = Self.reconnectDelay(before: outage.attempts)
+            if let limit = AppSettings.reconnectLimit.value.duration, SuspendingClock.now - outage.began + delay > limit { return nil }
+            move(to: .reconnecting(Retry(attempt: outage.attempts, begins: Date(timeIntervalSinceNow: Double(delay.components.seconds)))))
+            await pause(for: delay)
+            guard !closed, !Task.isCancelled else { return nil }
+            move(to: .reconnecting(Retry(attempt: outage.attempts, begins: nil)))
+            do {
+                return try await SSHConnectionPool.shared.lease(for: machine, background: true)
+            } catch let error as RDMachine.SSHFailure where error.unreachable {
+                Logger.terminal.infoFile("terminal \(id) attempt \(outage.attempts): server unreachable")
+            } catch {
+                if !Task.isCancelled { putInformation("[!] " + error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n")) }
+                return nil
+            }
+        }
+        return nil
+    }
+
+    /// 1, 2, 4, 8, then every 15 seconds.
+    nonisolated static func reconnectDelay(before attempt: Int) -> Duration {
+        .seconds(attempt > 4 ? 15 : 1 << (attempt - 1))
+    }
+
+    private func pause(for delay: Duration) async {
+        let pause = Task { _ = try? await Task.sleep(for: delay, clock: .suspending) }
+        self.pause = pause
+        await withTaskCancellationHandler { await pause.value } onCancel: { pause.cancel() }
+        self.pause = nil
+    }
+
+    /// Skips the rest of the pause.
+    public func reconnectNow() {
+        pause?.cancel()
+    }
+
+    public func stopReconnecting() {
+        guard isReconnecting else { return }
+        ssh.task?.cancel()
     }
 
     /// Ends the SSH shell, if there is one, from this side.
@@ -351,19 +467,26 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         dataBuffer = ""
     }
 
-    public func processShutdown(exitFromShell: Bool = false) {
-        termInterface.write(Self.modeReset)
-        discardPendingInput()
-        if exitFromShell {
-            putInformation("")
+    /// The session came to its end by itself, not by `shutdown()`.
+    private func finish(_ ending: Ending) {
+        putInformation("")
+        if case .lost = ending {
+            putInformation("[!] \(String(localized: "The connection to \(displayName) was lost.", bundle: .module))")
+        } else {
             putInformation("[*] \(String(localized: "Connection Closed", bundle: .module))")
         }
-        phase = .ended
+        end(ending)
+    }
+
+    private func end(_ ending: Ending) {
+        termInterface.write(Self.modeReset)
+        discardPendingInput()
+        phase = .ended(ending)
         endSSH()
     }
 
     public func shutdown() {
-        processShutdown()
+        end(.closed)
         destroyedSession = true
     }
 }

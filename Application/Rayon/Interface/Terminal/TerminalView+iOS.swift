@@ -79,10 +79,6 @@
                 }
                 HStack(spacing: RX.Space.s3) {
                     VStack(spacing: 0) {
-                        if focused.closed, panes.count == 1 {
-                            TerminalDisconnectedBanner(target: focused)
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                        }
                         if showSearch {
                             TerminalFindBar(
                                 context: focused,
@@ -228,15 +224,13 @@
                         },
                         close: { close(pane) }
                     )
-                    if pane.closed {
-                        TerminalDisconnectedBanner(target: pane)
-                    }
                 }
                 TerminalPaneSurface(pane: pane, token: interfaceToken, fontSize: fontSize, isFocused: isFocused, compact: !canSplit)
                     .id(pane.id)
                     .simultaneousGesture(TapGesture().onEnded {
                         if focusedID != pane.id { focus(pane.id) }
                     })
+                    .overlay(alignment: .top) { TerminalConnectionBanner(target: pane) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.rxSurface)

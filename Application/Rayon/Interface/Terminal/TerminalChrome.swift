@@ -3,7 +3,7 @@
 //  Rayon
 //
 //  Shared Terminal UI components across macOS and iOS: snap preview & drop
-//  delegates, dark-harmonized scrollback find bar, disconnected banner, inline
+//  delegates, dark-harmonized scrollback find bar, inline
 //  snippet drawer/sheet, and live endpoint/monitor status bar.
 //
 
@@ -123,34 +123,8 @@ struct TerminalTabDropDelegate: DropDelegate {
     }
 }
 
-// MARK: - Disconnected Banner & Find Bar
+// MARK: - Find Bar
 
-struct TerminalDisconnectedBanner: View {
-    @ObservedObject var target: TerminalContext
-
-    var body: some View {
-        HStack(spacing: RX.Space.s2) {
-            Image(systemName: "bolt.slash")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.rxWarning)
-            Text("Connection closed")
-                .foregroundStyle(.rxInk)
-            Spacer()
-            Button("Reconnect") {
-                target.reconnect()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-        }
-        .font(.subheadline)
-        .padding(.horizontal, RX.Space.s3)
-        .frame(height: 36)
-        .background(Color.rxSurface)
-        .overlay(alignment: .bottom) { Hairline() }
-    }
-}
-
-/// Dark-harmonized scrollback find bar sitting directly above the terminal surface.
 struct TerminalFindBar: View {
     @ObservedObject var context: TerminalContext
     @Binding var query: String
