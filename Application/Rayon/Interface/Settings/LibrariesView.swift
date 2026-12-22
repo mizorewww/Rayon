@@ -54,7 +54,6 @@ struct LibrariesView: View {
             .scrollContentBackground(.hidden)
             .overlay { emptySearch }
             .background(RXWindowBackground().ignoresSafeArea())
-            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .navigationTitle("Libraries")
             .navigationDestination(for: LibraryNotice.self) { LibraryLicenseView(library: $0) }
         #else
@@ -142,7 +141,6 @@ private struct LibraryLicenseView: View {
         }
         #if os(macOS)
             .background(RXWindowBackground().ignoresSafeArea())
-            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         #else
             .background(RXBackdrop().ignoresSafeArea())
         #endif

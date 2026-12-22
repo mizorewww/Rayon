@@ -126,7 +126,6 @@ struct SettingsView: View {
                         }
                         // Outside the page's identity, so its terminal outlives page switches.
                         .terminalPreview(isShown: search.isEmpty && selected.previews)
-                        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                         .navigationTitle(search.isEmpty ? selected.title : String(localized: "Search"))
                         // On the page itself: what is pushed over it has the
                         // stack's own Back in their place.
