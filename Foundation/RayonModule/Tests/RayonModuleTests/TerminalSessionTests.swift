@@ -84,7 +84,7 @@ struct TerminalSessionTests {
 
     @Test
     func reconnectingWaitsLongerEachTimeUpToFifteenSeconds() {
-        #expect((1 ... 6).map(TerminalContext.reconnectDelay) == [1, 2, 4, 8, 15, 15].map { .seconds($0) })
+        #expect((1 ... 6).map(Outage.delay) == [1, 2, 4, 8, 15, 15].map { .seconds($0) })
     }
 
     @Test @MainActor

@@ -438,13 +438,6 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     // MARK: - RECONNECTING
 
-    /// From when a connection dropped until one holds again. Time asleep
-    /// does not count towards giving up.
-    private final class Outage {
-        let began = SuspendingClock.now
-        var attempts = 0
-    }
-
     /// Connects until it works; nil when reconnecting is off, was stopped or
     /// given up, or the server turned the sign-in down.
     private func connectAgain(_ outage: Outage) async -> SSHLease? {
@@ -452,11 +445,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         // whoever the last keys were for.
         termInterface.write(Self.modeReset)
         discardPendingInput()
-        guard AppSettings.reconnects.value else { return nil }
-        while !closed, !Task.isCancelled {
-            outage.attempts += 1
-            let delay = Self.reconnectDelay(before: outage.attempts)
-            if let limit = AppSettings.reconnectLimit.value.duration, SuspendingClock.now - outage.began + delay > limit { return nil }
+        while !closed, !Task.isCancelled, let delay = outage.nextDelay() {
             move(to: .reconnecting(Retry(attempt: outage.attempts, begins: Date(timeIntervalSinceNow: Double(delay.components.seconds)))))
             await pause(for: delay)
             guard !closed, !Task.isCancelled else { return nil }
@@ -471,11 +460,6 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             }
         }
         return nil
-    }
-
-    /// 1, 2, 4, 8, then every 15 seconds.
-    nonisolated static func reconnectDelay(before attempt: Int) -> Duration {
-        .seconds(attempt > 4 ? 15 : 1 << (attempt - 1))
     }
 
     private func pause(for delay: Duration) async {
