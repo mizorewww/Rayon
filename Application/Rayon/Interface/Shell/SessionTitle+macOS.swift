@@ -90,7 +90,8 @@
         }
     }
 
-    /// One line; the name is the last to be cut short.
+    /// One line; what does not fit is left out, and only a title that has the
+    /// line to itself is cut short.
     struct SessionTitle: View {
         let title: String
         var name: String?
@@ -99,12 +100,25 @@
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
+            ViewThatFits(in: .horizontal) {
+                line(address: address)
+                if name != nil { line(address: nil) }
+                titleText
+            }
+            .lineLimit(1)
+            .accessibilityElement(children: .combine)
+        }
+
+        private var titleText: some View {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(.rxInk)
+                .truncationMode(.middle)
+        }
+
+        private func line(address: String?) -> some View {
             HStack(alignment: .firstTextBaseline, spacing: RX.Space.s2) {
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(.rxInk)
-                    .truncationMode(.middle)
-                    .layoutPriority(1)
+                titleText
                 HStack(alignment: .firstTextBaseline, spacing: RX.Space.s1) {
                     if let name {
                         RedactableText(name, redacted: redaction == .all)
@@ -114,15 +128,12 @@
                     }
                     if let address {
                         RedactableText(address, redacted: redaction != .none)
-                            .truncationMode(.middle)
                     }
                     if let detail { Text(detail) }
                 }
                 .font(.subheadline)
                 .foregroundStyle(.rxInkSecondary)
             }
-            .lineLimit(1)
-            .accessibilityElement(children: .combine)
         }
     }
 
