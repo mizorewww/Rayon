@@ -190,17 +190,17 @@
                         .rxCard()
                         Spacer()
                     } else {
-                        fileTable
-                            .overlay(alignment: .top) {
-                                if context.isReconnecting {
-                                    ConnectionCard("Connection lost", "Connecting again. The folder stays as it was until then.") {
-                                        ProgressView().controlSize(.small)
-                                    } actions: {
-                                        Button("Stop") { context.stopReconnecting() }
-                                    }
+                        VStack(spacing: 0) {
+                            if context.isReconnecting {
+                                ConnectionCard("Connection lost", "Connecting again. The folder stays as it was until then.") {
+                                    ProgressView().controlSize(.small)
+                                } actions: {
+                                    Button("Stop") { context.stopReconnecting() }
                                 }
                             }
-                            .animation(.rxMove, value: context.isReconnecting)
+                            fileTable
+                        }
+                        .animation(.rxMove, value: context.isReconnecting)
                     }
                     if context.isProgressRunning, !context.processConnection {
                         TransferCard(context: context)

@@ -96,10 +96,11 @@ struct CheckingCard: View {
 }
 
 extension View {
-    /// Says over a monitor's figures that they are not of now.
+    /// Says above a monitor's figures that they are not of now.
     func checkingCard(of session: MonitorSession) -> some View {
-        overlay(alignment: .top) {
+        VStack(spacing: 0) {
             if case let .checking(since) = session.phase, session.hasFigures { CheckingCard(since: since) }
+            self
         }
         .animation(.rxMove, value: session.isChecking)
     }
