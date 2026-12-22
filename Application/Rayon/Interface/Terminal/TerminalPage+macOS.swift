@@ -322,7 +322,7 @@
                         .padding(.bottom, row.last == panes.last ? 0 : Self.gap)
                     }
                 }
-                .id(panes.count)
+                .id(panes.map(\.id))
             } else if splitOrientation == .horizontal {
                 HSplitView {
                     ForEach(panes) { pane in
@@ -332,9 +332,10 @@
                             .frame(minWidth: 200, maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-                // A split view gives a pane that joins it the least it can:
-                // a new one shares the room evenly.
-                .id(panes.count)
+                // A split view gives a pane that joins it the least it can,
+                // and one of another split its place: a new view shares the
+                // room evenly.
+                .id(panes.map(\.id))
             } else {
                 VSplitView {
                     ForEach(panes) { pane in
@@ -344,7 +345,7 @@
                             .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
                     }
                 }
-                .id(panes.count)
+                .id(panes.map(\.id))
             }
         }
 
