@@ -37,6 +37,8 @@ final class VNCLiveTests: XCTestCase {
     ) throws -> (session: RemoteDesktopSession, testStorage: TestStorage) {
         let test = try TestStorage()
         let store = test.store()
+        // The connection looks the identity up off the main actor.
+        store.publishesWorkerSnapshot = true
         var machine = RDMachine(remoteAddress: host, remotePort: sshPort, name: "live-vnc")
         machine.remoteDesktopProtocol = .vnc
         machine.vncPort = String(port)
@@ -157,8 +159,13 @@ final class VNCLiveTests: XCTestCase {
             sshUser: user,
             sshPassword: sshPassword
         )
+        // The container's host key is a new one each time.
+        let prompt = HostKeyTrust.prompt
+        HostKeyTrust.prompt = { _ in .trusted }
         defer {
             session.disconnect()
+            HostKeyTrust.prompt = prompt
+            KnownHosts.shared.forget(host: server.host, port: Int(sshPort) ?? 22)
             _ = testStorage
         }
 
