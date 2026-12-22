@@ -107,11 +107,11 @@
                         .buttonStyle(.borderedProminent)
                     }
                     .rxEmptyPage()
-                } else if snapshot.filtered.isEmpty {
-                    ContentUnavailableView.search(text: model.searchText)
-                        .rxEmptyPage()
                 } else {
                     table(snapshot: snapshot)
+                        .overlay {
+                            if snapshot.filtered.isEmpty { ContentUnavailableView.search(text: model.searchText) }
+                        }
                 }
             }
         }
