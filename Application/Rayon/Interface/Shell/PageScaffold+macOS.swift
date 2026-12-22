@@ -274,8 +274,10 @@
     extension View {
         /// Wraps a macOS `Table` in semi-transparent layered card chrome and clears
         /// AppKit's opaque `NSTableView.cornerView` above the vertical scroller.
+        /// Without stripes, which would go on through the empty part of a page.
         func rxTableCard() -> some View {
             scrollContentBackground(.hidden)
+                .alternatingRowBackgrounds(.disabled)
                 .background(TableCornerCleaner())
                 .rxCardChrome(radius: RX.Radius.lg)
         }
