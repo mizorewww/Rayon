@@ -50,13 +50,18 @@ private struct TerminalPreviewSlot: ViewModifier {
     @Environment(\.appearsActive) private var appearsActive
     @State private var terminal: RayonTerminalView?
 
+    // The height is six lines in the default font, which UIKit's terminal
+    // draws larger, and the padding. In a compact width the lines wrap and
+    // six do not show them all, so the preview leaves the room to the page.
     #if os(macOS)
         private static let horizontalInset: CGFloat = 20
-        /// Six lines in the default font, and the padding.
-        private static let previewHeight: CGFloat = 134
+        private let previewHeight: CGFloat = 134
     #else
+        @Environment(\.horizontalSizeClass) private var horizontalSizeClass
         private static let horizontalInset: CGFloat = 16
-        private static let previewHeight: CGFloat = 132
+        private var previewHeight: CGFloat {
+            horizontalSizeClass == .compact ? 132 : 152
+        }
     #endif
 
     private var shouldRender: Bool {
@@ -69,7 +74,7 @@ private struct TerminalPreviewSlot: ViewModifier {
                 DisclosureGroup(isExpanded: $isExpanded) {
                     if let terminal {
                         TerminalPreview(terminal: terminal)
-                            .frame(height: Self.previewHeight)
+                            .frame(height: previewHeight)
                             .padding(.top, 6)
                     }
                 } label: {
