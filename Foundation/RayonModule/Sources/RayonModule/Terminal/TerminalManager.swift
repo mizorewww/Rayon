@@ -68,6 +68,9 @@ public final class TerminalManager: ObservableObject {
     /// Tells of an event, with the program's own words when it sent some.
     public var onEvent: ((TerminalContext, TerminalEvent, _ message: String?) -> Void)?
 
+    /// Opens a link the person clicked, or asks first.
+    public var onLink: ((TerminalContext, _ address: String) -> Void)?
+
     /// Asks the person; a question dropped unanswered is refused.
     public var onClipboardQuestion: ((TerminalContext, TerminalClipboardQuestion) -> Void)?
 

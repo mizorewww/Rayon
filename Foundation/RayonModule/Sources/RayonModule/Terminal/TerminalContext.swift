@@ -124,21 +124,57 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     /// The pause before the next attempt to reconnect.
     var pause: Task<Void, Never>?
 
-    /// The bell rang while no page showed this terminal.
-    @Published public private(set) var hasUnseenBell = false
-    private var isShown = false
+    /// What happened last while no page showed this terminal.
+    @Published public private(set) var unseen: TerminalEvent?
+    public private(set) var isShown = false
+    /// A muted terminal marks nothing and alerts nobody.
+    @Published public var isMuted = false {
+        didSet { if isMuted { unseen = nil } }
+    }
+
+    /// How far a program in it says it is.
+    @Published public private(set) var progress: TerminalProgress?
+    private var progressExpiry: Task<Void, Never>?
 
     /// Whether a page shows this terminal, and whether it takes the
     /// keyboard: only a shown one draws.
     public func setShown(_ shown: Bool, focus: Bool) {
         isShown = shown
-        if shown, hasUnseenBell { hasUnseenBell = false }
+        if shown, unseen != nil { unseen = nil }
         termInterface.setActive(shown, focus: focus)
     }
 
-    func bellRang() {
-        if !isShown, !hasUnseenBell { hasUnseenBell = true }
-        TerminalManager.shared.onEvent?(self, .bell, nil)
+    func tell(of event: TerminalEvent, message: String? = nil) {
+        guard !isMuted else { return }
+        if !isShown { unseen = event }
+        TerminalManager.shared.onEvent?(self, event, message)
+    }
+
+    /// As the person sees fit, whatever happened in it.
+    public func setUnread(_ unread: Bool) {
+        unseen = unread ? unseen ?? .bell : nil
+    }
+
+    func receive(_ report: TerminalReport) {
+        switch report {
+        case let .progress(value):
+            progress = value
+            progressExpiry?.cancel()
+            // A program that died does not say that it is done. Ghostty waits
+            // as long.
+            progressExpiry = value == nil ? nil : Task { [weak self] in
+                try? await Task.sleep(for: .seconds(15))
+                if !Task.isCancelled { self?.progress = nil }
+            }
+        case let .commandFinished(exitCode, duration):
+            progress = nil
+            guard duration >= TerminalEvent.longCommand else { return }
+            tell(of: (exitCode ?? 0) == 0 ? .commandFinished : .commandFailed)
+        case let .message(text):
+            tell(of: .message, message: text)
+        case let .link(address):
+            TerminalManager.shared.onLink?(self, address)
+        }
     }
 
     @Published public var interfaceToken: UUID = .init()
@@ -257,7 +293,10 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             self?.title = str
         }
         termInterface.setupBellChain { [weak self] in
-            self?.bellRang()
+            self?.tell(of: .bell)
+        }
+        termInterface.setupReportChain { [weak self] report in
+            self?.receive(report)
         }
         termInterface.setupClipboardChain { [weak self] question in
             guard let self else { return }
@@ -284,7 +323,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             guard !closed else { return }
             finish(ending)
             // Cancelled, it was the person who stopped it.
-            if case .lost = ending, !Task.isCancelled { TerminalManager.shared.onEvent?(self, .connectionLost, nil) }
+            if case .lost = ending, !Task.isCancelled { tell(of: .connectionLost) }
         }
         ssh.task = task
     }
@@ -368,6 +407,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         }
         ssh.shell = nil
         ssh.input = nil
+        progress = nil
         Logger.terminal.infoFile("terminal \(id) for \(machine.id) ended")
         guard !closed else { return .closed }
         let lastAnswer = silentSince ?? Date()

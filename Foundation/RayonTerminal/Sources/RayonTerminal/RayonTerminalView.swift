@@ -101,6 +101,12 @@ public struct RayonTerminalView: Sendable {
         return self
     }
 
+    @discardableResult
+    nonisolated public func setupReportChain(callback: (@MainActor (TerminalReport) -> Void)?) -> Self {
+        session.callbacks.setReport(callback)
+        return self
+    }
+
     /// Asks before a program uses the clipboard and before a paste that could
     /// run commands. Without a callback, both are refused.
     @discardableResult
@@ -195,7 +201,9 @@ final class RayonTerminalSession: Sendable {
 @MainActor
 private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate,
     TerminalSurfaceBellDelegate, TerminalSurfaceLifecycleDelegate,
-    TerminalSurfaceClipboardConfirmationDelegate
+    TerminalSurfaceClipboardConfirmationDelegate, TerminalSurfaceProgressReportDelegate,
+    TerminalSurfaceCommandFinishedDelegate, TerminalSurfaceDesktopNotificationDelegate,
+    TerminalSurfaceOpenURLDelegate
 {
     let view: PlatformTerminalView
     private let callbacks: TerminalCallbacks
@@ -302,6 +310,22 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
     func terminalDidDetachSurface() { backlog.releaseAll() }
     func terminalDidChangeTitle(_ title: String) { callbacks.receiveTitle(title) }
     func terminalDidRingBell() { callbacks.receiveBell() }
+
+    func terminalDidReportProgress(state: TerminalProgressState, percent: Int?) {
+        callbacks.receiveReport(.progress(TerminalProgress(state, percent: percent)))
+    }
+
+    func terminalDidFinishCommand(exitCode: Int?, durationNanos: UInt64) {
+        callbacks.receiveReport(.commandFinished(exitCode: exitCode, duration: .nanoseconds(durationNanos)))
+    }
+
+    func terminalDidRequestDesktopNotification(title: String, body: String) {
+        callbacks.receiveReport(.message([title, body].filter { !$0.isEmpty }.joined(separator: ": ")))
+    }
+
+    func terminalDidRequestOpenURL(_ url: String, kind _: TerminalOpenURLKind) {
+        callbacks.receiveReport(.link(url))
+    }
 
     func terminalDidRequestClipboardConfirmation(_ request: TerminalClipboardConfirmationRequest) {
         callbacks.receiveClipboard(TerminalClipboardQuestion(request))

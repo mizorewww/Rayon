@@ -25,6 +25,7 @@ struct RayonApp: App {
         #endif
         Self.installPlatformHandlers()
         TerminalClipboardPrompt.shared.start()
+        TerminalLinks.start()
         Indicator.configure()
         _ = RayonStore.shared
         CloudSyncModel.shared.start()

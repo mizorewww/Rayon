@@ -89,6 +89,7 @@
 		A74AB07E44926A8198150D56 /* Rayon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 165C2CD3BA0E10DDE617D32E /* Rayon.icon */; };
 		A7900A3F89BA4CDA1B30693C /* AlertController in Frameworks */ = {isa = PBXBuildFile; productRef = FC99819CF2817E656542200D /* AlertController */; };
 		A80401BE334A8A47C965D604 /* AgreementView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DD35551F8B3F531FAF2D1E /* AgreementView+iOS.swift */; };
+		A8A0AF4BE09D420806D52429 /* TerminalLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = B564435D6CCAE8F4197EF81C /* TerminalLinks.swift */; };
 		A95334125EE608E8AAEBA54A /* TerminalContext+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA830CEBF8760F075DB85C4 /* TerminalContext+iOS.swift */; };
 		A96DB3FF4F2FB8A113F618AE /* UUTileObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BF050074CA99B10ADA24D4 /* UUTileObserver.swift */; };
 		AC67A09EEC9593CDE07340AA /* SnippetEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CC3B38FE816FEF56DE56FC4 /* SnippetEditor.swift */; };
@@ -246,6 +247,7 @@
 		B24EC3D2BE3F2C512AF4CE33 /* RayonCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RayonCommands.swift; sourceTree = "<group>"; };
 		B32D984E65F989A5003BC29D /* HomeView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeView+macOS.swift"; sourceTree = "<group>"; };
 		B5411ED54CA239E8AC5E6847 /* TerminalManager+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalManager+macOS.swift"; sourceTree = "<group>"; };
+		B564435D6CCAE8F4197EF81C /* TerminalLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalLinks.swift; sourceTree = "<group>"; };
 		B81051DCA4ACEFCB9C297002 /* EditorWorkspaceView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EditorWorkspaceView+iOS.swift"; sourceTree = "<group>"; };
 		B8F1927DE9F6CD648AA8DDE3 /* RayonModule */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RayonModule; path = ../../Foundation/RayonModule; sourceTree = SOURCE_ROOT; };
 		B91DC535B918669A468639DA /* FileActionsMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileActionsMenu.swift; sourceTree = "<group>"; };
@@ -345,6 +347,7 @@
 				0E43591038CA6537C0D93958 /* TerminalClipboardPrompt.swift */,
 				82B105AA71D854EA3FAFAB6E /* TerminalConnectionBanner.swift */,
 				FCA830CEBF8760F075DB85C4 /* TerminalContext+iOS.swift */,
+				B564435D6CCAE8F4197EF81C /* TerminalLinks.swift */,
 				5EFD99DAA5D4CCE8E4C25C66 /* TerminalManager+iOS.swift */,
 				B5411ED54CA239E8AC5E6847 /* TerminalManager+macOS.swift */,
 				574BCE00636C1AD0B3E7D306 /* TerminalPage+macOS.swift */,
@@ -884,6 +887,7 @@
 				044F6375FF0E2D3CDB066314 /* TerminalClipboardSettings.swift in Sources */,
 				C01F025B98A54D44D4BCC3B7 /* TerminalConnectionBanner.swift in Sources */,
 				A95334125EE608E8AAEBA54A /* TerminalContext+iOS.swift in Sources */,
+				A8A0AF4BE09D420806D52429 /* TerminalLinks.swift in Sources */,
 				2FE34FFC04BAF7DDCAC07C1D /* TerminalManager+iOS.swift in Sources */,
 				6B336A3320B9136DB0015DC5 /* TerminalManager+macOS.swift in Sources */,
 				50EECDBE1396B28BF067EFA2 /* TerminalPage+macOS.swift in Sources */,

@@ -270,10 +270,10 @@
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Disconnected")
             case .running:
-                if context.hasUnseenBell {
+                if context.unseen != nil {
                     Image(systemName: "bell.badge.fill")
                         .foregroundStyle(.orange)
-                        .accessibilityLabel("Rang its bell")
+                        .accessibilityLabel("Unread")
                 } else if hasShortcut, let index, let shortcut = SessionTabs.shortcut(index: index, count: count) {
                     Text(shortcut)
                         .font(.rxCaption)

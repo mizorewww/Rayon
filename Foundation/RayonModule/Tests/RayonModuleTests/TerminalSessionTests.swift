@@ -93,15 +93,36 @@ struct TerminalSessionTests {
             machine: RDMachine(remoteAddress: "127.0.0.1", remotePort: "22", name: "bell"),
             startImmediately: false
         )
-        context.bellRang()
-        #expect(context.hasUnseenBell)
+        context.tell(of: .bell)
+        #expect(context.unseen == .bell)
         context.setShown(true, focus: false)
-        #expect(!context.hasUnseenBell)
-        context.bellRang()
-        #expect(!context.hasUnseenBell)
+        #expect(context.unseen == nil)
+        context.tell(of: .bell)
+        #expect(context.unseen == nil)
         context.setShown(false, focus: false)
-        context.bellRang()
-        #expect(context.hasUnseenBell)
+        context.isMuted = true
+        context.tell(of: .bell)
+        #expect(context.unseen == nil)
+        context.isMuted = false
+        context.tell(of: .bell)
+        #expect(context.unseen == .bell)
+    }
+
+    /// Nobody looks away from a command that is over in a moment.
+    @Test @MainActor
+    func onlyALongCommandIsWorthTelling() {
+        let context = TerminalContext(
+            machine: RDMachine(remoteAddress: "127.0.0.1", remotePort: "22", name: "commands"),
+            startImmediately: false
+        )
+        context.receive(.progress(.init(percent: 40)))
+        #expect(context.progress?.percent == 40)
+        context.receive(.commandFinished(exitCode: 1, duration: .seconds(2)))
+        #expect(context.unseen == nil && context.progress == nil)
+        context.receive(.commandFinished(exitCode: 0, duration: .seconds(12)))
+        #expect(context.unseen == .commandFinished)
+        context.receive(.commandFinished(exitCode: 2, duration: .seconds(12)))
+        #expect(context.unseen == .commandFailed)
     }
 
     @Test @MainActor

@@ -79,6 +79,8 @@ public enum AppSettings {
     /// (OSC 52). It can hold passwords, so a read asks.
     public static let terminalClipboardRead = SettingKey("terminal.clipboardRead", default: TerminalAccess.ask, scope: .synced)
     public static let terminalClipboardWrite = SettingKey("terminal.clipboardWrite", default: TerminalAccess.allow, scope: .synced)
+    /// Links ⌘-clicked in a terminal that no browser opens; web pages just open.
+    public static let terminalOpensLinks = SettingKey("terminal.opensLinks", default: TerminalAccess.ask, scope: .synced)
 
     // MARK: Editor
 
@@ -132,7 +134,7 @@ public enum AppSettings {
         remembersRecent, recentLimit, remembersRecentCommands,
         connectionTimeout, reconnects, reconnectLimit, installsTerminfo, monitorInterval,
         serverRedaction,
-        terminalFontSize, terminalCopiesOnSelect, terminalClipboardRead, terminalClipboardWrite,
+        terminalFontSize, terminalCopiesOnSelect, terminalClipboardRead, terminalClipboardWrite, terminalOpensLinks,
         editorWrapsLines,
         remoteDesktopTouchMode, remoteDesktopGestureHintsShown,
         uuRemoteSignIns, uuRemoteRemovedDevices,

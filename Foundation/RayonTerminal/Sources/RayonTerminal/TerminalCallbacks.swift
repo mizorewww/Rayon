@@ -8,6 +8,7 @@ final class TerminalCallbacks: Sendable {
         var input: (@MainActor (String) -> Void)?
         var title: (@MainActor (String) -> Void)?
         var bell: (@MainActor () -> Void)?
+        var report: (@MainActor (TerminalReport) -> Void)?
         var clipboard: (@MainActor (TerminalClipboardQuestion) -> Void)?
         var resize: (@MainActor (CGSize) -> Void)?
         var size = CGSize(width: 80, height: 40)
@@ -25,6 +26,7 @@ final class TerminalCallbacks: Sendable {
     }
     func setTitle(_ callback: (@MainActor (String) -> Void)?) { state.withLock { $0.title = callback } }
     func setBell(_ callback: (@MainActor () -> Void)?) { state.withLock { $0.bell = callback } }
+    func setReport(_ callback: (@MainActor (TerminalReport) -> Void)?) { state.withLock { $0.report = callback } }
     func setClipboard(_ callback: (@MainActor (TerminalClipboardQuestion) -> Void)?) { state.withLock { $0.clipboard = callback } }
     func setResize(_ callback: (@MainActor (CGSize) -> Void)?) {
         state.withLock { $0.resize = callback }
@@ -59,6 +61,7 @@ final class TerminalCallbacks: Sendable {
 
     @MainActor func receiveTitle(_ value: String) { state.withLock { $0.title }?(value) }
     @MainActor func receiveBell() { state.withLock { $0.bell }?() }
+    @MainActor func receiveReport(_ value: TerminalReport) { state.withLock { $0.report }?(value) }
     /// Unanswered, a question is refused as it goes away.
     @MainActor func receiveClipboard(_ question: TerminalClipboardQuestion) { state.withLock { $0.clipboard }?(question) }
 }

@@ -221,7 +221,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .ssh: "ssh timeout connect wait host key known hosts fingerprint terminfo ghostty"
         case .uuRemote: "uu remote netease remote desktop device account qr login"
         case .monitor: "monitor refresh interval status"
-        case .terminalAccess: "clipboard pasteboard read write replace share remote osc52 programs allow ask never security permission"
+        case .terminalAccess: "clipboard pasteboard read write replace share remote osc52 programs links open url browser click allow ask never security permission"
         case .terminalClipboard: "copy on select selection clipboard pasteboard automatically"
         case .about: "version build license source github issues agreement"
         case .diagnostics: "diagnostics usage telemetry analytics crash reports privacy policy data sent anonymous"

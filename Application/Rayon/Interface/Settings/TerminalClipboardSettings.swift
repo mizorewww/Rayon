@@ -3,7 +3,7 @@
 //  Rayon
 //
 //  Settings › Mouse & Clipboard, above Ghostty's copy settings: what programs
-//  may do with the clipboard, and Rayon's own Copy on Select, since a touch
+//  may do with the clipboard and links, and Rayon's own Copy on Select, since a touch
 //  selection never passes through Ghostty's `copy-on-select`.
 //
 
@@ -14,6 +14,7 @@ import SwiftUI
 struct TerminalAccessSettings: View {
     @AppSetting(AppSettings.terminalClipboardWrite, title: "Replace the clipboard") private var write
     @AppSetting(AppSettings.terminalClipboardRead, title: "Read the clipboard") private var read
+    @AppSetting(AppSettings.terminalOpensLinks, title: "Open links to other apps") private var opensLinks
 
     var body: some View {
         picker($write) {
@@ -23,6 +24,10 @@ struct TerminalAccessSettings: View {
         picker($read) {
             Text("Read the clipboard")
             Text("It can hold passwords. Rayon shows what the program would get.")
+        }
+        picker($opensLinks) {
+            Text("Open links to other apps")
+            Text("When you ⌘-click a link that is not a web page, such as mailto: or vscode:.")
         }
     }
 
