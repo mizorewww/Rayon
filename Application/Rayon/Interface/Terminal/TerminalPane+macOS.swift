@@ -72,26 +72,32 @@
         }
 
         private func header(_ split: Split) -> some View {
-            HStack(spacing: RX.Space.s1) {
-                Image(systemName: ServerTool.terminal.systemImage)
-                    .font(.caption)
-                    .padding(.trailing, 2)
-                Text(title(namingServer: split.spansServers))
-                    .font(.subheadline)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: RX.Space.s2)
-                if split.isLast {
-                    let next = split.orientation.next
-                    button("Lay Out as \(next.title)", systemImage: next.systemImage) {
-                        TerminalManager.shared.setSplitOrientation(for: context.id, orientation: next)
+            // In a narrow pane the name stays readable: first the symbol goes,
+            // then the buttons go into a menu.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: RX.Space.s1) {
+                    Image(systemName: ServerTool.terminal.systemImage)
+                        .font(.caption)
+                        .padding(.trailing, 2)
+                    name(split)
+                    actions(split).labelStyle(HeaderButtonLabelStyle())
+                }
+                HStack(spacing: RX.Space.s1) {
+                    name(split)
+                    actions(split).labelStyle(HeaderButtonLabelStyle())
+                }
+                HStack(spacing: RX.Space.s1) {
+                    name(split)
+                    Menu { actions(split) } label: {
+                        Label("More", systemImage: "ellipsis")
+                            .labelStyle(HeaderButtonLabelStyle())
                     }
+                    .menuStyle(.button)
+                    .menuIndicator(.hidden)
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .help("More")
                 }
-                button("Show This Pane Only", systemImage: "arrow.up.left.and.arrow.down.right") {
-                    TerminalManager.shared.ungroupSession(context.id)
-                    show()
-                }
-                button("Close", systemImage: "xmark") { TerminalSessionActions.close(context) }
             }
             .foregroundStyle(foreground.opacity(isFocused ? 0.9 : 0.55))
             .padding(.leading, RX.Space.s3)
@@ -101,18 +107,48 @@
             .onTapGesture { show() }
         }
 
+        private func name(_ split: Split) -> some View {
+            Text(title(namingServer: split.spansServers))
+                .font(.subheadline)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                // As if each had the button only the last has, so that panes of
+                // one width look alike.
+                .frame(idealWidth: split.isLast ? 64 : 92, maxWidth: .infinity, alignment: .leading)
+        }
+
+        @ViewBuilder private func actions(_ split: Split) -> some View {
+            if split.isLast {
+                let next = split.orientation.next
+                button("Lay Out as \(next.title)", systemImage: next.systemImage) {
+                    TerminalManager.shared.setSplitOrientation(for: context.id, orientation: next)
+                }
+            }
+            button("Show This Pane Only", systemImage: "arrow.up.left.and.arrow.down.right") {
+                TerminalManager.shared.ungroupSession(context.id)
+                show()
+            }
+            button("Close", systemImage: "xmark") { TerminalSessionActions.close(context) }
+        }
+
         private func button(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
             Button {
                 withAnimation(.rxMove, action)
             } label: {
-                Image(systemName: systemImage)
+                Label(title, systemImage: systemImage)
+            }
+            .buttonStyle(.plain)
+            .help(title)
+        }
+
+        private struct HeaderButtonLabelStyle: LabelStyle {
+            func makeBody(configuration: Configuration) -> some View {
+                Label(configuration)
+                    .labelStyle(.iconOnly)
                     .font(.caption.weight(.medium))
                     .frame(width: 24, height: 22)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .help(title)
-            .accessibilityLabel(title)
         }
 
         /// Its title, with the server first when the split shows several.
