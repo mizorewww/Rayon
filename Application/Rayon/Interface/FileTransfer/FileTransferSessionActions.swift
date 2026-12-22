@@ -18,7 +18,7 @@ enum FileTransferSessionActions {
         }
         if context.isProgressRunning || unsaved {
             Indicator.confirm(
-                message: "Close the file transfer on \(context.machine.name)?",
+                message: "Close the file transfer on \(context.machine.nameInQuestions)?",
                 informative: unsaved
                     ? "Files open in the editor have changes that are not saved. They are lost if you close."
                     : "A transfer is still running and will be interrupted.",

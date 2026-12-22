@@ -237,6 +237,7 @@
 
     struct SessionRow: View {
         let title: String
+        let isTitleHidden: Bool
         let systemImage: String
         /// Tabs or files in the session, shown when more than one.
         var count = 1
@@ -246,7 +247,7 @@
                 Image(systemName: systemImage)
                     .foregroundStyle(.rxInkSecondary)
                     .frame(width: 22)
-                Text(title)
+                RedactableText(title, redacted: isTitleHidden)
                     .font(.body)
                     .foregroundStyle(.rxInk)
                     .lineLimit(1)

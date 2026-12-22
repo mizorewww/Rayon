@@ -223,7 +223,7 @@ enum EditorSessionActions {
         }
         guard workspace.hasUnsavedChanges else { return end() }
         Indicator.confirm(
-            message: "Close the editor on \(workspace.context.machine.name)?",
+            message: "Close the editor on \(workspace.context.machine.nameInQuestions)?",
             informative: "Some files have changes that are not saved. They are lost if you close the editor.",
             confirmTitle: "Discard Changes",
             destructive: true

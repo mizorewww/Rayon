@@ -104,9 +104,10 @@
             guard manager.sessionAlive(forContext: context.id), !context.machine.isUURemoteDevice else {
                 return perform()
             }
+            let host = context.hostName(shownBy: AppSettings.serverRedaction.value) ?? String(localized: "the server")
             Indicator.confirm(
                 message: "Close this terminal tab?",
-                informative: "Its session on \(context.displayName) ends.",
+                informative: "Its session on \(host) ends.",
                 confirmTitle: "Close Tab",
                 destructive: true,
                 skippable: true

@@ -14,6 +14,7 @@
     struct FileTransferView: View {
         @ObservedObject var context: FileTransferContext
         @StateObject private var browser: FileBrowser
+        @AppSetting(AppSettings.serverRedaction) private var redaction
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace
 
@@ -53,7 +54,7 @@
             .padding(.horizontal, RX.Space.s4)
             .padding(.bottom, RX.Space.s3)
             .background(RXBackdrop().ignoresSafeArea())
-            .navigationTitle(context.machine.name)
+            .navigationTitle(redaction == .all ? String(localized: ServerTool.files.title) : context.machine.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { actionsToolbar }
             .fileImporter(isPresented: $openFilePicker, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in

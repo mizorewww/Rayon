@@ -25,6 +25,14 @@
         init(_ context: TerminalContext) {
             self = context.remoteType == .machine ? .server(context.machine.id) : .command(context.tabGroupKey)
         }
+
+        /// Whether `redaction` hides its name: a Quick Connect's is an address.
+        func isNameHidden(by redaction: RDMachine.RedactedLevel) -> Bool {
+            switch self {
+            case .server: redaction == .all
+            case .command: redaction != .none
+            }
+        }
     }
 
     extension ServerTool {
@@ -210,6 +218,7 @@
         @ObservedObject var monitors = MonitorCenter.shared
         @ObservedObject var desktops = RemoteDesktopManager.shared
         @Environment(\.dismiss) private var dismiss
+        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
             VStack(spacing: 0) {
@@ -222,7 +231,7 @@
                     .environment(\.inServerWorkspace, true)
             }
             .background(RXBackdrop().ignoresSafeArea())
-            .navigationTitle(SessionDirectory.title(of: owner))
+            .navigationTitle(owner.isNameHidden(by: redaction) ? String(localized: "Server") : SessionDirectory.title(of: owner))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { navigation.appeared(owner) }
             .onDisappear { navigation.disappeared(owner) }
@@ -326,10 +335,12 @@
     /// A row for an owner in the sidebar or the Sessions list.
     struct SessionOwnerRow: View {
         let owner: SessionOwner
+        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
             SessionRow(
                 title: SessionDirectory.title(of: owner),
+                isTitleHidden: owner.isNameHidden(by: redaction),
                 systemImage: { if case .server = owner { "server.rack" } else { "terminal" } }(),
                 count: SessionDirectory.count(of: owner)
             )

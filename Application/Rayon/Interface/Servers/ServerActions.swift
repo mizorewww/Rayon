@@ -189,9 +189,14 @@ extension ServerTool {
     }
 }
 
-/// host, or host:port when the port is not 22.
 extension RDMachine {
+    /// host, or host:port when the port is not 22.
     var displayAddress: String {
         remotePort.isEmpty || remotePort == "22" ? remoteAddress : "\(remoteAddress):\(remotePort)"
+    }
+
+    /// What a question calls it: not by its name while names are hidden.
+    @MainActor var nameInQuestions: String {
+        AppSettings.serverRedaction.value == .all ? String(localized: "the server") : name
     }
 }

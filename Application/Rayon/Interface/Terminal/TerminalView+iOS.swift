@@ -24,6 +24,7 @@
         @State var interfaceToken = UUID()
 
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
+        @AppSetting(AppSettings.serverRedaction) private var redaction
         @ObservedObject var terminals = TerminalManager.shared
 
         @Environment(\.dismiss) private var dismiss
@@ -49,6 +50,12 @@
                 return found
             }
             return context
+        }
+
+        /// With its host's address only while addresses are shown.
+        private var title: String {
+            if redaction == .none { return focused.navigationTitle }
+            return focused.hostName(shownBy: redaction) ?? String(localized: "Terminal")
         }
 
         private var siblings: [TerminalContext] { focused.tabSiblings }
@@ -105,7 +112,7 @@
             }
             .animation(.rxMove, value: siblings.count > 1)
             .background(RXBackdrop().ignoresSafeArea())
-            .navigationTitle(focused.navigationTitle)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .focusedSceneValue(\.terminalCommands, commands)
@@ -471,7 +478,7 @@
                     Circle()
                         .fill(isFocused ? Color.rxAccent : Color.rxInkTertiary.opacity(0.4))
                         .frame(width: 7, height: 7)
-                    Text("Pane \(index + 1) · \(pane.navigationSubtitle.isEmpty ? pane.displayName : pane.navigationSubtitle)")
+                    Text("Pane \(index + 1) · \(pane.tabTitle)")
                         .font(.caption.weight(isFocused ? .semibold : .medium))
                         .foregroundStyle(isFocused ? Color.rxInk : Color.rxInkSecondary)
                         .lineLimit(1)
