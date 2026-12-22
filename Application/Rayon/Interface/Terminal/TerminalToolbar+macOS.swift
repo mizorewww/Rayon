@@ -28,7 +28,7 @@
 
         var body: some View {
             HStack(spacing: 6) {
-                if showsLoad, !context.closed, context.remoteType == .machine, let session = monitors.session(for: context.machine.id) {
+                if showsLoad, context.phase == .running, context.remoteType == .machine, let session = monitors.session(for: context.machine.id) {
                     ServerLoad(session: session)
                         .padding(.trailing, RX.Space.s1)
                 }
