@@ -146,7 +146,7 @@ struct SettingsView: View {
 
         private func rows(_ section: SettingsSection) -> some View {
             ForEach(section.pages, id: \.self) { page in
-                SettingsSidebarRow(title: page.title, icon: page.icon)
+                SettingsSidebarRow(title: page.title, icon: page.icon, tint: page.tint)
                     .equatable()
                     .tag(page.id)
             }
@@ -233,9 +233,21 @@ private struct SettingsEnvironmentHooks: View {
     private struct SettingsSidebarRow: View, Equatable {
         let title: String
         let icon: String
+        let tint: Color
 
         var body: some View {
-            Label(title, systemImage: icon)
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 20, height: 20)
+                    .background(tint.gradient, in: RoundedRectangle(cornerRadius: RX.Radius.sm, style: .continuous))
+                    // Text's symbol turns into two characters in Chinese,
+                    // which do not fit.
+                    .environment(\.locale, Locale(identifier: "en"))
+            }
         }
     }
 

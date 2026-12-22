@@ -72,6 +72,25 @@ enum SettingsPage: Hashable {
         }
     }
 
+    /// The color of the page's icon in the Mac's list, which tells the pages
+    /// apart at a glance.
+    var tint: Color {
+        switch self {
+        case .general, .about: .gray
+        case .connection: .blue
+        case let .terminalSubpage(subpage): SettingsPage.terminal(subpage.category).tint
+        case let .terminal(category):
+            switch category.id {
+            case "text": .teal
+            case "colors": .pink
+            case "cursor": .orange
+            case "window": .purple
+            case "input": .green
+            default: .gray
+            }
+        }
+    }
+
     /// Whether the page shows the live terminal preview.
     var previews: Bool {
         switch self {
