@@ -64,6 +64,11 @@ struct SettingsView: View {
             SettingsPage(id: navigation.selection) ?? .general
         }
 
+        /// Whether the page has a preview or a search field above its rows.
+        private var hasHeader: Bool {
+            search.isEmpty && (selected.previews || selected == .shortcuts)
+        }
+
         private var searchBinding: Binding<String> {
             pushed.isEmpty ? $search : $librarySearch
         }
@@ -126,9 +131,9 @@ struct SettingsView: View {
                         }
                         // Outside the page's identity, so its terminal outlives page switches.
                         .terminalPreview(isShown: search.isEmpty && selected.previews)
-                        // Rows scroll away under the preview there; beside no
-                        // list, the toolbar would always have its background.
-                        .toolbarBackgroundVisibility(search.isEmpty && selected.previews ? .hidden : .automatic, for: .windowToolbar)
+                        // Over anything but a list the toolbar would always
+                        // have its background; rows end below the header there.
+                        .toolbarBackgroundVisibility(hasHeader ? .hidden : .automatic, for: .windowToolbar)
                         .navigationTitle(search.isEmpty ? selected.title : String(localized: "Search"))
                         // On the page itself: what is pushed over it has the
                         // stack's own Back in their place.
