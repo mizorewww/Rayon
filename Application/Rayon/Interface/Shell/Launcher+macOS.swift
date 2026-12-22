@@ -318,6 +318,8 @@
                     }
                 }
                 .animation(.rxQuick, value: launcher)
+                // Another page was asked for with a shortcut.
+                .onChange(of: router.route) { if launcher != nil { router.closeLauncher() } }
         }
     }
 
