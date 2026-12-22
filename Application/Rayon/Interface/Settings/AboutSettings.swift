@@ -85,7 +85,7 @@ struct AboutSettings: View {
                         Text(title)
                             .foregroundStyle(Color.primary)
                         Text(detail)
-                            .font(.footnote)
+                            .font(.subheadline)
                             .foregroundStyle(Color.secondary)
                     }
                     Spacer()
