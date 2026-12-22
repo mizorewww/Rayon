@@ -119,7 +119,7 @@ struct SettingRow: View {
             ThemeSettingRows(label: label)
         } else if kind.isWide {
             VStack(alignment: .leading, spacing: 8) {
-                label
+                LabeledContent {} label: { label }
                 SettingControl(setting: setting, kind: kind)
             }
         } else if case .toggle = kind {
@@ -146,20 +146,19 @@ struct SettingRow: View {
         return text
     }
 
-    private var label: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Text(title)
-                ModifiedIndicator(key: setting.key)
-                if setting.deprecated != nil {
-                    Text("Deprecated", bundle: .module).font(.caption).foregroundStyle(.orange)
-                }
+    /// The form draws what comes after the title as an explanation.
+    @ViewBuilder private var label: some View {
+        HStack(spacing: 6) {
+            Text(title)
+            ModifiedIndicator(key: setting.key)
+            if setting.deprecated != nil {
+                Text("Deprecated", bundle: .module).font(.caption).foregroundStyle(.orange)
             }
-            let summary = SettingsLayout.summary(setting)
-            if !summary.isEmpty {
-                Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        }
+        let summary = SettingsLayout.summary(setting)
+        if !summary.isEmpty {
+            Text(summary).lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
