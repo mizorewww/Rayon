@@ -255,6 +255,9 @@ private struct SnippetTile: View {
                     #endif
                 }
             }
+            // With or without a line below the name, the commands of a row
+            // of cards start at one height.
+            .frame(minHeight: 34, alignment: .top)
             CodeBlock(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines), lineLimit: 4)
         }
         // As high as the highest card of its row.
