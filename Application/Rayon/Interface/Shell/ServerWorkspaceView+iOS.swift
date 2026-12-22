@@ -332,18 +332,21 @@
         }
     }
 
-    /// A row for an owner in the sidebar or the Sessions list.
+    /// A row for an owner in the sidebar or the Sessions list, with the number
+    /// of its sessions when more than one.
     struct SessionOwnerRow: View {
         let owner: SessionOwner
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
-            SessionRow(
-                title: SessionDirectory.title(of: owner),
-                isTitleHidden: owner.isNameHidden(by: redaction),
-                systemImage: { if case .server = owner { "server.rack" } else { "terminal" } }(),
-                count: SessionDirectory.count(of: owner)
-            )
+            let count = SessionDirectory.count(of: owner)
+            Label {
+                RedactableText(SessionDirectory.title(of: owner), redacted: owner.isNameHidden(by: redaction))
+                    .lineLimit(1)
+            } icon: {
+                Image(systemName: { if case .server = owner { "server.rack" } else { "terminal" } }())
+            }
+            .badge(count > 1 ? count : 0)
         }
     }
 

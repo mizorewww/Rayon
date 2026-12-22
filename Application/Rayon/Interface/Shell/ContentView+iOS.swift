@@ -235,32 +235,6 @@
         }
     }
 
-    struct SessionRow: View {
-        let title: String
-        let isTitleHidden: Bool
-        let systemImage: String
-        /// Tabs or files in the session, shown when more than one.
-        var count = 1
-
-        var body: some View {
-            HStack(spacing: RX.Space.s3) {
-                Image(systemName: systemImage)
-                    .foregroundStyle(.rxInkSecondary)
-                    .frame(width: 22)
-                RedactableText(title, redacted: isTitleHidden)
-                    .font(.body)
-                    .foregroundStyle(.rxInk)
-                    .lineLimit(1)
-                Spacer()
-                if count > 1 {
-                    Text("\(count)")
-                        .foregroundStyle(.rxInkSecondary)
-                        .monospacedDigit()
-                }
-            }
-        }
-    }
-
     /// More's Settings row, pushed by value.
     private struct SettingsRoute: Hashable {}
 
