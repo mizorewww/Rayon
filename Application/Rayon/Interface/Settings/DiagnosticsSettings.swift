@@ -14,6 +14,8 @@ import SwiftUI
 struct DiagnosticsSettings: View {
     @State private var showsReports = false
     @State private var showsPolicy = false
+    /// The names of its two ends take their part of it.
+    @ScaledMetric private var sliderWidth: CGFloat = 260
 
     private var telemetry: Telemetry {
         .shared
@@ -41,7 +43,7 @@ struct DiagnosticsSettings: View {
             }
             .labelsHidden()
             .accessibilityValue(level.title)
-            .frame(minWidth: 180, maxWidth: 260)
+            .frame(minWidth: 180, maxWidth: sliderWidth)
         } label: {
             Text(level.title)
             Text("\(level.summary) This setting applies to this device only.")
