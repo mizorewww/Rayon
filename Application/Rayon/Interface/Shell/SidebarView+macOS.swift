@@ -48,6 +48,8 @@
                 }
             }
             .listStyle(.sidebar)
+            // The Library below has rows of this size.
+            .environment(\.sidebarRowSize, .medium)
             .overlay {
                 if open.isEmpty {
                     Text("Nothing open. Press + to connect.")
@@ -209,7 +211,7 @@
                                     .foregroundStyle(.secondary)
                             }
                             .padding(.horizontal, 8)
-                            .frame(height: 26)
+                            .frame(height: 28)
                         }
                         .buttonStyle(SidebarButtonStyle(isSelected: router.route == place.route))
                     }
