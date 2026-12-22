@@ -260,6 +260,8 @@ public final class BatchSnippetExecContext: ObservableObject {
         let lease: SSHLease
         do {
             lease = try await SSHConnectionPool.shared.lease(for: remote)
+        } catch is CancellationError {
+            return String(localized: "Stopped", bundle: .module)
         } catch {
             return error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n")
         }

@@ -38,6 +38,8 @@ final class VNCSSHTunnel: Sendable {
             let lease: SSHLease
             do {
                 lease = try await SSHConnectionPool.shared.lease(for: machine)
+            } catch let error as CancellationError {
+                throw error
             } catch {
                 throw RemoteDesktopFailure(error.localizedDescription)
             }

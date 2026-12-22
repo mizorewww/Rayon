@@ -72,6 +72,75 @@ final class SSHConnectionPoolTests: XCTestCase {
         XCTAssertNotEqual(SSHConnectionPool.key(for: target), before)
     }
 
+    /// A server that takes connections and never speaks, and a machine that
+    /// signs in to it; `ended` counts the connections the client closed.
+    @MainActor
+    private func withSilentServer(
+        _ body: @MainActor (_ machine: RDMachine, _ accepted: @escaping () -> Int, _ ended: @escaping () -> Int) async throws -> Void
+    ) async throws {
+        let counts = OSAllocatedUnfairLock(initialState: (accepted: 0, ended: 0))
+        let server = try await ServerBootstrap(group: MultiThreadedEventLoopGroup.singleton)
+            .childChannelInitializer { channel in
+                counts.withLock { $0.accepted += 1 }
+                channel.closeFuture.whenComplete { _ in counts.withLock { $0.ended += 1 } }
+                return channel.eventLoop.makeSucceededVoidFuture()
+            }
+            .bind(host: "127.0.0.1", port: 0)
+            .get()
+        defer { server.close(promise: nil) }
+        let test = try TestStorage()
+        let store = test.store()
+        store.publishesWorkerSnapshot = true
+        defer { RayonStore.workerSnapshot.withLock { $0 = WorkerSnapshot() } }
+        let identity = RDIdentity(username: "nobody", password: "pw")
+        store.save(identity)
+        let machine = RDMachine(remoteAddress: "127.0.0.1", remotePort: "\(server.localAddress!.port!)", name: "silent", associatedIdentity: identity.id)
+        store.save(machine)
+        try await body(machine, { counts.withLock { $0.accepted } }, { counts.withLock { $0.ended } })
+    }
+
+    @MainActor
+    private func waitUntil(_ message: String, _ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !condition(), .now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(condition(), message)
+    }
+
+    /// Nobody waits for the connect once every lease on it is cancelled:
+    /// it ends, instead of holding the server until it times out.
+    @MainActor
+    func testCancellingEveryLeaseEndsTheConnecting() async throws {
+        try await withSilentServer { machine, accepted, ended in
+            let pool = SSHConnectionPool()
+            let leases = (0 ..< 2).map { _ in Task { try await pool.lease(for: machine) } }
+            try await waitUntil("no connection arrived") { accepted() == 1 }
+            leases[0].cancel()
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertEqual(ended(), 0, "one cancelled lease ended the connecting another waits for")
+            leases[1].cancel()
+            try await waitUntil("the connecting went on for nobody") { ended() == 1 }
+            for lease in leases {
+                do {
+                    _ = try await lease.value
+                    XCTFail("signed in to a server that never speaks")
+                } catch { XCTAssertTrue(error is CancellationError, "\(error)") }
+            }
+        }
+    }
+
+    /// Closing Files while it connects closes the connection too.
+    @MainActor
+    func testClosingFilesWhileItConnectsEndsTheConnecting() async throws {
+        try await withSilentServer { machine, accepted, ended in
+            let files = FileTransferContext(machine: machine)
+            try await waitUntil("no connection arrived") { accepted() == 1 }
+            files.shutdown()
+            try await waitUntil("the connection outlived the closed session") { ended() == 1 }
+            XCTAssertFalse(files.connected)
+            XCTAssertNil(files.failure)
+        }
+    }
+
     /// Leases taken while the first one connects share its outcome. One
     /// that failed was dropped by the first lease before the others had
     /// looked, and they connected (and asked about the host key) again.

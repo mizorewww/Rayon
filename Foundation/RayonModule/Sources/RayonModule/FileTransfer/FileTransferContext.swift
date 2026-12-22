@@ -175,6 +175,8 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     private func connect() async {
+        // Closed before its turn came.
+        guard !destroyedSession else { return }
         putInformation(String(localized: "Connecting...", bundle: .module))
         processConnection = true
         failure = nil
@@ -198,6 +200,12 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             endConnecting(String(localized: "Failed to setup file transfer protocol", bundle: .module))
             return
         }
+        // Closed while connecting: nobody would close what this opened.
+        guard !Task.isCancelled else {
+            await sftp.close()
+            lease.release()
+            return
+        }
         let replaced = (session.lease, session.sftp)
         session.lease = lease
         session.sftp = sftp
@@ -211,6 +219,8 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     private func endConnecting(_ reason: String) {
+        // One cancelled is one the person closed, which needs no reason.
+        guard !Task.isCancelled else { return }
         processShutdown()
         failure = reason
     }

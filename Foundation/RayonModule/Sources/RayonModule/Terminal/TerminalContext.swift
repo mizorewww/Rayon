@@ -219,7 +219,8 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
                 self?.putInformation(hint)
             }
         } catch {
-            putInformation(error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n"))
+            // A cancelled one was closed by the person.
+            if !Task.isCancelled { putInformation(error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n")) }
             return
         }
         defer { lease.release() }
