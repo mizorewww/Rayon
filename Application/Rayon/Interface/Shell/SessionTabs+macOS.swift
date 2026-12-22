@@ -78,6 +78,8 @@
                     }
                     .onChange(of: route, initial: true) { withAnimation(.rxMove) { reader.scrollTo(route) } }
                     .onChange(of: host.routes) { withAnimation(.rxMove) { reader.scrollTo(route) } }
+                    // The sidebar comes back, or the window gets narrower.
+                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { _ in reader.scrollTo(route) }
                 }
                 Button { router.newTerminal(on: host.owner) } label: {
                     Image(systemName: "plus")
