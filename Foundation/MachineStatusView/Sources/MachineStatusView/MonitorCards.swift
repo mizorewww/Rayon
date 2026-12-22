@@ -424,7 +424,7 @@ public struct ProcessesCard: View {
     }
 }
 
-/// Name, then owner and PID, which give way first when the card is narrow;
+/// Name, then owner and PID, which are left out when the card is narrow;
 /// CPU and memory in fixed columns, the sorted one in bold.
 struct ProcessRow: View {
     static let cpuWidth: CGFloat = 52
@@ -446,16 +446,18 @@ struct ProcessRow: View {
 
     var body: some View {
         HStack(spacing: RX.Space.s2) {
-            Text(process.command)
-                .font(.rxCode)
-                .foregroundStyle(.rxInk)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .layoutPriority(1)
-            Text(verbatim: process.user.isEmpty ? "\(process.pid)" : "\(process.user) · \(process.pid)")
-                .font(.rxAxis)
-                .foregroundStyle(.rxInkTertiary)
-                .lineLimit(1)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: RX.Space.s2) {
+                    // What a command needs at least beside them.
+                    command.frame(idealWidth: 120)
+                    Text(verbatim: process.user.isEmpty ? "\(process.pid)" : "\(process.user) · \(process.pid)")
+                        .font(.rxAxis)
+                        .foregroundStyle(.rxInkTertiary)
+                        .fixedSize()
+                }
+                command
+            }
+            .layoutPriority(1)
             Spacer(minLength: RX.Space.s2)
             value(cpu, emphasized: !byMemory)
                 .frame(width: Self.cpuWidth, alignment: .trailing)
@@ -466,6 +468,14 @@ struct ProcessRow: View {
         .accessibilityLabel(process.user.isEmpty
             ? Text("\(process.command), PID \(String(process.pid)), CPU \(cpu), memory \(memory)", bundle: .module)
             : Text("\(process.command), PID \(String(process.pid)), \(process.user), CPU \(cpu), memory \(memory)", bundle: .module))
+    }
+
+    private var command: some View {
+        Text(process.command)
+            .font(.rxCode)
+            .foregroundStyle(.rxInk)
+            .lineLimit(1)
+            .truncationMode(.tail)
     }
 
     func value(_ text: String, emphasized: Bool) -> some View {
