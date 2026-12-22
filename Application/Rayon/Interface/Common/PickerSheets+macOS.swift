@@ -36,7 +36,7 @@
             guard !searchText.isEmpty else { return all }
             let key = searchText.lowercased()
             return all.filter {
-                $0.displayName.lowercased().contains(key) || $0.navigationSubtitle.lowercased().contains(key)
+                $0.displayName.lowercased().contains(key) || $0.tabTitle.lowercased().contains(key)
             }
         }
 
@@ -59,9 +59,9 @@
                         Section(LocalizedStringResource("Open Terminals (section)", defaultValue: "Open Terminals", comment: "Header over the terminal tabs already open")) {
                             ForEach(openTabs) { tab in
                                 rowLabel(
-                                    title: tab.displayName,
-                                    detail: tab.navigationSubtitle,
-                                    redactTitle: tab.hostName(shownBy: redaction) == nil,
+                                    title: tab.tabTitle,
+                                    detail: tab.displayName,
+                                    redactDetail: tab.hostName(shownBy: redaction) == nil,
                                     systemImage: tab.closed ? "bolt.slash" : "terminal"
                                 )
                                 .tag(Choice.tab(tab.id))
