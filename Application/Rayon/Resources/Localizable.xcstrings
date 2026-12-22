@@ -6157,19 +6157,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接続中。%1$lld回目の試行、%2$@回で停止します。"
+            "value" : "接続中。%1$lld回目の試行、%2$@後に停止します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在连接。第 %1$lld 次尝试，%2$@ 次后停止。"
+            "value" : "正在连接。第 %1$lld 次尝试，%2$@后停止。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在連線。第 %1$lld 次嘗試，%2$@ 次後停止。"
+            "value" : "正在連線。第 %1$lld 次嘗試，%2$@後停止。"
           }
         }
       }
@@ -30507,19 +30507,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld秒後に再試行します。%2$lld回目の試行、%3$@回で停止します。"
+            "value" : "%1$lld秒後に再試行します。%2$lld回目の試行、%3$@後に停止します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 秒后重试。第 %2$lld 次尝试，%3$@ 次后停止。"
+            "value" : "%1$lld 秒后重试。第 %2$lld 次尝试，%3$@后停止。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 秒後重試。第 %2$lld 次嘗試，%3$@ 次後停止。"
+            "value" : "%1$lld 秒後重試。第 %2$lld 次嘗試，%3$@後停止。"
           }
         }
       }
