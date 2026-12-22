@@ -58,6 +58,7 @@ xcodebuild \
     -destination 'generic/platform=macOS' \
     -derivedDataPath "$DERIVED_DATA_PATH" \
     -skipPackagePluginValidation \
+    -onlyUsePackageVersionsFromResolvedFile \
     ARCHS='arm64 x86_64' \
     ONLY_ACTIVE_ARCH=NO \
     COMPILER_INDEX_STORE_ENABLE=NO \

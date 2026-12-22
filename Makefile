@@ -51,15 +51,18 @@ build-ios:
 		-configuration $(CONFIGURATION) \
 		-destination 'generic/platform=iOS Simulator' \
 		-derivedDataPath "$(DERIVED_DATA)" \
+		-onlyUsePackageVersionsFromResolvedFile \
 		COMPILER_INDEX_STORE_ENABLE=NO \
 		CODE_SIGN_IDENTITY=- \
 		build
 
+# With the versions in each Package.resolved, as the app is built: one that is
+# out of date fails, rather than have the tests run on others.
 test:
 	swift Workflow/Scripts/check-privacy-policy.swift Resources/Privacy
 	for package in $(TEST_PACKAGES); do \
 		echo "==> $$package"; \
-		swift test --package-path "$$package" || exit 1; \
+		swift test --package-path "$$package" --force-resolved-versions || exit 1; \
 	done
 
 # Not part of `test`: it needs bun and downloads wrangler and workerd.

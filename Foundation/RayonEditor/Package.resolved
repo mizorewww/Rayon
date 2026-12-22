@@ -1,4 +1,5 @@
 {
+  "originHash" : "83e784c1d340ae87d1271f94aecdf0370cf9a8c65f76440d6d50bd84dc3a332c",
   "pins" : [
     {
       "identity" : "codeeditlanguages",
@@ -109,5 +110,5 @@
       }
     }
   ],
-  "version" : 2
+  "version" : 3
 }

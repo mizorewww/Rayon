@@ -189,6 +189,7 @@ release_ios() {
     local ios_data="$DERIVED_DATA_PATH/iOS"
     if ! xcodebuild \
         -workspace "$ROOT_DIR/App.xcworkspace" \
+        -onlyUsePackageVersionsFromResolvedFile \
         -scheme Rayon \
         -configuration Release \
         -destination 'generic/platform=iOS' \
