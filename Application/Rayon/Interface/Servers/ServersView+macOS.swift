@@ -553,11 +553,17 @@
                 .customizationID("cpu")
 
                 TableColumn("Last used", value: \.lastConnection) { machine in
-                    Text(nearby[machine.id] == nil ? RXFormat.relative(machine.lastConnection) : "—")
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    Group {
+                        if nearby[machine.id] == nil {
+                            RXRelativeText(machine.lastConnection, unitsStyle: .abbreviated)
+                        } else {
+                            Text("—")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 }
-                .width(min: 48, ideal: 76, max: 110)
+                .width(min: 72, ideal: 80, max: 110)
                 .customizationID("lastUsed")
 
                 TableColumn("Tools") { machine in

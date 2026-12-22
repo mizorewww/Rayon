@@ -203,9 +203,26 @@ public enum RXFormat {
     }
 
     /// "2 min ago", "Yesterday" style relative dates; "Never" before 1971.
-    public static func relative(_ date: Date) -> String {
+    public static func relative(_ date: Date, unitsStyle: Date.RelativeFormatStyle.UnitsStyle = .wide) -> String {
         if date.timeIntervalSince1970 < 86400 * 365 { return String(localized: "Never", bundle: .module) }
         if abs(date.timeIntervalSinceNow) < 60 { return String(localized: "Now", bundle: .module) }
-        return date.formatted(.relative(presentation: .named, unitsStyle: .wide))
+        return date.formatted(.relative(presentation: .named, unitsStyle: unitsStyle))
+    }
+}
+
+/// `RXFormat.relative`, kept true while it is on screen.
+public struct RXRelativeText: View {
+    private let date: Date
+    private let unitsStyle: Date.RelativeFormatStyle.UnitsStyle
+
+    public init(_ date: Date, unitsStyle: Date.RelativeFormatStyle.UnitsStyle = .wide) {
+        self.date = date
+        self.unitsStyle = unitsStyle
+    }
+
+    public var body: some View {
+        TimelineView(.everyMinute) { _ in
+            Text(RXFormat.relative(date, unitsStyle: unitsStyle))
+        }
     }
 }

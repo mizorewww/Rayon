@@ -126,7 +126,7 @@
                     .lineLimit(1)
                     .help("The identity it signs in with was deleted. Choose another under Edit.")
             } else {
-                Text(RXFormat.relative(machine.lastConnection))
+                RXRelativeText(machine.lastConnection)
                     .font(.rxHelp)
                     .foregroundStyle(.rxInkTertiary)
                     .lineLimit(1)
