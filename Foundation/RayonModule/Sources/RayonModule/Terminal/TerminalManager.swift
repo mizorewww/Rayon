@@ -65,13 +65,8 @@ public final class TerminalManager: ObservableObject {
     @Published public var splitGroups: [SplitGroup] = []
     public var onAutoOpen: ((TerminalContext) -> Void)?
 
-    /// What the person may be waiting for in a terminal they left.
-    public enum Alert: Sendable {
-        case bell
-        case ended
-    }
-
-    public var onAlert: ((TerminalContext, Alert) -> Void)?
+    /// Tells of an event, with the program's own words when it sent some.
+    public var onEvent: ((TerminalContext, TerminalEvent, _ message: String?) -> Void)?
 
     /// Asks the person; a question dropped unanswered is refused.
     public var onClipboardQuestion: ((TerminalContext, TerminalClipboardQuestion) -> Void)?

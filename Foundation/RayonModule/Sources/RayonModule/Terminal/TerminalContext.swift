@@ -107,7 +107,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     func bellRang() {
         if !isShown, !hasUnseenBell { hasUnseenBell = true }
-        TerminalManager.shared.onAlert?(self, .bell)
+        TerminalManager.shared.onEvent?(self, .bell, nil)
     }
 
     @Published public var interfaceToken: UUID = .init()
@@ -250,7 +250,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             // Not one the person closed.
             let ended = !closed
             processShutdown(exitFromShell: true)
-            if ended { TerminalManager.shared.onAlert?(self, .ended) }
+            if ended { TerminalManager.shared.onEvent?(self, .connectionLost, nil) }
         }
         ssh.task = task
     }

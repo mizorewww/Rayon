@@ -82,7 +82,7 @@
 
         func applicationDidFinishLaunching(_: Notification) {
             SettingsEffects.start()
-            TerminalAlerts.shared.start()
+            TerminalAlertCenter.shared.start()
             installShortcutMonitor()
             installWindowPolicyObservers()
             MenubarTool.shared.restore()

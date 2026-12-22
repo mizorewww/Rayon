@@ -21,17 +21,24 @@ public enum AppSettings {
 
     /// Where the Mac lists the terminals of the host in front.
     public static let terminalTabPlacement = SettingKey("interface.terminalTabs", default: TerminalTabPlacement.sidebar, scope: .synced)
+    /// The sidebar's Library as a row of icons.
+    public static let libraryShowsIcons = SettingKey("interface.libraryShowsIcons", default: false, scope: .synced)
     /// How much of a split pane without the focus shows, from 0.3 to 1.
     public static let inactivePaneOpacity = SettingKey("interface.inactivePaneOpacity", default: 0.75, scope: .synced)
 
     // MARK: Notifications
 
-    /// What the Mac does when a terminal nobody is looking at rings its bell
-    /// or ends.
-    public static let alertsBadgeDock = SettingKey("alerts.badgesDock", default: true, scope: .synced)
-    public static let alertsPlaySound = SettingKey("alerts.playsSound", default: false, scope: .synced)
-    /// Each Mac asks for the permission itself.
-    public static let alertsNotify = SettingKey("alerts.notifies", default: false, scope: .deviceLocal)
+    /// What the Mac does about each event in a terminal nobody is looking at.
+    public static func alerts(for event: TerminalEvent) -> SettingKey<TerminalAlerts> {
+        let usual: TerminalAlerts = switch event {
+        case .bell, .commandFinished, .message: [.notification, .dockBadge]
+        case .commandFailed, .connectionLost: [.notification, .dockBadge, .sound]
+        }
+        return SettingKey("alerts.\(event.rawValue)", default: usual, scope: .synced)
+    }
+
+    /// One of the system's sounds by name; empty is the Mac's own alert sound.
+    public static let alertSound = SettingKey("alerts.sound", default: "", scope: .synced)
 
     // MARK: Sessions
 
@@ -51,6 +58,9 @@ public enum AppSettings {
 
     /// Seconds to wait for a server.
     public static let connectionTimeout = SettingKey("connection.timeout", default: 5, scope: .synced)
+    /// Try a dropped connection again, and for how long.
+    public static let reconnects = SettingKey("connection.reconnects", default: true, scope: .synced)
+    public static let reconnectLimit = SettingKey("connection.reconnectLimit", default: ReconnectLimit.oneMinute, scope: .synced)
     public static let installsTerminfo = SettingKey("connection.installsTerminfo", default: true, scope: .synced)
     /// Seconds between two reads of an open monitor.
     public static let monitorInterval = SettingKey("monitor.interval", default: 5, scope: .synced)
@@ -116,11 +126,11 @@ public enum AppSettings {
 
     public static let all: [any AnySettingKey] = [
         appearance, animatesHome,
-        terminalTabPlacement, inactivePaneOpacity,
-        alertsBadgeDock, alertsPlaySound, alertsNotify,
+        terminalTabPlacement, libraryShowsIcons, inactivePaneOpacity,
+        alertSound,
         showsSessionOnConnect, confirmsClosingSession,
         remembersRecent, recentLimit, remembersRecentCommands,
-        connectionTimeout, installsTerminfo, monitorInterval,
+        connectionTimeout, reconnects, reconnectLimit, installsTerminfo, monitorInterval,
         serverRedaction,
         terminalFontSize, terminalCopiesOnSelect, terminalClipboardRead, terminalClipboardWrite,
         editorWrapsLines,
@@ -129,7 +139,7 @@ public enum AppSettings {
         menuBarServers,
         syncEnabled, syncsServers, syncsIdentities, syncsSnippets, syncsPortForwards, syncsTerminalSettings, syncsAppSettings,
         telemetryLevel, telemetryNoticeShown,
-    ]
+    ] + TerminalEvent.allCases.map(alerts(for:))
 
     /// Through 3.2 one switch allowed both. Off meant never, and stays so.
     public static func carryOverClipboardSharing() {

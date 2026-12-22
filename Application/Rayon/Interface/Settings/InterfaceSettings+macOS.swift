@@ -113,33 +113,133 @@
         }
     }
 
+    /// A row for each event, a column for each way to tell of it.
     struct TerminalAlertSettings: View {
-        @AppSetting(AppSettings.alertsNotify, title: "Show a notification") private var notifies
-        @AppSetting(AppSettings.alertsBadgeDock, title: "Badge the Dock icon") private var badgesDock
-        @AppSetting(AppSettings.alertsPlaySound, title: "Play a sound") private var playsSound
+        private static let columns: [(title: LocalizedStringResource, alert: TerminalAlerts)] = [
+            ("Notification", .notification), ("Dock badge", .dockBadge), ("Sound", .sound),
+        ]
 
         var body: some View {
-            Toggle(isOn: $notifies) {
-                Text("Show a notification")
-                Text("Click it to go to the terminal.")
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                ForEach(Self.columns, id: \.alert) { column in
+                    Text(column.title)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(width: TerminalEventRow.columnWidth)
+                }
             }
-            .onChange(of: notifies) { _, isOn in
-                if isOn { askForPermission() }
+            .accessibilityHidden(true)
+            ForEach(TerminalEvent.allCases, id: \.self) { event in
+                TerminalEventRow(event: event, columns: Self.columns)
             }
-            Toggle(isOn: $badgesDock) {
-                Text("Badge the Dock icon")
-                Text("The number of terminals waiting for you.")
+        }
+    }
+
+    private struct TerminalEventRow: View {
+        static let columnWidth: CGFloat = 84
+
+        let event: TerminalEvent
+        let columns: [(title: LocalizedStringResource, alert: TerminalAlerts)]
+        @AppSetting private var alerts: TerminalAlerts
+
+        init(event: TerminalEvent, columns: [(title: LocalizedStringResource, alert: TerminalAlerts)]) {
+            self.event = event
+            self.columns = columns
+            _alerts = AppSetting(AppSettings.alerts(for: event), title: Self.title(of: event))
+        }
+
+        var body: some View {
+            LabeledContent {
+                HStack(spacing: 0) {
+                    ForEach(columns, id: \.alert) { column in
+                        Toggle(isOn: isOn(column.alert)) { Text(column.title) }
+                            .toggleStyle(.checkbox)
+                            .labelsHidden()
+                            .frame(width: Self.columnWidth)
+                            .accessibilityLabel(Text("\(Text(Self.title(of: event))): \(Text(column.title))"))
+                    }
+                }
+            } label: {
+                Text(Self.title(of: event))
+                Text(Self.explanation(of: event))
             }
-            Toggle("Play a sound", isOn: $playsSound)
+        }
+
+        private func isOn(_ alert: TerminalAlerts) -> Binding<Bool> {
+            Binding(get: { alerts.contains(alert) }, set: { isOn in
+                if isOn { alerts.insert(alert) } else { alerts.remove(alert) }
+            })
+        }
+
+        private static func title(of event: TerminalEvent) -> LocalizedStringResource {
+            switch event {
+            case .bell: "Bell"
+            case .commandFinished: "Command finished"
+            case .commandFailed: "Command failed"
+            case .message: "Message from a program"
+            case .connectionLost: "Connection lost"
+            }
+        }
+
+        private static func explanation(of event: TerminalEvent) -> LocalizedStringResource {
+            switch event {
+            case .bell: "A program rang the terminal's bell."
+            case .commandFinished: "One that ran for 10 seconds or longer."
+            case .commandFailed: "One that ran as long and ended with an error."
+            case .message: "Sent with OSC 9 or OSC 777."
+            case .connectionLost: "Rayon gave up reconnecting."
+            }
+        }
+    }
+
+    /// The sound alerts play, and whether macOS lets Rayon notify.
+    struct AlertDeliverySettings: View {
+        @AppSetting(AppSettings.alertSound, title: "Sound") private var sound
+        @State private var permission: UNAuthorizationStatus?
+        @Environment(\.controlActiveState) private var controlActiveState
+
+        var body: some View {
+            Picker("Sound", selection: $sound) {
+                Text("System Alert").tag("")
+                Divider()
+                ForEach(TerminalAlertCenter.sounds, id: \.self) { Text($0).tag($0) }
+            }
+            .onChange(of: sound) { TerminalAlertCenter.playSound() }
+            LabeledContent {
+                if permission == .notDetermined {
+                    Button("Allow…") { askForPermission() }
+                } else {
+                    Button("Open System Settings…") { openSystemSettings() }
+                }
+            } label: {
+                Text("Notifications from Rayon")
+                switch permission {
+                case .denied: Text("Turned off in System Settings.")
+                case .notDetermined: Text("macOS asks once whether to allow them.")
+                case nil: Text(verbatim: " ")
+                default: Text("Allowed in System Settings.")
+                }
+            }
+            // Back from System Settings, it may have changed.
+            .task(id: controlActiveState) { await readPermission() }
+        }
+
+        private func readPermission() async {
+            permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         }
 
         private func askForPermission() {
             Task {
-                let granted = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
-                guard granted != true else { return }
-                notifies = false
-                Indicator.error(String(localized: "macOS does not let Rayon show notifications. Allow them in System Settings › Notifications."))
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
+                await readPermission()
             }
+        }
+
+        private func openSystemSettings() {
+            let id = Bundle.main.bundleIdentifier ?? ""
+            guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(id)") else { return }
+            NSWorkspace.shared.open(url)
         }
     }
 #endif

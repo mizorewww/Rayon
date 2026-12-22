@@ -150,6 +150,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     case appearance
     case terminals
     case alerts
+    case alertDelivery
     case language
     case sessions
     case recent
@@ -176,7 +177,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         #else
             case .appearance, .terminals, .language, .sessions, .recent, .sync, .data: .general
         #endif
-        case .alerts: .notifications
+        case .alerts, .alertDelivery: .notifications
         case .ssh, .uuRemote, .monitor: .connection
         case .terminalAccess, .terminalClipboard: SettingsPage(id: "input") ?? .general
         case .about, .diagnostics, .acknowledgements: .about
@@ -187,7 +188,8 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         switch self {
         case .appearance: String(localized: "Appearance")
         case .terminals: String(localized: "Terminals")
-        case .alerts: String(localized: "Terminal Alerts")
+        case .alerts: String(localized: "Terminals You Are Not Looking At")
+        case .alertDelivery: String(localized: "Delivery")
         case .language: String(localized: "Language")
         case .sessions: String(localized: "Sessions")
         case .recent: String(localized: "Recent")
@@ -209,7 +211,8 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         switch self {
         case .appearance: "appearance dark light mode theme system effects animation background home glow gradient reduce motion"
         case .terminals: "terminal tabs sidebar strip above split panes inactive dim opacity layout"
-        case .alerts: "notifications bell alert dock badge sound ended finished background terminal"
+        case .alerts: "notifications bell alert dock badge sound ended finished failed command message connection lost background terminal"
+        case .alertDelivery: "notifications alert sound permission allow macos system settings"
         case .language: "language localization translation locale region restart english chinese japanese french spanish 简体中文 繁體中文 日本語 français español"
         case .sessions: "open sessions automatically ask before closing confirmation quit"
         case .recent: "recent servers history quick connect commands record remember"
@@ -230,7 +233,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     var footer: String? {
         #if os(macOS)
             if self == .alerts {
-                return String(localized: "When a terminal you are not looking at rings its bell or its session ends. The sidebar always marks it.")
+                return String(localized: "The sidebar always marks the terminal. Rayon hears of finished and failed commands only where the shell has Ghostty's integration.")
             }
         #else
             if self == .language {
@@ -246,7 +249,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         #if os(macOS)
             true
         #else
-            ![.uuRemote, .terminals, .alerts].contains(self)
+            ![.uuRemote, .terminals, .alerts, .alertDelivery].contains(self)
         #endif
     }
 
@@ -259,6 +262,12 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     @MainActor @ViewBuilder private var alertsRows: some View {
         #if os(macOS)
             TerminalAlertSettings()
+        #endif
+    }
+
+    @MainActor @ViewBuilder private var alertDeliveryRows: some View {
+        #if os(macOS)
+            AlertDeliverySettings()
         #endif
     }
 
@@ -278,6 +287,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .appearance: AppearanceSettings()
         case .terminals: terminalsRows
         case .alerts: alertsRows
+        case .alertDelivery: alertDeliveryRows
         case .language: LanguageSettings()
         case .sessions: SessionSettings()
         case .recent: RecentSettings()
