@@ -427,14 +427,6 @@ public actor SSHConnection {
         }
     }
 
-    /// A direct-tcpip channel read on demand, for protocols that pull.
-    public nonisolated func openByteStream(host: String, port: Int) async throws -> SSHByteStream {
-        try await openChannel(Self.directTCPIP(host: host, port: port)) { child in
-            try child.pipeline.syncOperations.addHandlers(SSHChannelByteCodec(), SSHByteStream.Reader())
-            child.setOption(ChannelOptions.autoRead, value: false).whenComplete { _ in }
-        } open: { SSHByteStream(channel: $0) }
-    }
-
     /// A session channel, for a shell or a command.
     nonisolated func openSession(timeout: Duration? = nil) async throws -> NIOAsyncChannel<SSHSessionEvent, ByteBuffer> {
         try await openChannel(.session, timeout: timeout) { child in

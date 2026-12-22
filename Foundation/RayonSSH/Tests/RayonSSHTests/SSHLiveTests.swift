@@ -688,29 +688,6 @@ final class SSHLiveTests: XCTestCase {
         await connection.close()
     }
 
-    /// The pull-based stream the VNC client reads: a burst of several MB
-    /// (a full frame) arrives whole, however it is chunked.
-    func testByteStreamCarriesAMultiMegabyteBurst() async throws {
-        let connection = try await connect([.password(password)])
-        let stream = try await connection.openByteStream(host: "127.0.0.1", port: 9000)
-        let burst = (0 ..< 12 * 1024 * 1024).map { UInt8(truncatingIfNeeded: $0 &* 7 &+ $0 >> 13) }
-        stream.send(ByteBuffer(bytes: burst))
-        var received = [UInt8]()
-        received.reserveCapacity(burst.count)
-        while received.count < burst.count {
-            let chunk = try await stream.receive(maximumLength: 64 * 1024)
-            XCTAssertLessThanOrEqual(chunk.readableBytes, 64 * 1024)
-            received += chunk.readableBytesView
-        }
-        XCTAssertEqual(received, burst)
-        stream.close()
-        do {
-            _ = try await stream.receive(maximumLength: 1)
-            XCTFail("a closed stream still reads")
-        } catch SSHError.disconnected {}
-        await connection.close()
-    }
-
     /// The terminal, files, commands and a tunnel share one connection.
     func testChannelsShareOneConnection() async throws {
         let connection = try await connect([.password(password)])
