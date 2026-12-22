@@ -146,7 +146,8 @@
 
                                     if listing.showsNearby {
                                         VStack(alignment: .leading, spacing: RX.Space.s2) {
-                                            HStack(spacing: RX.Space.s2) {
+                                            // The title ends with a space of its own.
+                                            HStack(spacing: 0) {
                                                 SectionTitle("Nearby")
                                                     .fixedSize()
                                                 NearbyStatus()
