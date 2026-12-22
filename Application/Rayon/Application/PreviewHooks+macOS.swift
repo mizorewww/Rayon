@@ -48,6 +48,15 @@
                 default: break
                 }
             }
+            // Text for the terminals opened above, in order, with "|" between two: "sleep 3; printf '\\a'|exit".
+            if let input = ProcessInfo.processInfo.environment["RAYON_PREVIEW_INPUT"]?.split(separator: "|", omittingEmptySubsequences: false) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    for (context, text) in zip(TerminalManager.shared.sessionContexts, input) where !text.isEmpty { context.insertBuffer(text + "\n") }
+                }
+            }
+            if let appearance = ProcessInfo.processInfo.environment["RAYON_PREVIEW_APPEARANCE"].flatMap(Appearance.init) {
+                AppSettings.appearance.set(appearance)
+            }
             if let categories = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS"]?.split(separator: ",").map(String.init) {
                 for (index, category) in categories.enumerated() {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1 + Double(index) * 2) {
@@ -81,9 +90,10 @@
             }
             if let page = ProcessInfo.processInfo.environment["RAYON_PREVIEW_ROUTE"] {
                 let routes: [String: Route] = [
-                    "servers": .servers, "desktops": .desktops, "home": .home, "dashboard": .dashboard,
+                    "servers": .servers, "desktops": .servers, "home": .home,
                     "identities": .identities, "snippets": .snippets, "forwards": .portForward,
                 ]
+                if page == "desktops" { ServersPageModel.shared.filter = .desktops }
                 if let route = routes[page] { AppRouter.shared.route = route }
             }
             if let path = ProcessInfo.processInfo.environment["RAYON_PREVIEW_UU_SESSION"] {

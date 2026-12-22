@@ -64,12 +64,10 @@
                 CommandItem("Command Palette…", .commandPalette)
                 Divider()
                 place("Home", .home, .showHome)
-                place("Dashboard", .dashboard)
                 place("Servers", .servers, .showServers)
                 place("Identities", .identities, .showIdentities)
                 place("Snippets", .snippets, .showSnippets)
                 place("Port Forward", .portForward, .showPortForward)
-                place("Remote Desktop", .desktops)
                 Divider()
             }
         }
@@ -106,7 +104,7 @@
             }
         }
 
-        private func place(_ title: LocalizedStringResource, _ route: Route, _ command: AppCommand? = nil) -> some View {
+        private func place(_ title: LocalizedStringResource, _ route: Route, _ command: AppCommand) -> some View {
             Button(title) { AppRouter.shared.route = route }
                 // ⌘1…⌘9 go to what is open, if anything is.
                 .shortcut(router.openHosts.isEmpty ? command : nil)

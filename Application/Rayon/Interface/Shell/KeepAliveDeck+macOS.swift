@@ -20,12 +20,10 @@
 
     enum DeckKey: Hashable {
         case home
-        case dashboard
         case servers
         case identities
         case snippets
         case portForward
-        case desktops
         case terminal
         case monitor(UUID)
         case transfer(UUID)
@@ -35,12 +33,10 @@
         init(_ route: Route) {
             switch route {
             case .home: self = .home
-            case .dashboard: self = .dashboard
             case .servers: self = .servers
             case .identities: self = .identities
             case .snippets: self = .snippets
             case .portForward: self = .portForward
-            case .desktops: self = .desktops
             case .terminal: self = .terminal
             case let .monitor(id): self = .monitor(id)
             case let .transfer(id): self = .transfer(id)
@@ -81,11 +77,10 @@
     @MainActor
     @Observable
     final class ShellDeckStore {
-        let servers = ServersPageModel()
+        let servers = ServersPageModel.shared
         let identities = IdentitiesPageModel()
         let snippets = SnippetsPageModel()
         let portForward = PortForwardPageModel()
-        let desktops = RemoteDesktopsPageModel()
         var terminal = TerminalPageModel()
         var sidebarVisibility: NavigationSplitViewVisibility = .all
         /// The width of the page, next to the sidebar.
@@ -488,8 +483,6 @@
             switch key {
             case .home:
                 HomeView()
-            case .dashboard:
-                DashboardView()
             case .servers:
                 ServersView(model: deckStore.servers, columns: serverColumns)
             case .identities:
@@ -498,8 +491,6 @@
                 SnippetsView(model: deckStore.snippets)
             case .portForward:
                 PortForwardView(model: deckStore.portForward)
-            case .desktops:
-                RemoteDesktopsView(model: deckStore.desktops)
             case .terminal:
                 TerminalDeckSlot(route: state.route, deckStore: deckStore)
             case let .transfer(id):

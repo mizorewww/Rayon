@@ -305,12 +305,12 @@
             switch role {
             case .leading:
                 switch route {
-                case .servers, .snippets: true
+                case .snippets: true
                 default: route.isSession
                 }
             case .trailing:
                 switch route {
-                case .home, .dashboard: false
+                case .home: false
                 default: true
                 }
             }

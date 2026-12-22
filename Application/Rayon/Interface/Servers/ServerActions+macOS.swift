@@ -51,6 +51,26 @@
         }
     }
 
+    extension TerminalManager {
+        /// The saved servers a terminal is open on.
+        var connectedMachines: Set<RDMachine.ID> {
+            Set(sessionContexts.lazy.filter { $0.remoteType == .machine && !$0.closed }.map(\.machine.id))
+        }
+    }
+
+    extension MonitorCenter {
+        var sessionsByMachine: [RDMachine.ID: MonitorSession] {
+            Dictionary(sessions.map { ($0.machine.id, $0) }, uniquingKeysWith: { first, _ in first })
+        }
+    }
+
+    extension RemoteDesktopManager {
+        /// The open session that Desktop would show: same server, same protocol.
+        func session(for machine: RDMachine) -> RemoteDesktopSession? {
+            sessions.first { $0.machine.id == machine.id && $0.protocolType == machine.remoteDesktopProtocol }
+        }
+    }
+
     /// Live figures of a server while its monitor is open.
     struct ServerLiveState {
         let cpu: Double?

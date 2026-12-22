@@ -12,6 +12,7 @@
             labelStyle(.iconOnly)
                 .menuStyle(.button)
                 .buttonStyle(.borderless)
+                .tint(.secondary)
                 .menuIndicator(.hidden)
                 .fixedSize()
         }

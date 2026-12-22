@@ -192,6 +192,14 @@ struct FolderHeader: View {
         FolderActions.canAcceptDrop(folder: folder)
     }
 
+    private var iconColor: Color {
+        #if os(macOS)
+            .rxInkSecondary
+        #else
+            folder?.isLinked == true ? .rxInkSecondary : .rxAccent
+        #endif
+    }
+
     var body: some View {
         HStack(spacing: RX.Space.s2) {
             #if os(iOS)
@@ -211,7 +219,7 @@ struct FolderHeader: View {
                 }
             #endif
             Image(systemName: folder?.isLinked == true ? "link" : "folder.fill")
-                .foregroundStyle(folder?.isLinked == true ? Color.rxInkSecondary : Color.rxAccent)
+                .foregroundStyle(iconColor)
                 .accessibilityHidden(true)
             Group {
                 if name.isEmpty {
@@ -241,6 +249,9 @@ struct FolderHeader: View {
                     .textCase(nil)
             }
             Spacer(minLength: RX.Space.s1)
+            #if os(macOS)
+                if folder?.isLinked == true { UUAccountButton() }
+            #endif
             if !name.isEmpty || !machines.isEmpty {
                 Menu {
                     FolderMenuItems(
@@ -297,6 +308,14 @@ struct UUFolderAccountBadge: View {
 
     var body: some View {
         let signedIn = account.isLoggedIn && folder == account.folder(store: store)
+        #if os(macOS)
+            if signedIn, let failure = account.refreshError {
+                Text(failure)
+                    .foregroundStyle(.rxDanger)
+                    .lineLimit(1)
+                    .help(failure)
+            }
+        #endif
         Text(signedIn ? (account.nickname.isEmpty ? String(localized: "Signed in") : account.nickname) : String(localized: "Signed out"))
             .foregroundStyle(signedIn ? Color.rxInkSecondary : Color.rxWarning)
             .lineLimit(1)

@@ -37,8 +37,6 @@
 
         @ViewBuilder private var library: some View {
             switch route {
-            case .servers:
-                ServersLeadingToolbar()
             case .snippets:
                 SnippetsLeadingToolbar(model: deckStore.snippets)
             default:
@@ -86,7 +84,7 @@
 
         var body: some View {
             switch route {
-            case .home, .dashboard:
+            case .home:
                 Color.clear.frame(width: 1, height: 1)
             case .servers:
                 ServersTrailingToolbar(model: deckStore.servers)
@@ -96,8 +94,6 @@
                 SnippetsTrailingToolbar(model: deckStore.snippets)
             case .portForward:
                 PortForwardTrailingToolbar(model: deckStore.portForward)
-            case .desktops:
-                RemoteDesktopsTrailingToolbar(model: deckStore.desktops)
             case let .terminal(id):
                 if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
                     TerminalTrailingToolbar(context: context, model: deckStore.terminal, showsLoad: deckStore.detailWidth > 760)

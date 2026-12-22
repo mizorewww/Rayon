@@ -153,7 +153,6 @@
             let running = forwards.container.count
             return [
                 Place(route: .home, title: "Home", systemImage: "house"),
-                Place(route: .dashboard, title: "Dashboard", systemImage: "square.grid.2x2"),
                 Place(route: .servers, title: "Servers", systemImage: "server.rack", detail: count(store.machineCount)),
                 Place(route: .identities, title: "Identities", systemImage: "person.badge.key", detail: count(store.identityCount)),
                 Place(route: .snippets, title: "Snippets", systemImage: "chevron.left.forwardslash.chevron.right", detail: count(store.snippetCount)),
@@ -161,7 +160,6 @@
                     route: .portForward, title: "Port Forward", systemImage: "arrow.left.arrow.right",
                     detail: running > 0 ? String(localized: "\(running) on") : count(store.portForwardCount)
                 ),
-                Place(route: .desktops, title: "Remote Desktop", systemImage: "display", detail: count(store.remoteDesktopCount)),
             ]
         }
 

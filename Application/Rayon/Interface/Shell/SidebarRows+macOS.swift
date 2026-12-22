@@ -536,7 +536,7 @@
         }
     }
 
-    private extension TerminalEvent {
+    extension TerminalEvent {
         /// Why a terminal waits to be looked at.
         var title: LocalizedStringKey {
             switch self {
