@@ -22,6 +22,7 @@ struct SettingsView: View {
         /// What is pushed over the page: Libraries, then a library.
         @State private var pushed = NavigationPath()
         @State private var librarySearch = ""
+        @FocusState private var isListFocused: Bool
     #endif
     @State private var search = ""
     #if os(iOS)
@@ -79,10 +80,17 @@ struct SettingsView: View {
                         navigation.go(id)
                     })) {
                         ForEach(SettingsPage.sections) { section in
-                            Section(section.title) { rows(section) }
+                            Section { rows(section) }
                         }
                     }
                     .listStyle(.sidebar)
+                    .focused($isListFocused)
+                    // A click would leave the focus here, and the selection
+                    // in the accent color. Reached with the keyboard, the
+                    // list keeps it, for the arrow keys.
+                    .onChange(of: isListFocused) { _, isFocused in
+                        if isFocused, NSApp.currentEvent?.type != .keyDown { isListFocused = false }
+                    }
                     .background(
                         SidebarOutlineReclickObserver {
                             guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
@@ -378,8 +386,9 @@ private struct SettingsPageView: View {
     var body: some View {
         switch page {
         case let .terminal(category):
-            TerminalSettingsPage(category, open: open) {
-                ForEach(page.groups) { SettingsGroupSection(group: $0) }
+            // Rayon's Copy on Select is the first of the terminal's rows about copying.
+            TerminalSettingsPage(category, open: open, rows: ["copy": AnyView(TerminalClipboardSettings())]) {
+                ForEach(page.groups.filter { $0 != .terminalClipboard }) { SettingsGroupSection(group: $0) }
             }
         case let .terminalSubpage(subpage):
             TerminalSettingsPage(subpage.category, subpage: subpage, open: open)

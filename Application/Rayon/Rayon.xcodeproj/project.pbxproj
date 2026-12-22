@@ -18,6 +18,7 @@
 		0ADA48FB160349357DE0DE10 /* HomeView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = B32D984E65F989A5003BC29D /* HomeView+macOS.swift */; };
 		0BAC8614302AC7BBAF348DA6 /* FileTransferView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C5A72EDFD1768CEE932329 /* FileTransferView+iOS.swift */; };
 		0CB29375DED902A66699BB07 /* RayonApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FF65F88613D8DEBFABCC991 /* RayonApp.swift */; };
+		0EE0B58ED0BF364B2C65031F /* CloudSyncSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BA73BDF576648CE0FB37C40 /* CloudSyncSettings.swift */; };
 		11F37129F22DCD299C26236F /* ServersView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 599B6104F9D67675A1DD1762 /* ServersView+macOS.swift */; };
 		12467DB3007A3F069A0695BF /* MoreMenu+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 375217688AC62A885D98F59C /* MoreMenu+macOS.swift */; };
 		126FF72D1892819D6034FD7A /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E247320B0E86BDCD94E59D /* ConnectionSettings.swift */; };
@@ -167,6 +168,7 @@
 		2560E619B2D2B265657F251A /* ServerPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerPicker.swift; sourceTree = "<group>"; };
 		275E4585E05149AE9946572B /* SettingsWindow+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsWindow+macOS.swift"; sourceTree = "<group>"; };
 		2B9EFB954F966FB77C726D59 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		2BA73BDF576648CE0FB37C40 /* CloudSyncSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncSettings.swift; sourceTree = "<group>"; };
 		2BBD8792EBA6CC5E700D64D7 /* PreviewSSH.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSSH.swift; sourceTree = "<group>"; };
 		2C7CD87B933BC6EB14E4AFC2 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		344160116EA4AF081CD63AF6 /* FileTable+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FileTable+macOS.swift"; sourceTree = "<group>"; };
@@ -319,6 +321,7 @@
 				92DD35551F8B3F531FAF2D1E /* AgreementView+iOS.swift */,
 				53E50AEF885D04AAD9EE1C60 /* BackupExportSheet.swift */,
 				0BA3806EA66511EBDA2FDF38 /* BundledDocumentView.swift */,
+				2BA73BDF576648CE0FB37C40 /* CloudSyncSettings.swift */,
 				C8E247320B0E86BDCD94E59D /* ConnectionSettings.swift */,
 				223A263F84AFBF12F7AC4E89 /* DataBackupSettings+iOS.swift */,
 				41317BAA331C5AF4D338C81B /* DataSettings+macOS.swift */,
@@ -790,6 +793,7 @@
 				73E547B0A6700070402BB0D5 /* BatchRunView.swift in Sources */,
 				57D4484469353BC6F0FADC21 /* Bench+macOS.swift in Sources */,
 				7D95F03DD1FF27BB65C36500 /* BundledDocumentView.swift in Sources */,
+				0EE0B58ED0BF364B2C65031F /* CloudSyncSettings.swift in Sources */,
 				126FF72D1892819D6034FD7A /* ConnectionSettings.swift in Sources */,
 				270027F48F064062933EE3E4 /* ContentView+iOS.swift in Sources */,
 				3FE03A70B4EF433EDFB54560 /* DashboardView+iOS.swift in Sources */,

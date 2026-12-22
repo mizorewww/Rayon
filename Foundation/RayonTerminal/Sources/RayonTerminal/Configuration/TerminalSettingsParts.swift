@@ -58,7 +58,8 @@ public struct TerminalSettingsSubpage: Identifiable, Hashable, Sendable {
 }
 
 /// One category's settings, or one of its subpages, as a form; `header`
-/// comes first, for the app's own rows. On the Mac `open` shows a subpage
+/// comes first, for the app's own groups, and `rows` go on top of the
+/// terminal's group with their id. On the Mac `open` shows a subpage
 /// from its row; on the iPhone and iPad the row is a `NavigationLink` to the
 /// subpage as its value. `terminalPreview(isShown:)` around it adds the
 /// preview.
@@ -66,23 +67,26 @@ public struct TerminalSettingsPage<Header: View>: View {
     private let category: TerminalSettingsCategory
     private let subpage: TerminalSettingsSubpage?
     private let open: (TerminalSettingsSubpage) -> Void
+    private let rows: [String: AnyView]
     private let header: Header
 
     public init(
         _ category: TerminalSettingsCategory,
         subpage: TerminalSettingsSubpage? = nil,
         open: @escaping (TerminalSettingsSubpage) -> Void = { _ in },
+        rows: [String: AnyView] = [:],
         @ViewBuilder header: () -> Header
     ) {
         self.category = category
         self.subpage = subpage
         self.open = open
+        self.rows = rows
         self.header = header()
     }
 
     public var body: some View {
         if let layout = category.layout {
-            CategoryPage(category: layout, subpage: subpage?.group, header: AnyView(header), open: open)
+            CategoryPage(category: layout, subpage: subpage?.group, header: AnyView(header), rows: rows, open: open)
         }
     }
 }

@@ -2,10 +2,9 @@
 //  SettingsGroup.swift
 //  Rayon
 //
-//  What Settings is made of: Rayon's own pages (General, Interface,
-//  Notifications, Connection, About), each a form of titled groups, and the terminal's categories and their
-//  subpages from RayonTerminal between them. Search finds a Rayon group by
-//  its words.
+//  What Settings is made of: Rayon's own pages, each a form of titled
+//  groups, and the terminal's categories and their subpages from
+//  RayonTerminal. Search finds a Rayon group by its words.
 //
 
 import RayonModule
@@ -18,6 +17,7 @@ enum SettingsPage: Hashable {
     case interface
     case notifications
     case connection
+    case sync
     case terminal(TerminalSettingsCategory)
     /// A group of a terminal category's settings, opened from its page.
     case terminalSubpage(TerminalSettingsSubpage)
@@ -30,6 +30,7 @@ enum SettingsPage: Hashable {
         case .interface: "interface"
         case .notifications: "notifications"
         case .connection: "connection"
+        case .sync: "sync"
         case let .terminal(category): category.id
         case let .terminalSubpage(subpage): subpage.id
         case .about: "about"
@@ -47,6 +48,7 @@ enum SettingsPage: Hashable {
         case "interface": self = .interface
         case "notifications": self = .notifications
         case "connection": self = .connection
+        case "sync": self = .sync
         case "about": self = .about
         default:
             if let subpage = TerminalSettingsSubpage(id: id) {
@@ -65,6 +67,7 @@ enum SettingsPage: Hashable {
         case .interface: String(localized: "Interface")
         case .notifications: String(localized: "Notifications")
         case .connection: String(localized: "Connection")
+        case .sync: String(localized: "Sync & Backup")
         case let .terminal(category): category.title
         case let .terminalSubpage(subpage): subpage.title
         case .about: String(localized: "About")
@@ -77,6 +80,7 @@ enum SettingsPage: Hashable {
         case .interface: "macwindow.on.rectangle"
         case .notifications: "bell.badge"
         case .connection: "network"
+        case .sync: "arrow.triangle.2.circlepath.icloud"
         case let .terminal(category): category.icon
         case let .terminalSubpage(subpage): subpage.category.icon
         case .about: "info.circle"
@@ -91,6 +95,7 @@ enum SettingsPage: Hashable {
         case .interface: .indigo
         case .notifications: .red
         case .connection: .blue
+        case .sync: .cyan
         case let .terminalSubpage(subpage): SettingsPage.terminal(subpage.category).tint
         case let .terminal(category):
             switch category.id {
@@ -113,12 +118,25 @@ enum SettingsPage: Hashable {
         }
     }
 
-    /// The list, in its titled sections: Rayon's pages, the terminal's, and App.
-    static let sections: [SettingsSection] = [
-        SettingsSection(title: "Rayon", pages: [.general, .interface, .notifications, .connection].filter { !$0.groups.isEmpty }),
-        SettingsSection(title: String(localized: "Terminal"), pages: TerminalSettingsCategory.all.map(SettingsPage.terminal)),
-        SettingsSection(title: String(localized: "App"), pages: [.about]),
-    ]
+    /// The list, by what the pages are for: the Mac tells the sections
+    /// apart by the space between them alone.
+    static let sections: [SettingsSection] = {
+        let terminal = TerminalSettingsCategory.all.map(SettingsPage.terminal)
+        #if os(macOS)
+            return [
+                SettingsSection(pages: [.general, .interface, .notifications]),
+                SettingsSection(pages: [.connection, .sync]),
+                SettingsSection(pages: terminal),
+                SettingsSection(pages: [.about]),
+            ]
+        #else
+            return [
+                SettingsSection(title: "Rayon", pages: [.general, .connection, .sync]),
+                SettingsSection(title: String(localized: "Terminal"), pages: terminal),
+                SettingsSection(title: String(localized: "App"), pages: [.about]),
+            ]
+        #endif
+    }()
 
     /// Every page, subpages after their category: what the benchmark visits.
     static var all: [SettingsPage] {
@@ -135,7 +153,7 @@ enum SettingsPage: Hashable {
 }
 
 struct SettingsSection: Identifiable {
-    let title: String
+    var title = ""
     let pages: [SettingsPage]
 
     /// Not its first page's id: the Mac's sidebar takes a section whose
@@ -148,7 +166,8 @@ struct SettingsSection: Identifiable {
 
 enum SettingsGroup: String, CaseIterable, Identifiable {
     case appearance
-    case terminals
+    case sidebar
+    case panes
     case alerts
     case alertDelivery
     case language
@@ -172,11 +191,13 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     var page: SettingsPage {
         switch self {
         #if os(macOS)
-            case .appearance, .terminals: .interface
-            case .language, .sessions, .recent, .sync, .data: .general
+            case .appearance: .interface
         #else
-            case .appearance, .terminals, .language, .sessions, .recent, .sync, .data: .general
+            case .appearance: .general
         #endif
+        case .sidebar, .panes: .interface
+        case .language, .sessions, .recent: .general
+        case .sync, .data: .sync
         case .alerts, .alertDelivery: .notifications
         case .ssh, .uuRemote, .monitor: .connection
         case .terminalAccess, .terminalClipboard: SettingsPage(id: "input") ?? .general
@@ -187,19 +208,20 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .appearance: String(localized: "Appearance")
-        case .terminals: String(localized: "Terminals")
+        case .sidebar: String(localized: "Sidebar")
+        case .panes: String(localized: "Panes")
         case .alerts: String(localized: "Terminals You Are Not Looking At")
         case .alertDelivery: String(localized: "Delivery")
         case .language: String(localized: "Language")
         case .sessions: String(localized: "Sessions")
         case .recent: String(localized: "Recent")
-        case .sync: String(localized: "iCloud Sync")
-        case .data: String(localized: "Data")
+        case .sync: String(localized: "iCloud")
+        case .data: String(localized: "Backup")
         case .ssh: String(localized: "SSH")
         case .uuRemote: String(localized: "NetEase UU Remote")
         case .monitor: String(localized: "Monitor")
-        case .terminalAccess: String(localized: "What Programs May Do")
-        case .terminalClipboard: String(localized: "Copy on Select")
+        case .terminalAccess: String(localized: "What Programs on a Server May Do")
+        case .terminalClipboard: String(localized: "Copy and Paste")
         case .about: String(localized: "Rayon")
         case .diagnostics: String(localized: "Diagnostics & Usage")
         case .acknowledgements: String(localized: "Acknowledgements")
@@ -210,21 +232,22 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .appearance: "appearance dark light mode theme system effects animation background home glow gradient reduce motion"
-        case .terminals: "terminal tabs sidebar strip above split panes inactive dim opacity layout"
+        case .sidebar: "terminal tabs sidebar strip above library list icons servers identities snippets port forwards layout"
+        case .panes: "split panes inactive dim opacity focus"
         case .alerts: "notifications bell alert dock badge sound ended finished failed command message connection lost background terminal"
         case .alertDelivery: "notifications alert sound permission allow macos system settings"
         case .language: "language localization translation locale region restart english chinese japanese french spanish 简体中文 繁體中文 日本語 français español"
         case .sessions: "open sessions automatically ask before closing confirmation quit"
         case .recent: "recent servers history quick connect commands record remember"
         case .sync: "icloud sync cloud servers identities snippets port forwards terminal settings credentials devices"
-        case .data: "data container files log diagnostics backup export import restore ssh config openssh archive"
+        case .data: "data backup export import restore ssh config openssh archive"
         case .ssh: "ssh timeout connect wait reconnect retry automatically dropped lost host key known hosts fingerprint terminfo ghostty"
         case .uuRemote: "uu remote netease remote desktop device account qr login"
         case .monitor: "monitor refresh interval status"
         case .terminalAccess: "clipboard pasteboard read write replace share remote osc52 programs allow ask never security permission"
         case .terminalClipboard: "copy on select selection clipboard pasteboard automatically"
         case .about: "version build license source github issues agreement"
-        case .diagnostics: "diagnostics usage telemetry analytics crash reports privacy policy data sent anonymous"
+        case .diagnostics: "diagnostics usage telemetry analytics crash reports privacy policy data sent anonymous log container files"
         case .acknowledgements: "acknowledgements credits libraries ghostty"
         }
     }
@@ -249,13 +272,19 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         #if os(macOS)
             true
         #else
-            ![.uuRemote, .terminals, .alerts, .alertDelivery].contains(self)
+            ![.uuRemote, .sidebar, .panes, .alerts, .alertDelivery].contains(self)
         #endif
     }
 
-    @MainActor @ViewBuilder private var terminalsRows: some View {
+    @MainActor @ViewBuilder private var sidebarRows: some View {
         #if os(macOS)
-            TerminalInterfaceSettings()
+            SidebarSettings()
+        #endif
+    }
+
+    @MainActor @ViewBuilder private var panesRows: some View {
+        #if os(macOS)
+            PaneSettings()
         #endif
     }
 
@@ -285,7 +314,8 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     @MainActor @ViewBuilder var rows: some View {
         switch self {
         case .appearance: AppearanceSettings()
-        case .terminals: terminalsRows
+        case .sidebar: sidebarRows
+        case .panes: panesRows
         case .alerts: alertsRows
         case .alertDelivery: alertDeliveryRows
         case .language: LanguageSettings()
@@ -299,7 +329,11 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .terminalAccess: TerminalAccessSettings()
         case .terminalClipboard: TerminalClipboardSettings()
         case .about: AboutSettings()
-        case .diagnostics: DiagnosticsSettings()
+        case .diagnostics:
+            DiagnosticsSettings()
+            #if os(iOS)
+                AppFilesSettings()
+            #endif
         case .acknowledgements: AcknowledgementSettings()
         }
     }

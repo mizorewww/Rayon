@@ -58,7 +58,7 @@ final class RayonUITests: XCTestCase {
 
     func testSettingsUseTheSharedLayout() {
         openSettings()
-        let expected = ["General", "Connection", "Text", "Colors", "Cursor", "Window",
+        let expected = ["General", "Connection", "Sync & Backup", "Text", "Colors", "Cursor", "Window",
                         "Mouse & Clipboard", "Keyboard", "Advanced", "About"]
         XCTAssertTrue(app.buttons["General"].firstMatch.waitForExistence(timeout: 5))
         for title in expected {

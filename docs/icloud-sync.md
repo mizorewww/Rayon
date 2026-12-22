@@ -38,7 +38,7 @@ saving a record type that Production lacks fails with "Cannot create new type
 field:
 
 1. Run a development build on a device signed in to iCloud, turn on
-   **Settings > General > Sync with iCloud** and let it sync once with
+   **Settings > Sync & Backup > Sync with iCloud** and let it sync once with
    something of every kind it syncs (a server, a folder, an identity, a
    snippet, a port forward; terminal and app settings go by themselves), so
    every record type and its fields (`record` and `secrets`, encrypted, and
@@ -89,7 +89,7 @@ Signing & Capabilities tab.
 When the iCloud account is signed out or another one signs in, sync pauses:
 Rayon forgets what the last account had seen and sends nothing, so one
 person's servers, passwords and keys never go to another's account unasked.
-**Settings > General** then says the account changed and offers **Sync with
+**Settings > Sync & Backup** then says the account changed and offers **Sync with
 This Account**, which merges this device's data with the new account's and
 sends it there; turning sync off keeps everything on the device only. The
 pause outlasts a relaunch.
