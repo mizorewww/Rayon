@@ -23,7 +23,8 @@
                         Button("Done", action: close)
                     }
                 }
-                .modalSheet(document.title, width: 580, height: 420)
+                // Wide enough for the lines of the license as it is written.
+                .modalSheet(document.title, width: 640, height: 460)
         }
     }
 
