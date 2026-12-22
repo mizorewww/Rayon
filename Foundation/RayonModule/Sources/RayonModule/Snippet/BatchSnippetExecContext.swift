@@ -59,7 +59,9 @@ public final class BatchSnippetExecContext: ObservableObject {
             for machine: RDMachine.ID
         ) -> Bool {
             guard !bytes.isEmpty else { return false }
-            var current = received[machine] ?? Data()
+            // Taken out, not copied: with the dictionary still holding it,
+            // every append would copy all of it.
+            var current = received.removeValue(forKey: machine) ?? Data()
             if normalizingNewlines {
                 var previous = lastByte[machine] ?? 0
                 current.reserveCapacity(min(current.count + bytes.count + 16, limit * 2))
