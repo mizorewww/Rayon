@@ -104,17 +104,6 @@
         }
     }
 
-    extension View {
-        @ViewBuilder
-        func rxToolbarButton() -> some View {
-            if #available(macOS 26.0, *) {
-                buttonStyle(.glass).tint(nil)
-            } else {
-                buttonStyle(.bordered).tint(nil)
-            }
-        }
-    }
-
     struct ToolbarAction: View {
         let title: LocalizedStringResource
         let systemImage: String
@@ -140,27 +129,22 @@
         }
 
         var body: some View {
-            let localizedTitle = String(localized: title)
             if primary {
                 Button(action: action) {
                     Label(title, systemImage: systemImage)
                         .labelStyle(.iconOnly)
+                        // As high as the groups beside it.
+                        .frame(height: 12)
                 }
                 .rxPrimaryAction()
                 .disabled(!isEnabled)
                 .help(help ?? title)
                 .accessibilityLabel(title)
-                .toolbarOverflowItem { NSMenuItem(verbatim: localizedTitle, systemImage: systemImage, isEnabled: isEnabled, run: action) }
+                .toolbarOverflowItem { NSMenuItem(verbatim: String(localized: title), systemImage: systemImage, isEnabled: isEnabled, run: action) }
             } else {
-                Button(action: action) {
-                    Label(title, systemImage: systemImage)
-                        .labelStyle(.iconOnly)
-                }
-                .rxToolbarButton()
-                .disabled(!isEnabled)
-                .help(help ?? title)
-                .accessibilityLabel(title)
-                .toolbarOverflowItem { NSMenuItem(verbatim: localizedTitle, systemImage: systemImage, isEnabled: isEnabled, run: action) }
+                ToolbarActionGroup(items: [
+                    ToolbarGroupItem(title, systemImage: systemImage, isEnabled: isEnabled, help: help, action: action),
+                ])
             }
         }
     }
