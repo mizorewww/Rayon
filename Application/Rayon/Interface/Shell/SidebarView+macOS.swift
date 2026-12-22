@@ -91,7 +91,10 @@
                 }
             }
             .toolbar {
-                ToolbarItem { NewSessionMenu() }
+                ToolbarItem {
+                    Button("New Session", systemImage: "plus") { router.show(.newSession) }
+                        .help("New Session (⌘N)")
+                }
             }
         }
 
@@ -291,33 +294,6 @@
             case .noAccount, .accountChanged, .failed: true
             case .off, .unavailable, .syncing, .idle: false
             }
-        }
-    }
-
-    // MARK: - New session
-
-    /// + at the top of the sidebar: a terminal to any server without leaving
-    /// the page in front.
-    private struct NewSessionMenu: View {
-        private var store: RayonStore { .shared }
-
-        var body: some View {
-            Menu("New Session", systemImage: "plus") {
-                Button("New Local Terminal", systemImage: "laptopcomputer") {
-                    AppRouter.shared.openLocalTerminal(another: true)
-                }
-                Button("Open Terminals…", systemImage: "square.grid.2x2") { AppRouter.shared.openTerminals() }
-                Button("New Server…", systemImage: "server.rack") { ServerActions.create() }
-                if !store.machines.isEmpty {
-                    Section("Servers") {
-                        ForEach(store.machines.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { machine in
-                            Button(machine.name) { AppRouter.shared.openTerminal(machine: machine.id, another: true) }
-                        }
-                    }
-                }
-            }
-            .menuIndicator(.hidden)
-            .help("New Session")
         }
     }
 

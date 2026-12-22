@@ -53,6 +53,8 @@
         /// The sheets over the main windows and Settings, at most one per
         /// window, asked for from anywhere: a menu, a context menu, a command.
         @Published private(set) var sheets: [WindowSheet] = []
+        /// The panel over a main window that starts a session.
+        @Published private(set) var launcher: (kind: Launcher, window: Int)?
         /// The page Settings shows, kept from one launch to the next.
         /// Settings follows this itself, so a change of page does not go
         /// through every view that watches the router.
@@ -307,7 +309,7 @@
             if let owner = owner(of: route) {
                 newTerminal(on: owner)
             } else {
-                openTerminals()
+                show(.newSession)
             }
         }
 
@@ -369,6 +371,23 @@
                 return
             }
             sheets.append(WindowSheet(window: window) { AnyView(content($0)) })
+        }
+
+        /// Shows a launcher over the main window in front; asked for again,
+        /// it goes away.
+        func show(_ kind: Launcher) {
+            guard !MainWindow.isShowingSheetOrModal else { return }
+            let main = NSApp.mainWindow.flatMap { MainWindow.ordinaryWindows.contains($0) ? $0 : nil }
+            guard let window = main ?? MainWindow.ordinaryWindows.first(where: \.isVisible) else { return }
+            if let launcher, launcher == (kind, window.windowNumber) { return closeLauncher() }
+            window.makeKeyAndOrderFront(nil)
+            launcher = (kind, window.windowNumber)
+        }
+
+        func closeLauncher() {
+            launcher = nil
+            // Its field had the keyboard.
+            terminalInFront?.setShown(true, focus: true)
         }
 
         /// The sheet `window` shows, if any.

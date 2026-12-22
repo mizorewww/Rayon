@@ -31,7 +31,11 @@
                 }
                     .keyboardShortcut(",", modifiers: .command)
             }
-            CommandGroup(after: .newItem) {
+            CommandGroup(replacing: .newItem) {
+                Button("New Session…", action: run { AppRouter.shared.show(.newSession) })
+                    .keyboardShortcut("n", modifiers: .command)
+                Button("New Window") { openWindow(id: RayonApp.mainWindow) }
+                    .keyboardShortcut("n", modifiers: [.command, .option])
                 Button("New Server…", action: run { ServerActions.create() })
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                 Button("New Terminal") { AppRouter.shared.newTerminal() }

@@ -40,8 +40,11 @@ struct RayonApp: App {
         Logger.app.infoFile("launched")
     }
 
+    /// Opens one with `openWindow(id:)`.
+    static let mainWindow = "main"
+
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.mainWindow) {
             RootView()
                 .environment(store)
                 .onChange(of: scenePhase) { _, phase in

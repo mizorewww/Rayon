@@ -120,6 +120,7 @@
 		CF32332F983AEDC29DD162DE /* Appearance+Apply.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8EF6F6A2D3A971B358CD88 /* Appearance+Apply.swift */; };
 		CFA6A5F671852D006E689C55 /* PortForwardView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E60EDE590AD0C28643352 /* PortForwardView+macOS.swift */; };
 		D001746A42CCB07D68A973D2 /* TerminalSessionActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23D3C8E150F61373705E80C /* TerminalSessionActions.swift */; };
+		D19C136F22204DD710FA652E /* Launcher+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89988628836A718A5CC47CCA /* Launcher+macOS.swift */; };
 		D52F3C99987D87F91063F030 /* RemoteDesktopPage+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 950037C40D23B72981F9865C /* RemoteDesktopPage+macOS.swift */; };
 		D57CB505CEDF1D2C81127551 /* UURemoteAccountSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A1EEEAF8462454AD8178DA6 /* UURemoteAccountSheet.swift */; };
 		D6A5895D45BFC1232402C351 /* EULA in Resources */ = {isa = PBXBuildFile; fileRef = 6E0AEFC07EC306232C10CCE4 /* EULA */; };
@@ -223,6 +224,7 @@
 		82B96530A2E5AA305FD18717 /* SessionTitle+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SessionTitle+macOS.swift"; sourceTree = "<group>"; };
 		8575E2A8C8271967EF241CC8 /* IdentityPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityPicker.swift; sourceTree = "<group>"; };
 		88CFA0115704680AA3974979 /* Rayon.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Rayon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		89988628836A718A5CC47CCA /* Launcher+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Launcher+macOS.swift"; sourceTree = "<group>"; };
 		8AC168CC35D31FB10C9445F1 /* IdentitiesView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IdentitiesView+iOS.swift"; sourceTree = "<group>"; };
 		8C33FB7EDEB1D6F9AAB710CA /* FocusedCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusedCommands.swift; sourceTree = "<group>"; };
 		8D5AB3947BA4F64ED7069244 /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
@@ -633,6 +635,7 @@
 				D39DB7FB8828DB64E12E7B66 /* ContentView+iOS.swift */,
 				A74446DD7FBBC1B70DDCF3CF /* DeckEntrance+macOS.swift */,
 				F4553D15F65E00E3D4BF0492 /* KeepAliveDeck+macOS.swift */,
+				89988628836A718A5CC47CCA /* Launcher+macOS.swift */,
 				68EF0B11EAAADAA8A5712883 /* MainView+macOS.swift */,
 				DEB68BCA67DCAE0F20F5EA19 /* PageScaffold+macOS.swift */,
 				54F8CE8B4D6D78C51C142EC9 /* RouteToolbars+macOS.swift */,
@@ -842,6 +845,7 @@
 				A3595AE475FE73E167BB2B81 /* InterfaceSettings+macOS.swift in Sources */,
 				F9BF26645FF2D4F1FADB3EFA /* KeepAliveDeck+macOS.swift in Sources */,
 				054F6183D87B0967A35F39A0 /* LanguageSettings.swift in Sources */,
+				D19C136F22204DD710FA652E /* Launcher+macOS.swift in Sources */,
 				4F382D7D4FCBA6A7C54DE3BC /* LibrariesView.swift in Sources */,
 				07A6406ADF2E5B14C18F0361 /* LicenseSheet+macOS.swift in Sources */,
 				55ACC9139C3F0FF4E6F46C28 /* LogView+iOS.swift in Sources */,

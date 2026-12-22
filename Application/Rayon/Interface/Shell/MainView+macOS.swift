@@ -25,6 +25,7 @@
             .tint(.rxAccent)
             .navigationTitle("Rayon")
             .toolbar(removing: .title)
+            .modifier(LauncherOverlay())
             .routerSheets()
             // A terminal's name is typed in its row.
             .onChange(of: deckStore.terminal.renaming) { _, renaming in
@@ -57,8 +58,8 @@
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { deckStore.detailWidth = $0 }
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
 
             if #available(macOS 26.0, *) {
                 base.toolbar {
@@ -122,14 +123,14 @@
 
     /// The window a view is in, published after AppKit has inserted the view.
     @MainActor
-    private final class WindowAnchor: ObservableObject {
+    final class WindowAnchor: ObservableObject {
         // Weak: the window holds this view, and so this anchor.
         weak var window: NSWindow? {
             willSet { objectWillChange.send() }
         }
     }
 
-    private struct WindowReader: NSViewRepresentable {
+    struct WindowReader: NSViewRepresentable {
         let anchor: WindowAnchor
 
         func makeNSView(context _: Context) -> Probe {
