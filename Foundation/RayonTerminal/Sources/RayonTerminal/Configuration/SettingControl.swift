@@ -106,7 +106,7 @@ struct SettingRow: View {
 
     @ViewBuilder private var row: some View {
         if case .shortcuts = kind {
-            // The list itself is the Keyboard page; a search result points there.
+            // The list has a page of its own; a search result points there.
             LabeledContent {
                 let count = settings.parsedShortcuts.filter(\.applies).count
                 Text("\(count) shortcuts", bundle: .module)

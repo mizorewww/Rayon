@@ -17,18 +17,6 @@ struct CategoryPage: View {
     }
 
     var body: some View {
-        #if os(macOS)
-            if subpage == nil, category.keys.contains("keybind") {
-                shortcutsPage
-            } else {
-                form(groups)
-            }
-        #else
-            form(groups)
-        #endif
-    }
-
-    private func form(_ groups: [SettingsLayout.Group]) -> some View {
         Form {
             header
             ForEach(groups) { group in
@@ -47,49 +35,6 @@ struct CategoryPage: View {
         }
         .settingsForm()
     }
-
-    #if os(macOS)
-        /// Renders non-table keyboard options (such as `macos-option-as-alt`)
-        /// in a single-pass header card above `KeybindingList`, avoiding the
-        /// nested `.scrollDisabled(true)` `Form` 2-pass height bounce and
-        /// duplicate `Restore Defaults…` footer button.
-        private var shortcutsPage: some View {
-            let extraSettings = groups
-                .filter { $0.keys != ["keybind"] }
-                .flatMap(\.keys)
-                .compactMap { SettingCatalog.shared.setting($0) }
-            return VStack(spacing: 0) {
-                if !extraSettings.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(extraSettings) { setting in
-                            HStack(alignment: .center, spacing: 12) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text(SettingsLayout.title(setting))
-                                        if TerminalSettings.shared.isSet(setting.key) {
-                                            ModifiedMark()
-                                        }
-                                    }
-                                    let summary = SettingsLayout.summary(setting)
-                                    if !summary.isEmpty {
-                                        Text(summary).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                                Spacer()
-                                SettingControl(setting: setting, kind: SettingControlKind(setting))
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .rxCardChrome(radius: RX.Radius.lg)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                }
-                KeybindingList(table: true, resetKeys: category.keys)
-            }
-        }
-    #endif
 }
 
 /// The rows that open a category's subpages, each marked while any of its
@@ -212,9 +157,9 @@ private struct GroupSection: View {
     var body: some View {
         let settings = keys.compactMap { SettingCatalog.shared.setting($0) }
         if keys == ["keybind"], query.isEmpty {
-            KeybindingList(query: "")
+            KeybindingList()
         } else if keys == ["keybind"] {
-            ShortcutSearchSection(groupTitle: group.title, query: query, openKeyboard: { openCategory?("keyboard") })
+            ShortcutSearchSection(groupTitle: group.title, query: query) { openCategory?(SettingsLayout.shortcutsCategory) }
         } else if !settings.isEmpty {
             Section {
                 ForEach(settings) { SettingRow(setting: $0, query: query) }
@@ -234,21 +179,20 @@ private struct GroupSection: View {
 private struct ShortcutSearchSection: View {
     let groupTitle: String
     let query: String
-    let openKeyboard: () -> Void
+    let openShortcuts: () -> Void
 
     var body: some View {
-        let matches = TerminalSettings.shared.parsedShortcuts.filter {
-            $0.applies && KeybindingNames.contains($0.searchText, every: query)
-        }
+        let query = ShortcutQuery(query)
+        let matches = TerminalSettings.shared.parsedShortcuts.filter { $0.answers(query) }
         Section {
             if matches.isEmpty, let setting = SettingCatalog.shared.setting("keybind") {
-                Button(action: openKeyboard) {
-                    SettingRow(setting: setting, query: query)
+                Button(action: openShortcuts) {
+                    SettingRow(setting: setting, query: self.query)
                 }
                 .buttonStyle(.plain)
             } else {
                 ForEach(matches.prefix(8), id: \.index) { entry in
-                    Button(action: openKeyboard) {
+                    Button(action: openShortcuts) {
                         HStack {
                             Text(KeybindingNames.summary(entry.binding))
                                 .foregroundStyle(Color.primary)
@@ -289,9 +233,8 @@ struct SearchResults: View {
 
     /// Whether a shortcut in use answers `query` by its keys or its action.
     static func shortcutsMatch(_ query: String) -> Bool {
-        TerminalSettings.shared.parsedShortcuts.contains { entry in
-            entry.applies && KeybindingNames.contains(entry.searchText, every: query)
-        }
+        let query = ShortcutQuery(query)
+        return TerminalSettings.shared.parsedShortcuts.contains { $0.answers(query) }
     }
 
     /// The groups with a match, under their categories, using pre-indexed
