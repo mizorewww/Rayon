@@ -319,7 +319,7 @@
 
         private var tint: Color {
             switch progress.state {
-            case .running: .secondary
+            case .running: .rxAccent
             case .paused: .orange
             case .failed: .red
             }
