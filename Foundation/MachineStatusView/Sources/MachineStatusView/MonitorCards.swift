@@ -65,7 +65,7 @@ public struct ProcessorCard: View {
                         Text("Summary", bundle: .module).tag(false)
                         Text("Cores", bundle: .module).tag(true)
                     }
-                    .pickerStyle(.segmented)
+                    .rxSegmentedPicker()
                     .labelsHidden()
                     .fixedSize()
                 }
@@ -145,7 +145,7 @@ public struct MemoryCard: View {
                     Text("RAM", bundle: .module).tag(false)
                     Text("Swap", bundle: .module).tag(true)
                 }
-                .pickerStyle(.segmented)
+                .rxSegmentedPicker()
                 .labelsHidden()
                 .fixedSize()
             }
@@ -395,7 +395,7 @@ public struct ProcessesCard: View {
                     Text("CPU", bundle: .module).tag(false)
                     Text("Memory", bundle: .module).tag(true)
                 }
-                .pickerStyle(.segmented)
+                .rxSegmentedPicker()
                 .labelsHidden()
                 .fixedSize()
             }

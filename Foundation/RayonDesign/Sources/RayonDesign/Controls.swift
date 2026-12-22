@@ -2,7 +2,7 @@
 //  Controls.swift
 //  RayonDesign
 //
-//  Primary toolbar button helpers.
+//  The primary action of a view, and segmented controls.
 //
 
 import SwiftUI
@@ -21,4 +21,13 @@ public extension View {
         }
     }
 
+    /// A segmented picker. The chosen segment is a selection, not an action:
+    /// on the Mac it is gray, as a chosen row is.
+    func rxSegmentedPicker() -> some View {
+        #if os(macOS)
+            pickerStyle(.segmented).tint(.rxSegmentSelected)
+        #else
+            pickerStyle(.segmented)
+        #endif
+    }
 }

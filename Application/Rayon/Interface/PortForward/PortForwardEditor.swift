@@ -60,7 +60,7 @@ struct PortForwardEditor: View {
                     Text("Remote (-R)").tag(RDPortForward.ForwardOrientation.listenRemote)
                     Text("SOCKS5 (-D)").tag(RDPortForward.ForwardOrientation.dynamicSOCKS)
                 }
-                .pickerStyle(.segmented)
+                .rxSegmentedPicker()
                 FormField("Bind port", text: $bindPort, prompt: Text(verbatim: orientation == .dynamicSOCKS ? "1080" : "5433"), code: true)
                 Picker("Forward through", selection: $machine) {
                     Text("Choose a server").tag(RDMachine.ID?.none)

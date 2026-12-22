@@ -1,6 +1,7 @@
 #if os(macOS)
     import AppKit
 #endif
+import RayonDesign
 import SwiftUI
 
 /// The control a setting gets, from its catalog entry: one table instead of
@@ -307,7 +308,7 @@ struct SettingControl: View {
         }
         .labelsHidden()
         if options.count <= 3, options.allSatisfy({ $0.name.count <= 10 }), options.contains(where: { $0.value == value }) {
-            picker.pickerStyle(.segmented).fixedSize()
+            picker.rxSegmentedPicker().fixedSize()
         } else {
             picker.pickerStyle(.menu).fixedSize()
         }
@@ -483,7 +484,7 @@ private struct LengthEditor: View {
                 Text(verbatim: "%").tag(true)
             }
             .labelsHidden()
-            .pickerStyle(.segmented)
+            .rxSegmentedPicker()
             .fixedSize()
         }
     }

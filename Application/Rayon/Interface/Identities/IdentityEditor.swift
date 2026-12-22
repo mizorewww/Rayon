@@ -9,6 +9,7 @@
 //  confirms. An existing identity can deploy its public key (ssh-copy-id).
 //
 
+import RayonDesign
 import RayonModule
 import SwiftUI
 import UniformTypeIdentifiers
@@ -72,7 +73,7 @@ struct IdentityEditor: View {
                         Text("SSH Agent").tag(IdentityDraft.Method.sshAgent)
                     }
                 }
-                .pickerStyle(.segmented)
+                .rxSegmentedPicker()
             } footer: {
                 if draft.method == .sshAgent {
                     #if os(macOS)

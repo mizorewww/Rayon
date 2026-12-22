@@ -131,10 +131,9 @@
                         .tag(ServersDisplayMode.icons)
                 }
             }
-            .pickerStyle(.segmented)
+            .rxSegmentedPicker()
             .labelsHidden()
             .fixedSize(horizontal: false, vertical: true)
-            .tint(.rxSegmentSelected)
             .frame(height: RX.controlHeight)
         }
     }
@@ -618,7 +617,6 @@
                 }
             }
             .rxTableCard()
-            .alternatingRowBackgrounds(.disabled)
             .contextMenu(forSelectionType: RDMachine.ID.self) { chosen in
                 if chosen.isEmpty {
                     ServersBackgroundContextMenu(

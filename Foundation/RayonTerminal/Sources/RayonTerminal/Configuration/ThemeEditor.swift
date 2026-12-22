@@ -1,4 +1,5 @@
 import GhosttyTheme
+import RayonDesign
 import SwiftUI
 
 extension TerminalSettings {
@@ -313,7 +314,7 @@ struct PaletteEditor: View {
                 Text("Palette range", bundle: .module)
             }
             .labelsHidden()
-            .pickerStyle(.segmented)
+            .rxSegmentedPicker()
 
             if paletteGroup == .basic {
                 LazyVGrid(columns: Self.baseColumns, alignment: .leading, spacing: 6) {

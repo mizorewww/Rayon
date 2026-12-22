@@ -95,7 +95,7 @@
                 Text("Terminal tabs")
                 Text("With the sidebar hidden, they are always above the terminal.")
             }
-            .pickerStyle(.segmented)
+            .rxSegmentedPicker()
             Picker(selection: $libraryShowsIcons) {
                 Text("List").tag(false)
                 Text("Icons").tag(true)
@@ -103,7 +103,7 @@
                 Text("Library")
                 Text("Servers, identities, snippets and port forwards.")
             }
-            .pickerStyle(.segmented)
+            .rxSegmentedPicker()
         }
     }
 

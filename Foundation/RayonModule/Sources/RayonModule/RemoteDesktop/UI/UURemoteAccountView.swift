@@ -211,7 +211,7 @@ public struct UURemoteAccountView: View {
             Picker(.init("Sign in with", bundle: .module), selection: $loginMode) {
                 ForEach(LoginMode.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            .pickerStyle(.segmented)
+            .rxSegmentedPicker()
             .labelsHidden()
             switch loginMode {
             case .qr: qrFields
