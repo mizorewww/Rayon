@@ -108,13 +108,11 @@ public struct FactsRow: View {
         public var id: String { label.key }
         let label: LocalizedStringResource
         let value: String
-        let monospaced: Bool
         let redacted: Bool
 
-        public init(_ label: LocalizedStringResource, value: String, monospaced: Bool = false, redacted: Bool = false) {
+        public init(_ label: LocalizedStringResource, value: String, redacted: Bool = false) {
             self.label = label
             self.value = value
-            self.monospaced = monospaced
             self.redacted = redacted
         }
     }
@@ -130,7 +128,7 @@ public struct FactsRow: View {
                 VStack(alignment: .leading, spacing: RX.Space.s1) {
                     CapsLabel(fact.label)
                     RedactableText(fact.value, redacted: fact.redacted)
-                        .font(fact.monospaced ? .rxCode.weight(.medium) : .rxMetricMD)
+                        .font(.rxMetricMD)
                         .foregroundStyle(.rxInk)
                         .lineLimit(1)
                         .truncationMode(.middle)

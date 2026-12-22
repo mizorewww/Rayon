@@ -78,7 +78,7 @@ public struct MonitorFacts: View {
             .init(.init("Hostname", bundle: .module), value: system.hostname.isEmpty ? "—" : system.hostname),
             .init(.init("OS", bundle: .module), value: system.releaseName.isEmpty ? "—" : system.releaseName),
             .init(.init("Uptime", bundle: .module), value: RXFormat.duration(system.uptimeSec)),
-            .init(.init("Address", bundle: .module), value: session.machine.remoteAddress, monospaced: true, redacted: redactAddress),
+            .init(.init("Address", bundle: .module), value: session.machine.remoteAddress, redacted: redactAddress),
         ])
     }
 }
