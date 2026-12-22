@@ -134,8 +134,7 @@
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize(horizontal: false, vertical: true)
-            // The chosen segment is a selection, not an action.
-            .tint(Color(nsColor: .unemphasizedSelectedContentBackgroundColor))
+            .tint(.rxSegmentSelected)
             .frame(height: RX.controlHeight)
         }
     }
@@ -186,7 +185,7 @@
 
             VStack(spacing: RX.Space.s3) {
                 if hasNone, searchText.isEmpty, filter != .all || snapshot.folders.isEmpty {
-                    NoServersCard(filter: filter)
+                    NoServersCard(filter: filter, isAlone: listing.isEmpty)
                         .contextMenu {
                             ServersBackgroundContextMenu(importSSHConfig: importSSHConfig)
                         }
@@ -262,27 +261,73 @@
         var isEmpty: Bool { groups.isEmpty && !showsSignIn && !showsNearby }
     }
 
+    /// Fills the page when it has nothing else, else takes one row above the
+    /// groups that are there.
     private struct NoServersCard: View {
         let filter: ServersFilter
+        let isAlone: Bool
 
         var body: some View {
-            ContentUnavailableView {
-                switch filter {
-                case .all: Label("No servers yet", systemImage: "server.rack")
-                case .ssh: Label("No SSH servers", systemImage: "terminal")
-                case .desktops: Label("No remote desktops", systemImage: "display")
+            if isAlone {
+                ContentUnavailableView {
+                    Label(title, systemImage: systemImage)
+                } description: {
+                    Text(advice)
+                } actions: {
+                    newServerButton
                 }
-            } description: {
-                if filter == .desktops {
-                    Text("Choose VNC or UU Remote under Remote Desktop when you edit a server.")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .rxCardChrome(radius: RX.Radius.lg)
+            } else {
+                HStack(spacing: RX.Space.s3) {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 20))
+                        .foregroundStyle(.rxInkSecondary)
+                        .frame(width: 26)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.rxBodyStrong)
+                            .foregroundStyle(.rxInk)
+                        Text(advice)
+                            .font(.rxHelp)
+                            .foregroundStyle(.rxInkSecondary)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: RX.Space.s2)
+                    newServerButton
                 }
-            } actions: {
-                Button("New Server") { ServerActions.create() }
-                    .buttonStyle(.borderedProminent)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 60)
+                .rxCardChrome(radius: RX.Radius.lg)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 190)
-            .rxCardChrome(radius: RX.Radius.lg)
+        }
+
+        private var newServerButton: some View {
+            Button("New Server") { ServerActions.create() }
+                .buttonStyle(.borderedProminent)
+        }
+
+        private var title: LocalizedStringResource {
+            switch filter {
+            case .all: "No servers yet"
+            case .ssh: "No SSH servers"
+            case .desktops: "No remote desktops"
+            }
+        }
+
+        private var systemImage: String {
+            switch filter {
+            case .all: "server.rack"
+            case .ssh: "terminal"
+            case .desktops: "display"
+            }
+        }
+
+        private var advice: LocalizedStringResource {
+            filter == .desktops
+                ? "Choose VNC or UU Remote under Remote Desktop when you edit a server."
+                : "Saved servers keep their address, port and identity, and open a terminal, files or a monitor."
         }
     }
 
@@ -353,6 +398,8 @@
             .fixedSize()
             .padding(.horizontal, 4)
             .frame(height: 30)
+            // A borderless menu draws its label in the tint.
+            .tint(.rxInk)
             .modifier(ToolbarGroupChrome())
             .help("Make a folder, or fill one from a UU Remote account")
             .accessibilityLabel("New Folder")
@@ -391,6 +438,8 @@
             .fixedSize()
             .padding(.horizontal, 4)
             .frame(height: 30)
+            // A borderless menu draws its label in the tint.
+            .tint(.rxInk)
             .modifier(ToolbarGroupChrome())
             .help(redaction.tooltip)
             .accessibilityLabel("Privacy")
@@ -463,7 +512,7 @@
                         redaction: redaction
                     )
                 }
-                .width(min: 62, ideal: 86)
+                .width(min: 62, ideal: 108)
                 .customizationID("name")
 
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
@@ -474,7 +523,7 @@
                         redaction: redaction
                     )
                 }
-                .width(min: 72, ideal: 94)
+                .width(min: 90, ideal: 138)
                 .customizationID("address")
 
                 TableColumn("Identity") { machine in
@@ -487,7 +536,7 @@
                             .lineLimit(1)
                     }
                 }
-                .width(min: 46, ideal: 56, max: 116)
+                .width(min: 46, ideal: 60, max: 116)
                 .customizationID("identity")
 
                 TableColumn("CPU") { machine in
@@ -501,7 +550,7 @@
                         }
                     }
                 }
-                .width(min: 34, ideal: 38, max: 50)
+                .width(min: 34, ideal: 34, max: 44)
                 .customizationID("cpu")
 
                 TableColumn("Last used", value: \.lastConnection) { machine in
@@ -509,7 +558,7 @@
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                .width(min: 48, ideal: 62, max: 110)
+                .width(min: 48, ideal: 76, max: 110)
                 .customizationID("lastUsed")
 
                 TableColumn("Tools") { machine in

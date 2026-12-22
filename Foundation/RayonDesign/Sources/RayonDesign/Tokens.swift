@@ -112,12 +112,16 @@ public extension ShapeStyle where Self == Color {
     static var rxSeries2: Color { RXPalette.series2 }
     static var rxSeries2Fill: Color { RXPalette.series2Fill }
     static var rxAccentFill: Color { RXPalette.accentFill }
-    /// Selected segment of a segmented control.
     static var rxSuccess: Color { RXPalette.success }
     static var rxSuccessHalo: Color { RXPalette.successHalo }
     static var rxWarning: Color { RXPalette.warning }
     static var rxDanger: Color { RXPalette.danger }
     static var rxRowSelected: Color { RXPalette.rowSelected }
+    #if os(macOS)
+        /// The tint of a segmented control whose chosen segment is a selection,
+        /// not an action. It has to be opaque: the label turns black or white by it.
+        static var rxSegmentSelected: Color { RXPalette.segmentSelected }
+    #endif
     static var rxRowHover: Color { RXPalette.rowHover }
     /// Terminal surface in both themes; also code previews.
     static var rxTerminalBackground: Color { RXPalette.terminalBackground }
@@ -152,6 +156,7 @@ enum RXPalette {
     static let danger = Color(rxLight: 0xD930_25FF, dark: 0xFF69_61FF)
     #if os(macOS)
         static let rowSelected = Color(rxLight: 0x1216_261F, dark: 0xFFFF_FF24)
+        static let segmentSelected = Color(rxLight: 0xFFFF_FFFF, dark: 0x5E5E_5EFF)
     #else
         static let rowSelected = Color(rxLight: 0x4B49_C824, dark: 0x8583_FF33)
     #endif

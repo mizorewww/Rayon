@@ -247,6 +247,9 @@ struct FolderHeader: View {
                     .foregroundStyle(.rxInkSecondary)
                     .lineLimit(1)
                     .textCase(nil)
+                #if os(macOS)
+                    .fontWeight(.regular)
+                #endif
             }
             Spacer(minLength: RX.Space.s1)
             #if os(macOS)
@@ -320,6 +323,9 @@ struct UUFolderAccountBadge: View {
             .foregroundStyle(signedIn ? Color.rxInkSecondary : Color.rxWarning)
             .lineLimit(1)
             .textCase(nil)
+        #if os(macOS)
+            .fontWeight(.regular)
+        #endif
     }
 }
 
