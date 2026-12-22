@@ -53,7 +53,7 @@ struct SessionSettings: View {
         Toggle(isOn: $confirmsClose) {
             Text("Ask before closing a session")
             #if os(macOS)
-                Text("Confirm before closing a connected terminal or quitting.")
+                Text("Confirm before closing everything on a server, or quitting. A terminal closed on its own can be brought back.")
             #else
                 Text("Confirm before closing a connected terminal.")
             #endif
