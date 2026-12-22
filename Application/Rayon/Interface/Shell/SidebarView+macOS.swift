@@ -24,8 +24,13 @@
         @State private var shortcutsDelay: Task<Void, Never>?
         @FocusState private var isListFocused: Bool
 
+        /// None while a name is typed: around a field with the keyboard, the
+        /// list selects in the accent color.
         private var selection: Binding<Route?> {
-            Binding(get: { router.route }, set: { if let route = $0 { router.route = route } })
+            Binding(
+                get: { deckStore.terminal.renaming == nil ? router.route : nil },
+                set: { if let route = $0 { router.route = route } }
+            )
         }
 
         var body: some View {
