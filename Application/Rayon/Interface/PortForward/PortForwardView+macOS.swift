@@ -136,7 +136,7 @@
                 }
                 .width(min: 72, ideal: 94)
                 TableColumn("Target", value: \.targetLabel, comparator: .localizedStandard) { forward in
-                    Text(verbatim: forward.targetLabel)
+                    RedactableText(forward.targetLabel, redacted: redaction != .none && forward.forwardOrientation != .dynamicSOCKS)
                         .font(.rxCode)
                         .foregroundStyle(forward.forwardOrientation == .dynamicSOCKS ? .secondary : .primary)
                         .lineLimit(1)
