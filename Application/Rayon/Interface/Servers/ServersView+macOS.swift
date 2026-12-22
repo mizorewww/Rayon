@@ -352,6 +352,8 @@
             .fixedSize()
             .padding(.horizontal, 4)
             .frame(height: 30)
+            // A borderless menu draws its label in the tint.
+            .tint(.rxInk)
             .modifier(ToolbarGroupChrome())
             .help("Make a folder, or fill one from a UU Remote account")
             .accessibilityLabel("New Folder")
@@ -390,6 +392,8 @@
             .fixedSize()
             .padding(.horizontal, 4)
             .frame(height: 30)
+            // A borderless menu draws its label in the tint.
+            .tint(.rxInk)
             .modifier(ToolbarGroupChrome())
             .help(redaction.tooltip)
             .accessibilityLabel("Privacy")
