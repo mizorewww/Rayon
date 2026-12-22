@@ -97,7 +97,7 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .commandPalette: "super+shift+p"
         case .newSession: "super+n"
-        case .newWindow: "super+alt+n"
+        case .newWindow: "super+ctrl+n"
         case .newServer: "super+shift+n"
         case .showHome: "super+1"
         case .showServers: "super+2"

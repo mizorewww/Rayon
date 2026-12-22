@@ -198,6 +198,7 @@
             FixedShortcut(keys: "super+c", title: String(localized: "Copy")),
             FixedShortcut(keys: "super+v", title: String(localized: "Paste")),
             FixedShortcut(keys: "super+a", title: String(localized: "Select All")),
+            FixedShortcut(keys: "super+alt+n", title: String(localized: "Next Display"), pages: .desktop),
             FixedShortcut(keys: "super+9", title: String(localized: "Last Tab"), pages: .every.subtracting(.places)),
         ] + (1 ... 8).compactMap { index in
             KeyCombination(rawValue: "super+\(index)").map {
