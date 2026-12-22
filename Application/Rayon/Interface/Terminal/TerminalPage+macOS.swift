@@ -100,8 +100,7 @@
             terminals.visiblePanes(for: focused)
         }
 
-        /// The tab the router shows now. `onChange` actions can run with the
-        /// previous body's `context`, which would hide the tab just opened.
+        /// The tab the router shows now, which `context` may be behind.
         private var routedContext: TerminalContext {
             if case let .terminal(id) = AppRouter.shared.route,
                let routed = terminals.sessionContexts.first(where: { $0.id == id })
@@ -194,13 +193,13 @@
                     searchFieldFocused = true
                 }
             }
-            // The capture is the tab before the change: SwiftUI runs the
-            // previous body's action.
-            .onChange(of: context.id) { [context] _ in
+            // With two parameters, the actions run with what this body has:
+            // the page can have become visible in the same change.
+            .onChange(of: context) { previous, _ in
                 syncActivePanes()
-                moveSearch(from: context)
+                moveSearch(from: previous)
             }
-            .onChange(of: terminals.splitGroups) { _ in
+            .onChange(of: terminals.splitGroups) { _, _ in
                 syncActivePanes()
             }
             // Off screen, the terminals stop drawing; their sessions go on.

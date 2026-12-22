@@ -57,9 +57,6 @@
                     context.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
                     context.setShown(isPageVisible, focus: isPageVisible && isFocused)
                 }
-                .onChange(of: isFocused) { _, isFocused in
-                    context.setShown(isPageVisible, focus: isPageVisible && isFocused)
-                }
                 .id(context.id)
                 // Toward the terminal's own background, as Ghostty dims its
                 // splits: the window behind may be light.
