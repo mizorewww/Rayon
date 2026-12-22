@@ -47,7 +47,11 @@ final class FileBrowser: ObservableObject {
             .store(in: &subscriptions)
         context.$currentDir
             .removeDuplicates()
-            .sink { [weak self] _ in self?.selection = [] }
+            // What was looked for in one folder says nothing about the next.
+            .sink { [weak self] _ in
+                self?.selection = []
+                self?.filter = ""
+            }
             .store(in: &subscriptions)
     }
 
