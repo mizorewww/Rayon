@@ -126,6 +126,29 @@ struct TerminalSessionTests {
     }
 
     @Test @MainActor
+    func aClosedTerminalComesBackWhereItWasUntilTheNextIsClosed() {
+        let manager = TerminalManager.shared
+        let tabs = ["one", "two", "three"].map {
+            TerminalContext(machine: RDMachine(remoteAddress: $0, remotePort: "22", name: $0), startImmediately: false)
+        }
+        manager.sessionContexts = tabs
+        defer { manager.closeAll() }
+        manager.groupSessions(anchorID: tabs[0].id, newID: tabs[1].id, orientation: .vertical)
+        manager.closeWithUndo(tabs[0].id)
+        #expect(manager.sessionContexts == [tabs[1], tabs[2]] && manager.splitGroups.isEmpty)
+        #expect(!tabs[0].closed)
+        #expect(manager.reopenClosed() == tabs[0])
+        #expect(manager.sessionContexts == tabs)
+        #expect(manager.splitGroup(containing: tabs[0].id)?.memberIDs == [tabs[0].id, tabs[1].id])
+        #expect(manager.splitGroup(containing: tabs[0].id)?.orientation == .vertical)
+
+        manager.closeWithUndo(tabs[0].id)
+        manager.closeWithUndo(tabs[1].id)
+        #expect(tabs[0].closed && !tabs[1].closed)
+        #expect(manager.closedLast?.context == tabs[1])
+    }
+
+    @Test @MainActor
     func aTabOfAnotherHostJoinsTheSplitItIsDroppedOn() {
         let manager = TerminalManager.shared
         let tabs = ["web", "db"].map {

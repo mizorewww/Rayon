@@ -123,7 +123,59 @@ public final class TerminalManager: ObservableObject {
         }
     }
 
+    // MARK: - Closing with a way back
+
+    /// The terminal closed last. Its session lives on until the chance to
+    /// take it back is over.
+    public struct ClosedTerminal: Equatable {
+        public let context: TerminalContext
+        fileprivate let index: Int
+        fileprivate let split: SplitGroup?
+
+        public static func == (lhs: Self, rhs: Self) -> Bool { lhs.context == rhs.context }
+    }
+
+    @Published public private(set) var closedLast: ClosedTerminal?
+    public nonisolated static let undoTime: Duration = .seconds(8)
+
+    public func closeWithUndo(_ id: TerminalContext.ID) {
+        guard let index = sessionContexts.firstIndex(where: { $0.id == id }) else { return }
+        forgetClosed()
+        let closed = ClosedTerminal(context: sessionContexts[index], index: index, split: splitGroup(containing: id))
+        closedLast = closed
+        removeFromSplitGroups(id)
+        sessionContexts.remove(at: index)
+        Task {
+            try? await Task.sleep(for: Self.undoTime)
+            if closedLast == closed { forgetClosed() }
+        }
+    }
+
+    /// Puts the terminal closed last back where it was.
+    @discardableResult
+    public func reopenClosed() -> TerminalContext? {
+        guard let closed = closedLast else { return nil }
+        closedLast = nil
+        sessionContexts.insert(closed.context, at: min(closed.index, sessionContexts.count))
+        if let split = closed.split, let position = split.memberIDs.firstIndex(of: closed.context.id) {
+            let open = Set(sessionContexts.map(\.id))
+            let before = split.memberIDs[..<position].last { open.contains($0) }
+            let after = split.memberIDs[(position + 1)...].first { open.contains($0) }
+            if let anchor = before ?? after {
+                groupSessions(anchorID: anchor, newID: closed.context.id, orientation: split.orientation, insertBeforeAnchor: before == nil)
+            }
+        }
+        return closed.context
+    }
+
+    /// Ends the session of the terminal closed last.
+    public func forgetClosed() {
+        closedLast?.context.shutdown()
+        closedLast = nil
+    }
+
     public func closeAll() {
+        forgetClosed()
         for context in sessionContexts {
             context.shutdown()
         }

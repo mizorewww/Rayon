@@ -36,7 +36,10 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         }
     }
 
+    /// The title its shell set.
     @Published public var navigationSubtitle: String = ""
+    /// The name the person gave it, which no program changes.
+    @Published public var customTitle: String?
 
     private var title: String {
         didSet { navigationSubtitle = title }

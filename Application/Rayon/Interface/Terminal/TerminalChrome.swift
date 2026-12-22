@@ -15,9 +15,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension TerminalContext {
-    /// What a tab or sidebar row calls the terminal: the title its shell set,
-    /// else its place among its host's terminals, when there are several.
+    /// What a tab or sidebar row calls the terminal: the name the person gave
+    /// it, the title its shell set, else its place among its host's terminals, when there are several.
     func tabTitle(number: Int?) -> String {
+        if let customTitle { return customTitle }
         if !navigationSubtitle.isEmpty { return navigationSubtitle }
         if let number { return String(localized: "Terminal \(number)") }
         return remoteType == .machine ? String(localized: "Terminal") : displayName
