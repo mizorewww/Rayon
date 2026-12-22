@@ -61,6 +61,7 @@
                 }
                 .shortcut(.toggleSidebar)
                 .disabled(sidebarIsHidden == nil)
+                CommandItem("Command Palette…", .commandPalette)
                 Divider()
                 place("Home", .home, .showHome)
                 place("Dashboard", .dashboard)

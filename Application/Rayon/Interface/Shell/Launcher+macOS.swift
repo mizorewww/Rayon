@@ -13,6 +13,7 @@
 
     enum Launcher {
         case newSession
+        case commands
     }
 
     struct LauncherItem: Identifiable {
@@ -26,6 +27,20 @@
         /// The server the item leads to, for its other tools.
         var machine: RDMachine.ID?
         let run: () -> Void
+    }
+
+    extension LauncherItem {
+        @MainActor init(terminalOn machine: RDMachine, in group: LocalizedStringResource, redaction: RDMachine.RedactedLevel) {
+            self.init(
+                id: machine.id.uuidString, group: group,
+                title: machine.name, isTitleRedacted: redaction == .all,
+                detail: machine.addressLabel, isDetailRedacted: redaction != .none,
+                systemImage: machine.isUURemoteDevice ? "display" : "server.rack",
+                machine: machine.id
+            ) {
+                AppRouter.shared.openTerminal(machine: machine.id, another: true)
+            }
+        }
     }
 
     struct LauncherPanel<Footer: View>: View {
@@ -252,9 +267,9 @@
                 let recents = store.recentRecord.prefix(4).compactMap(item(for:))
                 items += recents
                 let shown = Set(recents.compactMap(\.machine))
-                items += machines.filter { !shown.contains($0.id) }.map { item(for: $0, in: "Servers") }
+                items += machines.filter { !shown.contains($0.id) }.map(server)
             } else {
-                items += machines.filter { $0.isQualifiedForSearch(text: typed) }.map { item(for: $0, in: "Servers") }
+                items += machines.filter { $0.isQualifiedForSearch(text: typed) }.map(server)
             }
             let local = String(localized: "New Local Terminal")
             if typed.isEmpty || local.localizedCaseInsensitiveContains(typed) {
@@ -268,7 +283,7 @@
         private func item(for recent: RayonStore.RecentConnection) -> LauncherItem? {
             switch recent {
             case let .machine(id):
-                store.machine(id).map { item(for: $0, in: "Recent") }
+                store.machine(id).map { LauncherItem(terminalOn: $0, in: "Recent", redaction: redaction) }
             case let .command(command):
                 LauncherItem(
                     id: command.command, group: "Recent",
@@ -280,16 +295,8 @@
             }
         }
 
-        private func item(for machine: RDMachine, in group: LocalizedStringResource) -> LauncherItem {
-            LauncherItem(
-                id: machine.id.uuidString, group: group,
-                title: machine.name, isTitleRedacted: redaction == .all,
-                detail: machine.addressLabel, isDetailRedacted: redaction != .none,
-                systemImage: machine.isUURemoteDevice ? "display" : "server.rack",
-                machine: machine.id
-            ) {
-                AppRouter.shared.openTerminal(machine: machine.id, another: true)
-            }
+        private func server(_ machine: RDMachine) -> LauncherItem {
+            LauncherItem(terminalOn: machine, in: "Servers", redaction: redaction)
         }
     }
 
@@ -318,6 +325,9 @@
                             switch launcher {
                             case .newSession:
                                 NewSessionPanel(close: router.closeLauncher)
+                                    .padding(.top, RX.Space.s2)
+                            case .commands:
+                                CommandPalette(close: router.closeLauncher)
                                     .padding(.top, RX.Space.s2)
                             }
                         }

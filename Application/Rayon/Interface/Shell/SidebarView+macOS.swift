@@ -93,9 +93,11 @@
                 }
             }
             .toolbar {
-                ToolbarItem {
+                ToolbarItemGroup {
+                    Button("Command Palette", systemImage: "magnifyingglass") { router.show(.commands) }
+                        .help(.commandPalette)
                     Button("New Session", systemImage: "plus") { router.show(.newSession) }
-                        .help("New Session (⌘N)")
+                        .help(.newSession)
                 }
             }
         }

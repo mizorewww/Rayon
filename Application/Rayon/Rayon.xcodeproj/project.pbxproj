@@ -86,6 +86,7 @@
 		93B9E02E45DBB08FABE28ACA /* RouteToolbars+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54F8CE8B4D6D78C51C142EC9 /* RouteToolbars+macOS.swift */; };
 		944D18340BE2A587E582824C /* RayonApp+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06FA8CD33BCACA3FE0634A5 /* RayonApp+iOS.swift */; };
 		947B0069349D1F17624536E1 /* TerminalView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7959B28D199CD97714A95617 /* TerminalView+iOS.swift */; };
+		95E0C3D79036AEB37E0105EA /* CommandPalette+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20034AE18DA2A59EC381D976 /* CommandPalette+macOS.swift */; };
 		9CB17ACF582117F3C32A915B /* SidebarView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9460495DCE9140203D7321 /* SidebarView+macOS.swift */; };
 		9D728EA4856F1B600ACCA0B4 /* TerminalChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 604CF17837E35F637AB79A8E /* TerminalChrome.swift */; };
 		9F2FAC97F6405916F254A741 /* FileActionsMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91DC535B918669A468639DA /* FileActionsMenu.swift */; };
@@ -172,6 +173,7 @@
 		1B7FD0D806EE36EA46622326 /* Libraries.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Libraries.json; sourceTree = "<group>"; };
 		1CECA98BB333FAB626A2A79F /* Rayon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = Rayon.icon; sourceTree = "<group>"; };
 		1E89A67DF272DF84EA696E48 /* PreviewSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSample.swift; sourceTree = "<group>"; };
+		20034AE18DA2A59EC381D976 /* CommandPalette+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CommandPalette+macOS.swift"; sourceTree = "<group>"; };
 		202DDEC94CD2F67C49DF6918 /* PreviewHooks+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PreviewHooks+iOS.swift"; sourceTree = "<group>"; };
 		2149ACAE9A3E09AAC44779A1 /* MachineStatusView */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MachineStatusView; path = ../../Foundation/MachineStatusView; sourceTree = SOURCE_ROOT; };
 		223A263F84AFBF12F7AC4E89 /* DataBackupSettings+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DataBackupSettings+iOS.swift"; sourceTree = "<group>"; };
@@ -638,6 +640,7 @@
 			children = (
 				E308C3A6DF30C38667F52C60 /* ActiveSessionDirectory.swift */,
 				7109E63DD0F7034B6B1746DA /* AppRouter+macOS.swift */,
+				20034AE18DA2A59EC381D976 /* CommandPalette+macOS.swift */,
 				D39DB7FB8828DB64E12E7B66 /* ContentView+iOS.swift */,
 				A74446DD7FBBC1B70DDCF3CF /* DeckEntrance+macOS.swift */,
 				F4553D15F65E00E3D4BF0492 /* KeepAliveDeck+macOS.swift */,
@@ -815,6 +818,7 @@
 				73E547B0A6700070402BB0D5 /* BatchRunView.swift in Sources */,
 				57D4484469353BC6F0FADC21 /* Bench+macOS.swift in Sources */,
 				7D95F03DD1FF27BB65C36500 /* BundledDocumentView.swift in Sources */,
+				95E0C3D79036AEB37E0105EA /* CommandPalette+macOS.swift in Sources */,
 				126FF72D1892819D6034FD7A /* ConnectionSettings.swift in Sources */,
 				270027F48F064062933EE3E4 /* ContentView+iOS.swift in Sources */,
 				3FE03A70B4EF433EDFB54560 /* DashboardView+iOS.swift in Sources */,
