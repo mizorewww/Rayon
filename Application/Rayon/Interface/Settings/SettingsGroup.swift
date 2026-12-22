@@ -3,7 +3,7 @@
 //  Rayon
 //
 //  What Settings is made of: Rayon's own pages (General, Interface,
-//  Connection, About), each a form of titled groups, and the terminal's categories and their
+//  Notifications, Connection, About), each a form of titled groups, and the terminal's categories and their
 //  subpages from RayonTerminal between them. Search finds a Rayon group by
 //  its words.
 //
@@ -16,6 +16,7 @@ enum SettingsPage: Hashable {
     case general
     /// The Mac's; the iPhone and iPad keep the appearance under General.
     case interface
+    case notifications
     case connection
     case terminal(TerminalSettingsCategory)
     /// A group of a terminal category's settings, opened from its page.
@@ -27,6 +28,7 @@ enum SettingsPage: Hashable {
         switch self {
         case .general: "general"
         case .interface: "interface"
+        case .notifications: "notifications"
         case .connection: "connection"
         case let .terminal(category): category.id
         case let .terminalSubpage(subpage): subpage.id
@@ -43,6 +45,7 @@ enum SettingsPage: Hashable {
         switch id {
         case "general": self = .general
         case "interface": self = .interface
+        case "notifications": self = .notifications
         case "connection": self = .connection
         case "about": self = .about
         default:
@@ -60,6 +63,7 @@ enum SettingsPage: Hashable {
         switch self {
         case .general: String(localized: "General")
         case .interface: String(localized: "Interface")
+        case .notifications: String(localized: "Notifications")
         case .connection: String(localized: "Connection")
         case let .terminal(category): category.title
         case let .terminalSubpage(subpage): subpage.title
@@ -71,6 +75,7 @@ enum SettingsPage: Hashable {
         switch self {
         case .general: "gearshape"
         case .interface: "macwindow.on.rectangle"
+        case .notifications: "bell.badge"
         case .connection: "network"
         case let .terminal(category): category.icon
         case let .terminalSubpage(subpage): subpage.category.icon
@@ -84,6 +89,7 @@ enum SettingsPage: Hashable {
         switch self {
         case .general, .about: .gray
         case .interface: .indigo
+        case .notifications: .red
         case .connection: .blue
         case let .terminalSubpage(subpage): SettingsPage.terminal(subpage.category).tint
         case let .terminal(category):
@@ -109,7 +115,7 @@ enum SettingsPage: Hashable {
 
     /// The list, in its titled sections: Rayon's pages, the terminal's, and App.
     static let sections: [SettingsSection] = [
-        SettingsSection(title: "Rayon", pages: [.general, .interface, .connection].filter { !$0.groups.isEmpty }),
+        SettingsSection(title: "Rayon", pages: [.general, .interface, .notifications, .connection].filter { !$0.groups.isEmpty }),
         SettingsSection(title: String(localized: "Terminal"), pages: TerminalSettingsCategory.all.map(SettingsPage.terminal)),
         SettingsSection(title: String(localized: "App"), pages: [.about]),
     ]
@@ -143,6 +149,7 @@ struct SettingsSection: Identifiable {
 enum SettingsGroup: String, CaseIterable, Identifiable {
     case appearance
     case terminals
+    case alerts
     case language
     case sessions
     case recent
@@ -168,6 +175,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         #else
             case .appearance, .terminals, .language, .sessions, .recent, .sync, .data: .general
         #endif
+        case .alerts: .notifications
         case .ssh, .uuRemote, .monitor: .connection
         case .terminalClipboard: SettingsPage(id: "input") ?? .general
         case .about, .diagnostics, .acknowledgements: .about
@@ -178,6 +186,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         switch self {
         case .appearance: String(localized: "Appearance")
         case .terminals: String(localized: "Terminals")
+        case .alerts: String(localized: "Terminal Alerts")
         case .language: String(localized: "Language")
         case .sessions: String(localized: "Sessions")
         case .recent: String(localized: "Recent")
@@ -198,6 +207,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         switch self {
         case .appearance: "appearance dark light mode theme system effects animation background home glow gradient reduce motion"
         case .terminals: "terminal tabs sidebar strip above split panes inactive dim opacity layout"
+        case .alerts: "notifications bell alert dock badge sound ended finished background terminal"
         case .language: "language localization translation locale region restart english chinese japanese french spanish 简体中文 繁體中文 日本語 français español"
         case .sessions: "open sessions automatically ask before closing confirmation quit"
         case .recent: "recent servers history quick connect commands record remember"
@@ -215,7 +225,11 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 
     /// Text under the group's rows.
     var footer: String? {
-        #if os(iOS)
+        #if os(macOS)
+            if self == .alerts {
+                return String(localized: "When a terminal you are not looking at rings its bell or its session ends. The sidebar always marks it.")
+            }
+        #else
             if self == .language {
                 return String(localized: "To use another language, open Settings › Apps › Rayon › Language. The Settings app lists it once your device has more than one preferred language.")
             }
@@ -224,18 +238,24 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     }
 
     /// The iPhone and iPad keep the UU Remote account under More, and have no
-    /// sidebar of terminals.
+    /// sidebar of terminals nor Dock.
     var isAvailable: Bool {
         #if os(macOS)
             true
         #else
-            ![.uuRemote, .terminals].contains(self)
+            ![.uuRemote, .terminals, .alerts].contains(self)
         #endif
     }
 
     @MainActor @ViewBuilder private var terminalsRows: some View {
         #if os(macOS)
             TerminalInterfaceSettings()
+        #endif
+    }
+
+    @MainActor @ViewBuilder private var alertsRows: some View {
+        #if os(macOS)
+            TerminalAlertSettings()
         #endif
     }
 
@@ -254,6 +274,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         switch self {
         case .appearance: AppearanceSettings()
         case .terminals: terminalsRows
+        case .alerts: alertsRows
         case .language: LanguageSettings()
         case .sessions: SessionSettings()
         case .recent: RecentSettings()

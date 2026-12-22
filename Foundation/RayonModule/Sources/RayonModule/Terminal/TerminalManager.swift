@@ -64,6 +64,14 @@ public final class TerminalManager: ObservableObject {
     @Published public var splitGroups: [SplitGroup] = []
     public var onAutoOpen: ((TerminalContext) -> Void)?
 
+    /// What the person may be waiting for in a terminal they left.
+    public enum Alert: Sendable {
+        case bell
+        case ended
+    }
+
+    public var onAlert: ((TerminalContext, Alert) -> Void)?
+
     public func createSession(
         withMachineObject machine: RDMachine,
         resuming uuSession: UInt32? = nil,

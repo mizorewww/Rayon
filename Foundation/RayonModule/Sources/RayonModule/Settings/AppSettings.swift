@@ -23,6 +23,15 @@ public enum AppSettings {
     /// How much of a split pane without the focus shows, from 0.3 to 1.
     public static let inactivePaneOpacity = SettingKey("interface.inactivePaneOpacity", default: 0.75, scope: .synced)
 
+    // MARK: Notifications
+
+    /// What the Mac does when a terminal nobody is looking at rings its bell
+    /// or ends.
+    public static let alertsBadgeDock = SettingKey("alerts.badgesDock", default: true, scope: .synced)
+    public static let alertsPlaySound = SettingKey("alerts.playsSound", default: false, scope: .synced)
+    /// Each Mac asks for the permission itself.
+    public static let alertsNotify = SettingKey("alerts.notifies", default: false, scope: .deviceLocal)
+
     // MARK: Sessions
 
     /// Switch to a session's page as soon as it connects.
@@ -105,6 +114,7 @@ public enum AppSettings {
     public static let all: [any AnySettingKey] = [
         appearance, animatesHome,
         terminalTabPlacement, inactivePaneOpacity,
+        alertsBadgeDock, alertsPlaySound, alertsNotify,
         showsSessionOnConnect, confirmsClosingSession,
         remembersRecent, recentLimit, remembersRecentCommands,
         connectionTimeout, installsTerminfo, monitorInterval,

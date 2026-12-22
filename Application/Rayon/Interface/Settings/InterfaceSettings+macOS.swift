@@ -2,14 +2,16 @@
 //  InterfaceSettings+macOS.swift
 //  Rayon
 //
-//  Settings › Interface on the Mac: how the window looks and where terminals
-//  are listed.
+//  Settings › Interface and Notifications on the Mac: how the window looks,
+//  where terminals are listed, and what a terminal in the background does to
+//  be noticed.
 //
 
 #if os(macOS)
     import RayonDesign
     import RayonModule
     import SwiftUI
+    import UserNotifications
 
     /// System, Light and Dark as small windows, as System Settings shows them.
     struct AppearancePicker: View {
@@ -107,6 +109,36 @@
             } label: {
                 Text("Inactive pane opacity")
                 Text("In a split, dims the panes you are not typing in.")
+            }
+        }
+    }
+
+    struct TerminalAlertSettings: View {
+        @AppSetting(AppSettings.alertsNotify, title: "Show a notification") private var notifies
+        @AppSetting(AppSettings.alertsBadgeDock, title: "Badge the Dock icon") private var badgesDock
+        @AppSetting(AppSettings.alertsPlaySound, title: "Play a sound") private var playsSound
+
+        var body: some View {
+            Toggle(isOn: $notifies) {
+                Text("Show a notification")
+                Text("Click it to go to the terminal.")
+            }
+            .onChange(of: notifies) { _, isOn in
+                if isOn { askForPermission() }
+            }
+            Toggle(isOn: $badgesDock) {
+                Text("Badge the Dock icon")
+                Text("The number of terminals waiting for you.")
+            }
+            Toggle("Play a sound", isOn: $playsSound)
+        }
+
+        private func askForPermission() {
+            Task {
+                let granted = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
+                guard granted != true else { return }
+                notifies = false
+                Indicator.error(String(localized: "macOS does not let Rayon show notifications. Allow them in System Settings › Notifications."))
             }
         }
     }
