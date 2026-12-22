@@ -69,7 +69,7 @@ extension SSHTransport {
             } catch {
                 own?.shutdownGracefully { _ in }
                 close(descriptor)
-                throw SSHError.connectionFailed(String(localized: "The tunnel to \(host):\(port) could not be used (\(Self.describe(error))).", bundle: .module), cause: Self.cause(of: error))
+                throw SSHError.connectionFailed(String(localized: "The tunnel to \(host):\(String(port)) could not be used (\(Self.describe(error))).", bundle: .module), cause: Self.cause(of: error))
             }
         case let .jump(bastion):
             let channel = try await bastion.openRawDirectTCPIP(host: host, port: port) { channel in
@@ -115,7 +115,7 @@ extension SSHTransport {
                 .connect(host: host, port: port)
                 .get()
         } catch {
-            throw SSHError.connectionFailed(String(localized: "Unable to connect to \(host):\(port) (\(describe(error))).", bundle: .module), cause: cause(of: error))
+            throw SSHError.connectionFailed(String(localized: "Unable to connect to \(host):\(String(port)) (\(describe(error))).", bundle: .module), cause: cause(of: error))
         }
     }
 

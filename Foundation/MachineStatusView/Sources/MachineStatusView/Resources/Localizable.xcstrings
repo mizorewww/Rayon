@@ -81,82 +81,82 @@
         }
       }
     },
-    "%@, PID %lld, %@, CPU %@, memory %@" : {
+    "%@, PID %@, %@, CPU %@, memory %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, PID %2$lld, %3$@, CPU %4$@, memory %5$@"
+            "value" : "%1$@, PID %2$@, %3$@, CPU %4$@, memory %5$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, PID %2$lld, %3$@, CPU %4$@, memoria %5$@"
+            "value" : "%1$@, PID %2$@, %3$@, CPU %4$@, memoria %5$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, PID %2$lld, %3$@, CPU %4$@, mémoire %5$@"
+            "value" : "%1$@, PID %2$@, %3$@, CPU %4$@, mémoire %5$@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@、PID %2$lld、%3$@、CPU %4$@、メモリ %5$@"
+            "value" : "%1$@、PID %2$@、%3$@、CPU %4$@、メモリ %5$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@，PID %2$lld，%3$@，CPU %4$@，内存 %5$@"
+            "value" : "%1$@，PID %2$@，%3$@，CPU %4$@，内存 %5$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@，PID %2$lld，%3$@，CPU %4$@，記憶體 %5$@"
+            "value" : "%1$@，PID %2$@，%3$@，CPU %4$@，記憶體 %5$@"
           }
         }
       }
     },
-    "%@, PID %lld, CPU %@, memory %@" : {
+    "%@, PID %@, CPU %@, memory %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, PID %2$lld, CPU %3$@, memory %4$@"
+            "value" : "%1$@, PID %2$@, CPU %3$@, memory %4$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, PID %2$lld, CPU %3$@, memoria %4$@"
+            "value" : "%1$@, PID %2$@, CPU %3$@, memoria %4$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, PID %2$lld, CPU %3$@, mémoire %4$@"
+            "value" : "%1$@, PID %2$@, CPU %3$@, mémoire %4$@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@、PID %2$lld、CPU %3$@、メモリ %4$@"
+            "value" : "%1$@、PID %2$@、CPU %3$@、メモリ %4$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@，PID %2$lld，CPU %3$@，内存 %4$@"
+            "value" : "%1$@，PID %2$@，CPU %3$@，内存 %4$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@，PID %2$lld，CPU %3$@，記憶體 %4$@"
+            "value" : "%1$@，PID %2$@，CPU %3$@，記憶體 %4$@"
           }
         }
       }

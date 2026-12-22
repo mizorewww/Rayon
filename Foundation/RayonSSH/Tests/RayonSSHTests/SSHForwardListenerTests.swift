@@ -31,6 +31,12 @@ final class SSHForwardListenerTests: XCTestCase {
         }
     }
 
+    /// A number put into a localized message as it is gets separators.
+    func testAPortIsNamedWithoutSeparators() throws {
+        let message = try XCTUnwrap(SSHError.portInUse(65535).errorDescription)
+        XCTAssertTrue(message.contains("65535"), message)
+    }
+
     /// A connection taken before the forward runs (while signing in) and
     /// a listener closed because signing in failed: the connection is
     /// closed with it. An async channel made for it on accept would trip

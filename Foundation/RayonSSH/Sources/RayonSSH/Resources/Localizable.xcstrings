@@ -219,42 +219,42 @@
         }
       }
     },
-    "Could not listen on port %lld (%@).": {
+    "Could not listen on port %@ (%@).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not listen on port %1$lld (%2$@)."
+            "value": "Could not listen on port %1$@ (%2$@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido escuchar en el puerto %1$lld (%2$@)."
+            "value": "No se ha podido escuchar en el puerto %1$@ (%2$@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’écouter sur le port %1$lld (%2$@)."
+            "value": "Impossible d’écouter sur le port %1$@ (%2$@)."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ポート %1$lld で待ち受けできませんでした（%2$@）。"
+            "value": "ポート %1$@ で待ち受けできませんでした（%2$@）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法监听端口 %lld（%@）。"
+            "value": "无法监听端口 %@（%@）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法監聽埠 %lld（%@）。"
+            "value": "無法監聽埠 %@（%@）。"
           }
         }
       }
@@ -571,36 +571,36 @@
         }
       }
     },
-    "Port %lld is already in use on this device.": {
+    "Port %@ is already in use on this device.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El puerto %lld ya está en uso en este dispositivo."
+            "value": "El puerto %@ ya está en uso en este dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le port %lld est déjà utilisé sur cet appareil."
+            "value": "Le port %@ est déjà utilisé sur cet appareil."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ポート %lld はこのデバイスですでに使用中です。"
+            "value": "ポート %@ はこのデバイスですでに使用中です。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此设备上的端口 %lld 已被占用。"
+            "value": "此设备上的端口 %@ 已被占用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此裝置上的埠 %lld 已被佔用。"
+            "value": "此裝置上的埠 %@ 已被佔用。"
           }
         }
       }
@@ -1723,42 +1723,42 @@
         }
       }
     },
-    "The tunnel to %@:%lld could not be used (%@).": {
+    "The tunnel to %@:%@ could not be used (%@).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The tunnel to %1$@:%2$lld could not be used (%3$@)."
+            "value": "The tunnel to %1$@:%2$@ could not be used (%3$@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido usar el túnel a %1$@:%2$lld (%3$@)."
+            "value": "No se ha podido usar el túnel a %1$@:%2$@ (%3$@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le tunnel vers %1$@:%2$lld est inutilisable (%3$@)."
+            "value": "Le tunnel vers %1$@:%2$@ est inutilisable (%3$@)."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@:%2$lld へのトンネルを使用できませんでした（%3$@）。"
+            "value": "%1$@:%2$@ へのトンネルを使用できませんでした（%3$@）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法使用到 %@:%lld 的隧道（%@）。"
+            "value": "无法使用到 %@:%@ 的隧道（%@）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法使用到 %@:%lld 的隧道（%@）。"
+            "value": "無法使用到 %@:%@ 的隧道（%@）。"
           }
         }
       }
@@ -1831,42 +1831,42 @@
         }
       }
     },
-    "Unable to connect to %@:%lld (%@).": {
+    "Unable to connect to %@:%@ (%@).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unable to connect to %1$@:%2$lld (%3$@)."
+            "value": "Unable to connect to %1$@:%2$@ (%3$@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede conectar a %1$@:%2$lld (%3$@)."
+            "value": "No se puede conectar a %1$@:%2$@ (%3$@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de se connecter à %1$@:%2$lld (%3$@)."
+            "value": "Impossible de se connecter à %1$@:%2$@ (%3$@)."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@:%2$lld に接続できません（%3$@）。"
+            "value": "%1$@:%2$@ に接続できません（%3$@）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法连接到 %@:%lld（%@）。"
+            "value": "无法连接到 %@:%@（%@）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法連線到 %@:%lld（%@）。"
+            "value": "無法連線到 %@:%@（%@）。"
           }
         }
       }

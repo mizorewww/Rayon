@@ -53,7 +53,7 @@ public enum SSHError: Error, Sendable, Equatable, LocalizedError {
         case .disconnected:
             String(localized: "The connection closed.", bundle: .module)
         case let .portInUse(port):
-            String(localized: "Port \(port) is already in use on this device.", bundle: .module)
+            String(localized: "Port \(String(port)) is already in use on this device.", bundle: .module)
         }
     }
 }

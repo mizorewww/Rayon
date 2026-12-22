@@ -236,7 +236,7 @@
             let forwards = ids.compactMap { RayonStore.shared.portForward($0) }
             guard let first = forwards.first else { return }
             Indicator.confirm(
-                message: forwards.count == 1 ? "Delete the forward on port \(first.bindPort)?" : "Delete \(forwards.count) forwards?",
+                message: forwards.count == 1 ? "Delete the forward on port \(String(first.bindPort))?" : "Delete \(forwards.count) forwards?",
                 confirmTitle: "Delete",
                 destructive: true
             ) { confirmed in

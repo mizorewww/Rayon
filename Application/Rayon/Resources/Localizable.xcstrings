@@ -7211,36 +7211,36 @@
         }
       }
     },
-    "Delete the forward on port %lld?" : {
+    "Delete the forward on port %@?" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Eliminar la redirección del puerto %lld?"
+            "value" : "¿Eliminar la redirección del puerto %@?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer la redirection du port %lld ?"
+            "value" : "Supprimer la redirection du port %@ ?"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ポート %lld のフォワードを削除しますか？"
+            "value" : "ポート %@ のフォワードを削除しますか？"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除端口 %lld 上的转发？"
+            "value" : "删除端口 %@ 上的转发？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除埠 %lld 上的轉發？"
+            "value" : "刪除埠 %@ 上的轉發？"
           }
         }
       }

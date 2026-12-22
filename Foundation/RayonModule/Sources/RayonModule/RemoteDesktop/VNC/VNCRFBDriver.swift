@@ -97,7 +97,7 @@ final class VNCRFBDriver: RemoteDesktopDriver {
         var connectPort = targetPort
 
         if machine.vncOverSSH {
-            session?.reportPhase(.connecting(String(localized: "Opening SSH tunnel to \(machine.remoteAddress):\(targetPort)", bundle: .module)))
+            session?.reportPhase(.connecting(String(localized: "Opening SSH tunnel to \(machine.remoteAddress):\(String(targetPort))", bundle: .module)))
             let sshTunnel = VNCSSHTunnel(machine: machine, targetPort: targetPort)
             tunnel = sshTunnel
             do {

@@ -464,8 +464,8 @@ struct ProcessRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(process.user.isEmpty
-            ? Text("\(process.command), PID \(process.pid), CPU \(cpu), memory \(memory)", bundle: .module)
-            : Text("\(process.command), PID \(process.pid), \(process.user), CPU \(cpu), memory \(memory)", bundle: .module))
+            ? Text("\(process.command), PID \(String(process.pid)), CPU \(cpu), memory \(memory)", bundle: .module)
+            : Text("\(process.command), PID \(String(process.pid)), \(process.user), CPU \(cpu), memory \(memory)", bundle: .module))
     }
 
     func value(_ text: String, emphasized: Bool) -> some View {

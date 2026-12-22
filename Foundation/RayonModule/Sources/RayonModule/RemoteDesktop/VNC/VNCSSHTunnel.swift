@@ -78,7 +78,7 @@ final class VNCSSHTunnel: Sendable {
                 throw CancellationError()
             } catch {
                 lease.release()
-                throw RemoteDesktopFailure(String(localized: "The SSH server would not forward to VNC port \(targetPort) (\(error.localizedDescription)).", bundle: .module))
+                throw RemoteDesktopFailure(String(localized: "The SSH server would not forward to VNC port \(String(targetPort)) (\(error.localizedDescription)).", bundle: .module))
             }
         }
         let cancelled = state.withLock { state -> Bool in

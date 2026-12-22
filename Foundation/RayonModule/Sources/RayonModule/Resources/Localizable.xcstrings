@@ -171,42 +171,42 @@
         }
       }
     },
-    "%@ did not accept a connection to port %u through UU Remote (%@). Turn on SSH on the device (on a Mac: System Settings › General › Sharing › Remote Login).": {
+    "%@ did not accept a connection to port %@ through UU Remote (%@). Turn on SSH on the device (on a Mac: System Settings › General › Sharing › Remote Login).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ did not accept a connection to port %2$u through UU Remote (%3$@). Turn on SSH on the device (on a Mac: System Settings › General › Sharing › Remote Login)."
+            "value": "%1$@ did not accept a connection to port %2$@ through UU Remote (%3$@). Turn on SSH on the device (on a Mac: System Settings › General › Sharing › Remote Login)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ no ha aceptado una conexión al puerto %2$u a través de UU Remote (%3$@). Activa SSH en el dispositivo (en un Mac: Ajustes del Sistema › General › Compartir › Sesión remota)."
+            "value": "%1$@ no ha aceptado una conexión al puerto %2$@ a través de UU Remote (%3$@). Activa SSH en el dispositivo (en un Mac: Ajustes del Sistema › General › Compartir › Sesión remota)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ n’a pas accepté de connexion au port %2$u via UU Remote (%3$@). Activez SSH sur l’appareil (sur un Mac : Réglages Système › Général › Partage › Session à distance)."
+            "value": "%1$@ n’a pas accepté de connexion au port %2$@ via UU Remote (%3$@). Activez SSH sur l’appareil (sur un Mac : Réglages Système › Général › Partage › Session à distance)."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ は UU Remote 経由のポート %2$u への接続を受け付けませんでした（%3$@）。デバイスで SSH をオンにしてください（Mac の場合:「システム設定」›「一般」›「共有」›「リモートログイン」）。"
+            "value": "%1$@ は UU Remote 経由のポート %2$@ への接続を受け付けませんでした（%3$@）。デバイスで SSH をオンにしてください（Mac の場合:「システム設定」›「一般」›「共有」›「リモートログイン」）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 未接受通过 UU 远程连接到端口 %u（%@）。请在该设备上开启 SSH（Mac 上：系统设置 › 通用 › 共享 › 远程登录）。"
+            "value": "%@ 未接受通过 UU 远程连接到端口 %@（%@）。请在该设备上开启 SSH（Mac 上：系统设置 › 通用 › 共享 › 远程登录）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 未接受通過 UU 遠端連線到埠 %u（%@）。請在該裝置上開啟 SSH（Mac 上：系統設定 › 通用 › 分享 › 遠端登入）。"
+            "value": "%@ 未接受通過 UU 遠端連線到埠 %@（%@）。請在該裝置上開啟 SSH（Mac 上：系統設定 › 通用 › 分享 › 遠端登入）。"
           }
         }
       }
@@ -6478,42 +6478,42 @@
         }
       }
     },
-    "Opening SSH tunnel to %@:%u": {
+    "Opening SSH tunnel to %@:%@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opening SSH tunnel to %1$@:%2$u"
+            "value": "Opening SSH tunnel to %1$@:%2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abriendo túnel SSH a %1$@:%2$u"
+            "value": "Abriendo túnel SSH a %1$@:%2$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouverture du tunnel SSH vers %1$@:%2$u"
+            "value": "Ouverture du tunnel SSH vers %1$@:%2$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@:%2$u へのSSHトンネルを開いています"
+            "value": "%1$@:%2$@ へのSSHトンネルを開いています"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在打开前往 %1$@:%2$u 的 SSH 隧道"
+            "value": "正在打开前往 %1$@:%2$@ 的 SSH 隧道"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在開啟前往 %1$@:%2$u 的 SSH 通道"
+            "value": "正在開啟前往 %1$@:%2$@ 的 SSH 通道"
           }
         }
       }
@@ -9848,42 +9848,42 @@
         }
       }
     },
-    "The SSH server would not forward to VNC port %lld (%@).": {
+    "The SSH server would not forward to VNC port %@ (%@).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The SSH server would not forward to VNC port %1$lld (%2$@)."
+            "value": "The SSH server would not forward to VNC port %1$@ (%2$@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor SSH no ha querido redirigir al puerto VNC %1$lld (%2$@)."
+            "value": "El servidor SSH no ha querido redirigir al puerto VNC %1$@ (%2$@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le serveur SSH refuse de rediriger vers le port VNC %1$lld (%2$@)."
+            "value": "Le serveur SSH refuse de rediriger vers le port VNC %1$@ (%2$@)."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH サーバは VNC ポート %1$lld へのフォワードを拒否しました（%2$@）。"
+            "value": "SSH サーバは VNC ポート %1$@ へのフォワードを拒否しました（%2$@）。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 服务器拒绝转发到 VNC 端口 %lld（%@）。"
+            "value": "SSH 服务器拒绝转发到 VNC 端口 %@（%@）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 伺服器拒絕轉發到 VNC 埠 %lld（%@）。"
+            "value": "SSH 伺服器拒絕轉發到 VNC 埠 %@（%@）。"
           }
         }
       }
