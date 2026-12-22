@@ -17,7 +17,7 @@ struct SettingsRecordSyncTests {
         var appliedCount = 0
         let sync = SettingsRecordSync<RDAppSettings>(
             storage: test.storage,
-            syncs: { $0 != "deviceOnly" },
+            syncs: { $0 != "unknown" },
             read: { local },
             apply: {
                 appliedCount += 1
@@ -36,13 +36,14 @@ struct SettingsRecordSyncTests {
         #expect(sync.record?.modified == Date(timeIntervalSince1970: 0))
 
         // Unapplied remote merge + crossing local change to another key keeps both.
-        var remote = RDAppSettings(entries: ["a": .int(2), "b": .bool(true), "deviceOnly": .int(99)])
+        var remote = RDAppSettings(entries: ["a": .int(2), "b": .bool(true), "unknown": .int(99)])
         remote.modified = Date().addingTimeInterval(60).wholeMilliseconds
         #expect(try test.storage.mergeRemote(remote) == .tookRemote)
         local["b"] = .bool(false)
         sync.push()
         #expect(local == ["a": .int(2), "b": .bool(false)])
-        #expect(sync.record?.values == ["a": .int(2), "b": .bool(false)])
+        // A key this device does not take is not applied, and stays in the record.
+        #expect(sync.record?.values == ["a": .int(2), "b": .bool(false), "unknown": .int(99)])
         #expect(appliedCount == 1)
 
         // Subsequent pull with no diff neither re-applies nor bumps timestamp.

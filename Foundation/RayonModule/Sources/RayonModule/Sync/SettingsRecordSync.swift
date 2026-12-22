@@ -77,7 +77,10 @@ final class SettingsRecordSync<Record: SettingsRecord> {
 
     private func reconcile(preferringLocal: Bool, changed: Date?) {
         guard !applying, let local = read() else { return }
-        let remote = record?.values.filter { syncs($0.key) }
+        let stored = record?.values
+        let remote = stored?.filter { syncs($0.key) }
+        // A newer Rayon's settings, say: not for here, and not to lose.
+        let others = stored?.filter { !syncs($0.key) } ?? [:]
         var values: Values
         if let synced {
             values = remote ?? synced
@@ -100,7 +103,7 @@ final class SettingsRecordSync<Record: SettingsRecord> {
         synced = read() ?? values
         guard values != remote, remote != nil || !values.isEmpty else { return }
         do {
-            try storage.save(Record(entries: values), changed: changed)
+            try storage.save(Record(entries: values.merging(others) { own, _ in own }), changed: changed)
         } catch {
             Logger.database.errorFile("saving \(public: Record.tableName) for sync failed: \(error)")
         }
