@@ -127,7 +127,7 @@ struct MonitorSettings: View {
                     }
                 } label: {
                     Text("Devices")
-                    Text("Desktop devices on this account; add them as servers from the account panel.")
+                    Text("Desktop devices on this account. Each is a server in the account's folder.")
                 }
             }
         }
