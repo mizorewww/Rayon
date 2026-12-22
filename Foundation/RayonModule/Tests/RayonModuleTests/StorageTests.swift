@@ -180,6 +180,26 @@ final class StorageTests: XCTestCase {
         XCTAssertEqual(tombstone.modified.millisecondsSince1970, edited.modified.millisecondsSince1970 + 1)
     }
 
+    @MainActor
+    func testAConnectionIsNotedOnThisDeviceOnly() throws {
+        let test = try TestStorage()
+        let store = test.store()
+        var server = RDMachine(remoteAddress: "a", remotePort: "22", name: "a", lastConnection: Date(timeIntervalSince1970: 0))
+        server.lastBanner = "SSH-2.0-old"
+        store.save(server)
+        for sent in test.storage.pendingUploads() {
+            test.storage.dequeue(table: sent.tableName, id: server.id, sentModified: .distantFuture)
+        }
+
+        store.noteConnected(server.id)
+        let noted = try XCTUnwrap(store.machine(server.id))
+        XCTAssertLessThan(Date().timeIntervalSince(noted.lastConnection), 5)
+        XCTAssertEqual(noted.lastBanner, "SSH-2.0-old")
+        store.noteConnected(server.id, banner: "SSH-2.0-new")
+        XCTAssertEqual(store.machine(server.id)?.lastBanner, "SSH-2.0-new")
+        XCTAssertTrue(test.storage.pendingUploads().isEmpty)
+    }
+
     func testPayloadCarriesTheSecrets() throws {
         var identity = RDIdentity(username: "root", password: "pw", lastRecentUsed: Self.when)
         identity.modified = Date(timeIntervalSince1970: 1_700_000_000.123)

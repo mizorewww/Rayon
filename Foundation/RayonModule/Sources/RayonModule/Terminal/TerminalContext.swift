@@ -227,11 +227,8 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         let connection = lease.connection
 
         if remoteType == .machine {
-            let id = machine.id
             let banner = connection.serverVersion.isEmpty ? String(localized: "No Banner", bundle: .module) : connection.serverVersion
-            Task { @MainActor in
-                RayonStore.shared.updateMachine(id) { $0.lastBanner = banner }
-            }
+            RayonStore.shared.noteConnected(machine.id, banner: banner)
         }
 
         let terminalType = await prepareTerminalType(on: connection)

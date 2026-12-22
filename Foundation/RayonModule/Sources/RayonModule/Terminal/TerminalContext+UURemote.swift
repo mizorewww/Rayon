@@ -66,6 +66,7 @@ final class UUTerminalLink {
                     UURemoteConnections.shared.release(connection)
                     return
                 }
+                RayonStore.shared.noteConnected(self.machine.id)
                 self.connection = connection
                 self.sentSize = size
                 let attaching = context.uuSessionID

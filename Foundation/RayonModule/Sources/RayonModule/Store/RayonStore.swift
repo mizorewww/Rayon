@@ -422,6 +422,16 @@ public extension RayonStore {
         }
     }
 
+    /// Records that a session of any kind reached the server, with what it
+    /// greeted with, if it did. Call it once per connection: each write
+    /// tells everything that lists servers.
+    func noteConnected(_ id: RDMachine.ID, banner: String = "") {
+        updateMachine(id) { machine in
+            machine.lastConnection = Date()
+            if !banner.isEmpty { machine.lastBanner = banner }
+        }
+    }
+
     /// Changes some fields of the server as it is saved now: the copy here
     /// may be older than a change another device made, which saving it
     /// would undo. The change must not touch its jumps, which `save`

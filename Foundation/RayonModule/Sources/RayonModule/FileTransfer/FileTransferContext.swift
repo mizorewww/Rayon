@@ -212,6 +212,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         replaced.0?.release()
 
         Logger.network.infoFile("sftp session \(id) connected")
+        RayonStore.shared.noteConnected(machine.id, banner: lease.connection.serverVersion)
         connected = true
         connectionPhase = .connected
         loadCurrentFileList()

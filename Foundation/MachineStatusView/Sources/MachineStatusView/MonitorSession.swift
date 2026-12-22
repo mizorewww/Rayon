@@ -250,7 +250,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                     let leased = try await SSHConnectionPool.shared.lease(for: machine, background: background)
                     lease = leased
                     if Task.isCancelled { break }
-                    recordConnection(banner: leased.connection.serverVersion)
+                    RayonStore.shared.noteConnected(machine.id, banner: leased.connection.serverVersion)
                 } catch {
                     if Task.isCancelled { break }
                     failures += 1
@@ -345,15 +345,6 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     /// it fails and is retried rather than written off.
     nonisolated static func emptyRoundIsDeadLink(hasReading: Bool, linkAnswers: Bool, timedOut: Bool = false) -> Bool {
         hasReading || !linkAnswers || timedOut
-    }
-
-    /// Stamps the server's banner and last connection once per connection,
-    /// not every round: each write republishes the whole store.
-    private func recordConnection(banner: String) {
-        RayonStore.shared.updateMachine(machine.id) { read in
-            if !banner.isEmpty { read.lastBanner = banner }
-            read.lastConnection = Date()
-        }
     }
 
     /// Starts over on a new connection, which the person asked for.
