@@ -66,8 +66,6 @@
         }
 
         private static let settingsSelectionKey = "SettingsSelection"
-        /// Asks Home, in front, to put the keyboard in its connect field.
-        let quickConnectFocus = PassthroughSubject<Void, Never>()
         /// Opens a scene: SwiftUI hands it only to views and commands, so
         /// the main window, Settings and Settings… pass it on.
         var openWindow: OpenWindowAction?

@@ -90,8 +90,6 @@
                 guard isFocused, NSApp.currentEvent?.type != .keyDown, deckStore.terminal.renaming == nil else { return }
                 if let terminal = router.terminalInFront {
                     terminal.setShown(true, focus: true)
-                } else if router.route == .home {
-                    router.quickConnectFocus.send()
                 } else {
                     isListFocused = false
                 }

@@ -146,10 +146,12 @@
                 }
             }
             .frame(maxWidth: .infinity)
-            // After the update that shows the page: until then nothing in it
-            // can have the keyboard.
-            .task(id: isPageVisible) { focused = isPageVisible }
-            .onReceive(AppRouter.shared.quickConnectFocus) { if isPageVisible { focused = true } }
+            .task(id: isPageVisible) {
+                // The deck uncovers the page after the update this starts in;
+                // until then nothing in it can have the keyboard.
+                await Task.yield()
+                focused = isPageVisible
+            }
         }
 
         private func field(canConnect: Bool) -> some View {
