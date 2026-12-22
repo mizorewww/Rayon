@@ -600,6 +600,30 @@ final class SSHLiveTests: XCTestCase {
         await connection.close()
     }
 
+    /// With 25 ms each way, five round trips a file, one after another,
+    /// would take over ten seconds for these forty.
+    func testAFolderOfSmallFilesTakesFewRoundTripsEach() async throws {
+        let proxy = try await Self.slowProxy(to: port, delay: .milliseconds(25))
+        defer { proxy.close(promise: nil) }
+        let connection = try await connect([.password(password)], port: proxy.localAddress!.port!)
+        _ = try await connection.execute("mkdir -p /tmp/many && for i in $(seq 40); do echo $i > /tmp/many/$i; done; ln -sf 7 /tmp/many/link")
+        let sftp = try await connection.openSFTP()
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent("rayon-many-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: local) }
+
+        let started = ContinuousClock.now
+        try await sftp.download("/tmp/many", to: local) { _ in }
+        let elapsed = ContinuousClock.now - started
+        XCTAssertLessThan(elapsed, .seconds(9), "forty small files")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: local.path).count, 41)
+        XCTAssertEqual(try String(contentsOf: local.appendingPathComponent("link"), encoding: .utf8), "7\n")
+
+        // The size of a file in /proc is 0, whatever it holds.
+        try await sftp.download("/proc/cpuinfo", to: local.appendingPathComponent("cpuinfo")) { _ in }
+        XCTAssertGreaterThan(try Data(contentsOf: local.appendingPathComponent("cpuinfo")).count, 0)
+        await connection.close()
+    }
+
     /// A link full of terminal output still opens channels, though the
     /// server's confirmation queues behind the output for longer than the
     /// connection's timeout.

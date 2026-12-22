@@ -3,8 +3,9 @@
 //  RayonSSH
 //
 //  An SFTP session on a connection: listing, and recursive upload,
-//  download and delete, over Citadel's SFTP client. Transfers report each file's progress and stop between
-//  chunks when the caller's task is cancelled.
+//  download and delete, over Citadel's SFTP client. Transfers report each
+//  file's progress and stop between chunks when the caller's task is
+//  cancelled.
 //
 
 @preconcurrency import Citadel
@@ -75,8 +76,9 @@ public struct SFTPSession: Sendable {
     /// messages, so a chunk is one message.
     private static let chunkSize = 32000
     /// Requests sent before the first is answered, so a transfer waits
-    /// for the round trip once per window rather than once per chunk.
-    private static let requestsInFlight = 16
+    /// for the round trip once per window rather than once per chunk: as
+    /// many as OpenSSH's sftp, which fills the channel's 2 MB window.
+    private static let requestsInFlight = 64
     /// How deep a download descends into folders, as libssh2's did.
     private static let maxDepth = 32
 
@@ -178,41 +180,16 @@ public struct SFTPSession: Sendable {
         if let size = attributes.size.map({ Int64(clamping: $0) }), size > maxBytes {
             throw SFTPByteLimitExceeded(bytes: size)
         }
+        let size = attributes.size ?? 0
         return try await client.withFile(filePath: remote, flags: .read) { file in
             var output = Data()
-            if let size = attributes.size, size > 0 {
-                output.reserveCapacity(Int(min(size, UInt64(maxBytes))))
+            output.reserveCapacity(Int(min(size, UInt64(maxBytes))))
+            try await Self.readChunks(of: file, size: size) { chunk in
+                let count = Int64(output.count) + Int64(chunk.readableBytes)
+                guard count <= maxBytes else { throw SFTPByteLimitExceeded(bytes: count) }
+                output.append(contentsOf: chunk.readableBytesView)
             }
-            let maxWindow = if let size = attributes.size, size > 0 {
-                min(Self.requestsInFlight, Int((size + UInt64(Self.chunkSize) - 1) / UInt64(Self.chunkSize)) + 1)
-            } else {
-                1
-            }
-            var reads: [Task<ByteBuffer, Error>] = []
-            do {
-                var requested: UInt64 = 0
-                while true {
-                    while reads.count < maxWindow {
-                        let from = requested
-                        reads.append(Task { try await Self.read(file, from: from) })
-                        requested += UInt64(Self.chunkSize)
-                    }
-                    try Task.checkCancellation()
-                    let chunk = try await reads.removeFirst().value
-                    let nextCount = Int64(output.count) + Int64(chunk.readableBytes)
-                    if nextCount > maxBytes {
-                        for read in reads { read.cancel(); _ = await read.result }
-                        throw SFTPByteLimitExceeded(bytes: nextCount)
-                    }
-                    output.append(contentsOf: chunk.readableBytesView)
-                    if chunk.readableBytes < Self.chunkSize { break }
-                }
-                for read in reads { read.cancel(); _ = await read.result }
-                return output
-            } catch {
-                for read in reads { read.cancel(); _ = await read.result }
-                throw error
-            }
+            return output
         }
     }
 
@@ -311,74 +288,99 @@ public struct SFTPSession: Sendable {
     /// Links to files inside a folder are copied as the files; links to
     /// folders are left out, since they can lead back up.
     public func download(_ remote: String, to local: URL, progress: @escaping @Sendable (SFTPProgress) -> Void) async throws {
-        try await download(remote, to: local, depth: 0, progress: progress)
+        try await download(remote, entry: entry(at: remote), to: local, depth: 0, progress: progress)
     }
 
-    private func download(_ remote: String, to local: URL, depth: Int, progress: @escaping @Sendable (SFTPProgress) -> Void) async throws {
-        let attributes = try await client.getAttributes(at: remote)
-        if SFTPEntry(name: "", attributes: attributes).isDirectory {
-            guard depth < Self.maxDepth else {
-                throw CocoaError(.fileReadUnknown, userInfo: [
-                    NSLocalizedDescriptionKey: String(localized: "\(remote) is more than \(Self.maxDepth) folders deep.", bundle: .module),
-                ])
-            }
-            try FileManager.default.createDirectory(at: local, withIntermediateDirectories: true)
-            for entry in try await entries(at: remote) {
-                try Task.checkCancellation()
-                let path = (remote as NSString).appendingPathComponent(entry.name)
+    private func download(_ remote: String, entry: SFTPEntry, to local: URL, depth: Int, progress: @escaping @Sendable (SFTPProgress) -> Void) async throws {
+        guard entry.isDirectory else {
+            return try await downloadFile(remote, size: UInt64(max(entry.size ?? 0, 0)), to: local, progress: progress)
+        }
+        guard depth < Self.maxDepth else {
+            throw CocoaError(.fileReadUnknown, userInfo: [
+                NSLocalizedDescriptionKey: String(localized: "\(remote) is more than \(Self.maxDepth) folders deep.", bundle: .module),
+            ])
+        }
+        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: true)
+        for listed in try await entries(at: remote) {
+            try Task.checkCancellation()
+            let path = (remote as NSString).appendingPathComponent(listed.name)
+            var entry = listed
+            if listed.isLink {
                 // The listing describes a link itself; what it points to decides.
-                if entry.isLink, (try? await self.entry(at: path))?.isDirectory != false { continue }
-                let child = local.appendingPathComponent(entry.name)
-                // However URL reads the name, the file lands in this folder.
-                guard child.lastPathComponent == entry.name,
-                      child.deletingLastPathComponent().standardizedFileURL.path == local.standardizedFileURL.path
-                else { continue }
-                try await download(path, to: child, depth: depth + 1, progress: progress)
+                guard let target = try? await self.entry(at: path), !target.isDirectory else { continue }
+                entry = target
+            } else if listed.permissions == nil {
+                // Listed without its kind, as a server may.
+                entry = try await self.entry(at: path)
             }
-            return
+            let child = local.appendingPathComponent(listed.name)
+            // However URL reads the name, the file lands in this folder.
+            guard child.lastPathComponent == listed.name,
+                  child.deletingLastPathComponent().standardizedFileURL.path == local.standardizedFileURL.path
+            else { continue }
+            try await download(path, entry: entry, to: child, depth: depth + 1, progress: progress)
         }
-        guard FileManager.default.createFile(atPath: local.path, contents: nil) else {
-            throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: local.path])
+    }
+
+    private func downloadFile(_ remote: String, size: UInt64, to local: URL, progress: @escaping @Sendable (SFTPProgress) -> Void) async throws {
+        try await client.withFile(filePath: remote, flags: .read) { file in
+            guard FileManager.default.createFile(atPath: local.path, contents: nil) else {
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: local.path])
+            }
+            let handle = try FileHandle(forWritingTo: local)
+            defer { try? handle.close() }
+            var meter = TransferMeter(file: local.lastPathComponent, total: Int64(clamping: size), report: progress)
+            var written: Int64 = 0
+            try await Self.readChunks(of: file, size: size) { chunk in
+                try handle.write(contentsOf: chunk.readableBytesView)
+                written += Int64(chunk.readableBytes)
+                meter.advance(to: written)
+            }
+            meter.finish(at: written)
         }
-        let handle = try FileHandle(forWritingTo: local)
-        defer { try? handle.close() }
-        let file = try await client.openFile(filePath: remote, flags: .read)
-        var meter = TransferMeter(file: local.lastPathComponent, total: Int64(clamping: attributes.size ?? 0), report: progress)
-        // Reads ahead of the one being written, oldest first.
-        var reads: [Task<ByteBuffer, Error>] = []
+    }
+
+    /// Hands `file` to `body` chunk by chunk, in order, several requests
+    /// ahead. Behind the `size` bytes the server said there are goes one
+    /// request for more, along with them: the file may have grown since,
+    /// and one in /proc says 0. The file ends where a request comes up short.
+    private static func readChunks(of file: SFTPFile, size: UInt64, _ body: (ByteBuffer) throws -> Void) async throws {
+        // Oldest first, each with what it asked for.
+        var reads: [(chunk: Task<ByteBuffer, Error>, length: Int)] = []
+        var requested: UInt64 = 0
         do {
-            var requested: UInt64 = 0
-            var offset: UInt64 = 0
             while true {
-                while reads.count < Self.requestsInFlight {
-                    let from = requested
-                    reads.append(Task { try await Self.read(file, from: from) })
-                    requested += UInt64(Self.chunkSize)
+                while reads.isEmpty || requested == size || (requested < size && reads.count < requestsInFlight) {
+                    let offset = requested
+                    let length = offset < size ? Int(min(UInt64(chunkSize), size - offset)) : chunkSize
+                    reads.append((Task { try await read(file, from: offset, length: length) }, length))
+                    requested += UInt64(length)
                 }
                 try Task.checkCancellation()
-                let chunk = try await reads.removeFirst().value
-                try handle.write(contentsOf: chunk.readableBytesView)
-                offset += UInt64(chunk.readableBytes)
-                meter.advance(to: Int64(offset))
-                // Only the end of the file answers short.
-                if chunk.readableBytes < Self.chunkSize { break }
+                let (read, length) = reads.removeFirst()
+                let chunk = try await read.value
+                if chunk.readableBytes > 0 { try body(chunk) }
+                guard chunk.readableBytes == length else { break }
             }
-            meter.finish(at: Int64(offset))
-            for read in reads { read.cancel(); _ = await read.result }
-            try await file.close()
         } catch {
-            for read in reads { read.cancel(); _ = await read.result }
-            try? await file.close()
+            await cancel(reads.map(\.chunk))
             throw error
         }
+        await cancel(reads.map(\.chunk))
     }
 
-    /// The chunk at `offset`, whole unless the file ends in it: a server
-    /// may answer a read with fewer bytes than asked for.
-    private static func read(_ file: SFTPFile, from offset: UInt64) async throws -> ByteBuffer {
-        var chunk = try await file.read(from: offset, length: UInt32(chunkSize))
-        while chunk.readableBytes > 0, chunk.readableBytes < chunkSize {
-            var more = try await file.read(from: offset + UInt64(chunk.readableBytes), length: UInt32(chunkSize - chunk.readableBytes))
+    /// Waits for them too: a request may not outlive its file's handle.
+    private static func cancel(_ reads: [Task<ByteBuffer, Error>]) async {
+        for read in reads { read.cancel() }
+        for read in reads { _ = await read.result }
+    }
+
+    /// The `length` bytes at `offset`, all of them unless the file ends in
+    /// them: a server may answer a read with fewer bytes than asked for.
+    private static func read(_ file: SFTPFile, from offset: UInt64, length: Int) async throws -> ByteBuffer {
+        var chunk = try await file.read(from: offset, length: UInt32(length))
+        while chunk.readableBytes > 0, chunk.readableBytes < length {
+            var more = try await file.read(from: offset + UInt64(chunk.readableBytes), length: UInt32(length - chunk.readableBytes))
             guard more.readableBytes > 0 else { break }
             chunk.writeBuffer(&more)
         }

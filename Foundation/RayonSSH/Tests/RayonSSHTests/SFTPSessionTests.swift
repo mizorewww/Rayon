@@ -103,6 +103,30 @@ final class SFTPSessionTests: XCTestCase {
         }
     }
 
+    /// A folder comes down whole whatever sizes its files have, or the
+    /// server says they have, without asking about each file again.
+    func testAFolderDownloadsWholeFromItsListing() async throws {
+        let contents = Dictionary(uniqueKeysWithValues: [0, 1, 31999, 32000, 32001, 64000, 100_000].map { count in
+            ("\(count).bin", String((0 ..< count).map { Character(UnicodeScalar(UInt8(97 + $0 % 23))) }))
+        })
+        let tree = FixedTreeSFTP(
+            ["/srv": contents.map { ($0.key, $0.value) }],
+            // One in /proc, one that has grown and two that have shrunk since.
+            sizes: ["/srv/100000.bin": 0, "/srv/64000.bin": 10, "/srv/32001.bin": 90000, "/srv/1.bin": 32000]
+        )
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        try await withSFTP(tree) { sftp in
+            try await sftp.download("/srv", to: scratch) { _ in }
+            XCTAssertEqual(tree.openFileHandles, 0)
+        }
+        XCTAssertEqual(try Set(FileManager.default.contentsOfDirectory(atPath: scratch.path)), Set(contents.keys))
+        for (name, expected) in contents {
+            XCTAssertEqual(try String(contentsOf: scratch.appendingPathComponent(name), encoding: .utf8), expected, name)
+        }
+        XCTAssertEqual(tree.askedPaths, ["/srv"])
+    }
+
     func testTransferMeterThrottlesTo20HzAndDeliversInitialAndFinalEvents() {
         let events = OSAllocatedUnfairLock<[SFTPProgress]>(initialState: [])
         let t0 = ContinuousClock.now
