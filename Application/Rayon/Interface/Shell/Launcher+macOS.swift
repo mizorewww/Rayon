@@ -125,6 +125,8 @@
                     }
                     .padding(RX.Space.s2)
                 }
+                // The Mac's lasting scroll bar has a track of its own color.
+                .scrollIndicators(.never)
                 .frame(maxHeight: 400)
                 .fixedSize(horizontal: false, vertical: true)
                 .onChange(of: selection) { _, selection in
