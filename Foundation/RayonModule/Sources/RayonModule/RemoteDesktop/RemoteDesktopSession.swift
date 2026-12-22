@@ -246,6 +246,10 @@ public final class RemoteDesktopSession: ObservableObject, Identifiable {
         remoteClipboard = text
         guard text != syncedClipboardText else { return }
         syncedClipboardText = text
+        // The VNC client watches the pasteboard itself. Its driver sends by
+        // writing the text there, which would strip what was just copied of
+        // its formatting, pictures and files.
+        guard protocolType != .vnc else { return }
         driver?.sendClipboard(text)
     }
 
