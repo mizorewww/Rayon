@@ -25,10 +25,13 @@ final class FixedTreeSFTP: SFTPDelegate {
     private let asked = Mutex<[String]>([])
     /// Sizes to give instead of the true ones.
     private let sizes: [String: UInt64]
+    /// Files whose reads fail past the first 32,000 bytes.
+    private let broken: Set<String>
 
-    init(_ tree: [String: Listing], sizes: [String: UInt64] = [:]) {
+    init(_ tree: [String: Listing], sizes: [String: UInt64] = [:], broken: Set<String> = []) {
         self.tree = tree
         self.sizes = sizes
+        self.broken = broken
         var initial: [String: Data] = [:]
         for (folder, entries) in tree {
             for entry in entries {
@@ -147,6 +150,7 @@ final class FixedTreeSFTP: SFTPDelegate {
         }
 
         func read(at offset: UInt64, length: UInt32) async throws -> ByteBuffer {
+            if offset >= 32000, owner.broken.contains(path) { throw CocoaError(.fileReadUnknown) }
             let data = owner.fileData(of: path) ?? Data()
             guard offset < data.count else { return ByteBuffer() }
             let end = min(data.count, Int(offset) + Int(length))

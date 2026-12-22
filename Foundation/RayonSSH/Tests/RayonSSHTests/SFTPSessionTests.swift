@@ -127,6 +127,20 @@ final class SFTPSessionTests: XCTestCase {
         XCTAssertEqual(tree.askedPaths, ["/srv"])
     }
 
+    /// A download that fails part way leaves no file that looks complete.
+    func testAFailedDownloadLeavesNoFile() async throws {
+        let tree = FixedTreeSFTP(["/srv": [("big.bin", String(repeating: "x", count: 200_000))]], broken: ["/srv/big.bin"])
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: local) }
+        try await withSFTP(tree) { sftp in
+            do {
+                try await sftp.download("/srv/big.bin", to: local) { _ in }
+                XCTFail("the download reported success")
+            } catch {}
+            XCTAssertFalse(FileManager.default.fileExists(atPath: local.path), "a truncated file was left")
+        }
+    }
+
     func testTransferMeterThrottlesTo20HzAndDeliversInitialAndFinalEvents() {
         let events = OSAllocatedUnfairLock<[SFTPProgress]>(initialState: [])
         let t0 = ContinuousClock.now

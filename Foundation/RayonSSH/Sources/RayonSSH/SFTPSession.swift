@@ -286,7 +286,8 @@ public struct SFTPSession: Sendable {
 
     /// Copies a remote file or folder to `local`, which must not exist.
     /// Links to files inside a folder are copied as the files; links to
-    /// folders are left out, since they can lead back up.
+    /// folders are left out, since they can lead back up. A file that does
+    /// not arrive whole is not left behind.
     public func download(_ remote: String, to local: URL, progress: @escaping @Sendable (SFTPProgress) -> Void) async throws {
         try await download(remote, entry: entry(at: remote), to: local, depth: 0, progress: progress)
     }
@@ -324,19 +325,27 @@ public struct SFTPSession: Sendable {
 
     private func downloadFile(_ remote: String, size: UInt64, to local: URL, progress: @escaping @Sendable (SFTPProgress) -> Void) async throws {
         try await client.withFile(filePath: remote, flags: .read) { file in
+            // One already there (two names here that differ only in case,
+            // say) is not this download's to remove.
+            let isNew = !FileManager.default.fileExists(atPath: local.path)
             guard FileManager.default.createFile(atPath: local.path, contents: nil) else {
                 throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: local.path])
             }
-            let handle = try FileHandle(forWritingTo: local)
-            defer { try? handle.close() }
-            var meter = TransferMeter(file: local.lastPathComponent, total: Int64(clamping: size), report: progress)
-            var written: Int64 = 0
-            try await Self.readChunks(of: file, size: size) { chunk in
-                try handle.write(contentsOf: chunk.readableBytesView)
-                written += Int64(chunk.readableBytes)
-                meter.advance(to: written)
+            do {
+                let handle = try FileHandle(forWritingTo: local)
+                defer { try? handle.close() }
+                var meter = TransferMeter(file: local.lastPathComponent, total: Int64(clamping: size), report: progress)
+                var written: Int64 = 0
+                try await Self.readChunks(of: file, size: size) { chunk in
+                    try handle.write(contentsOf: chunk.readableBytesView)
+                    written += Int64(chunk.readableBytes)
+                    meter.advance(to: written)
+                }
+                meter.finish(at: written)
+            } catch {
+                if isNew { try? FileManager.default.removeItem(at: local) }
+                throw error
             }
-            meter.finish(at: written)
         }
     }
 
