@@ -437,8 +437,10 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     /// Connects until it works; nil when reconnecting is off, was stopped or
     /// given up, or the server turned the sign-in down.
     private func connectAgain(_ outage: Outage) async -> SSHLease? {
-        // The program that had the screen is gone with its shell.
+        // The program that had the screen is gone with its shell, and so is
+        // whoever the last keys were for.
         termInterface.write(Self.modeReset)
+        discardPendingInput()
         guard AppSettings.reconnects.value else { return nil }
         while !closed, !Task.isCancelled {
             outage.attempts += 1
