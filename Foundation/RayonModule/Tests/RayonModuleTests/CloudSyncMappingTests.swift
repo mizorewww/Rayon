@@ -100,6 +100,28 @@ final class CloudSyncMappingTests: XCTestCase {
         XCTAssertEqual(try storage.mergeRemote(remote), .unchanged)
     }
 
+    /// Sync turned on again queues everything; the fetch that comes first
+    /// takes off what iCloud has as it is here.
+    func testAFreshStartSendsOnlyWhatDiffers() async throws {
+        let same = try storage.save(RDMachine(remoteAddress: "a", remotePort: "22", name: "same"))
+        let newer = try storage.save(RDMachine(remoteAddress: "b", remotePort: "22", name: "newer"))
+        let onlyHere = try storage.save(RDMachine(remoteAddress: "c", remotePort: "22", name: "only here"))
+        try storage.enqueueEverything()
+        let held = [same, newer, onlyHere].map {
+            CKSyncEngine.PendingRecordZoneChange.saveRecord(CloudRecordCoding.recordID(table: RDMachine.tableName, id: $0.id))
+        }
+
+        XCTAssertEqual(try storage.mergeRemote(same), .unchanged)
+        var older = newer
+        older.name = "older"
+        older.modified = newer.modified.addingTimeInterval(-60)
+        XCTAssertEqual(try storage.mergeRemote(older), .keptLocal)
+
+        XCTAssertEqual(Set(storage.pendingUploads().map(\.objectId)), [newer.id, onlyHere.id])
+        let settled = await CloudSync(storage: storage).settled(held)
+        XCTAssertEqual(settled, [held[0]])
+    }
+
     func testARemoteDeletionForgetsTheSecrets() throws {
         let local = try storage.save(RDIdentity(username: "root", password: "pw"))
         var remote = local

@@ -337,6 +337,16 @@ public actor CloudSync {
         RayonStorage.parse(recordName: id.recordName).map { preferences.syncs(table: $0.table) } ?? false
     }
 
+    /// Of the changes the engine holds, those no longer in the upload queue:
+    /// a fetch since they were handed over showed that iCloud has them.
+    func settled(_ changes: [CKSyncEngine.PendingRecordZoneChange]) -> [CKSyncEngine.PendingRecordZoneChange] {
+        let queued = Set(storage.pendingUploads().map { RayonStorage.recordName(table: $0.tableName, id: $0.objectId) })
+        return changes.filter { change in
+            guard case let .saveRecord(id) = change else { return false }
+            return !queued.contains(id.recordName)
+        }
+    }
+
     func ckRecord(for id: CKRecord.ID) -> CKRecord? {
         // A kind left out after its change was handed to the engine.
         guard syncs(id), let record = storage.recordToSend(named: id.recordName)
@@ -561,6 +571,8 @@ public actor CloudSync {
     }
 
     func nextBatch(_ context: CKSyncEngine.SendChangesContext, engine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
+        let settled = settled(engine.state.pendingRecordZoneChanges)
+        if !settled.isEmpty { engine.state.remove(pendingRecordZoneChanges: settled) }
         let changes = engine.state.pendingRecordZoneChanges.filter { context.options.scope.contains($0) && syncs($0) }
         guard !changes.isEmpty else { return nil }
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: changes) { id in
