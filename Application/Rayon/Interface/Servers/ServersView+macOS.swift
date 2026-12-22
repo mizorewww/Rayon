@@ -134,8 +134,7 @@
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize(horizontal: false, vertical: true)
-            // The chosen segment is a selection, not an action.
-            .tint(Color(nsColor: .unemphasizedSelectedContentBackgroundColor))
+            .tint(.rxSegmentSelected)
             .frame(height: RX.controlHeight)
         }
     }
