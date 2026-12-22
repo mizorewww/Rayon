@@ -132,7 +132,9 @@
 
         /// ⌘1…⌘8 go to that session, ⌘9 to the last.
         static func shortcut(of route: Route, among open: [Route]) -> String? {
-            open.firstIndex(of: route).flatMap { SessionTabs.shortcut(index: $0, count: open.count) }
+            guard let index = open.firstIndex(of: route) else { return nil }
+            if index < 8 { return "⌘\(index + 1)" }
+            return index == open.count - 1 ? "⌘9" : nil
         }
 
         /// How the rows of a split are held together; those of its panes that

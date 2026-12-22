@@ -496,7 +496,9 @@
                 visibleInSplit: isVisibleInSplit && context.id != current.id,
                 inSplitGroup: inSplitGroup,
                 number: totalCount > 1 ? index + 1 : nil,
-                shortcut: totalCount > 1 ? Self.shortcut(index: index, count: totalCount) : nil
+                // Its place among everything open, on any host: that is what
+                // ⌘1…⌘9 go by.
+                shortcut: totalCount > 1 ? SidebarView.shortcut(of: .terminal(context.id), among: router.openRoutes) : nil
             )
             .id(context.id)
             .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
@@ -511,13 +513,6 @@
                     draggedID: $page.draggedTabID
                 )
             )
-        }
-    }
-
-    extension SessionTabs {
-        static func shortcut(index: Int, count: Int) -> String? {
-            if index < 8 { return "⌘\(index + 1)" }
-            return index == count - 1 ? "⌘9" : nil
         }
     }
 
