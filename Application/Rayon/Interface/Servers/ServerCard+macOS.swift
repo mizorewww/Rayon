@@ -81,7 +81,9 @@
                             footnote
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // The two bars are higher than the buttons, which they
+                    // would lift above those of the cards beside.
+                    .frame(maxWidth: .infinity, maxHeight: 24, alignment: .leading)
                     HStack(spacing: 0) {
                         ServerToolButtons(machine: machine, primary: primary)
                         Menu {
