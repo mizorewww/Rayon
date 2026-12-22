@@ -227,6 +227,10 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         termInterface.setupBellChain { [weak self] in
             self?.bellRang()
         }
+        termInterface.setupClipboardChain { [weak self] question in
+            guard let self else { return }
+            TerminalManager.shared.onClipboardQuestion?(self, question)
+        }
         termInterface.setupSizeChain { [weak self] size in
             self?.terminalSize = size
         }

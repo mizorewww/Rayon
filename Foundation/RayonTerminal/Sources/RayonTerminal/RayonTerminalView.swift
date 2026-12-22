@@ -70,11 +70,10 @@ public struct RayonTerminalView: Sendable {
         RayonTerminalConfiguration.setCopyOnSelect(enabled)
     }
 
-    /// Clipboard sharing, for every terminal: programs running on the remote
-    /// host may read and write the system clipboard (OSC 52). The app stores
-    /// the preference and sets it here.
-    @MainActor public static func setClipboardSharing(_ enabled: Bool) {
-        RayonTerminalConfiguration.setClipboardSharing(enabled)
+    /// Whether programs, for every terminal, may read and replace the system
+    /// clipboard (OSC 52). The app stores the preferences and sets them here.
+    @MainActor public static func setClipboardAccess(read: TerminalAccess, write: TerminalAccess) {
+        RayonTerminalConfiguration.setClipboardAccess(read: read, write: write)
     }
 
     /// For a terminal kept mounted while another page is shown: a hidden
@@ -99,6 +98,14 @@ public struct RayonTerminalView: Sendable {
     @discardableResult
     nonisolated public func setupBellChain(callback: (@MainActor () -> Void)?) -> Self {
         session.callbacks.setBell(callback)
+        return self
+    }
+
+    /// Asks before a program uses the clipboard and before a paste that could
+    /// run commands. Without a callback, both are refused.
+    @discardableResult
+    nonisolated public func setupClipboardChain(callback: (@MainActor (TerminalClipboardQuestion) -> Void)?) -> Self {
+        session.callbacks.setClipboard(callback)
         return self
     }
 
@@ -297,9 +304,7 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
     func terminalDidRingBell() { callbacks.receiveBell() }
 
     func terminalDidRequestClipboardConfirmation(_ request: TerminalClipboardConfirmationRequest) {
-        // Preserve user-initiated paste, without granting a remote program
-        // implicit permission to read or replace the system clipboard.
-        request.respond(allow: request.kind == .paste)
+        callbacks.receiveClipboard(TerminalClipboardQuestion(request))
     }
 }
 

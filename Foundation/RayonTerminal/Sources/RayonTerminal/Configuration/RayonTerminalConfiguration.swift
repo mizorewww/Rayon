@@ -17,10 +17,10 @@ enum RayonTerminalConfiguration {
     /// The app's Copy on Select preference. The app stores it with its own
     /// preferences and sets it here; a `copy-on-select` setting is not used.
     private(set) static var copyOnSelect = true
-    /// The app's Clipboard Sharing preference: programs running on the remote
-    /// host may read and write the system clipboard through the terminal
-    /// (OSC 52). Like Copy on Select, the app stores it.
-    private(set) static var clipboardSharing = true
+    /// Whether a program in a terminal may read and replace the system
+    /// clipboard (OSC 52). Like Copy on Select, the app stores them.
+    private(set) static var clipboardRead = TerminalAccess.ask
+    private(set) static var clipboardWrite = TerminalAccess.allow
 
     static let controller: TerminalController = {
         let controller = TerminalController(configuration: base)
@@ -37,10 +37,6 @@ enum RayonTerminalConfiguration {
     /// that nothing on Apple platforms reads, and `true` may copy only there.
     private static var copyOnSelectValue: String { copyOnSelect ? "clipboard" : "none" }
 
-    /// `allow`/`deny` rather than `ask`: the sharing preference is the user's
-    /// answer, so no per-request confirmation is needed.
-    private static var clipboardAccessValue: String { clipboardSharing ? "allow" : "deny" }
-
     /// Applies to every terminal, open ones included, keeping their scrollback.
     static func setCopyOnSelect(_ enabled: Bool) {
         guard copyOnSelect != enabled else { return }
@@ -49,9 +45,10 @@ enum RayonTerminalConfiguration {
     }
 
     /// Applies to every terminal, open ones included, keeping their scrollback.
-    static func setClipboardSharing(_ enabled: Bool) {
-        guard clipboardSharing != enabled else { return }
-        clipboardSharing = enabled
+    static func setClipboardAccess(read: TerminalAccess, write: TerminalAccess) {
+        guard clipboardRead != read || clipboardWrite != write else { return }
+        clipboardRead = read
+        clipboardWrite = write
         try? apply(TerminalSettings.shared.applied)
     }
 
@@ -110,8 +107,8 @@ enum RayonTerminalConfiguration {
                 }
             }
             builder.withCustom("copy-on-select", copyOnSelectValue)
-            builder.withCustom("clipboard-read", clipboardAccessValue)
-            builder.withCustom("clipboard-write", clipboardAccessValue)
+            builder.withCustom("clipboard-read", clipboardRead.rawValue)
+            builder.withCustom("clipboard-write", clipboardWrite.rawValue)
         }
     }
 

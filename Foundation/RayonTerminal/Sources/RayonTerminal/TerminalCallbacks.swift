@@ -8,6 +8,7 @@ final class TerminalCallbacks: Sendable {
         var input: (@MainActor (String) -> Void)?
         var title: (@MainActor (String) -> Void)?
         var bell: (@MainActor () -> Void)?
+        var clipboard: (@MainActor (TerminalClipboardQuestion) -> Void)?
         var resize: (@MainActor (CGSize) -> Void)?
         var size = CGSize(width: 80, height: 40)
         var requestedFontSize = 14
@@ -24,6 +25,7 @@ final class TerminalCallbacks: Sendable {
     }
     func setTitle(_ callback: (@MainActor (String) -> Void)?) { state.withLock { $0.title = callback } }
     func setBell(_ callback: (@MainActor () -> Void)?) { state.withLock { $0.bell = callback } }
+    func setClipboard(_ callback: (@MainActor (TerminalClipboardQuestion) -> Void)?) { state.withLock { $0.clipboard = callback } }
     func setResize(_ callback: (@MainActor (CGSize) -> Void)?) {
         state.withLock { $0.resize = callback }
         DispatchQueue.main.async { [self] in
@@ -57,6 +59,8 @@ final class TerminalCallbacks: Sendable {
 
     @MainActor func receiveTitle(_ value: String) { state.withLock { $0.title }?(value) }
     @MainActor func receiveBell() { state.withLock { $0.bell }?() }
+    /// Unanswered, a question is refused as it goes away.
+    @MainActor func receiveClipboard(_ question: TerminalClipboardQuestion) { state.withLock { $0.clipboard }?(question) }
 }
 
 /// The session takes input as String. Hold incomplete UTF-8 suffixes instead of

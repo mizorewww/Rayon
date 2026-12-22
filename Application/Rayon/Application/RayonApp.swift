@@ -24,6 +24,7 @@ struct RayonApp: App {
             Logger.app.debugFile("command arguments: \(private: CommandLine.arguments.joined(separator: " "))")
         #endif
         Self.installPlatformHandlers()
+        TerminalClipboardPrompt.shared.start()
         Indicator.configure()
         _ = RayonStore.shared
         CloudSyncModel.shared.start()

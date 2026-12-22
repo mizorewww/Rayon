@@ -25,8 +25,10 @@ enum SettingsEffects {
         AppSettings.terminalCopiesOnSelect.publisher
             .sink { enabled in MainActor.assumeIsolated { RayonTerminalView.setCopyOnSelect(enabled) } }
             .store(in: &subscriptions)
-        AppSettings.terminalSharesClipboard.publisher
-            .sink { enabled in MainActor.assumeIsolated { RayonTerminalView.setClipboardSharing(enabled) } }
+        AppSettings.carryOverClipboardSharing()
+        AppSettings.terminalClipboardRead.publisher
+            .combineLatest(AppSettings.terminalClipboardWrite.publisher)
+            .sink { read, write in MainActor.assumeIsolated { RayonTerminalView.setClipboardAccess(read: read, write: write) } }
             .store(in: &subscriptions)
         // One font size: the terminal's Size setting also sets the size
         // sessions start from and ⌘+ and ⌘− change.

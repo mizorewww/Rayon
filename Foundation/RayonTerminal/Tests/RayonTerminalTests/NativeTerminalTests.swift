@@ -8,10 +8,10 @@ import XCTest
 
 final class NativeTerminalTests: XCTestCase {
     @MainActor
-    func testClipboardSharingLetsRemoteProgramsWriteAndDeniesThemWhenOff() async throws {
+    func testAProgramReplacesTheClipboardOnlyWhenAllowed() async throws {
         let saved = TestPasteboard.save()
         defer {
-            RayonTerminalView.setClipboardSharing(true)
+            RayonTerminalView.setClipboardAccess(read: .allow, write: .allow)
             TestPasteboard.restore(saved)
         }
         let terminal = RayonTerminalView()
@@ -22,7 +22,7 @@ final class NativeTerminalTests: XCTestCase {
 
         // Sharing on (the default): a remote program's OSC 52 write lands on
         // the system clipboard.
-        RayonTerminalView.setClipboardSharing(true)
+        RayonTerminalView.setClipboardAccess(read: .allow, write: .allow)
         TestPasteboard.string = "before"
         let shared = Data("remote clipboard 中文".utf8).base64EncodedString()
         #if os(macOS)
@@ -39,7 +39,7 @@ final class NativeTerminalTests: XCTestCase {
         #endif
 
         // Sharing off: the same write leaves the clipboard alone.
-        RayonTerminalView.setClipboardSharing(false)
+        RayonTerminalView.setClipboardAccess(read: .deny, write: .deny)
         TestPasteboard.string = "local only"
         terminal.write("\u{1B}]52;c;\(shared)\u{07}")
         XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
@@ -48,10 +48,10 @@ final class NativeTerminalTests: XCTestCase {
     }
 
     @MainActor
-    func testClipboardSharingAnswersRemoteReadsWhenOn() async throws {
+    func testAProgramReadsTheClipboardOnlyWhenAllowed() async throws {
         let saved = TestPasteboard.save()
         defer {
-            RayonTerminalView.setClipboardSharing(true)
+            RayonTerminalView.setClipboardAccess(read: .allow, write: .allow)
             TestPasteboard.restore(saved)
         }
         let terminal = RayonTerminalView()
@@ -63,7 +63,7 @@ final class NativeTerminalTests: XCTestCase {
         // A program asks for the clipboard with OSC 52 `?`; the terminal
         // answers as input, base64, when sharing is on and not when off.
         for (sharing, expectAnswer) in [(true, true), (false, false)] {
-            RayonTerminalView.setClipboardSharing(sharing)
+            RayonTerminalView.setClipboardAccess(read: sharing ? .allow : .deny, write: .deny)
             TestPasteboard.string = "local clip 中文"
             let answer = expectation(description: "clipboard read answer \(sharing ? "allowed" : "denied")")
             answer.isInverted = !expectAnswer
@@ -75,6 +75,45 @@ final class NativeTerminalTests: XCTestCase {
             XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
             await fulfillment(of: [answer], timeout: expectAnswer ? 5 : 1)
         }
+    }
+
+    @MainActor
+    func testAProgramThatMustAskGetsTheClipboardOnlyOnAYes() async throws {
+        let saved = TestPasteboard.save()
+        defer {
+            RayonTerminalView.setClipboardAccess(read: .allow, write: .allow)
+            TestPasteboard.restore(saved)
+        }
+        let terminal = RayonTerminalView()
+        let native = terminal.session.platformView()
+        let window = TestHost(native)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(100))
+        RayonTerminalView.setClipboardAccess(read: .ask, write: .ask)
+        TestPasteboard.string = "a password"
+        let secret = Data("a password".utf8).base64EncodedString()
+
+        for allows in [false, true] {
+            let asked = expectation(description: "asked, and told \(allows)")
+            terminal.setupClipboardChain { question in
+                XCTAssertEqual(question.kind, .read)
+                XCTAssertEqual(question.text, "a password")
+                question.answer(allows)
+                asked.fulfill()
+            }
+            let answer = expectation(description: "the program gets the clipboard")
+            answer.isInverted = !allows
+            terminal.setupBufferChain { if $0.contains(secret) { answer.fulfill() } }
+            terminal.write("\u{1B}]52;c;?\u{07}")
+            await fulfillment(of: [asked, answer], timeout: allows ? 5 : 1)
+        }
+
+        // Nobody to ask: refused.
+        terminal.setupClipboardChain(callback: nil)
+        terminal.write("\u{1B}]52;c;\(Data("replaced".utf8).base64EncodedString())\u{07}")
+        XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(TestPasteboard.string, "a password")
     }
 
     @MainActor
@@ -103,8 +142,8 @@ final class NativeTerminalTests: XCTestCase {
             await fulfillment(of: [pasted], timeout: 5)
 
             let remote = Data("remote replacement".utf8).base64EncodedString()
-            RayonTerminalView.setClipboardSharing(false)
-            defer { RayonTerminalView.setClipboardSharing(true) }
+            RayonTerminalView.setClipboardAccess(read: .deny, write: .deny)
+            defer { RayonTerminalView.setClipboardAccess(read: .allow, write: .allow) }
             terminal.write("\u{1B}]52;c;\(remote)\u{07}")
             XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
             try await Task.sleep(for: .milliseconds(100))
@@ -121,8 +160,8 @@ final class NativeTerminalTests: XCTestCase {
 
             let afterCopy = UIPasteboard.general.changeCount
             let remote = Data("remote replacement".utf8).base64EncodedString()
-            RayonTerminalView.setClipboardSharing(false)
-            defer { RayonTerminalView.setClipboardSharing(true) }
+            RayonTerminalView.setClipboardAccess(read: .deny, write: .deny)
+            defer { RayonTerminalView.setClipboardAccess(read: .allow, write: .allow) }
             terminal.write("\u{1B}]52;c;\(remote)\u{07}")
             XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
             try await Task.sleep(for: .milliseconds(200))

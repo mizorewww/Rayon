@@ -13,6 +13,7 @@
 import AlertController
 import RayonDesign
 import RayonModule
+import RayonTerminal
 import SwiftUI
 #if os(iOS)
     import SPIndicator
@@ -142,6 +143,32 @@ enum Indicator {
                 ModalPresenter.present(alert)
             }
         }
+
+        /// Asks what a terminal may do with the clipboard.
+        static func confirm(_ question: TerminalClipboardQuestion, in context: TerminalContext) async -> TerminalClipboardAnswer {
+            await withCheckedContinuation { continuation in
+                let alert = UIAlertController(
+                    title: question.title(in: context),
+                    message: question.message(in: context) + "\n\n" + question.excerpt,
+                    preferredStyle: .alert
+                )
+                let refuse = UIAlertAction(title: question.refuseTitle, style: .cancel) { _ in
+                    continuation.resume(returning: TerminalClipboardAnswer(allows: false))
+                }
+                let allow = UIAlertAction(title: question.allowTitle, style: .default) { _ in
+                    continuation.resume(returning: TerminalClipboardAnswer(allows: true))
+                }
+                alert.addAction(refuse)
+                alert.addAction(allow)
+                if !question.isPaste {
+                    alert.addAction(UIAlertAction(title: String(localized: "Allow Until Closed"), style: .default) { _ in
+                        continuation.resume(returning: TerminalClipboardAnswer(allows: true, isRemembered: true))
+                    })
+                }
+                alert.preferredAction = question.isPaste ? allow : refuse
+                ModalPresenter.present(alert)
+            }
+        }
     #else
         /// The frontmost window, or the sheet on it: a sheet begun on a
         /// window that already has one would wait for that one to close.
@@ -208,6 +235,28 @@ enum Indicator {
             case warning ? .alertFirstButtonReturn : .alertSecondButtonReturn: return .declined
             default: return .unanswered
             }
+        }
+
+        /// Asks what a terminal may do with the clipboard. A program's
+        /// question can come up while the person types, so Return refuses it.
+        static func confirm(_ question: TerminalClipboardQuestion, in context: TerminalContext) async -> TerminalClipboardAnswer {
+            let alert = NSAlert()
+            alert.messageText = question.title(in: context)
+            alert.informativeText = question.message(in: context)
+            alert.accessoryView = monospacedLabel(question.excerpt)
+            // NSAlert's first button is its default one.
+            for title in question.isPaste ? [question.allowTitle, question.refuseTitle] : [question.refuseTitle, question.allowTitle] {
+                alert.addButton(withTitle: title)
+            }
+            if !question.isPaste {
+                alert.showsSuppressionButton = true
+                alert.suppressionButton?.title = String(localized: "Do the same until this terminal is closed")
+            }
+            let answer = await ask(alert)
+            return TerminalClipboardAnswer(
+                allows: answer == (question.isPaste ? .alertFirstButtonReturn : .alertSecondButtonReturn),
+                isRemembered: answer != .abort && alert.suppressionButton?.state == .on
+            )
         }
 
         /// Wraps between any two characters, without the hyphens the

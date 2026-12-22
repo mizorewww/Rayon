@@ -7,6 +7,7 @@
 
 import Combine
 import Foundation
+import RayonTerminal
 
 @MainActor
 public final class TerminalManager: ObservableObject {
@@ -71,6 +72,9 @@ public final class TerminalManager: ObservableObject {
     }
 
     public var onAlert: ((TerminalContext, Alert) -> Void)?
+
+    /// Asks the person; a question dropped unanswered is refused.
+    public var onClipboardQuestion: ((TerminalContext, TerminalClipboardQuestion) -> Void)?
 
     public func createSession(
         withMachineObject machine: RDMachine,

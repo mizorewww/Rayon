@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import RayonTerminal
 import Telemetry
 
 public enum AppSettings {
@@ -64,8 +65,10 @@ public enum AppSettings {
     /// screen, so it stays on the device.
     public static let terminalFontSize = SettingKey("terminal.fontSize", default: 14, scope: .device)
     public static let terminalCopiesOnSelect = SettingKey("terminal.copyOnSelect", default: true, scope: .synced)
-    /// Programs on the server may read and write the clipboard (OSC 52).
-    public static let terminalSharesClipboard = SettingKey("terminal.clipboardSharing", default: true, scope: .synced)
+    /// Whether programs on the server may read and replace the clipboard
+    /// (OSC 52). It can hold passwords, so a read asks.
+    public static let terminalClipboardRead = SettingKey("terminal.clipboardRead", default: TerminalAccess.ask, scope: .synced)
+    public static let terminalClipboardWrite = SettingKey("terminal.clipboardWrite", default: TerminalAccess.allow, scope: .synced)
 
     // MARK: Editor
 
@@ -119,7 +122,7 @@ public enum AppSettings {
         remembersRecent, recentLimit, remembersRecentCommands,
         connectionTimeout, installsTerminfo, monitorInterval,
         serverRedaction,
-        terminalFontSize, terminalCopiesOnSelect, terminalSharesClipboard,
+        terminalFontSize, terminalCopiesOnSelect, terminalClipboardRead, terminalClipboardWrite,
         editorWrapsLines,
         remoteDesktopTouchMode, remoteDesktopGestureHintsShown,
         uuRemoteSignIns, uuRemoteRemovedDevices,
@@ -127,6 +130,15 @@ public enum AppSettings {
         syncEnabled, syncsServers, syncsIdentities, syncsSnippets, syncsPortForwards, syncsTerminalSettings, syncsAppSettings,
         telemetryLevel, telemetryNoticeShown,
     ]
+
+    /// Through 3.2 one switch allowed both. Off meant never, and stays so.
+    public static func carryOverClipboardSharing() {
+        let old = SettingKey("terminal.clipboardSharing", default: true, scope: .synced)
+        guard !old.value else { return }
+        terminalClipboardRead.set(.deny)
+        terminalClipboardWrite.set(.deny)
+        old.set(true)
+    }
 
     /// The keys iCloud carries.
     public static let syncedKeys: Set<String> = Set(all.filter { $0.scope == .synced }.map(\.key))

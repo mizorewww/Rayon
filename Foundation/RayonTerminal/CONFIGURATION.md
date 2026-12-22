@@ -47,7 +47,7 @@ ones that belong to a device (font size, window padding).
 `RayonTerminalConfiguration` builds what terminals get: Rayon's base (its
 defaults and the unbinding of Ghostty's own search keys, which Rayon's find
 bar replaces), the theme's colors, the supported keys that are set, then the
-app's Copy on Select and Clipboard Sharing preferences. Existing surfaces, SSH
+app's Copy on Select and clipboard access preferences. Existing surfaces, SSH
 backends and scrollback stay alive; fractional font sizes stay fractional;
 toolbar zoom survives a view's reappearance.
 

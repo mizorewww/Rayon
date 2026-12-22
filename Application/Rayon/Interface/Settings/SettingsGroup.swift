@@ -158,6 +158,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     case ssh
     case uuRemote
     case monitor
+    case terminalAccess
     case terminalClipboard
     case about
     case diagnostics
@@ -177,7 +178,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         #endif
         case .alerts: .notifications
         case .ssh, .uuRemote, .monitor: .connection
-        case .terminalClipboard: SettingsPage(id: "input") ?? .general
+        case .terminalAccess, .terminalClipboard: SettingsPage(id: "input") ?? .general
         case .about, .diagnostics, .acknowledgements: .about
         }
     }
@@ -195,6 +196,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .ssh: String(localized: "SSH")
         case .uuRemote: String(localized: "NetEase UU Remote")
         case .monitor: String(localized: "Monitor")
+        case .terminalAccess: String(localized: "What Programs May Do")
         case .terminalClipboard: String(localized: "Copy on Select")
         case .about: String(localized: "Rayon")
         case .diagnostics: String(localized: "Diagnostics & Usage")
@@ -216,7 +218,8 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .ssh: "ssh timeout connect wait host key known hosts fingerprint terminfo ghostty"
         case .uuRemote: "uu remote netease remote desktop device account qr login"
         case .monitor: "monitor refresh interval status"
-        case .terminalClipboard: "copy on select selection clipboard pasteboard automatically share remote osc52 programs"
+        case .terminalAccess: "clipboard pasteboard read write replace share remote osc52 programs allow ask never security permission"
+        case .terminalClipboard: "copy on select selection clipboard pasteboard automatically"
         case .about: "version build license source github issues agreement"
         case .diagnostics: "diagnostics usage telemetry analytics crash reports privacy policy data sent anonymous"
         case .acknowledgements: "acknowledgements credits libraries ghostty"
@@ -283,6 +286,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .ssh: SSHSettings()
         case .uuRemote: uuRemoteRows
         case .monitor: MonitorSettings()
+        case .terminalAccess: TerminalAccessSettings()
         case .terminalClipboard: TerminalClipboardSettings()
         case .about: AboutSettings()
         case .diagnostics: DiagnosticsSettings()
