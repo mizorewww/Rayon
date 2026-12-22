@@ -229,19 +229,6 @@
             focused.setShown(true, focus: !model.showSearch || !searchFieldFocused)
         }
 
-        static func openAnotherTab(for context: TerminalContext) {
-            switch context.remoteType {
-            case .machine:
-                AppRouter.shared.openTerminal(machine: context.machine.id, another: true)
-            case .command:
-                if let command = context.command {
-                    AppRouter.shared.openTerminal(command: command)
-                }
-            case .local:
-                AppRouter.shared.openLocalTerminal(another: true)
-            }
-        }
-
         /// Opens another terminal to the same host in a split with `context`.
         static func split(_ context: TerminalContext, _ orientation: TerminalManager.SplitOrientation) {
             switch context.remoteType {
@@ -405,6 +392,7 @@
         @ObservedObject var current: TerminalContext
         @Bindable var page: TerminalPageModel
         @ObservedObject var terminals = TerminalManager.shared
+        @ObservedObject private var router = AppRouter.shared
 
         private var siblings: [TerminalContext] { current.tabSiblings }
 
@@ -435,18 +423,7 @@
                     .onChange(of: current.id) { id in withAnimation(.rxMove) { reader.scrollTo(id) } }
                     .onChange(of: siblings.count) { _ in withAnimation(.rxMove) { reader.scrollTo(current.id) } }
                 }
-                Button {
-                    switch current.remoteType {
-                    case .machine:
-                        AppRouter.shared.openTerminal(machine: current.machine.id, another: true)
-                    case .command:
-                        if let command = current.command {
-                            AppRouter.shared.openTerminal(command: command)
-                        }
-                    case .local:
-                        AppRouter.shared.openLocalTerminal(another: true)
-                    }
-                } label: {
+                Button { router.newTerminal(on: current.owner) } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 13))
                         .frame(width: 24, height: 24)
