@@ -407,18 +407,16 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             self.isProgressRunning = true
             self.currentProgressCancelable = true
             putInformation(String(localized: "Uploading...", bundle: .module))
-            for (current, url) in urls.enumerated() {
-                let progress = Progress(totalUnitCount: Int64(urls.count))
-                progress.completedUnitCount = Int64(current)
-                totalProgress = progress
-                do {
+            do {
+                for (index, url) in urls.enumerated() {
+                    try Task.checkCancellation()
+                    totalProgress = Self.progress(index, of: urls.count)
                     try await sftp?.upload(url, toDirectory: base.path) { [weak self] in self?.reportProgress($0) }
-                } catch {
-                    report(error, String(localized: "Upload failed", bundle: .module))
-                    break
                 }
+                putInformation(String(localized: "Upload Completed", bundle: .module))
+            } catch {
+                report(error, String(localized: "Upload failed", bundle: .module))
             }
-            putInformation(String(localized: "Upload Completed", bundle: .module))
             self.loadCurrentFileList()
         }
     }
