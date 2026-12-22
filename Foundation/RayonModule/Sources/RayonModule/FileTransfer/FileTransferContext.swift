@@ -45,14 +45,9 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     @Published public var connected: Bool = false
     @Published public var processConnection: Bool = false
 
-    public enum ConnectionPhase: Sendable {
-        case idle
-        case connecting
-        case connected
-        case closed
-    }
-
-    @Published public private(set) var connectionPhase: ConnectionPhase = .idle
+    /// Why there is no folder to show: the server could not be reached, or
+    /// would not list it.
+    @Published public private(set) var failure: String?
 
     @Published public var currentDir: String {
         didSet {
@@ -182,27 +177,25 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     private func connect() async {
         putInformation(String(localized: "Connecting...", bundle: .module))
         processConnection = true
-        connectionPhase = .connecting
+        failure = nil
         defer { processConnection = false }
 
         Logger.network.infoFile("sftp session \(id) connecting to \(machine.id)")
         let lease: SSHLease
-        let sftp: SFTPSession
         do {
             lease = try await SSHConnectionPool.shared.lease(for: machine) { [weak self] hint in
                 Task { @MainActor in self?.putInformation(hint) }
             }
         } catch {
-            putInformation(error.localizedDescription)
-            processShutdown()
+            endConnecting(error.localizedDescription)
             return
         }
+        let sftp: SFTPSession
         do {
             sftp = try await lease.connection.openSFTP()
         } catch {
             lease.release()
-            putInformation(String(localized: "Failed to setup file transfer protocol", bundle: .module))
-            processShutdown()
+            endConnecting(String(localized: "Failed to setup file transfer protocol", bundle: .module))
             return
         }
         let replaced = (session.lease, session.sftp)
@@ -214,8 +207,12 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         Logger.network.infoFile("sftp session \(id) connected")
         RayonStore.shared.noteConnected(machine.id, banner: lease.connection.serverVersion)
         connected = true
-        connectionPhase = .connected
         loadCurrentFileList()
+    }
+
+    private func endConnecting(_ reason: String) {
+        processShutdown()
+        failure = reason
     }
 
     public func processShutdown() {
@@ -224,7 +221,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         currentFileList = []
         processConnection = false
         isProgressRunning = false
-        connectionPhase = .closed
+        failure = nil
         disconnect()
     }
 
@@ -283,10 +280,12 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         currentHint = ""
     }
 
-    private func report(_ error: Error, _ fallback: String) {
+    @discardableResult
+    private func report(_ error: Error, _ fallback: String) -> String {
         let message = Self.describe(error, fallback)
         FileTransferManager.shared.onError(message)
         Logger.network.errorFile("sftp session \(id): \(error) \(private: message)")
+        return message
     }
 
     nonisolated static func describe(_ error: Error, _ fallback: String) -> String {
@@ -315,18 +314,21 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         enqueue { [self] sftp in
             putInformation(String(localized: "Loading... \(currentDir)", bundle: .module))
             self.isProgressRunning = true
-            let entries: [SFTPEntry]
+            var entries: [SFTPEntry] = []
+            var failure: String?
             do {
                 entries = try await sftp?.entries(at: currentDir) ?? []
             } catch {
-                entries = []
-                report(error, String(localized: "Failed to list \(currentDir)", bundle: .module))
+                guard connected else { return }
+                failure = report(error, String(localized: "Failed to list \(currentDir)", bundle: .module))
             }
             let targets = await Self.linkTargets(of: entries, in: currentDir, sftp: sftp)
             let builder = entries.map { RemoteFile(base: currentUrl, name: $0.name, fstat: $0, linkTarget: targets[$0.name]) }
-            putInformation(String(localized: "Load Complete", bundle: .module))
-            guard self.currentDir == currentDir else { return }
+            // Closed meanwhile, or on its way to another folder.
+            guard connected, self.currentDir == currentDir else { return }
+            putInformation(failure ?? String(localized: "Load Complete", bundle: .module))
             isProgressRunning = false
+            self.failure = failure
             currentFileList = builder
         }
     }

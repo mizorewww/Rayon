@@ -36,6 +36,7 @@
 		30377E2ADCDC320AC25CCA23 /* IdentitiesView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72A50F431EF06F7746D41CD0 /* IdentitiesView+macOS.swift */; };
 		3452462FD58668C12C6F2C7C /* PickerSheets+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33CB8416F5E2EAED9B8F821 /* PickerSheets+macOS.swift */; };
 		35EC52844AE02588ACD672F1 /* EditorWorkspaceView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81051DCA4ACEFCB9C297002 /* EditorWorkspaceView+iOS.swift */; };
+		3632F0B147CA73CC517D886D /* EmptyFolderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16D373CE1E0EC9109EDA401E /* EmptyFolderView.swift */; };
 		3FE03A70B4EF433EDFB54560 /* DashboardView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE843CBA37E6F4D806A35FB3 /* DashboardView+iOS.swift */; };
 		41B8660B6D1B77C6A7F6600F /* PreviewHooks+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202DDEC94CD2F67C49DF6918 /* PreviewHooks+iOS.swift */; };
 		43F4835D822E245FDA2BE81B /* RemoteDesktopsView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A93629874F251ED929CADA9 /* RemoteDesktopsView+macOS.swift */; };
@@ -144,6 +145,7 @@
 		0F8B14D36D71D3CD49CDE61B /* TerminalClipboardSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalClipboardSettings.swift; sourceTree = "<group>"; };
 		1157755A37A6A791F9CAD115 /* FileTransferSessionActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTransferSessionActions.swift; sourceTree = "<group>"; };
 		15E5774EFF6FBF61114C8BB7 /* FileTransferPage+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FileTransferPage+macOS.swift"; sourceTree = "<group>"; };
+		16D373CE1E0EC9109EDA401E /* EmptyFolderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyFolderView.swift; sourceTree = "<group>"; };
 		18285B1C7D3064792E2CF78B /* LibrariesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrariesView.swift; sourceTree = "<group>"; };
 		202DDEC94CD2F67C49DF6918 /* PreviewHooks+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PreviewHooks+iOS.swift"; sourceTree = "<group>"; };
 		2149ACAE9A3E09AAC44779A1 /* MachineStatusView */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MachineStatusView; path = ../../Foundation/MachineStatusView; sourceTree = SOURCE_ROOT; };
@@ -443,6 +445,7 @@
 		61F9645888758F98B513FDE8 /* FileTransfer */ = {
 			isa = PBXGroup;
 			children = (
+				16D373CE1E0EC9109EDA401E /* EmptyFolderView.swift */,
 				B91DC535B918669A468639DA /* FileActionsMenu.swift */,
 				8F806565BA78078ED4E95B38 /* FileBrowser.swift */,
 				344160116EA4AF081CD63AF6 /* FileTable+macOS.swift */,
@@ -769,6 +772,7 @@
 				61BBD29D1024C28EDB8626E1 /* EditorWorkspace+macOS.swift in Sources */,
 				AF424EB8AA8226BBDF175677 /* EditorWorkspaceContent.swift in Sources */,
 				35EC52844AE02588ACD672F1 /* EditorWorkspaceView+iOS.swift in Sources */,
+				3632F0B147CA73CC517D886D /* EmptyFolderView.swift in Sources */,
 				9F2FAC97F6405916F254A741 /* FileActionsMenu.swift in Sources */,
 				86ABDF09F131B610C42C2F11 /* FileBrowser.swift in Sources */,
 				506DA335AC317AAB3BB886CB /* FileTable+macOS.swift in Sources */,

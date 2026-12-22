@@ -177,8 +177,8 @@
                         ContentUnavailableView {
                             Label("Connection closed", systemImage: "bolt.horizontal")
                         } description: {
-                            if context.connectionPhase != .closed {
-                                Text(context.currentHint)
+                            if let failure = context.failure {
+                                Text(failure)
                             }
                         } actions: {
                             if !context.destroyedSession {
@@ -255,7 +255,7 @@
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .rxCard()
                 } else if browser.files.isEmpty {
-                    ContentUnavailableView("Empty folder", systemImage: "folder")
+                    EmptyFolderView(context: context)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .rxCard()
                 } else {

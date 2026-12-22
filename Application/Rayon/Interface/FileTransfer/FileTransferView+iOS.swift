@@ -105,8 +105,8 @@
                     ContentUnavailableView {
                         Label("Connection closed", systemImage: "bolt.horizontal")
                     } description: {
-                        if context.connectionPhase != .closed {
-                            Text(context.currentHint)
+                        if let failure = context.failure {
+                            Text(failure)
                         }
                     } actions: {
                         Button("Reconnect") { context.processBootstrap() }
@@ -137,7 +137,7 @@
         var fileListView: some View {
             Group {
                 if context.currentFileList.isEmpty {
-                    ContentUnavailableView("Empty folder", systemImage: "folder")
+                    EmptyFolderView(context: context)
                 } else {
                     List(selection: $browser.selection) {
                         Section {
