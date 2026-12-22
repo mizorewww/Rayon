@@ -315,7 +315,7 @@
                                 card(pane, of: panes)
                                     .padding(.leading, pane == row.first ? 0 : Self.gap)
                                     .padding(.trailing, pane == row.last ? 0 : Self.gap)
-                                    .frame(minWidth: 200, maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
+                                    .frame(minWidth: 90, maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
                             }
                         }
                         .padding(.top, row.first == panes.first ? 0 : Self.gap)
@@ -329,7 +329,7 @@
                         card(pane, of: panes)
                             .padding(.leading, pane == panes.first ? 0 : Self.gap)
                             .padding(.trailing, pane == panes.last ? 0 : Self.gap)
-                            .frame(minWidth: 200, maxWidth: .infinity, maxHeight: .infinity)
+                            .frame(minWidth: 90, maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
                 // A split view gives a pane that joins it the least it can,
