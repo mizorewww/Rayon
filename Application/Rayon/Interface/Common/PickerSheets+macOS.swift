@@ -47,8 +47,10 @@
         }
 
         private var showsLocal: Bool {
-            searchText.isEmpty || "local terminal".contains(searchText.lowercased())
+            searchText.isEmpty || String(localized: "Local Terminal").localizedCaseInsensitiveContains(searchText)
         }
+
+        private var isEmpty: Bool { openTabs.isEmpty && machines.isEmpty && !showsLocal }
 
         var body: some View {
             VStack(alignment: .leading, spacing: RX.Space.s3) {
@@ -68,21 +70,26 @@
                             }
                         }
                     }
-                    Section("New Terminal") {
-                        ForEach(machines) { machine in
-                            serverRow(machine)
-                        }
-                        if showsLocal {
-                            rowLabel(
-                                title: String(localized: "Local Terminal"),
-                                detail: ProcessInfo.processInfo.localHostName,
-                                systemImage: "laptopcomputer"
-                            )
-                            .tag(Choice.local)
+                    if !machines.isEmpty || showsLocal {
+                        Section("New Terminal") {
+                            ForEach(machines) { machine in
+                                serverRow(machine)
+                            }
+                            if showsLocal {
+                                rowLabel(
+                                    title: String(localized: "Local Terminal"),
+                                    detail: ProcessInfo.processInfo.localHostName,
+                                    systemImage: "laptopcomputer"
+                                )
+                                .tag(Choice.local)
+                            }
                         }
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .overlay {
+                    if isEmpty { ContentUnavailableView.search(text: searchText) }
+                }
                 .contextMenu(forSelectionType: Choice.self) { _ in
                 } primaryAction: { chosen in
                     if let first = chosen.first { onComplete(first) }
