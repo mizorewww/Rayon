@@ -59,16 +59,26 @@ enum RayonTerminalConfiguration {
     nonisolated static let unboundTriggers = ["escape", "super+f", "super+shift+f", "super+e", "super+g", "super+shift+g"]
 
     /// What every terminal starts from, ahead of the user's settings.
-    nonisolated static let base: TerminalConfiguration = unboundTriggers.reduce(TerminalConfiguration.default) {
+    nonisolated static let base: TerminalConfiguration = unboundTriggers.reduce(defaults) {
         $0.custom("keybind", "\($1)=unbind")
     }
+
+    nonisolated private static let defaults: TerminalConfiguration = {
+        #if os(macOS)
+            // A pane is a card with round corners, which Ghostty's own 2 points
+            // put the text into.
+            TerminalConfiguration.default.custom("window-padding-x", "10").custom("window-padding-y", "8")
+        #else
+            TerminalConfiguration.default
+        #endif
+    }()
 
     /// Values Rayon's terminal starts from where they differ from Ghostty's own
     /// defaults (font size, thickened text, blinking block cursor). Settings
     /// shows these as the defaults, because they are what the terminal uses.
     nonisolated static let runtimeDefaults: [String: [String]] = {
         var result: [String: [String]] = [:]
-        for line in TerminalConfiguration.default.rendered.components(separatedBy: "\n") {
+        for line in defaults.rendered.components(separatedBy: "\n") {
             guard let eq = line.firstIndex(of: "=") else { continue }
             let key = line[..<eq].trimmingCharacters(in: .whitespaces)
             let value = line[line.index(after: eq)...].trimmingCharacters(in: .whitespaces)
