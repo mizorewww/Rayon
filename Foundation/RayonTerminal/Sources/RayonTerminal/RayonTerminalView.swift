@@ -173,7 +173,7 @@ final class RayonTerminalSession: Sendable {
         view.setSurfaceVisible(active)
         #if os(macOS)
             if active, focus {
-                DispatchQueue.main.async { _ = view.acquireProgrammaticFocus() }
+                presentation.takeFocus()
             } else {
                 if view.window?.firstResponder === view {
                     view.window?.makeFirstResponder(nil)
@@ -234,6 +234,9 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         view.backlog = backlog
         self.view = view
         super.init()
+        #if os(macOS)
+            view.didJoinWindow = { [weak self] in self?.takeFocus(onlyIfFree: true) }
+        #endif
         NotificationCenter.default.addObserver(self, selector: #selector(configurationDidApply), name: RayonTerminalConfiguration.didApply, object: nil)
         view.delegate = self
         view.controller = RayonTerminalConfiguration.controller
@@ -292,6 +295,18 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         desiredFocus = focused
     }
 
+    #if os(macOS)
+        /// On the next turn of the run loop, once the view is where the
+        /// update puts it, unless the terminal has lost its turn by then.
+        func takeFocus(onlyIfFree: Bool = false) {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, desiredFocus, let window = view.window,
+                      !onlyIfFree || window.firstResponder === window else { return }
+                view.acquireProgrammaticFocus()
+            }
+        }
+    #endif
+
     func terminalDidAttachSurface(_ surface: TerminalSurface) {
         backlog.setHasSurface(true)
         if !didAttach {
@@ -304,7 +319,7 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         // hollow cursors immediately on attach.
         if desiredFocus {
             #if os(macOS)
-                DispatchQueue.main.async { [weak view] in _ = view?.acquireProgrammaticFocus() }
+                takeFocus()
             #endif
         } else {
             _ = view.resignFirstResponder()
@@ -339,10 +354,14 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
 #if os(macOS)
     private final class WindowAwareTerminalView: AppTerminalView {
         var backlog: TerminalBacklog?
+        /// Going between a split and the page, the view leaves the window
+        /// for a moment, and the keyboard with it.
+        var didJoinWindow: (() -> Void)?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             backlog?.setInWindow(window != nil)
+            if window != nil { didJoinWindow?() }
         }
     }
 #else
