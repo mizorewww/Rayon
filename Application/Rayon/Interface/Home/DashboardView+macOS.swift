@@ -268,23 +268,6 @@
         }
     }
 
-    private struct UUTileObserver<Content: View>: View {
-        let deviceID: String
-        @ViewBuilder let content: (String, Bool) -> Content
-        @ObservedObject private var account = UURemoteAccount.shared
-
-        var body: some View {
-            let device = account.devices.first { $0.deviceID == deviceID }
-            let status: String = if let device {
-                device.isOnline ? String(localized: "UU Remote · Online") : String(localized: "UU Remote · Offline")
-            } else {
-                String(localized: "UU Remote")
-            }
-            let offline = !account.isLoggedIn || device?.isOnline == false
-            content(status, offline)
-        }
-    }
-
     /// The dashed tile that ends the server grid, the same size as a server tile.
     struct NewServerTile: View {
         @State private var hovered = false

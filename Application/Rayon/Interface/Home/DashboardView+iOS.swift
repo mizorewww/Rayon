@@ -94,10 +94,19 @@
                                 .font(.headline)
                                 .foregroundStyle(.rxInk)
                                 .lineLimit(1)
-                            RedactableText(machine.remoteAddress, redacted: redaction != .none)
-                                .font(.rxCode)
-                                .foregroundStyle(.rxInkSecondary)
-                                .lineLimit(1)
+                            if machine.isUURemoteDevice {
+                                UUTileObserver(deviceID: machine.uuDeviceID) { status, _ in
+                                    Text(status)
+                                        .font(.rxBody)
+                                        .foregroundStyle(.rxInkSecondary)
+                                        .lineLimit(1)
+                                }
+                            } else {
+                                RedactableText(machine.remoteAddress, redacted: redaction != .none)
+                                    .font(.rxCode)
+                                    .foregroundStyle(.rxInkSecondary)
+                                    .lineLimit(1)
+                            }
                         }
                         Spacer()
                     }
