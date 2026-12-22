@@ -142,6 +142,8 @@ extension SSHTransport {
             return String(localized: "the server did not answer in time", bundle: .module)
         case ChannelError.ioOnClosedChannel, ChannelError.alreadyClosed, ChannelError.eof, ChannelError.outputClosed, ChannelError.inputClosed:
             return String(localized: "the connection closed", bundle: .module)
+        case let error as NIOSSHError where error.type == .channelSetupRejected:
+            return String(localized: "it may allow no more sessions on one connection", bundle: .module)
         case let error as NIOSSHError:
             return String(localized: "the SSH session broke off (\(String(describing: error.type)))", bundle: .module)
         case let error as LocalizedError where error.errorDescription != nil:

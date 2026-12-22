@@ -91,12 +91,18 @@ public extension ServerStatus {
     }
 }
 
-/// Whether a command of one round ran out of time; the round's probes run concurrently.
-private actor RoundTimeout {
-    private(set) var happened = false
+/// What went wrong with a command of one round; the round's probes run concurrently.
+private actor RoundTrouble {
+    private(set) var timedOut = false
+    /// Why the server would not run it.
+    private(set) var refusal: String?
 
-    func record() {
-        happened = true
+    func record(_ error: Error) {
+        switch error {
+        case SSHError.timedOut: timedOut = true
+        case let SSHError.channelRejected(reason): refusal = reason
+        default: break
+        }
     }
 }
 
@@ -263,15 +269,13 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                 let timeout = Duration.seconds(max(10, refreshInterval * 2))
                 // Output counts whatever the exit status: a missing tool fails
                 // the script's last command, not its other sections.
-                let ranOutOfTime = RoundTimeout()
+                let trouble = RoundTrouble()
                 let round = await sampler.sample { command in
                     do {
                         let result = try await connection.execute(command, timeout: timeout)
                         return String(decoding: result.output, as: UTF8.self)
-                    } catch SSHError.timedOut {
-                        await ranOutOfTime.record()
-                        return ""
                     } catch {
+                        await trouble.record(error)
                         return ""
                     }
                 }
@@ -301,19 +305,20 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                     // takes the pool's connection again, a new one if this
                     // one has dropped.
                     var linkAnswers = connection.isActive
-                    let timedOut = await ranOutOfTime.happened
+                    let timedOut = await trouble.timedOut
+                    let refusal = await trouble.refusal
                     // A server that does not answer at all (paused, or a
                     // link that has not noticed it dropped) is out of
                     // reach, not one without a POSIX shell. Asked without
                     // running anything: an account that may not run
                     // commands (internal-sftp, git-shell) answers too.
-                    if !hasReading, linkAnswers, !timedOut {
+                    if !hasReading, linkAnswers, !timedOut, refusal == nil {
                         linkAnswers = await connection.answers(within: .seconds(10))
                     }
                     lease?.release()
                     lease = nil
                     if Task.isCancelled { return }
-                    guard Self.emptyRoundIsDeadLink(hasReading: hasReading, linkAnswers: linkAnswers, timedOut: timedOut) else {
+                    guard refusal != nil || Self.emptyRoundIsDeadLink(hasReading: hasReading, linkAnswers: linkAnswers, timedOut: timedOut) else {
                         // Reconnecting would only sign in again (and stamp
                         // the store) every half minute for nothing.
                         setPhase(.unavailable)
@@ -323,11 +328,11 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                     // as live forever. It fails, and the next round
                     // reconnects.
                     failures += 1
-                    setPhase(.failed(timedOut
+                    setPhase(.failed(refusal ?? (timedOut
                         ? String(localized: "The server took too long to answer the status script.", bundle: .module)
                         : hasReading
                         ? String(localized: "The server stopped answering.", bundle: .module)
-                        : String(localized: "The server isn't answering.", bundle: .module)))
+                        : String(localized: "The server isn't answering.", bundle: .module))))
                 }
             }
             let wait = failures > 0 ? min(30, 5 * failures) : refreshInterval
