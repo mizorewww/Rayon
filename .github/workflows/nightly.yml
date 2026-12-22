@@ -193,7 +193,7 @@ jobs:
             echo "### Checksum"
             echo "- \`Rayon-${NIGHTLY_VERSION}.dmg\`: \`${DMG_SHA256}\`"
             if git rev-parse -q --verify "refs/tags/v${MARKETING_VERSION}" >/dev/null; then
-              changes="$(git log --no-merges --pretty=format:'- %h %s' "v${MARKETING_VERSION}..${GITHUB_SHA}" | head -n 25)"
+              changes="$(git log -n 25 --no-merges --pretty=format:'- %h %s' "v${MARKETING_VERSION}..${GITHUB_SHA}")"
               if [[ -n "$changes" ]]; then
                 echo ""
                 echo "### Recent Changes Since v${MARKETING_VERSION}"
