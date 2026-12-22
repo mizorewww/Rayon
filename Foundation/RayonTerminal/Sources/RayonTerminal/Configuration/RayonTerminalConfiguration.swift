@@ -69,20 +69,22 @@ enum RayonTerminalConfiguration {
             // put the text into.
             TerminalConfiguration.default.custom("window-padding-x", "10").custom("window-padding-y", "8")
         #else
-            TerminalConfiguration.default
+            // The library's is 10 on iOS; Rayon's terminals start at 14 everywhere.
+            TerminalConfiguration.default.custom("font-size", "14")
         #endif
     }()
 
     /// Values Rayon's terminal starts from where they differ from Ghostty's own
     /// defaults (font size, thickened text, blinking block cursor). Settings
     /// shows these as the defaults, because they are what the terminal uses.
+    /// Of two values for a key the last counts, as it does for Ghostty.
     nonisolated static let runtimeDefaults: [String: [String]] = {
         var result: [String: [String]] = [:]
         for line in defaults.rendered.components(separatedBy: "\n") {
             guard let eq = line.firstIndex(of: "=") else { continue }
             let key = line[..<eq].trimmingCharacters(in: .whitespaces)
             let value = line[line.index(after: eq)...].trimmingCharacters(in: .whitespaces)
-            result[key, default: []].append(value)
+            result[key] = [value]
         }
         return result
     }()
