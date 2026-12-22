@@ -1945,6 +1945,40 @@
         }
       }
     },
+    "it may allow no more sessions on one connection": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "puede que no permita más sesiones en una misma conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il n’autorise peut-être pas plus de sessions sur une même connexion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1つの接続でこれ以上のセッションを許可していない可能性があります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它可能不允许在一个连接上再打开会话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它可能不允許在一個連線上再開啟工作階段"
+          }
+        }
+      }
+    },
     "the SSH session broke off (%@)": {
       "localizations": {
         "es": {

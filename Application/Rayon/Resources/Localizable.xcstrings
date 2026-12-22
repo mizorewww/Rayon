@@ -6066,6 +6066,40 @@
         }
       }
     },
+    "Connecting again. The folder stays as it was until then." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando de nuevo. Hasta entonces, la carpeta se muestra como estaba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle connexion en cours. D’ici là, le dossier reste affiché tel quel."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再接続しています。それまでフォルダの表示は変わりません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重新连接。在此之前，文件夹保持原样。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重新連線。在此之前，資料夾保持原樣。"
+          }
+        }
+      }
+    },
     "Connecting to %@…" : {
       "localizations" : {
         "es" : {
