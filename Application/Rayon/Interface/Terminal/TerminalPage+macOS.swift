@@ -454,7 +454,7 @@
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.rxInkSecondary)
-                .help("New Terminal (⌘T)")
+                .help(.newTerminal)
                 .accessibilityLabel("New Terminal")
             }
         }

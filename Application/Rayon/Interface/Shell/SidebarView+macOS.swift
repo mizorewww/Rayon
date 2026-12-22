@@ -265,7 +265,7 @@
                             .frame(width: 28, height: 26)
                     }
                     .buttonStyle(SidebarButtonStyle(isSelected: false))
-                    .help("Settings (⌘,)")
+                    .help(.settings)
                     .accessibilityLabel("Settings")
                 }
                 .padding(.horizontal, 10)

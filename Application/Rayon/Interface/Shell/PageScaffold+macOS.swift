@@ -187,6 +187,15 @@
             self.help = help.map { String(localized: $0) } ?? localizedTitle
             self.action = action
         }
+
+        /// A button for a command, whose tooltip has its keys in `shortcuts`.
+        init(_ command: AppCommand, in shortcuts: CommandShortcuts, systemImage: String, action: @escaping () -> Void) {
+            title = command.title
+            self.systemImage = systemImage
+            isEnabled = true
+            help = command.help(in: shortcuts)
+            self.action = action
+        }
     }
 
     /// Compact Liquid Glass capsule group for related icon-only toolbar actions so

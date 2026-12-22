@@ -248,7 +248,7 @@
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help("Open a local shell on this Mac (⌥⌘T)")
+            .help(.newLocalTerminal)
         }
 
         func connect() {

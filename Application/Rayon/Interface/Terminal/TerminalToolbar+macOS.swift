@@ -18,6 +18,7 @@
         let model: TerminalPageModel
         let showsLoad: Bool
         @ObservedObject private var monitors = MonitorCenter.shared
+        @AppSetting(AppSettings.shortcuts) private var shortcuts
 
         /// The server's tools that open beside its terminals.
         private var tools: [ServerTool] {
@@ -39,10 +40,10 @@
                     })
                 }
                 ToolbarActionGroup(items: [
-                    ToolbarGroupItem("Split Right", systemImage: "rectangle.split.2x1", help: "Split Right (⌘D)") {
+                    ToolbarGroupItem(.splitRight, in: shortcuts, systemImage: "rectangle.split.2x1") {
                         TerminalPage.split(context, .horizontal)
                     },
-                    ToolbarGroupItem("Split Down", systemImage: "rectangle.split.1x2", help: "Split Down (⇧⌘D)") {
+                    ToolbarGroupItem(.splitDown, in: shortcuts, systemImage: "rectangle.split.1x2") {
                         TerminalPage.split(context, .vertical)
                     },
                 ])
@@ -50,7 +51,7 @@
                     ToolbarGroupItem("Snippets", systemImage: "chevron.left.forwardslash.chevron.right") {
                         model.toggleSnippets()
                     },
-                    ToolbarGroupItem("Find in Terminal", systemImage: "magnifyingglass", help: "Find in Terminal (⌘F)") {
+                    ToolbarGroupItem(.findInTerminal, in: shortcuts, systemImage: "magnifyingglass") {
                         model.toggleFind()
                     },
                 ])

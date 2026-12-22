@@ -58,6 +58,11 @@ extension AppCommand {
         case .disconnectDesktop: String(localized: "Disconnect")
         }
     }
+
+    /// Its name, and its keys in `shortcuts`.
+    func help(in shortcuts: CommandShortcuts) -> String {
+        shortcuts[self].map { "\(title) (\($0.text))" } ?? title
+    }
 }
 
 extension View {
@@ -86,6 +91,6 @@ private struct CommandHelp: ViewModifier {
     @AppSetting(AppSettings.shortcuts) private var shortcuts
 
     func body(content: Content) -> some View {
-        content.help(shortcuts[command].map { "\(command.title) (\($0.text))" } ?? command.title)
+        content.help(command.help(in: shortcuts))
     }
 }
