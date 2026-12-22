@@ -25,6 +25,8 @@ final class TerminalClipboardPrompt {
     }
 
     private func ask(about question: TerminalClipboardQuestion, in context: TerminalContext) {
+        // A closed terminal runs on for a moment, in case it is taken back.
+        guard TerminalManager.shared.sessionContexts.contains(context) else { return question.answer(false) }
         if let answer = remembered[context.id]?[question.kind] { return question.answer(answer) }
         guard asking.insert(context.id).inserted else { return question.answer(false) }
         Task {
