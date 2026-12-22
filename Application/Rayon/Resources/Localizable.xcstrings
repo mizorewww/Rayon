@@ -1496,6 +1496,40 @@
         }
       }
     },
+    "A terminal is already open on %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya hay un terminal abierto en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un terminal est déjà ouvert sur %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ではすでにターミナルが開いています"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@上已打开一个终端"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@上已開啟一個終端"
+          }
+        }
+      }
+    },
     "A terminal is open" : {
       "localizations" : {
         "es" : {
@@ -3124,40 +3158,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "返回"
-          }
-        }
-      }
-    },
-    "Back to All Servers" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver a Todos los servidores"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retour à Tous les serveurs"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてのサーバに戻る"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "返回全部服务器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "返回全部伺服器"
           }
         }
       }
@@ -5722,6 +5722,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指令"
+          }
+        }
+      }
+    },
+    "Commands to keep, and to run on your servers." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comandos para guardar y ejecutar en tus servidores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des commandes à conserver et à exécuter sur vos serveurs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存しておき、サーバで実行できるコマンドです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以保存并在服务器上运行的命令。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以儲存並在伺服器上執行的指令。"
           }
         }
       }
@@ -8855,36 +8889,36 @@
         }
       }
     },
-    "Desktop devices on this account; add them as servers from the account panel." : {
+    "Desktop devices on this account. Each is a server in the account's folder." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dispositivos de escritorio de esta cuenta; añádelos como servidores desde el panel de la cuenta."
+            "value" : "Dispositivos de escritorio de esta cuenta. Cada uno es un servidor en la carpeta de la cuenta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appareils de bureau de ce compte ; ajoutez-les comme serveurs depuis le panneau du compte."
+            "value" : "Appareils de bureau de ce compte. Chacun est un serveur dans le dossier du compte."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このアカウントのデスクトップデバイスです。アカウントパネルからサーバとして追加できます。"
+            "value" : "このアカウントのデスクトップデバイスです。それぞれがアカウントのフォルダにあるサーバです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此账户上的桌面设备；可从账户面板将其添加为服务器。"
+            "value" : "此账户下的桌面设备。每台设备都是账户文件夹中的一台服务器。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此帳號上的桌面裝置；可從帳號面板將其新增為伺服器。"
+            "value" : "此帳號下的桌面裝置。每台裝置都是帳號資料夾中的一台伺服器。"
           }
         }
       }
@@ -18379,36 +18413,36 @@
         }
       }
     },
-    "No port forwards" : {
+    "No port forwards yet" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay redirecciones de puertos"
+            "value" : "Aún no hay redirecciones de puertos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune redirection de port"
+            "value" : "Aucune redirection de port pour l’instant"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ポートフォワードはありません"
+            "value" : "ポートフォワードはまだありません"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有端口转发"
+            "value" : "还没有端口转发"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有埠轉發"
+            "value" : "還沒有埠轉發"
           }
         }
       }
@@ -21432,6 +21466,40 @@
         }
       }
     },
+    "Privacy Policy…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de privacidad…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーポリシー…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私政策…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱私政策…"
+          }
+        }
+      }
+    },
     "Private Key" : {
       "localizations" : {
         "es" : {
@@ -22176,6 +22244,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rayon 的終端是 Ghostty。在缺少其 terminfo 的伺服器上，Rayon 會將它一次性新增到 ~/.terminfo，使那裡的程式能使用全部功能；伺服器上的其他內容不會改變。關閉此項或無法新增時，會話將以 xterm-256color 執行。"
+          }
+        }
+      }
+    },
+    "Reach a service behind a server from this Mac, or the other way round." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accede desde este Mac a un servicio que está detrás de un servidor, o al revés."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accédez depuis ce Mac à un service situé derrière un serveur, ou l’inverse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバの先にあるサービスにこのMacから接続したり、その逆を行ったりできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从这台 Mac 访问服务器背后的服务，或者反过来。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從這部 Mac 存取伺服器背後的服務，或反過來。"
           }
         }
       }
