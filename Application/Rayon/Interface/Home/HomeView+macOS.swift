@@ -146,10 +146,9 @@
                 }
             }
             .frame(maxWidth: .infinity)
-            .task { if isPageVisible { focused = true } }
-            .onChange(of: isPageVisible) { _, visible in
-                focused = visible
-            }
+            // After the update that shows the page: until then nothing in it
+            // can have the keyboard.
+            .task(id: isPageVisible) { focused = isPageVisible }
         }
 
         private func field(canConnect: Bool) -> some View {
