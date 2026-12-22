@@ -191,13 +191,7 @@
                         Spacer()
                     } else {
                         VStack(spacing: 0) {
-                            if context.isReconnecting {
-                                ConnectionCard("Connection lost", "Connecting again. The folder stays as it was until then.") {
-                                    ProgressView().controlSize(.small)
-                                } actions: {
-                                    Button("Stop") { context.stopReconnecting() }
-                                }
-                            }
+                            if context.isReconnecting { FilesReconnectingCard(context: context) }
                             fileTable
                         }
                         .animation(.rxMove, value: context.isReconnecting)

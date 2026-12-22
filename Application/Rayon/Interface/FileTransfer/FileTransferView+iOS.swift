@@ -100,7 +100,14 @@
 
         var mainView: some View {
             Group {
-                if context.isProgressRunning || context.processConnection {
+                if context.isReconnecting {
+                    VStack(spacing: 0) {
+                        FilesReconnectingCard(context: context)
+                        fileListView
+                            .disabled(true)
+                            .opacity(0.6)
+                    }
+                } else if context.isProgressRunning || context.processConnection {
                     progressView
                 } else if !context.connected {
                     FilesDisconnectedView(context: context)

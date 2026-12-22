@@ -2,12 +2,25 @@
 //  FilesDisconnectedView.swift
 //  Rayon
 //
-//  Shown in a folder's place once its connection is lost for good, or could
-//  not be made: from which server, why, and how to make it again.
+//  What Files says about a connection that is not well: above the folder
+//  while it is made again, and in its place once it is lost for good or
+//  could not be made.
 //
 
 import RayonModule
 import SwiftUI
+
+struct FilesReconnectingCard: View {
+    let context: FileTransferContext
+
+    var body: some View {
+        ConnectionCard("Connection lost", "Connecting again. The folder stays as it was until then.") {
+            ProgressView().controlSize(.small)
+        } actions: {
+            Button("Stop") { context.stopReconnecting() }
+        }
+    }
+}
 
 struct FilesDisconnectedView: View {
     @ObservedObject var context: FileTransferContext
