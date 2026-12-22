@@ -17,7 +17,7 @@
         var body: some View {
             NavigationSplitView(columnVisibility: $deckStore.sidebarVisibility) {
                 SidebarView(deckStore: deckStore)
-                    .navigationSplitViewColumnWidth(min: 200, ideal: RX.sidebarWidth, max: 280)
+                    .navigationSplitViewColumnWidth(min: 216, ideal: RX.sidebarWidth, max: 280)
             } detail: {
                 detailContent
             }

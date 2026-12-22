@@ -17,6 +17,7 @@
         let deckStore: ShellDeckStore
         @ObservedObject private var router = AppRouter.shared
         @ObservedObject private var terminals = TerminalManager.shared
+        @AppSetting(AppSettings.shortcuts) private var shortcuts
         @State private var collapsed: Set<SessionOwner> = []
         /// While ⌘ is held, the rows say which key goes with it.
         @State private var showsShortcuts = false
@@ -93,13 +94,22 @@
                 }
             }
             .toolbar {
-                ToolbarItemGroup {
-                    Button("Command Palette", systemImage: "magnifyingglass") { router.show(.commands) }
-                        .help(.commandPalette)
-                    Button("New Session", systemImage: "plus") { router.show(.newSession) }
-                        .help(.newSession)
+                if #available(macOS 26.0, *) {
+                    ToolbarItem { openers }
+                        .sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem { openers }
                 }
             }
+        }
+
+        /// Narrow enough for the narrowest sidebar, beside the window's
+        /// buttons and the one that hides it.
+        private var openers: some View {
+            ToolbarActionGroup(items: [
+                ToolbarGroupItem(.commandPalette, in: shortcuts, systemImage: "magnifyingglass") { router.show(.commands) },
+                ToolbarGroupItem(.newSession, in: shortcuts, systemImage: "plus") { router.show(.newSession) },
+            ])
         }
 
         private func isExpanded(_ owner: SessionOwner) -> Binding<Bool> {
