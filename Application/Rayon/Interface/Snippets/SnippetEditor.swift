@@ -101,6 +101,8 @@ struct SnippetEditor: View {
                     fontSize: CGFloat(AppSettings.terminalFontSize.value)
                 )
                 .frame(height: 200)
+                // The line numbers' background reaches past it.
+                .clipped()
             }
             if let snippet {
                 Section {
