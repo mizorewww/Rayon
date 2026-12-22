@@ -166,19 +166,22 @@
         }
 
         var body: some View {
-            LabeledContent {
-                HStack(spacing: 0) {
-                    ForEach(columns, id: \.alert) { column in
-                        Toggle(isOn: isOn(column.alert)) { Text(column.title) }
-                            .toggleStyle(.checkbox)
-                            .labelsHidden()
-                            .frame(width: Self.columnWidth)
-                            .accessibilityLabel(Text("\(Text(Self.title(of: event))): \(Text(column.title))"))
-                    }
+            // Not a LabeledContent, which puts the boxes under a long label.
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Self.title(of: event))
+                    Text(Self.explanation(of: event))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-            } label: {
-                Text(Self.title(of: event))
-                Text(Self.explanation(of: event))
+                Spacer(minLength: RX.Space.s2)
+                ForEach(columns, id: \.alert) { column in
+                    Toggle(isOn: isOn(column.alert)) { Text(column.title) }
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                        .frame(width: Self.columnWidth)
+                        .accessibilityLabel(Text("\(Text(Self.title(of: event))): \(Text(column.title))"))
+                }
             }
         }
 
