@@ -16,7 +16,11 @@ extension TerminalSettings {
         case "cell-background": return key == "background" ? "#000000" : effectiveColor("background", dark: dark)
         case "":
             switch key {
-            case "cursor-color", "selection-background", "bold-color", "search-background", "search-selected-background":
+            // Ghostty's own, which its list of settings only describes.
+            case "search-background": return "#ffe082"
+            case "search-selected-background": return "#f2a57e"
+            case "search-foreground", "search-selected-foreground": return "#000000"
+            case "cursor-color", "selection-background", "bold-color":
                 return effectiveColor("foreground", dark: dark)
             default:
                 return effectiveColor("background", dark: dark)
