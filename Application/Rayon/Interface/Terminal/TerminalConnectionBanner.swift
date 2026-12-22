@@ -5,7 +5,8 @@
 //  What a terminal says about its connection when it is not well: the
 //  server stopped answering, the connection is being made again, or the
 //  session is over. It lies over the terminal, whose size it leaves alone:
-//  a resize would redraw whatever runs there.
+//  a resize would redraw whatever runs there. On the iPhone and iPad it
+//  moves above it once the session is over, as it would hide the text.
 //
 
 import RayonDesign
@@ -94,6 +95,8 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
     let explanation: LocalizedStringKey
     let symbol: Symbol
     let actions: Actions
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric private var symbolWidth: CGFloat = 18
 
     init(
         _ title: LocalizedStringKey,
@@ -108,21 +111,31 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: RX.Space.s3) {
-            symbol
-                .frame(width: 18)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.rxInk)
-                Text(explanation)
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(.rxInkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        // Beside buttons in the largest sizes, no word of the text would fit.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: RX.Space.s2))
+            : AnyLayout(HStackLayout(spacing: RX.Space.s3))
+        layout {
+            HStack(spacing: RX.Space.s3) {
+                symbol
+                    .frame(width: symbolWidth)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.rxInk)
+                    Text(explanation)
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(.rxInkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: RX.Space.s2)
             }
-            Spacer(minLength: RX.Space.s2)
             HStack(spacing: RX.Space.s2) { actions }
+            #if os(iOS)
+                // As on the Mac, where a button has a border by itself.
+                .buttonStyle(.bordered)
+            #endif
                 .controlSize(.small)
                 .fixedSize()
         }

@@ -230,7 +230,6 @@
                     .simultaneousGesture(TapGesture().onEnded {
                         if focusedID != pane.id { focus(pane.id) }
                     })
-                    .overlay(alignment: .top) { TerminalConnectionBanner(target: pane) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.rxSurface)
@@ -421,6 +420,18 @@
         let compact: Bool
 
         var body: some View {
+            VStack(spacing: 0) {
+                // Nothing runs there any more that a resize could redraw, and
+                // over it the card would hide what it says.
+                if pane.closed { TerminalConnectionBanner(target: pane) }
+                terminal
+                    .overlay(alignment: .top) {
+                        if !pane.closed { TerminalConnectionBanner(target: pane) }
+                    }
+            }
+        }
+
+        @ViewBuilder private var terminal: some View {
             if pane.interfaceToken == token {
                 pane.termInterface
                     .onAppear {
