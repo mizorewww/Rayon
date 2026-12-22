@@ -207,7 +207,7 @@
                 let only = ProcessInfo.processInfo.environment["RAYON_BENCH_ONLY"]?.split(separator: ",").map(String.init)
                 let routes: [(String, Route)] = [
                     ("home", .home), ("dashboard", .dashboard), ("servers", .servers), ("identities", .identities),
-                    ("snippets", .snippets), ("forwards", .portForward), ("desktops", .desktops),
+                    ("snippets", .snippets), ("forwards", .portForward),
                     ("terminal", .terminal(terminal.id)), ("files", .transfer(files.id)), ("monitor", .monitor(monitor.id)),
                 ].filter { only?.contains($0.0) ?? true }
                 router.route = .home

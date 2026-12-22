@@ -102,8 +102,6 @@
                 SnippetsTrailingToolbar(model: deckStore.snippets)
             case .portForward:
                 PortForwardTrailingToolbar(model: deckStore.portForward)
-            case .desktops:
-                RemoteDesktopsTrailingToolbar(model: deckStore.desktops)
             case let .terminal(id):
                 if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
                     TerminalTrailingToolbar(context: context)

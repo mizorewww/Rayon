@@ -51,7 +51,6 @@
                     place(.identities, "Identities", systemImage: "person.badge.key", badge: store.identityCount)
                     place(.snippets, "Snippets", systemImage: "chevron.left.forwardslash.chevron.right", badge: store.snippetCount)
                     place(.portForward, "Port Forward", systemImage: "arrow.left.arrow.right", badge: store.portForwardCount)
-                    place(.desktops, "Remote Desktop", systemImage: "display", badge: store.remoteDesktopCount)
                 }
             }
             .listStyle(.sidebar)

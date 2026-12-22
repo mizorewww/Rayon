@@ -90,9 +90,10 @@
             }
             if let page = ProcessInfo.processInfo.environment["RAYON_PREVIEW_ROUTE"] {
                 let routes: [String: Route] = [
-                    "servers": .servers, "desktops": .desktops, "home": .home, "dashboard": .dashboard,
+                    "servers": .servers, "desktops": .servers, "home": .home, "dashboard": .dashboard,
                     "identities": .identities, "snippets": .snippets, "forwards": .portForward,
                 ]
+                if page == "desktops" { ServersPageModel.shared.filter = .desktops }
                 if let route = routes[page] { AppRouter.shared.route = route }
             }
             if let path = ProcessInfo.processInfo.environment["RAYON_PREVIEW_UU_SESSION"] {

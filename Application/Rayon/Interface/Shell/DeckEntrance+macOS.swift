@@ -40,10 +40,6 @@
                 snippetsShell
             case .portForward:
                 titledCardShell { PageTitle("Port Forward") }
-            case .desktops:
-                titledCardShell {
-                    PageTitle("Remote Desktop", subtitle: "VNC, macOS Screen Sharing and NetEase UU Remote")
-                }
             case .terminal:
                 terminalShell
             case let .transfer(id):

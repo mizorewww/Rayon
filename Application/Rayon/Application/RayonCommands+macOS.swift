@@ -68,7 +68,6 @@
                 place("Identities", .identities, key: "4")
                 place("Snippets", .snippets, key: "5")
                 place("Port Forward", .portForward, key: "6")
-                place("Remote Desktop", .desktops, key: "7")
                 Divider()
             }
         }

@@ -43,7 +43,6 @@
 		3F5F2A08725A00EE7D91DE21 /* ToolbarSlot+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9754B3DE8CAB8159EC15104 /* ToolbarSlot+macOS.swift */; };
 		3FE03A70B4EF433EDFB54560 /* DashboardView+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE843CBA37E6F4D806A35FB3 /* DashboardView+iOS.swift */; };
 		41B8660B6D1B77C6A7F6600F /* PreviewHooks+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202DDEC94CD2F67C49DF6918 /* PreviewHooks+iOS.swift */; };
-		43F4835D822E245FDA2BE81B /* RemoteDesktopsView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A93629874F251ED929CADA9 /* RemoteDesktopsView+macOS.swift */; };
 		44DC2DC671094517EB6CDB9A /* Libraries.json in Resources */ = {isa = PBXBuildFile; fileRef = BEFAD56641EFAC39CD712DAA /* Libraries.json */; };
 		48D987B8ADF0231604DE02CE /* UIViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E43D050747F750FDFB018732 /* UIViewController.swift */; };
 		498967250BE6622994DC5F2B /* SnippetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFA2E0275C2CD7A7A7E52231 /* SnippetsView.swift */; };
@@ -151,7 +150,6 @@
 		02E7957B625CC60A97734088 /* MenubarTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenubarTool.swift; sourceTree = "<group>"; };
 		070BE864F47DF0294482E4CC /* MachineStatus */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MachineStatus; path = ../../Foundation/MachineStatus; sourceTree = SOURCE_ROOT; };
 		082936B899509164A1AC3890 /* DashboardView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardView+macOS.swift"; sourceTree = "<group>"; };
-		0A93629874F251ED929CADA9 /* RemoteDesktopsView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteDesktopsView+macOS.swift"; sourceTree = "<group>"; };
 		0AEC7F7BB95DD0952CCFBE84 /* LanguageSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageSettings.swift; sourceTree = "<group>"; };
 		0BA3806EA66511EBDA2FDF38 /* BundledDocumentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledDocumentView.swift; sourceTree = "<group>"; };
 		0E43591038CA6537C0D93958 /* TerminalClipboardPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalClipboardPrompt.swift; sourceTree = "<group>"; };
@@ -430,7 +428,6 @@
 			children = (
 				950037C40D23B72981F9865C /* RemoteDesktopPage+macOS.swift */,
 				A325096FD5A90ABB51C819A5 /* RemoteDesktopsView+iOS.swift */,
-				0A93629874F251ED929CADA9 /* RemoteDesktopsView+macOS.swift */,
 				3A1EEEAF8462454AD8178DA6 /* UURemoteAccountSheet.swift */,
 			);
 			path = RemoteDesktop;
@@ -859,7 +856,6 @@
 				C489818FBEF2F12602C88624 /* RayonUtil+iOS.swift in Sources */,
 				D52F3C99987D87F91063F030 /* RemoteDesktopPage+macOS.swift in Sources */,
 				A2CC9D750A528CE4013E0AFD /* RemoteDesktopsView+iOS.swift in Sources */,
-				43F4835D822E245FDA2BE81B /* RemoteDesktopsView+macOS.swift in Sources */,
 				BC0B5289C6A323B3AEF2A7C6 /* RemoteFile+Display.swift in Sources */,
 				93B9E02E45DBB08FABE28ACA /* RouteToolbars+macOS.swift in Sources */,
 				C9223A63A91DDB99BC478A4D /* ServerActions+iOS.swift in Sources */,

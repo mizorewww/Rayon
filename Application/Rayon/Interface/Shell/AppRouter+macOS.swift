@@ -20,8 +20,6 @@
         case identities
         case snippets
         case portForward
-        /// Every server with a remote desktop, and the UU Remote account.
-        case desktops
         case terminal(UUID)
         case monitor(UUID)
         case transfer(UUID)
