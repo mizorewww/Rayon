@@ -408,7 +408,6 @@ public final class RemoteDesktopSession: ObservableObject, Identifiable {
         for observer in frameObservers where observer.owner != nil { observer.frame(framePicture, frame.size) }
         let now = Date()
         if now.timeIntervalSince(fpsWindowStart) >= 1 {
-            _ = mailbox.takeFrameCount()
             let rate = Int((Double(deliveredFrames) / now.timeIntervalSince(fpsWindowStart)).rounded())
             deliveredFrames = 0
             if rate != fps { fps = rate }
@@ -497,7 +496,6 @@ final class RemoteDesktopMailbox: Sendable {
         var frame: Frame?
         var cursor: RemoteCursorInfo??
         var scheduled = false
-        var frameCount = 0
 
         /// True the first time since the last take.
         mutating func schedule() -> Bool {
@@ -513,7 +511,6 @@ final class RemoteDesktopMailbox: Sendable {
     /// waiting one's picture. True when the main actor is to be asked over.
     func post(frame picture: RemoteDesktopPicture?, size: CGSize, desktopName: String?) -> Bool {
         state.withLock { state in
-            state.frameCount += picture == nil ? 0 : 1
             state.frame = Frame(
                 picture: picture ?? state.frame?.picture,
                 size: size,
@@ -538,14 +535,6 @@ final class RemoteDesktopMailbox: Sendable {
                 state.scheduled = false
             }
             return (state.frame, state.cursor)
-        }
-    }
-
-    /// Frames posted since the last call, taken or skipped.
-    func takeFrameCount() -> Int {
-        state.withLock { state in
-            defer { state.frameCount = 0 }
-            return state.frameCount
         }
     }
 }

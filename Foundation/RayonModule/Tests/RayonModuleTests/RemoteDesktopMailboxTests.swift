@@ -31,7 +31,6 @@ final class RemoteDesktopMailboxTests: XCTestCase {
         XCTAssertEqual(mail.frame?.desktopName, "host")
         let cursorUpdate = try XCTUnwrap(mail.cursor, "a hidden cursor is news too")
         XCTAssertNil(cursorUpdate)
-        XCTAssertEqual(mailbox.takeFrameCount(), 2)
         // Taken: the next post asks for a trip again.
         XCTAssertTrue(mailbox.post(cursor: nil))
         XCTAssertNil(mailbox.take().frame)
