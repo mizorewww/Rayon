@@ -20,6 +20,22 @@
     }
 
     extension AppCommand {
+        /// The page of the Library it shows, if that is what it does.
+        private var place: Route? {
+            switch self {
+            case .showHome: .home
+            case .showServers: .servers
+            case .showIdentities: .identities
+            case .showSnippets: .snippets
+            case .showPortForward: .portForward
+            default: nil
+            }
+        }
+
+        /// Whether its keys are its own now: ⌘1…⌘9 go to what is open, if
+        /// anything is.
+        @MainActor var hasKeys: Bool { place == nil || AppRouter.shared.openHosts.isEmpty }
+
         /// Nil while there is nothing for the command to act on.
         @MainActor func action(on target: CommandTarget = .init()) -> (() -> Void)? {
             let router = AppRouter.shared
@@ -34,11 +50,7 @@
             case .newSession: { router.show(.newSession) }
             case .newWindow: when(router.openWindow != nil) { router.openWindow?(id: RayonApp.mainWindow) }
             case .newServer: { ServerActions.create() }
-            case .showHome: { router.route = .home }
-            case .showServers: { router.route = .servers }
-            case .showIdentities: { router.route = .identities }
-            case .showSnippets: { router.route = .snippets }
-            case .showPortForward: { router.route = .portForward }
+            case .showHome, .showServers, .showIdentities, .showSnippets, .showPortForward: place.map { place in { router.route = place } }
             case .deleteSelection: target.deleteSelection
             case .toggleSidebar: { NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: nil) }
             case .settings: { router.openSettings() }
@@ -78,18 +90,20 @@
         }
     }
 
-    /// A menu item that does what its command does now, except behind a sheet.
+    /// A menu item that does what its command does now, except behind a
+    /// sheet. It follows nothing itself: whoever shows it does.
     struct CommandItem: View {
-        let title: LocalizedStringKey
-        let command: AppCommand
+        private let title: LocalizedStringKey
+        private let command: AppCommand?
+        private let action: (() -> Void)?
 
         init(_ title: LocalizedStringKey, _ command: AppCommand) {
             self.title = title
-            self.command = command
+            self.command = command.hasKeys ? command : nil
+            action = command.action()
         }
 
         var body: some View {
-            let action = command.action()
             Button(title, action: run(action))
                 .shortcut(command)
                 .disabled(action == nil)

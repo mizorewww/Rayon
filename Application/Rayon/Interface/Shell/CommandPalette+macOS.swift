@@ -83,7 +83,7 @@
                 guard matches(command.title), let action = command.action(on: target) else { return nil }
                 return LauncherItem(
                     id: command.rawValue, group: "Commands", title: command.title,
-                    detail: shortcuts[command]?.text ?? "", systemImage: command.systemImage,
+                    detail: command.hasKeys ? shortcuts[command]?.text ?? "" : "", systemImage: command.systemImage,
                     run: action
                 )
             }

@@ -31,7 +31,7 @@
                     AppRouter.shared.openWindow = openWindow
                     AppRouter.shared.openSettings()
                 }
-                    .shortcut(.settings)
+                .shortcut(.settings)
             }
             CommandGroup(replacing: .newItem) {
                 CommandItem("New Session…", .newSession)
@@ -63,11 +63,11 @@
                 .disabled(sidebarIsHidden == nil)
                 CommandItem("Command Palette…", .commandPalette)
                 Divider()
-                place("Home", .home, .showHome)
-                place("Servers", .servers, .showServers)
-                place("Identities", .identities, .showIdentities)
-                place("Snippets", .snippets, .showSnippets)
-                place("Port Forward", .portForward, .showPortForward)
+                CommandItem("Home", .showHome)
+                CommandItem("Servers", .showServers)
+                CommandItem("Identities", .showIdentities)
+                CommandItem("Snippets", .showSnippets)
+                CommandItem("Port Forward", .showPortForward)
                 Divider()
             }
         }
@@ -102,12 +102,6 @@
                 Logger.app.errorFile("update check failed: \(error)")
                 Indicator.alert("Unable to check for updates", message: "\(error.localizedDescription)")
             }
-        }
-
-        private func place(_ title: LocalizedStringResource, _ route: Route, _ command: AppCommand) -> some View {
-            Button(title) { AppRouter.shared.route = route }
-                // ⌘1…⌘9 go to what is open, if anything is.
-                .shortcut(router.openHosts.isEmpty ? command : nil)
         }
     }
 
