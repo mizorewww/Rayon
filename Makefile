@@ -13,7 +13,7 @@ WORKSPACE := App.xcworkspace
 TEST_PACKAGES := $(patsubst %/Tests,%,$(wildcard Foundation/*/Tests))
 RESOLVED_PACKAGES := $(patsubst %/Package.resolved,%,$(wildcard Foundation/*/Package.resolved))
 
-.PHONY: help build build-macos build-ios test test-live test-ui test-telemetry-server telemetry-report telemetry-crashes resolve scan-license sync-libraries check-localization sync-localization clean
+.PHONY: help build build-macos build-ios test test-live test-ui test-telemetry-server check-invariants telemetry-report telemetry-crashes resolve scan-license sync-libraries check-localization sync-localization clean
 
 help:
 	@echo "build         Build the Mac and iOS apps"
@@ -30,6 +30,8 @@ help:
 	@echo "resolve       Resolve the workspace's and the packages' dependencies"
 	@echo "scan-license  List the resolved dependencies; fail on any missing from Resources/LICENSE,"
 	@echo "              or when Resources/Libraries.json is out of date with it"
+	@echo "check-invariants  Fail on what AGENTS.md rules out: unsafe concurrency escapes, platform files not"
+	@echo "              wholly in their #if, comments in Chinese, packages pinning a dependency differently"
 	@echo "sync-libraries  Write Resources/Libraries.json, the About pages' libraries, from Resources/LICENSE"
 	@echo "check-localization  Fail on keys missing from a String Catalog, stale keys, missing translations"
 	@echo "                    and format mismatches; the build in DERIVED_DATA says which keys the code uses"
@@ -91,6 +93,9 @@ resolve:
 
 scan-license:
 	bash Workflow/Scripts/scan-license.sh
+
+check-invariants:
+	/usr/bin/python3 Workflow/Scripts/check-invariants.py
 
 sync-libraries:
 	/usr/bin/python3 Workflow/Scripts/libraries.py sync

@@ -8,7 +8,7 @@
 import Foundation
 
 public extension ServerStatus {
-    /// 服务器 文件系统 信息
+    /// The server's mounted file systems.
     struct FileSystemInfo: Codable, Equatable, Hashable, Sendable {
         public let elements: [FileSystemInfoElement]
 

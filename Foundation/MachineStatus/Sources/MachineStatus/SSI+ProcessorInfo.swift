@@ -8,7 +8,7 @@
 import Foundation
 
 public extension ServerStatus {
-    /// 服务器 CPU 信息
+    /// The server's processors, together and by core.
     struct ProcessorInfo: Codable, Equatable, Sendable {
         public var summary: ProcessPercentInfo
         public var cores: [ProcessPercentInfo]
@@ -61,7 +61,7 @@ public extension ServerStatus {
         }
     }
 
-    /// 服务器 CPU 信息 这里全部是百分比
+    /// How a processor's time was spent, in percent.
     struct ProcessPercentInfo: Codable, Equatable, Identifiable, Sendable {
         /// Stable across refreshes: the kernel names cores cpu0…cpuN.
         public var id: String { name }

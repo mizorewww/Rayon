@@ -8,7 +8,7 @@
 import Foundation
 
 public extension ServerStatus {
-    /// 服务器 NET 信息
+    /// The server's network interfaces.
     struct NetworkInfo: Codable, Equatable, Hashable, Sendable {
         public let elements: [NetworkInfoElement]
 

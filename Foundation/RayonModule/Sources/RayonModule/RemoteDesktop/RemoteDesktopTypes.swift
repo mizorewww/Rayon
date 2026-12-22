@@ -125,7 +125,7 @@ public struct RemoteDesktopNetwork: Equatable, Sendable {
 }
 
 /// The stream a UU Remote host sends: frame rate, quality preset and true
-/// colour, as the official viewer's 画质 menu offers them.
+/// colour, as the official viewer's quality menu ("画质") offers them.
 public struct RemoteDesktopStreamSettings: Equatable, Sendable {
     public var fps: Int
     /// The host's preset: 2 HD, 3 Ultra HD, 4 Original, 5 Auto.
