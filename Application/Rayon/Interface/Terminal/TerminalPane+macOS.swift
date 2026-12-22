@@ -119,7 +119,7 @@
 
         /// Its title, with the server first when the split shows several.
         private func title(namingServer: Bool) -> String {
-            let title = context.tabTitle(number: nil)
+            let title = context.numberedTitle
             return namingServer && title != context.displayName ? "\(context.displayName) · \(title)" : title
         }
 

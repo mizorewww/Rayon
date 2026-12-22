@@ -180,19 +180,13 @@
         let shortcut: String?
         @Bindable var page: TerminalPageModel
 
-        /// Its place among its host's terminals, when there are several.
-        private var number: Int? {
-            let siblings = context.tabSiblings
-            return siblings.count > 1 ? siblings.firstIndex(of: context).map { $0 + 1 } : nil
-        }
-
         /// In a split with terminals of another host, which no bracket joins.
         private var split: TerminalManager.SplitGroup? {
             bracket == nil ? TerminalManager.shared.splitGroup(containing: context.id) : nil
         }
 
         var body: some View {
-            let title = context.tabTitle(number: number)
+            let title = context.numberedTitle
             RowFrame(closeTitle: "Close \(title)", shortcut: shortcut) {
                 TerminalSessionActions.close(context)
             } label: {
@@ -304,7 +298,7 @@
         let shortcut: String?
 
         var body: some View {
-            ToolRow(tool: .files, title: context.connected ? context.currentDir : nil, closeTitle: "Close Files", shortcut: shortcut) {
+            ToolRow(tool: .files, title: context.folderTitle, closeTitle: "Close Files", shortcut: shortcut) {
                 FileTransferSessionActions.close(context)
             } status: {}
         }
@@ -358,6 +352,7 @@
                     Text(title ?? String(localized: tool.title))
                         .lineLimit(1)
                         .truncationMode(.head)
+                        .foregroundStyle(.primary)
                 } icon: {
                     Image(systemName: tool.systemImage)
                 }

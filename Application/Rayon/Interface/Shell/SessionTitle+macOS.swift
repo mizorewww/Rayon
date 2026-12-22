@@ -16,8 +16,7 @@
         @ObservedObject var context: TerminalContext
 
         var body: some View {
-            let siblings = context.tabSiblings
-            let title = context.tabTitle(number: siblings.count > 1 ? siblings.firstIndex(of: context).map { $0 + 1 } : nil)
+            let title = context.numberedTitle
             switch context.remoteType {
             case .machine: SessionTitle(title: title, machine: context.machine)
             case .command: SessionTitle(title: title, address: context.command?.command)
@@ -26,12 +25,30 @@
         }
     }
 
+    extension TerminalContext {
+        /// Its title, with its place among its server's terminals when there
+        /// are several and the title would not tell them apart.
+        var numberedTitle: String {
+            let siblings = tabSiblings
+            return tabTitle(number: siblings.count > 1 ? siblings.firstIndex(of: self).map { $0 + 1 } : nil)
+        }
+    }
+
     struct FilesTitle: View {
         @ObservedObject var context: FileTransferContext
 
         var body: some View {
-            let folder = (context.currentDir as NSString).lastPathComponent
-            SessionTitle(title: context.connected && !folder.isEmpty ? folder : String(localized: "Files"), machine: context.machine)
+            SessionTitle(
+                title: context.folderTitle.map { ($0 as NSString).lastPathComponent } ?? String(localized: ServerTool.files.title),
+                machine: context.machine
+            )
+        }
+    }
+
+    extension FileTransferContext {
+        /// The folder shown, when that says more than "Files".
+        var folderTitle: String? {
+            connected && !currentDir.isEmpty && currentDir != "/" ? currentDir : nil
         }
     }
 
@@ -90,9 +107,10 @@
     extension RDMachine {
         /// user@host:port, or how else it is reached.
         var addressLabel: String {
-            isUURemoteDevice || remoteAddress.isEmpty
-                ? "UU Remote"
-                : getCommand(insertLeadingSSH: false).replacingOccurrences(of: " -p ", with: ":")
+            if isUURemoteDevice || remoteAddress.isEmpty { return "UU Remote" }
+            // One that only has a remote desktop.
+            if remotePort.isEmpty { return remoteAddress }
+            return getCommand(insertLeadingSSH: false).replacingOccurrences(of: " -p ", with: ":")
         }
     }
 #endif
