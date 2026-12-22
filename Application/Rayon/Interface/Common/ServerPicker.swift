@@ -119,6 +119,7 @@ struct ServerPicker: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .alternatingRowBackgrounds(.disabled)
             .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
