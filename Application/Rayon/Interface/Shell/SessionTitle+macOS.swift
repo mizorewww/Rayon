@@ -39,7 +39,7 @@
     extension FileTransferContext {
         /// The folder shown, when that says more than "Files".
         var folderTitle: String? {
-            connected && !currentDir.isEmpty && currentDir != "/" ? currentDir : nil
+            currentDir.isEmpty || currentDir == "/" ? nil : currentDir
         }
     }
 
