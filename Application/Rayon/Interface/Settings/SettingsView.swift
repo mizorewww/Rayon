@@ -476,7 +476,11 @@ private struct SettingsSearchResults: View {
         ZStack {
             if let found {
                 if found.isEmpty {
-                    ContentUnavailableView.search(text: found.query)
+                    // Over a page like the others, so that the title keeps
+                    // to it.
+                    Form {}
+                        .settingsForm()
+                        .overlay { ContentUnavailableView.search(text: found.query) }
                 } else {
                     Form {
                         Section {
@@ -504,7 +508,7 @@ private struct SettingsSearchResults: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         #if os(iOS)
-            // The Form draws it itself; "No Results" would be on black.
+            // The form draws it, but not before the first search is done.
             .background(RXBackdrop().ignoresSafeArea())
         #endif
         .task(id: query) {
