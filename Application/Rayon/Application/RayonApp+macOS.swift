@@ -158,8 +158,19 @@
         private func installShortcutMonitor() {
             guard shortcutMonitor == nil else { return }
             shortcutMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                self?.refreshMenus(for: event)
                 guard let self, self.handleShortcut(event) else { return event }
                 return nil
+            }
+        }
+
+        /// SwiftUI brings a menu up to date when it opens, and no sooner:
+        /// keys would still reach the items it had then, and ⌘1 go Home
+        /// instead of to the terminal just opened.
+        private func refreshMenus(for event: NSEvent) {
+            guard !event.modifierFlags.isDisjoint(with: [.command, .control, .function]) else { return }
+            for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
+                menu.delegate?.menuNeedsUpdate?(menu)
             }
         }
 
