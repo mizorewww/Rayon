@@ -126,10 +126,10 @@ public struct MonitorPlaceholder: View {
                         .font(.rxBody)
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .frame(maxWidth: .infinity)
                 .padding(RX.Space.s6)
             }
         }
+        .frame(maxWidth: .infinity)
         .rxCard()
     }
 }
