@@ -176,6 +176,8 @@
                 if MainWindow.isShowingSheetOrModal || event.isARepeat { return true }
                 if keys == shortcuts[.newTerminal] {
                     AppRouter.shared.newTerminal()
+                } else if AppRouter.shared.launcher != nil {
+                    AppRouter.shared.closeLauncher()
                 } else {
                     AppRouter.shared.closeTabInFront()
                 }
