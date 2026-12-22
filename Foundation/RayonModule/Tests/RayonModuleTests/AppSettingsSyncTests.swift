@@ -53,6 +53,20 @@ struct SettingsRecordSyncTests {
     }
 }
 
+private extension AnySettingKey {
+    func encodedDefault() throws -> Data {
+        func encode<Value>(_ key: SettingKey<Value>) throws -> Data { try JSONEncoder().encode(key.defaultValue) }
+        switch self {
+        case let key as SettingKey<Bool>: return try encode(key)
+        case let key as SettingKey<Int>: return try encode(key)
+        case let key as SettingKey<[String]>: return try encode(key)
+        case let key as SettingKey<Appearance>: return try encode(key)
+        case let key as SettingKey<RDMachine.RedactedLevel>: return try encode(key)
+        default: throw CocoaError(.coderInvalidValue, userInfo: [NSDebugDescriptionErrorKey: "no case for \(self.key)"])
+        }
+    }
+}
+
 @Suite @MainActor
 struct AppSettingsSyncTests {
     @Test
@@ -84,5 +98,53 @@ struct AppSettingsSyncTests {
         ConfigurableKit.set(value: 30, forKey: timeout, storage: secondSettings)
         AppSettingsSync(storage: second.storage, settings: secondSettings).start()
         #expect(ConfigurableKit.value(forKey: timeout, storage: secondSettings) as Int? == 9)
+    }
+
+    /// A type the record cannot hold would not sync, and would be reset by
+    /// the next change from another device.
+    @Test
+    func everySyncedDefaultFitsTheRecord() throws {
+        for setting in AppSettings.all where setting.scope == .synced {
+            let stored = try setting.encodedDefault()
+            let value = try #require(RDAppSettings.Value(stored: stored), "\(setting.key)")
+            #expect(value.stored == stored)
+            #expect(RDAppSettings(entries: [setting.key: value]).values == [setting.key: value])
+        }
+    }
+
+    @Test
+    func listsSyncAndOutliveARecordWithoutThem() throws {
+        let removed = AppSettings.uuRemoteRemovedDevices.key
+        let timeout = AppSettings.connectionTimeout.key
+        func settings() -> KeyValueStorage {
+            UserDefaultKeyValueStorage(suite: UserDefaults(suiteName: "rayon-tests-\(UUID().uuidString)")!)
+        }
+
+        let here = try TestStorage()
+        let hereSettings = settings()
+        ConfigurableKit.set(value: ["a", "b"], forKey: removed, storage: hereSettings)
+        let sync = AppSettingsSync(storage: here.storage, settings: hereSettings)
+        sync.push()
+
+        // Rayon 3.1 leaves the list out of the record it writes.
+        var older = RDAppSettings(entries: [timeout: .int(9)])
+        older.modified = Date().addingTimeInterval(60).wholeMilliseconds
+        #expect(try here.storage.mergeRemote(older) == .tookRemote)
+        sync.pull()
+        #expect(ConfigurableKit.value(forKey: timeout, storage: hereSettings) as Int? == 9)
+        #expect(ConfigurableKit.value(forKey: removed, storage: hereSettings) as [String]? == ["a", "b"])
+
+        let record = try #require(here.storage.record(RDAppSettings.self, id: RDAppSettings.recordID))
+        let there = try TestStorage()
+        let thereSettings = settings()
+        #expect(try there.storage.mergeRemote(record) == .tookRemote)
+        let other = AppSettingsSync(storage: there.storage, settings: thereSettings)
+        other.pull()
+        #expect(ConfigurableKit.value(forKey: removed, storage: thereSettings) as [String]? == ["a", "b"])
+
+        // Listing the removed devices again empties the list everywhere.
+        ConfigurableKit.set(value: [String](), forKey: removed, storage: thereSettings)
+        other.push()
+        #expect(there.storage.record(RDAppSettings.self, id: RDAppSettings.recordID)?.values[removed] == .strings([]))
     }
 }
