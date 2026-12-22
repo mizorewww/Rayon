@@ -29,11 +29,14 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
     case openTerminals
     case closeTab
     case renameTerminal
+    case muteTerminal
+    case reconnectTerminal
     case previousTab
     case nextTab
     case findInTerminal
     case smallerText
     case largerText
+    case actualSize
     // Panes
     case splitRight
     case splitDown
@@ -81,8 +84,8 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .commandPalette, .newSession, .newWindow, .newServer, .showHome, .showServers, .showIdentities, .showSnippets, .showPortForward,
              .deleteSelection, .toggleSidebar, .settings: .app
-        case .newTerminal, .newLocalTerminal, .openTerminals, .closeTab, .renameTerminal, .previousTab, .nextTab, .findInTerminal,
-             .smallerText, .largerText: .terminals
+        case .newTerminal, .newLocalTerminal, .openTerminals, .closeTab, .renameTerminal, .muteTerminal, .reconnectTerminal,
+             .previousTab, .nextTab, .findInTerminal, .smallerText, .largerText, .actualSize: .terminals
         case .splitRight, .splitDown, .splitWithServer: .panes
         case .openFile, .saveFile, .closeFile, .goBack, .goForward, .enclosingFolder, .goToFolder, .reload: .files
         case .sendCtrlAltDelete, .pasteToRemote, .copyRemoteClipboard, .toggleViewOnly, .refreshScreen, .reconnectDesktop,
@@ -97,10 +100,10 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         case .newWindow: "super+alt+n"
         case .newServer: "super+shift+n"
         case .showHome: "super+1"
-        case .showServers: "super+3"
-        case .showIdentities: "super+4"
-        case .showSnippets: "super+5"
-        case .showPortForward: "super+6"
+        case .showServers: "super+2"
+        case .showIdentities: "super+3"
+        case .showSnippets: "super+4"
+        case .showPortForward: "super+5"
         case .deleteSelection: "super+backspace"
         case .toggleSidebar: "super+ctrl+s"
         case .settings: "super+,"
@@ -113,6 +116,7 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         case .findInTerminal: "super+f"
         case .smallerText: "super+-"
         case .largerText: "super++"
+        case .actualSize: "super+0"
         case .splitRight: "super+d"
         case .splitDown: "super+shift+d"
         case .splitWithServer: "super+alt+d"
@@ -126,7 +130,8 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         case .pasteToRemote: "super+shift+v"
         case .refreshScreen: "super+r"
         case .reconnectDesktop: "super+shift+r"
-        case .renameTerminal, .closeFile, .sendCtrlAltDelete, .copyRemoteClipboard, .toggleViewOnly, .disconnectDesktop: nil
+        case .renameTerminal, .muteTerminal, .reconnectTerminal, .closeFile, .sendCtrlAltDelete, .copyRemoteClipboard,
+             .toggleViewOnly, .disconnectDesktop: nil
         }
     }
 
@@ -150,11 +155,11 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
 
     public var pages: Pages {
         switch self {
-        // The terminal's ⌘1…⌘9 pick its tabs, so the places give theirs up.
-        case .showHome, .showServers, .showIdentities, .showSnippets, .showPortForward: .every.subtracting(.terminal)
-        case .deleteSelection: .places
-        case .renameTerminal, .previousTab, .nextTab, .findInTerminal, .smallerText, .largerText, .splitRight, .splitDown,
-             .splitWithServer: .terminal
+        // Once anything is open, ⌘1…⌘9 go to that, and the places give
+        // theirs up.
+        case .showHome, .showServers, .showIdentities, .showSnippets, .showPortForward, .deleteSelection: .places
+        case .renameTerminal, .muteTerminal, .reconnectTerminal, .findInTerminal, .smallerText, .largerText, .actualSize,
+             .splitRight, .splitDown, .splitWithServer: .terminal
         case .openFile, .saveFile, .closeFile: .editor
         case .goBack, .goForward, .enclosingFolder, .goToFolder, .reload: .files
         case .sendCtrlAltDelete, .pasteToRemote, .copyRemoteClipboard, .toggleViewOnly, .refreshScreen, .reconnectDesktop,

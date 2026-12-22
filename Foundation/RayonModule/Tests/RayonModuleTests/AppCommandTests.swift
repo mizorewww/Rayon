@@ -16,10 +16,10 @@ struct AppCommandTests {
         let shown = AppCommand.allCases.compactMap { command in command.defaultShortcut.map { "\(command.id) \($0.text)" } }
         #expect(shown == [
             "commandPalette ⇧⌘P", "newSession ⌘N", "newWindow ⌥⌘N", "newServer ⇧⌘N",
-            "showHome ⌘1", "showServers ⌘3", "showIdentities ⌘4", "showSnippets ⌘5", "showPortForward ⌘6",
+            "showHome ⌘1", "showServers ⌘2", "showIdentities ⌘3", "showSnippets ⌘4", "showPortForward ⌘5",
             "deleteSelection ⌘⌫", "toggleSidebar ⌃⌘S", "settings ⌘,",
             "newTerminal ⌘T", "newLocalTerminal ⌥⌘T", "openTerminals ⇧⌘T", "closeTab ⌘W",
-            "previousTab ⇧⌘[", "nextTab ⇧⌘]", "findInTerminal ⌘F", "smallerText ⌘-", "largerText ⌘+",
+            "previousTab ⇧⌘[", "nextTab ⇧⌘]", "findInTerminal ⌘F", "smallerText ⌘-", "largerText ⌘+", "actualSize ⌘0",
             "splitRight ⌘D", "splitDown ⇧⌘D", "splitWithServer ⌥⌘D",
             "openFile ⌘O", "saveFile ⌘S", "goBack ⌘[", "goForward ⌘]", "enclosingFolder ⌘↑", "goToFolder ⇧⌘G", "reload ⌘R",
             "pasteToRemote ⇧⌘V", "refreshScreen ⌘R", "reconnectDesktop ⇧⌘R",
