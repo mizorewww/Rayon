@@ -324,9 +324,11 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
                 ending = await runSSHTerminal()
             }
             guard !closed else { return }
+            // Cancelled, it was the person who stopped it. Finishing cancels
+            // this task too.
+            let wasStopped = Task.isCancelled
             finish(ending)
-            // Cancelled, it was the person who stopped it.
-            if case .lost = ending, !Task.isCancelled { tell(of: .connectionLost) }
+            if case .lost = ending, !wasStopped { tell(of: .connectionLost) }
         }
         ssh.task = task
     }
