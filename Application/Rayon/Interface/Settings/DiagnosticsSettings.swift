@@ -265,6 +265,7 @@ struct TelemetryNoticeCard: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
+                        .foregroundStyle(.rxInkSecondary)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Dismiss")

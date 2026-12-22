@@ -48,7 +48,9 @@
                         .lineLimit(1)
                         .truncationMode(.middle)
                 } icon: {
+                    // The list would draw it in the accent.
                     Image(systemName: systemImage)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 if isHovered {
