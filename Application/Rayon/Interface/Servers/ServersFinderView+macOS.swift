@@ -148,7 +148,9 @@
                                     if listing.showsNearby {
                                         VStack(alignment: .leading, spacing: RX.Space.s2) {
                                             HStack(spacing: RX.Space.s2) {
-                                                SectionTitle("Nearby")
+                                                Text("Nearby")
+                                                    .font(.rxBodyStrong)
+                                                    .foregroundStyle(.rxInk)
                                                 NearbyStatus()
                                                     .font(.rxHelp)
                                             }
