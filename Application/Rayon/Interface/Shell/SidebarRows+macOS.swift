@@ -46,6 +46,8 @@
             HStack(spacing: RX.Space.s2) {
                 Label {
                     RedactableText(title, redacted: host.owner.isHidden(by: redaction))
+                        // The list's own for a header is too faint to read.
+                        .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 } icon: {
