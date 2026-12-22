@@ -34,11 +34,12 @@
                         }
                     }
                     .animation(.easeOut(duration: 0.22), value: session.hasFigures)
-                    .checkingCard(of: session)
                 }
                 .padding(RX.Space.s4)
             }
             .scrollContentBackground(.hidden)
+            // Above what scrolls: it says that none of it is of now.
+            .checkingCard(of: session)
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle(redaction == .all ? String(localized: "Monitor") : session.machine.name)
             .navigationBarTitleDisplayMode(.inline)
