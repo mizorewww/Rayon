@@ -112,7 +112,7 @@
                 ? uuAccount.devices.first { $0.deviceID == machine.uuDeviceID }?.isOnline ?? false
                 : nil
             let detail = online.map { $0 ? String(localized: "UU Remote · Online") : String(localized: "UU Remote · Offline") }
-                ?? "\(machine.remoteAddress):\(machine.remotePort)"
+                ?? machine.displayAddress
             let label = rowLabel(
                 title: machine.name,
                 detail: detail,
