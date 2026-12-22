@@ -297,6 +297,7 @@ private struct SettingsEnvironmentHooks: View {
                 TextField(String(localized: prompt), text: $text, prompt: Text(prompt))
                     .textFieldStyle(.plain)
                     .font(.body)
+                    .onExitCommand { text = "" }
                 if !text.isEmpty {
                     Button {
                         text = ""

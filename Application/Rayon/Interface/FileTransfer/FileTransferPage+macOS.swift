@@ -147,6 +147,7 @@
                             TextField("Filter this folder", text: $browser.filter)
                                 .textFieldStyle(.plain)
                                 .font(.callout)
+                                .onExitCommand { browser.filter = "" }
                             if !browser.filter.isEmpty {
                                 Button {
                                     browser.filter = ""

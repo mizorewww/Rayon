@@ -246,6 +246,7 @@
                 TextField(String(localized: prompt), text: $text, prompt: Text(prompt))
                     .textFieldStyle(.plain)
                     .font(.callout)
+                    .onExitCommand { text = "" }
                 if !text.isEmpty {
                     Button {
                         text = ""
