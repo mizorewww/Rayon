@@ -185,7 +185,7 @@
 
             VStack(spacing: RX.Space.s3) {
                 if hasNone, searchText.isEmpty, filter != .all || snapshot.folders.isEmpty {
-                    NoServersCard(filter: filter)
+                    NoServersCard(filter: filter, isAlone: listing.isEmpty)
                         .contextMenu {
                             ServersBackgroundContextMenu(importSSHConfig: importSSHConfig)
                         }
@@ -261,27 +261,73 @@
         var isEmpty: Bool { groups.isEmpty && !showsSignIn && !showsNearby }
     }
 
+    /// Fills the page when it has nothing else, else takes one row above the
+    /// groups that are there.
     private struct NoServersCard: View {
         let filter: ServersFilter
+        let isAlone: Bool
 
         var body: some View {
-            ContentUnavailableView {
-                switch filter {
-                case .all: Label("No servers yet", systemImage: "server.rack")
-                case .ssh: Label("No SSH servers", systemImage: "terminal")
-                case .desktops: Label("No remote desktops", systemImage: "display")
+            if isAlone {
+                ContentUnavailableView {
+                    Label(title, systemImage: systemImage)
+                } description: {
+                    Text(advice)
+                } actions: {
+                    newServerButton
                 }
-            } description: {
-                if filter == .desktops {
-                    Text("Choose VNC or UU Remote under Remote Desktop when you edit a server.")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .rxCardChrome(radius: RX.Radius.lg)
+            } else {
+                HStack(spacing: RX.Space.s3) {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 20))
+                        .foregroundStyle(.rxInkSecondary)
+                        .frame(width: 26)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.rxBodyStrong)
+                            .foregroundStyle(.rxInk)
+                        Text(advice)
+                            .font(.rxHelp)
+                            .foregroundStyle(.rxInkSecondary)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: RX.Space.s2)
+                    newServerButton
                 }
-            } actions: {
-                Button("New Server") { ServerActions.create() }
-                    .buttonStyle(.borderedProminent)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 60)
+                .rxCardChrome(radius: RX.Radius.lg)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 190)
-            .rxCardChrome(radius: RX.Radius.lg)
+        }
+
+        private var newServerButton: some View {
+            Button("New Server") { ServerActions.create() }
+                .buttonStyle(.borderedProminent)
+        }
+
+        private var title: LocalizedStringResource {
+            switch filter {
+            case .all: "No servers yet"
+            case .ssh: "No SSH servers"
+            case .desktops: "No remote desktops"
+            }
+        }
+
+        private var systemImage: String {
+            switch filter {
+            case .all: "server.rack"
+            case .ssh: "terminal"
+            case .desktops: "display"
+            }
+        }
+
+        private var advice: LocalizedStringResource {
+            filter == .desktops
+                ? "Choose VNC or UU Remote under Remote Desktop when you edit a server."
+                : "Saved servers keep their address, port and identity, and open a terminal, files or a monitor."
         }
     }
 
