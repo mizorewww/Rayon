@@ -85,8 +85,7 @@
 
             if !searchText.isEmpty, folderItems.isEmpty, serverItems.isEmpty, listing.nearby.isEmpty {
                 ContentUnavailableView.search(text: searchText)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .rxCard()
+                    .rxEmptyPage()
                     .contextMenu {
                         ServersBackgroundContextMenu(importSSHConfig: importSSHConfig)
                     }
@@ -189,8 +188,7 @@
                         EmptyFolderCard(folder: folder)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .rxCard()
+                .rxEmptyPage()
                 .contextMenu {
                     ServersBackgroundContextMenu(
                         openedFolder: folder,
