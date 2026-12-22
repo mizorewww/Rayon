@@ -331,7 +331,7 @@
         let shortcut: String?
 
         var body: some View {
-            ToolRow(tool: .files, title: context.folderTitle, closeTitle: "Close Files", shortcut: shortcut) {
+            ToolRow(tool: .files, title: context.folderTitle, isOver: context.isDisconnected, closeTitle: "Close Files", shortcut: shortcut) {
                 FileTransferSessionActions.close(context)
             } status: {
                 if context.isReconnecting {
@@ -350,7 +350,7 @@
         let shortcut: String?
 
         var body: some View {
-            ToolRow(tool: .monitor, title: nil, closeTitle: "Close Monitor", shortcut: shortcut) {
+            ToolRow(tool: .monitor, title: nil, isOver: session.isDisconnected, closeTitle: "Close Monitor", shortcut: shortcut) {
                 MonitorCenter.shared.end(session.id)
             } status: {
                 switch session.phase {
@@ -369,7 +369,7 @@
         let shortcut: String?
 
         var body: some View {
-            ToolRow(tool: .editor, title: workspace.current?.name, closeTitle: "Close Editor", shortcut: shortcut) {
+            ToolRow(tool: .editor, title: workspace.current?.name, isOver: false, closeTitle: "Close Editor", shortcut: shortcut) {
                 EditorSessionActions.close(workspace)
             } status: {}
         }
@@ -380,7 +380,7 @@
         let shortcut: String?
 
         var body: some View {
-            ToolRow(tool: .desktop, title: nil, closeTitle: "Close Desktop", shortcut: shortcut) {
+            ToolRow(tool: .desktop, title: nil, isOver: session.phase.isTerminal, closeTitle: "Close Desktop", shortcut: shortcut) {
                 RemoteDesktopManager.shared.end(session.id)
             } status: {
                 if session.phase.isTerminal {
@@ -397,6 +397,8 @@
         let tool: ServerTool
         /// What it shows, when that says more than the tool's name.
         let title: String?
+        /// Its connection has ended, as a terminal's that is over.
+        let isOver: Bool
         let closeTitle: LocalizedStringResource
         let shortcut: String?
         let close: () -> Void
@@ -408,7 +410,7 @@
                     Text(title ?? String(localized: tool.title))
                         .lineLimit(1)
                         .truncationMode(.head)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(isOver ? .secondary : .primary)
                 } icon: {
                     Image(systemName: tool.systemImage)
                 }
