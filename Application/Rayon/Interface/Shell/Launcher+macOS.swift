@@ -308,7 +308,7 @@
         @StateObject private var anchor = WindowAnchor()
 
         private var launcher: Launcher? {
-            router.launcher.flatMap { $0.window == anchor.window?.windowNumber ? $0.kind : nil }
+            router.launcher.flatMap { $0.window == nil || $0.window == anchor.window?.windowNumber ? $0.kind : nil }
         }
 
         func body(content: Content) -> some View {

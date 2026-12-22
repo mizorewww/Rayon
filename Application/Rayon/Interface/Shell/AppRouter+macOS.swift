@@ -50,7 +50,8 @@
         /// window, asked for from anywhere: a menu, a context menu, a command.
         @Published private(set) var sheets: [WindowSheet] = []
         /// The panel over a main window that starts a session.
-        @Published private(set) var launcher: (kind: Launcher, window: Int)?
+        /// Its window is nil while it waits for one to open.
+        @Published private(set) var launcher: (kind: Launcher, window: Int?)?
         /// The page Settings shows, kept from one launch to the next.
         /// Settings follows this itself, so a change of page does not go
         /// through every view that watches the router.
@@ -382,9 +383,15 @@
         /// it goes away.
         func show(_ kind: Launcher) {
             guard !MainWindow.isShowingSheetOrModal else { return }
-            let main = NSApp.mainWindow.flatMap { MainWindow.ordinaryWindows.contains($0) ? $0 : nil }
-            guard let window = main ?? MainWindow.ordinaryWindows.first(where: \.isVisible) else { return }
+            let windows = MainWindow.ordinaryWindows
+            let main = NSApp.mainWindow.flatMap { windows.contains($0) ? $0 : nil }
+            guard let window = main ?? windows.first(where: \.isVisible) ?? windows.first(where: \.isMiniaturized) else {
+                openWindow?(id: RayonApp.mainWindow)
+                launcher = (kind, nil)
+                return
+            }
             if let launcher, launcher == (kind, window.windowNumber) { return closeLauncher() }
+            if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
             launcher = (kind, window.windowNumber)
         }
