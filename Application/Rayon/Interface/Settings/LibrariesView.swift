@@ -103,6 +103,7 @@ private struct LibraryRow: View {
                 }
                 .font(.callout)
                 .buttonStyle(.borderless)
+                .tint(.rxAccent)
                 .help(url.absoluteString)
             }
         }
@@ -124,6 +125,7 @@ private struct LibraryLicenseView: View {
                     Link(destination: url) {
                         Label(repository, systemImage: "arrow.up.right.square")
                     }
+                    .tint(.rxAccent)
                     .help(url.absoluteString)
                 }
                 Text([library.version, library.license ?? String(localized: "No license file")].compactMap(\.self).joined(separator: " · "))

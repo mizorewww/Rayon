@@ -72,6 +72,7 @@ struct AboutSettings: View {
                 Link(destination: url) {
                     Label(link, systemImage: "arrow.up.right.square")
                 }
+                .tint(.rxAccent)
             } label: {
                 Text(title)
                 Text(detail)
