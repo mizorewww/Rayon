@@ -62,25 +62,20 @@
         }
 
         var body: some View {
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let all = store.identities
-                    let key = model.searchText.lowercased()
-                    let filtered = all
-                        .filter {
-                            key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.lowercased().contains(key) }
-                        }
-                        .sorted(using: sortOrder)
-                    var counts: [RDIdentity.ID: Int] = [:]
-                    for identity in filtered {
-                        counts[identity.id] = store.serverCount(using: identity.id)
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                let all = store.identities
+                let key = model.searchText.lowercased()
+                let filtered = all
+                    .filter {
+                        key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.lowercased().contains(key) }
                     }
-                    let fresh = Snapshot(isEmpty: all.isEmpty, filtered: filtered, serverCounts: counts)
-                    snapshotBox.value = fresh
-                    return fresh
+                    .sorted(using: sortOrder)
+                var counts: [RDIdentity.ID: Int] = [:]
+                for identity in filtered {
+                    counts[identity.id] = store.serverCount(using: identity.id)
                 }
-                return snapshotBox.value!
-            }()
+                return Snapshot(isEmpty: all.isEmpty, filtered: filtered, serverCounts: counts)
+            }
 
             PageCanvas(scrolls: false) {
                 PageTitle("Identities")

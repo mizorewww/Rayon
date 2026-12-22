@@ -78,24 +78,19 @@
         }
 
         var body: some View {
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let summaries = store.machineSummaries
-                    let all = store.portForwards.sorted(using: sortOrder)
-                    let key = model.searchText.lowercased()
-                    let filtered = key.isEmpty ? all : all.filter {
-                        $0.targetHost.lowercased().contains(key)
-                            || String($0.targetPort).contains(key)
-                            || String($0.bindPort).contains(key)
-                            || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").lowercased().contains(key)
-                    }
-                    let names = summaries.mapValues(\.name)
-                    let fresh = Snapshot(isEmpty: store.portForwards.isEmpty, filtered: filtered, machineNames: names)
-                    snapshotBox.value = fresh
-                    return fresh
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                let summaries = store.machineSummaries
+                let all = store.portForwards.sorted(using: sortOrder)
+                let key = model.searchText.lowercased()
+                let filtered = key.isEmpty ? all : all.filter {
+                    $0.targetHost.lowercased().contains(key)
+                        || String($0.targetPort).contains(key)
+                        || String($0.bindPort).contains(key)
+                        || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").lowercased().contains(key)
                 }
-                return snapshotBox.value!
-            }()
+                let names = summaries.mapValues(\.name)
+                return Snapshot(isEmpty: store.portForwards.isEmpty, filtered: filtered, machineNames: names)
+            }
 
             PageCanvas(scrolls: false) {
                 PageTitle("Port Forward")

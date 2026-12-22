@@ -156,21 +156,16 @@
         }
 
         var body: some View {
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let hasMachines = store.hasMachines
-                    let hasFolders = store.hasFolders
-                    let fresh = Snapshot(
-                        hasMachines: hasMachines,
-                        hasFolders: hasFolders,
-                        groups: (!hasMachines && !hasFolders) ? [] : groupCache.groups(in: store, matching: searchText, sortedBy: sortOrder),
-                        identityUsernames: (!hasMachines && !hasFolders) ? [:] : store.identityUsernames
-                    )
-                    snapshotBox.value = fresh
-                    return fresh
-                }
-                return snapshotBox.value!
-            }()
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                let hasMachines = store.hasMachines
+                let hasFolders = store.hasFolders
+                return Snapshot(
+                    hasMachines: hasMachines,
+                    hasFolders: hasFolders,
+                    groups: (!hasMachines && !hasFolders) ? [] : groupCache.groups(in: store, matching: searchText, sortedBy: sortOrder),
+                    identityUsernames: (!hasMachines && !hasFolders) ? [:] : store.identityUsernames
+                )
+            }
 
             if !snapshot.hasMachines, !snapshot.hasFolders {
                 ContentUnavailableView {

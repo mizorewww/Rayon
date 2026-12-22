@@ -77,18 +77,13 @@
 
         var body: some View {
             let parsed = parsed
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let fresh = Snapshot(
-                        savedServer: resolveSavedServer(for: parsed),
-                        hasAutoAuthIdentity: !store.identitiesForAutoAuth.isEmpty,
-                        recentCommands: store.recentRecord.filter(\.isCommand)
-                    )
-                    snapshotBox.value = fresh
-                    return fresh
-                }
-                return snapshotBox.value!
-            }()
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                Snapshot(
+                    savedServer: resolveSavedServer(for: parsed),
+                    hasAutoAuthIdentity: !store.identitiesForAutoAuth.isEmpty,
+                    recentCommands: store.recentRecord.filter(\.isCommand)
+                )
+            }
             let savedServer = snapshot.savedServer
             let canConnect = parsed != nil || savedServer != nil
             VStack(spacing: RX.Space.s2) {

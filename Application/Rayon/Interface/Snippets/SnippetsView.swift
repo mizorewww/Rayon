@@ -99,19 +99,14 @@ struct SnippetsView: View {
             GeometryReader { proxy in
                 if proxy.size.width > 0 {
                     let contentWidth = max(0, proxy.size.width - RX.Space.s6 * 2)
-                    let snapshot: Snapshot = {
-                        if isPageVisible || snapshotBox.value == nil {
-                            let all = store.snippets
-                            let filtered = all
-                                .filter { model.groupFilter == nil || $0.group == model.groupFilter }
-                                .filter { model.searchText.isEmpty || $0.isQualifiedForSearch(text: model.searchText) }
-                                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                            let fresh = Snapshot(isEmpty: all.isEmpty, filtered: filtered)
-                            snapshotBox.value = fresh
-                            return fresh
-                        }
-                        return snapshotBox.value!
-                    }()
+                    let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                        let all = store.snippets
+                        let filtered = all
+                            .filter { model.groupFilter == nil || $0.group == model.groupFilter }
+                            .filter { model.searchText.isEmpty || $0.isQualifiedForSearch(text: model.searchText) }
+                            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                        return Snapshot(isEmpty: all.isEmpty, filtered: filtered)
+                    }
 
                     PageCanvas {
                         PageTitle("Snippets")

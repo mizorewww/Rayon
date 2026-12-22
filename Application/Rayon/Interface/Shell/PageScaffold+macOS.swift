@@ -20,7 +20,15 @@
     /// return cached data without subscribing to `@Observable` store mutations.
     @MainActor
     final class PageSnapshotBox<Value> {
-        var value: Value?
+        private var value: Value?
+
+        /// A fresh snapshot while `isVisible`, or the first time; the last one otherwise.
+        func snapshot(isVisible: Bool, _ make: () -> Value) -> Value {
+            if !isVisible, let value { return value }
+            let fresh = make()
+            value = fresh
+            return fresh
+        }
     }
 
     /// Computes exact flexible column counts from measured container width so card

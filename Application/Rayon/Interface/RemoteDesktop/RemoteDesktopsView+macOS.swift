@@ -62,19 +62,14 @@
         }
 
         var body: some View {
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let fresh = Snapshot(
-                        remoteDesktopCount: store.remoteDesktopCount,
-                        servers: store.remoteDesktopServers(matching: searchText),
-                        allMachines: store.machines,
-                        uuFolderName: account.folder(store: store)?.name ?? "UU Remote"
-                    )
-                    snapshotBox.value = fresh
-                    return fresh
-                }
-                return snapshotBox.value!
-            }()
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                Snapshot(
+                    remoteDesktopCount: store.remoteDesktopCount,
+                    servers: store.remoteDesktopServers(matching: searchText),
+                    allMachines: store.machines,
+                    uuFolderName: account.folder(store: store)?.name ?? "UU Remote"
+                )
+            }
 
             VStack(alignment: .leading, spacing: RX.Space.s6) {
                 serversCard(snapshot: snapshot)

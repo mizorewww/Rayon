@@ -43,17 +43,12 @@
         }
 
         @ViewBuilder private func serversSection(width: CGFloat) -> some View {
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let fresh = Snapshot(
-                        machines: store.machines,
-                        identityNames: store.identityUsernames
-                    )
-                    snapshotBox.value = fresh
-                    return fresh
-                }
-                return snapshotBox.value!
-            }()
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                Snapshot(
+                    machines: store.machines,
+                    identityNames: store.identityUsernames
+                )
+            }
 
             if snapshot.machines.isEmpty {
                 ContentUnavailableView {
