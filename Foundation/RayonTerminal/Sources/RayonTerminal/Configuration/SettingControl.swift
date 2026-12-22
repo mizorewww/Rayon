@@ -157,7 +157,7 @@ struct SettingRow: View {
         }
         let summary = SettingsLayout.summary(setting)
         if !summary.isEmpty {
-            Text(summary).lineLimit(3)
+            Text(summary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -559,7 +559,9 @@ struct SliderControl: View {
                     in: range,
                     step: step
                 )
-                .frame(minWidth: 120, maxWidth: 220)
+                // One width: the form measures the row with the least and
+                // draws it with the most, which cut the explanation beside it.
+                .frame(width: 140)
                 Text(displayText)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
