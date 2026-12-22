@@ -5,7 +5,7 @@
 //  The menu-bar commands, on the Mac and on iPad (whose hardware keyboard
 //  lists them when ⌘ is held). Terminal, Editor and Go act on the page in
 //  front through FocusedCommands; the Mac's app and window commands are in
-//  RayonCommands+macOS.
+//  RayonCommands+macOS. Their keys are the ones Settings › Shortcuts has.
 //
 
 import RayonModule
@@ -25,67 +25,68 @@ struct RayonCommands: Commands {
         CommandGroup(after: .newItem) {
             #if os(iOS)
                 Button("New Terminal Tab", action: run(terminal?.newTab))
-                    .keyboardShortcut("t", modifiers: .command)
+                    .shortcut(.newTerminal)
                     .disabled(terminal?.newTab == nil)
             #endif
             Button("Open File…", action: run(editor?.openFile))
-                .keyboardShortcut("o", modifiers: .command)
+                .shortcut(.openFile)
                 .disabled(editor == nil)
         }
         CommandGroup(after: .saveItem) {
             Button("Save", action: run(editor?.save))
-                .keyboardShortcut("s", modifiers: .command)
+                .shortcut(.saveFile)
                 .disabled(editor?.save == nil)
             #if os(iOS)
                 // The Mac's ⌘W closes the session page in front instead.
                 if terminal != nil {
                     Button("Close Tab", action: run(terminal?.closeTab))
-                        .keyboardShortcut("w", modifiers: .command)
+                        .shortcut(.closeTab)
                         .disabled(terminal?.closeTab == nil)
                 } else {
                     Button("Close File", action: run(editor?.closeFile))
-                        .keyboardShortcut("w", modifiers: .command)
+                        .shortcut(.closeTab)
                         .disabled(editor?.closeFile == nil)
                 }
             #else
                 Button("Close File", action: run(editor?.closeFile))
+                    .shortcut(.closeFile)
                     .disabled(editor?.closeFile == nil)
             #endif
         }
         CommandGroup(after: .pasteboard) {
             Button("Delete…", action: run(deleteSelection))
-                .keyboardShortcut(.delete, modifiers: .command)
+                .shortcut(.deleteSelection)
                 .disabled(deleteSelection == nil)
         }
         CommandMenu("Terminal") {
             Button("Find in Terminal", action: run(terminal?.find))
-                .keyboardShortcut("f", modifiers: .command)
+                .shortcut(.findInTerminal)
                 .disabled(terminal == nil)
             Divider()
             Button("Split Right", action: run(terminal?.splitRight))
-                .keyboardShortcut("d", modifiers: .command)
+                .shortcut(.splitRight)
                 .disabled(terminal?.splitRight == nil)
             Button("Split Down", action: run(terminal?.splitDown))
-                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .shortcut(.splitDown)
                 .disabled(terminal?.splitDown == nil)
             #if os(macOS)
                 Button("Split with Server…", action: run(terminal?.splitWithServer))
-                    .keyboardShortcut("d", modifiers: [.command, .option])
+                    .shortcut(.splitWithServer)
                     .disabled(terminal?.splitWithServer == nil)
             #endif
             Divider()
             Button("Smaller Text") { terminal?.adjustFontSize?(-1) }
-                .keyboardShortcut("-", modifiers: .command)
+                .shortcut(.smallerText)
                 .disabled(terminal?.adjustFontSize == nil || fontSize <= 4)
             Button("Larger Text") { terminal?.adjustFontSize?(1) }
-                .keyboardShortcut("+", modifiers: .command)
+                .shortcut(.largerText)
                 .disabled(terminal?.adjustFontSize == nil || fontSize >= 30)
             Divider()
             Button("Previous Tab") { terminal?.cycleTab(-1) }
-                .keyboardShortcut("[", modifiers: [.command, .shift])
+                .shortcut(.previousTab)
                 .disabled((terminal?.tabCount ?? 0) < 2)
             Button("Next Tab") { terminal?.cycleTab(1) }
-                .keyboardShortcut("]", modifiers: [.command, .shift])
+                .shortcut(.nextTab)
                 .disabled((terminal?.tabCount ?? 0) < 2)
             if let terminal, terminal.tabCount > 0 {
                 Divider()
@@ -100,20 +101,20 @@ struct RayonCommands: Commands {
         }
         CommandMenu("Go") {
             Button("Back", action: run(files?.back))
-                .keyboardShortcut("[", modifiers: .command)
+                .shortcut(.goBack)
                 .disabled(files?.back == nil)
             Button("Forward", action: run(files?.forward))
-                .keyboardShortcut("]", modifiers: .command)
+                .shortcut(.goForward)
                 .disabled(files?.forward == nil)
             Button("Enclosing Folder", action: run(files?.enclosingFolder))
-                .keyboardShortcut(.upArrow, modifiers: .command)
+                .shortcut(.enclosingFolder)
                 .disabled(files?.enclosingFolder == nil)
             Button("Go to Folder…", action: run(files?.goToFolder))
-                .keyboardShortcut("g", modifiers: [.command, .shift])
+                .shortcut(.goToFolder)
                 .disabled(files?.goToFolder == nil)
             Divider()
             Button("Reload", action: run(files?.reload))
-                .keyboardShortcut("r", modifiers: .command)
+                .shortcut(.reload)
                 .disabled(files?.reload == nil)
         }
     }

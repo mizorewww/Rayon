@@ -24,6 +24,7 @@
             .tint(.rxAccent)
             .navigationTitle("Rayon")
             .toolbar(removing: .title)
+            .focusedSceneValue(\.sidebarIsHidden, deckStore.sidebarVisibility == .detailOnly)
             .routerSheets()
             .sheet(isPresented: $openLicenseAgreement) {
                 AgreementSheet()

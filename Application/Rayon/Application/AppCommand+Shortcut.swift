@@ -1,0 +1,88 @@
+//
+//  AppCommand+Shortcut.swift
+//  Rayon
+//
+//  What a command is called, and its keys on a menu item or in a tooltip,
+//  as Settings › Shortcuts has them.
+//
+
+import RayonModule
+import RayonTerminal
+import SwiftUI
+
+extension AppCommand {
+    var title: String {
+        switch self {
+        case .commandPalette: String(localized: "Command Palette")
+        case .newSession: String(localized: "New Session")
+        case .newWindow: String(localized: "New Window")
+        case .newServer: String(localized: "New Server")
+        case .showHome: String(localized: "Show Home")
+        case .showServers: String(localized: "Show Servers")
+        case .showIdentities: String(localized: "Show Identities")
+        case .showSnippets: String(localized: "Show Snippets")
+        case .showPortForward: String(localized: "Show Port Forward")
+        case .deleteSelection: String(localized: "Delete Selected Items")
+        case .toggleSidebar: String(localized: "Hide or Show Sidebar")
+        case .settings: String(localized: "Settings")
+        case .newTerminal: String(localized: "New Terminal")
+        case .newLocalTerminal: String(localized: "New Local Terminal")
+        case .openTerminals: String(localized: "Open Terminals")
+        case .closeTab: String(localized: "Close Tab")
+        case .renameTerminal: String(localized: "Rename Terminal")
+        case .previousTab: String(localized: "Previous Tab")
+        case .nextTab: String(localized: "Next Tab")
+        case .findInTerminal: String(localized: "Find in Terminal")
+        case .smallerText: String(localized: "Smaller Text")
+        case .largerText: String(localized: "Larger Text")
+        case .splitRight: String(localized: "Split Right")
+        case .splitDown: String(localized: "Split Down")
+        case .splitWithServer: String(localized: "Split with Server")
+        case .openFile: String(localized: "Open File")
+        case .saveFile: String(localized: "Save")
+        case .closeFile: String(localized: "Close File")
+        case .goBack: String(localized: "Back")
+        case .goForward: String(localized: "Forward")
+        case .enclosingFolder: String(localized: "Enclosing Folder")
+        case .goToFolder: String(localized: "Go to Folder")
+        case .reload: String(localized: "Reload")
+        case .sendCtrlAltDelete: String(localized: "Send Ctrl+Alt+Delete")
+        case .pasteToRemote: String(localized: "Paste Clipboard to Remote")
+        case .copyRemoteClipboard: String(localized: "Copy Remote Clipboard")
+        case .toggleViewOnly: String(localized: "View Only")
+        case .refreshScreen: String(localized: "Refresh Screen")
+        case .reconnectDesktop: String(localized: "Reconnect")
+        case .disconnectDesktop: String(localized: "Disconnect")
+        }
+    }
+}
+
+extension View {
+    /// Gives a menu item the keys `command` has now; nil gives it none.
+    func shortcut(_ command: AppCommand?) -> some View {
+        modifier(CommandShortcut(command: command))
+    }
+
+    /// A tooltip with the command's name and the keys it has now.
+    func help(_ command: AppCommand) -> some View {
+        modifier(CommandHelp(command: command))
+    }
+}
+
+private struct CommandShortcut: ViewModifier {
+    let command: AppCommand?
+    @AppSetting(AppSettings.shortcuts) private var shortcuts
+
+    func body(content: Content) -> some View {
+        content.keyboardShortcut(command.flatMap { shortcuts[$0] }?.keyboardShortcut)
+    }
+}
+
+private struct CommandHelp: ViewModifier {
+    let command: AppCommand
+    @AppSetting(AppSettings.shortcuts) private var shortcuts
+
+    func body(content: Content) -> some View {
+        content.help(shortcuts[command].map { "\(command.title) (\($0.text))" } ?? command.title)
+    }
+}

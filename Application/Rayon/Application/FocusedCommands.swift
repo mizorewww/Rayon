@@ -51,4 +51,8 @@ extension FocusedValues {
     @Entry var fileBrowserCommands: FileBrowserCommandActions?
     /// Deletes what is selected in the list in front, asking first.
     @Entry var deleteSelection: (() -> Void)?
+    #if os(macOS)
+        /// Whether the window in front hides its sidebar; nil without one.
+        @Entry var sidebarIsHidden: Bool?
+    #endif
 }
