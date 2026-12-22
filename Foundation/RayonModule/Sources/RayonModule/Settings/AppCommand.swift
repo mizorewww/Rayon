@@ -155,9 +155,7 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
 
     public var pages: Pages {
         switch self {
-        // Once anything is open, ⌘1…⌘9 go to that, and the places give
-        // theirs up.
-        case .showHome, .showServers, .showIdentities, .showSnippets, .showPortForward, .deleteSelection: .places
+        case .deleteSelection: .places
         case .renameTerminal, .muteTerminal, .reconnectTerminal, .findInTerminal, .smallerText, .largerText, .actualSize,
              .splitRight, .splitDown, .splitWithServer: .terminal
         case .openFile, .saveFile, .closeFile: .editor

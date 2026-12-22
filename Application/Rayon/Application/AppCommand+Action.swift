@@ -34,7 +34,10 @@
 
         /// Whether its keys are its own now: ⌘1…⌘9 go to what is open, if
         /// anything is.
-        @MainActor var hasKeys: Bool { place == nil || AppRouter.shared.openHosts.isEmpty }
+        @MainActor var hasKeys: Bool {
+            guard place != nil, !AppRouter.shared.openHosts.isEmpty, let keys = AppSettings.shortcuts.value[self] else { return true }
+            return !(1 ... 9).contains { keys.rawValue == "super+\($0)" }
+        }
 
         /// Nil while there is nothing for the command to act on.
         @MainActor func action(on target: CommandTarget = .init()) -> (() -> Void)? {
