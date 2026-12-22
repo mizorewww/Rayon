@@ -26,7 +26,7 @@ public actor SSHConnection {
         /// Bounds connecting and signing in.
         public var timeout: Duration
         /// How long the server may stay silent before it is asked whether
-        /// it is still there; three asks unanswered close the connection.
+        /// it is still there; six asks unanswered close the connection.
         public var keepAliveInterval: Duration
         /// Compares the server's host key with the saved one. A key that is
         /// not trusted ends the connection before anything is sent.
@@ -39,7 +39,7 @@ public actor SSHConnection {
             credentials: [SSHCredential],
             transport: SSHTransport = .tcp,
             timeout: Duration = .seconds(15),
-            keepAliveInterval: Duration = .seconds(10),
+            keepAliveInterval: Duration = .seconds(5),
             hostKeyStatus: @escaping @Sendable (SSHHostKey) -> SSHHostKeyStatus
         ) {
             self.host = host
@@ -57,6 +57,7 @@ public actor SSHConnection {
     nonisolated let channel: Channel
     /// The server's identification line, "SSH-2.0-OpenSSH_9.6" for one.
     public nonisolated let serverVersion: String
+    private nonisolated let silence: SSHSilence
     /// Kept open while this connection runs over it.
     private let bastion: SSHConnection?
     /// The event loop this connection has to itself, if any, shut down
@@ -68,10 +69,11 @@ public actor SSHConnection {
     /// is down is noticed by the keepalive sooner.
     private static let channelTimeout = TimeAmount.seconds(60)
 
-    private init(client: SSHClient, channel: Channel, serverVersion: String, bastion: SSHConnection?, ownGroup: EventLoopGroup?) {
+    private init(client: SSHClient, channel: Channel, serverVersion: String, silence: SSHSilence, bastion: SSHConnection?, ownGroup: EventLoopGroup?) {
         self.client = client
         self.channel = channel
         self.serverVersion = serverVersion
+        self.silence = silence
         self.bastion = bastion
         self.ownGroup = ownGroup
         // A jump host carries this connection alone, and ends with it.
@@ -239,12 +241,13 @@ public actor SSHConnection {
             throw Self.translate(error, host: configuration.host)
         }
         let keepAlive = TimeAmount(configuration.keepAliveInterval)
+        let silence = SSHSilence()
         let version = try? await channel.eventLoop.submit {
-            try channel.pipeline.syncOperations.addHandler(SSHKeepalive(interval: keepAlive), position: .first)
+            try channel.pipeline.syncOperations.addHandler(SSHKeepalive(interval: keepAlive, silence: silence), position: .first)
             return gate.value.serverVersion
         }.get()
         let bastion: SSHConnection? = if case let .jump(connection) = configuration.transport { connection } else { nil }
-        return SSHConnection(client: client, channel: channel, serverVersion: version ?? "", bastion: bastion, ownGroup: ownGroup)
+        return SSHConnection(client: client, channel: channel, serverVersion: version ?? "", silence: silence, bastion: bastion, ownGroup: ownGroup)
     }
 
     /// AES-GCM (built in) first, AES-CTR with non-EtM MACs for older
@@ -272,6 +275,13 @@ public actor SSHConnection {
 
     public nonisolated var isActive: Bool {
         channel.isActive
+    }
+
+    /// When the server was last heard, while it leaves an ask unanswered;
+    /// nil while it answers. Starts with how things are, and ends with the
+    /// connection.
+    public nonisolated var silences: AsyncStream<Date?> {
+        silence.updates()
     }
 
     /// Whether the server answers the keepalive's ask within `timeout`.

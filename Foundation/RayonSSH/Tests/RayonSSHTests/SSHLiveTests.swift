@@ -762,12 +762,16 @@ final class SSHLiveTests: XCTestCase {
         try freezeServer()
 
         let started = ContinuousClock.now
+        // Said long before the connection is given up.
+        for await silentSince in connection.silences where silentSince != nil { break }
+        XCTAssertTrue(connection.isActive, "closed before it was said to be silent")
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(5))
         while connection.isActive, ContinuousClock.now - started < .seconds(15) {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertFalse(connection.isActive, "still active after the server froze")
-        // Four quiet seconds: three unanswered asks, then the close.
-        XCTAssertLessThan(ContinuousClock.now - started, .seconds(8))
+        // Seven quiet seconds: six unanswered asks, then the close.
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(11))
         do {
             _ = try await running.value
             XCTFail("a command finished on a frozen server")
