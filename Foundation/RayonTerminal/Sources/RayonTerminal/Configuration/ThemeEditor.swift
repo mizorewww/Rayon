@@ -200,6 +200,8 @@ private struct ThemeGallery: View {
                 }
                 .padding(2)
             }
+            // Always shown, as some Macs have it, it has a black track here.
+            .scrollIndicators(.never)
             if themes.isEmpty {
                 Text("No theme matches.", bundle: .module).foregroundStyle(.secondary)
             }

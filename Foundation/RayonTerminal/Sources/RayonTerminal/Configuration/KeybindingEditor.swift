@@ -665,6 +665,8 @@ private struct ActionPickerPopover: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        // Always shown, as some Macs have it, it has a black track here.
+        .scrollIndicators(.never)
         .multilineTextAlignment(.leading)
         .frame(minWidth: 260, idealWidth: 280, minHeight: 280, idealHeight: 340)
     }
