@@ -18,6 +18,9 @@
         var searchQuery = ""
         var searchFocusRequest = 0
         var showSnippetDrawer = false
+        /// The terminal being dragged, from the sidebar or the tab strip, to
+        /// reorder it or to split the terminal it is dropped on.
+        var draggedTabID: TerminalContext.ID?
 
         func triggerFind() {
             if showSearch {
@@ -141,11 +144,12 @@
     struct TerminalPage: View {
         @ObservedObject var context: TerminalContext
         @Bindable var model: TerminalPageModel
+        /// The sidebar that lists the terminals is hidden.
+        let isSidebarHidden: Bool
         @ObservedObject var terminals = TerminalManager.shared
         @Environment(\.isPageVisible) private var isPageVisible
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
 
-        @State private var draggedTabID: TerminalContext.ID?
         @State private var activeSnapZone: TerminalSnapZone?
         @State private var surfaceGeoSize: CGSize = .init(width: 800, height: 500)
         @FocusState private var searchFieldFocused: Bool
@@ -175,14 +179,18 @@
             currentSplitGroup?.orientation ?? .horizontal
         }
 
+        private var showsTabStrip: Bool {
+            isSidebarHidden && context.tabSiblings.count > 1
+        }
+
         var body: some View {
             VStack(spacing: 0) {
-                if context.tabSiblings.count > 1 {
+                if showsTabStrip {
                     HStack(spacing: RX.Space.s2) {
-                        SessionTabs(current: context, draggedTabID: $draggedTabID)
+                        SessionTabs(current: context, draggedTabID: $model.draggedTabID)
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, RX.Space.s6)
+                    .padding(.horizontal, RX.Space.s3)
                     .padding(.bottom, RX.Space.s2)
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
@@ -217,7 +225,7 @@
                                 of: [UTType.text],
                                 delegate: TerminalSnapDropDelegate(
                                     containerSize: surfaceGeoSize,
-                                    draggedTabID: $draggedTabID,
+                                    draggedTabID: $model.draggedTabID,
                                     activeSnapZone: $activeSnapZone,
                                     onPerformSnap: { droppedID, zone in
                                         applySnapDrop(droppedID: droppedID, zone: zone)
@@ -243,12 +251,12 @@
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                 }
-                .padding(.horizontal, RX.Space.s6)
+                .padding(.horizontal, RX.Space.s3)
                 TerminalStatusBar(context: context)
-                    .padding(.horizontal, RX.Space.s6)
+                    .padding(.horizontal, RX.Space.s3)
             }
-            .padding(.top, RX.Space.s3)
-            .animation(.rxMove, value: context.tabSiblings.count > 1)
+            .padding(.top, RX.Space.s2)
+            .animation(.rxMove, value: showsTabStrip)
             .onAppear {
                 syncActivePanes()
             }
@@ -673,26 +681,12 @@
             let isVisibleInSplit = terminals.splitGroup(containing: current.id)?.memberIDs.contains(context.id) == true
             SessionTab(
                 context: context,
+                current: current,
                 selected: context.id == current.id,
                 visibleInSplit: isVisibleInSplit && context.id != current.id,
                 inSplitGroup: inSplitGroup,
                 number: totalCount > 1 ? index + 1 : nil,
-                shortcut: totalCount > 1 ? Self.shortcut(index: index, count: totalCount) : nil,
-                onSplitRight: context.id == current.id ? nil : {
-                    withAnimation(.rxMove) {
-                        terminals.groupSessions(anchorID: current.id, newID: context.id, orientation: .horizontal)
-                    }
-                },
-                onSplitDown: context.id == current.id ? nil : {
-                    withAnimation(.rxMove) {
-                        terminals.groupSessions(anchorID: current.id, newID: context.id, orientation: .vertical)
-                    }
-                },
-                onUngroup: inSplitGroup ? {
-                    withAnimation(.rxMove) {
-                        terminals.ungroupSession(context.id)
-                    }
-                } : nil
+                shortcut: totalCount > 1 ? Self.shortcut(index: index, count: totalCount) : nil
             )
             .id(context.id)
             .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
@@ -721,20 +715,14 @@
         private static let closeGlyphSize: CGFloat = 9
 
         @ObservedObject var context: TerminalContext
+        let current: TerminalContext
         let selected: Bool
         var visibleInSplit = false
         var inSplitGroup = false
         let number: Int?
         var shortcut: String?
-        var onSplitRight: (() -> Void)?
-        var onSplitDown: (() -> Void)?
-        var onUngroup: (() -> Void)?
 
-        private var title: String {
-            if !context.navigationSubtitle.isEmpty { return context.navigationSubtitle }
-            if let number { return String(localized: "Terminal \(number)") }
-            return context.remoteType == .machine ? String(localized: "Terminal") : context.displayName
-        }
+        private var title: String { context.tabTitle(number: number) }
         @State private var hovered = false
 
         var body: some View {
@@ -795,21 +783,37 @@
                     .animation(.rxQuick, value: hovered)
             }
             .onHover { hovered = $0 }
-            .contextMenu {
-                if let onSplitRight {
-                    Button("Split Right with Current Tab", action: onSplitRight)
+            .contextMenu { TerminalTabMenu(context: context, current: current) }
+        }
+    }
+
+    /// What can be done with a terminal from the sidebar or the tab strip,
+    /// while `current` is the terminal in front.
+    struct TerminalTabMenu: View {
+        let context: TerminalContext
+        let current: TerminalContext?
+
+        var body: some View {
+            Section {
+                if let current, current.id != context.id {
+                    Button("Split Right with Current Tab") { split(with: current, .horizontal) }
+                    Button("Split Down with Current Tab") { split(with: current, .vertical) }
                 }
-                if let onSplitDown {
-                    Button("Split Down with Current Tab", action: onSplitDown)
+                if TerminalManager.shared.splitGroup(containing: context.id) != nil {
+                    Button("Remove from Split Group") {
+                        withAnimation(.rxMove) { TerminalManager.shared.ungroupSession(context.id) }
+                    }
                 }
-                if let onUngroup {
-                    Button("Remove from Split Group", action: onUngroup)
-                }
-                if onSplitRight != nil || onSplitDown != nil || onUngroup != nil {
-                    Divider()
-                }
+            }
+            Section {
                 if context.closed { Button("Reconnect") { context.reconnect() } }
                 Button("Close Session") { TerminalSessionActions.close(context) }
+            }
+        }
+
+        private func split(with current: TerminalContext, _ orientation: TerminalManager.SplitOrientation) {
+            withAnimation(.rxMove) {
+                TerminalManager.shared.groupSessions(anchorID: current.id, newID: context.id, orientation: orientation)
             }
         }
     }

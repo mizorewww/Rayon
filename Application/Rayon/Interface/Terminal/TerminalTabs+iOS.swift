@@ -155,11 +155,7 @@
         var onSplitDown: (() -> Void)?
         var onUngroup: (() -> Void)?
 
-        private var title: String {
-            if !context.navigationSubtitle.isEmpty { return context.navigationSubtitle }
-            if let number { return String(localized: "Terminal \(number)") }
-            return context.remoteType == .machine ? String(localized: "Terminal") : context.displayName
-        }
+        private var title: String { context.tabTitle(number: number) }
 
         var body: some View {
             let showsClose = selected || visibleInSplit

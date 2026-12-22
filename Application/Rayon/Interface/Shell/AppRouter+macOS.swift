@@ -39,16 +39,9 @@
 
         @Published var route: Route = .home {
             didSet {
-                if !route.isSession {
-                    lastPlace = route
-                } else if let owner = owner(of: route) {
-                    lastRoute[owner] = route
-                }
+                if !route.isSession { lastPlace = route }
             }
         }
-        /// The page each server (or Quick Connect terminal) showed last, so its
-        /// sidebar row returns to the same tool.
-        private var lastRoute: [SessionOwner: Route] = [:]
         /// The last page that is not a session; closing a session returns here.
         private(set) var lastPlace: Route = .home
         /// The sheets over the main windows and Settings, at most one per
@@ -276,7 +269,7 @@
                 guard let context = TerminalManager.shared.sessionContexts.first(where: { $0.id == id }) else { return nil }
                 switch context.remoteType {
                 case .machine: return .server(context.machine.id)
-                case .command: return .command(context.id)
+                case .command: return .command(context.tabGroupKey)
                 case .local: return .local
                 }
             case let .transfer(id), let .editor(id):
@@ -299,7 +292,7 @@
                 + RemoteDesktopManager.shared.sessions.map { .desktop($0.id) }
         }
 
-        /// Servers and Quick Connect terminals with something open, in the order
+        /// Servers and Quick Connect commands with something open, in the order
         /// their first session opened.
         var openOwners: [SessionOwner] {
             var seen = Set<SessionOwner>()
@@ -310,17 +303,12 @@
             sessionRoutes.filter { self.owner(of: $0) == owner }
         }
 
-        /// Shows a server's sessions: the tool it showed last, else the first open one.
-        func show(_ owner: SessionOwner) {
-            let open = routes(of: owner)
-            if let last = lastRoute[owner], open.contains(last) {
-                route = last
-            } else if let first = open.first {
-                route = first
-            }
+        /// The terminals open on a host.
+        func terminals(of owner: SessionOwner) -> [TerminalContext] {
+            TerminalManager.shared.sessionContexts.filter { self.owner(of: .terminal($0.id)) == owner }
         }
 
-        /// Closes every session of a server or Quick Connect terminal.
+        /// Closes every session of a server or Quick Connect command.
         @MainActor
         func closeAll(_ owner: SessionOwner) {
             for route in routes(of: owner) {
@@ -348,17 +336,22 @@
         @MainActor
         func newTerminal() {
             guard !MainWindow.isShowingSheetOrModal else { return }
-            switch owner(of: route) {
+            if let owner = owner(of: route) {
+                newTerminal(on: owner)
+            } else {
+                openTerminals()
+            }
+        }
+
+        /// One more terminal on a host something is open on.
+        func newTerminal(on owner: SessionOwner) {
+            switch owner {
             case let .server(id):
                 openTerminal(machine: id, another: true)
-            case let .command(id):
-                if let command = TerminalManager.shared.sessionContexts.first(where: { $0.id == id })?.command {
-                    openTerminal(command: command)
-                }
+            case .command:
+                if let command = terminals(of: owner).first?.command { openTerminal(command: command) }
             case .local:
                 openLocalTerminal(another: true)
-            case nil:
-                openTerminals()
             }
         }
 
@@ -455,11 +448,12 @@
         let content: (_ dismiss: @escaping () -> Void) -> AnyView
     }
 
-    /// What owns a group of session pages: a saved server, or one Quick Connect
-    /// terminal (which has no saved server to group under).
+    /// The host a group of session pages is open on: a server, a Quick Connect
+    /// command by its `tabGroupKey` (it has no saved server to group under),
+    /// or this Mac.
     enum SessionOwner: Hashable {
         case server(RDMachine.ID)
-        case command(UUID)
+        case command(String)
         case local
     }
 

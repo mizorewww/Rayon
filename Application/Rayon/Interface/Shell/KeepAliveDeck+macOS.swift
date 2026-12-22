@@ -87,6 +87,7 @@
         let portForward = PortForwardPageModel()
         let desktops = RemoteDesktopsPageModel()
         var terminal = TerminalPageModel()
+        var sidebarVisibility: NavigationSplitViewVisibility = .all
         var activeToolbarRoute: Route = AppRouter.shared.route
         var leadingToolbarSize = CGSize(width: 1, height: 1)
         var trailingToolbarSize = CGSize(width: 1, height: 1)
@@ -493,7 +494,7 @@
             case .desktops:
                 RemoteDesktopsView(model: deckStore.desktops)
             case .terminal:
-                TerminalDeckSlot(route: state.route, model: deckStore.terminal)
+                TerminalDeckSlot(route: state.route, deckStore: deckStore)
             case let .transfer(id):
                 TransferDeckSlot(id: id, deckStore: deckStore)
             case let .editor(id):
@@ -508,16 +509,16 @@
 
     private struct TerminalDeckSlot: View {
         let route: Route
-        let model: TerminalPageModel
+        let deckStore: ShellDeckStore
         @ObservedObject private var terminals = TerminalManager.shared
 
         var body: some View {
-            if case let .terminal(id) = route,
-               let context = terminals.sessionContexts.first(where: { $0.id == id })
-            {
-                TerminalPage(context: context, model: model)
-            } else if let fallback = terminals.sessionContexts.first {
-                TerminalPage(context: fallback, model: model)
+            if let context = terminals.sessionContexts.first(where: { .terminal($0.id) == route }) ?? terminals.sessionContexts.first {
+                TerminalPage(
+                    context: context,
+                    model: deckStore.terminal,
+                    isSidebarHidden: deckStore.sidebarVisibility == .detailOnly
+                )
             }
         }
     }

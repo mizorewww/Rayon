@@ -14,6 +14,16 @@ import RayonTerminal
 import SwiftUI
 import UniformTypeIdentifiers
 
+extension TerminalContext {
+    /// What a tab or sidebar row calls the terminal: the title its shell set,
+    /// else its place among its host's terminals, when there are several.
+    func tabTitle(number: Int?) -> String {
+        if !navigationSubtitle.isEmpty { return navigationSubtitle }
+        if let number { return String(localized: "Terminal \(number)") }
+        return remoteType == .machine ? String(localized: "Terminal") : displayName
+    }
+}
+
 // MARK: - Snap Preview & Drop Delegates
 
 struct TerminalSnapPreviewOverlay: View {
@@ -93,6 +103,11 @@ struct TerminalTabDropDelegate: DropDelegate {
 
     func dropEntered(info _: DropInfo) {
         guard let draggedID, draggedID != targetID else { return }
+        // A tab keeps to its own host's list.
+        let sessions = TerminalManager.shared.sessionContexts
+        guard let dragged = sessions.first(where: { $0.id == draggedID }),
+              dragged.tabSiblings.contains(where: { $0.id == targetID })
+        else { return }
         withAnimation(.rxMove) {
             TerminalManager.shared.moveSession(fromID: draggedID, toID: targetID)
         }

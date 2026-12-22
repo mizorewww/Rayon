@@ -9,14 +9,13 @@
     import SwiftUI
 
     struct MainView: View {
-        @State private var columnVisibility: NavigationSplitViewVisibility = .all
         @State private var deckStore = ShellDeckStore()
         @State private var openLicenseAgreement = false
         @SceneStorage("ServersTableColumns.v4") private var serverColumns = TableColumnCustomization<RDMachine>()
 
         var body: some View {
-            NavigationSplitView(columnVisibility: $columnVisibility) {
-                SidebarView()
+            NavigationSplitView(columnVisibility: $deckStore.sidebarVisibility) {
+                SidebarView(deckStore: deckStore)
                     .navigationSplitViewColumnWidth(min: 200, ideal: RX.sidebarWidth, max: 280)
             } detail: {
                 detailContent
