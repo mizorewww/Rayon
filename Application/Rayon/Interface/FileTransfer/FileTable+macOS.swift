@@ -89,6 +89,8 @@
                         ? AnyShapeStyle(isDirectory ? Color.white : Color.white.opacity(0.85))
                         : (isDirectory ? AnyShapeStyle(Color.rxAccent) : AnyShapeStyle(.secondary))
                 )
+                // A file's is narrower than a folder's.
+                .frame(width: 18)
         }
     }
 
