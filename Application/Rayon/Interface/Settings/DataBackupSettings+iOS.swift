@@ -243,9 +243,9 @@
                         Label("Import Backup…", systemImage: "square.and.arrow.down")
                     }
                 } label: {
-                    Text("Backup")
+                    Label("Backup", systemImage: "ellipsis.circle")
+                        .labelStyle(.iconOnly)
                 }
-                .fixedSize()
             } label: {
                 Text("Backup")
                 Text("Servers, identities, snippets, port forwards, folders and known host keys in one file. With passwords and keys, the file is protected by a password.")
@@ -359,9 +359,9 @@
                         Label("Import Settings…", systemImage: "square.and.arrow.down")
                     }
                 } label: {
-                    Text("Settings")
+                    Label("Settings", systemImage: "ellipsis.circle")
+                        .labelStyle(.iconOnly)
                 }
-                .fixedSize()
             } label: {
                 Text("Settings")
                 Text("Rayon's settings, apart from the data, to bring to another device.")
