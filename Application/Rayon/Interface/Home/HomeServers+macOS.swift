@@ -39,7 +39,8 @@
                     Button("New Server") { ServerActions.create() }
                         .buttonStyle(.borderedProminent)
                 }
-                .frame(height: 190)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, RX.Space.s6)
                 .frame(maxWidth: .infinity)
                 .rxCardChrome(radius: RX.Radius.lg)
             } else {
