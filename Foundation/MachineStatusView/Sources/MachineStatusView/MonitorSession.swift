@@ -99,7 +99,7 @@ private actor RoundTrouble {
 
     func record(_ error: Error) {
         switch error {
-        case SSHError.timedOut: timedOut = true
+        case SSHError.timedOut, SSHError.channelTimedOut: timedOut = true
         case let SSHError.channelRejected(reason): refusal = reason
         default: break
         }

@@ -807,7 +807,7 @@ final class SSHLiveTests: XCTestCase {
         do {
             _ = try await connection.execute("true", timeout: .seconds(2))
             XCTFail("a command ran on a frozen server")
-        } catch SSHError.channelRejected {}
+        } catch SSHError.channelTimedOut {}
         XCTAssertLessThan(ContinuousClock.now - started, .seconds(4))
 
         let opening = Task { try await connection.execute("true") }
@@ -845,7 +845,7 @@ final class SSHLiveTests: XCTestCase {
             do {
                 _ = try await task.value
                 XCTFail("a command ran on a frozen server")
-            } catch SSHError.channelRejected {}
+            } catch SSHError.channelTimedOut {}
         }
         for task in cancelled {
             do {

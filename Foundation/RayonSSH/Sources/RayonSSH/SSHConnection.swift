@@ -367,7 +367,7 @@ public actor SSHConnection {
             outcome.fail(error)
         }
         let deadline = eventLoop.scheduleTask(in: min(timeout.map(TimeAmount.init) ?? Self.channelTimeout, Self.channelTimeout)) {
-            giveUp(SSHError.channelRejected(String(localized: "The server did not open a channel in time.", bundle: .module)))
+            giveUp(SSHError.channelTimedOut)
         }
         outcome.futureResult.whenComplete { _ in deadline.cancel() }
         eventLoop.execute {

@@ -21,6 +21,8 @@ public enum SSHError: Error, Sendable, Equatable, LocalizedError {
     case agentUnavailable(String)
     /// The server refused to open a channel.
     case channelRejected(String)
+    /// The server did not answer when asked for a channel.
+    case channelTimedOut
     /// A command did not finish in time.
     case timedOut
     /// A command ended without the server telling how.
@@ -46,6 +48,8 @@ public enum SSHError: Error, Sendable, Equatable, LocalizedError {
             reason
         case let .channelRejected(reason):
             reason
+        case .channelTimedOut:
+            String(localized: "The server did not open a channel in time.", bundle: .module)
         case .timedOut:
             String(localized: "The command timed out.", bundle: .module)
         case .noExitStatus:
