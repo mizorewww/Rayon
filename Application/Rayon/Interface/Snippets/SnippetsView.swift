@@ -257,6 +257,8 @@ private struct SnippetTile: View {
             }
             CodeBlock(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines), lineLimit: 4)
         }
+        // As high as the highest card of its row.
+        .frame(maxHeight: .infinity, alignment: .top)
         .rxCard()
         .rxCardHover(hovered)
         .contentShape(RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous))
