@@ -109,21 +109,22 @@ struct AcknowledgementSettings: View {
             acknowledgement("Terminal", "Ghostty and its configuration catalog (MIT, Ghostty contributors).")
         #endif
         NavigationLink(value: LibrariesPage()) {
-            LabeledContent {
+            HStack {
+                LabeledContent {} label: {
+                    Text("Libraries")
+                    Text("Each library Rayon ships, its repository and its license.")
+                }
+                // On the line of the row's arrow, not on the title's.
                 Text(LibraryNotice.bundled.count, format: .number)
-            } label: {
-                Text("Libraries")
-                Text("Each library Rayon ships, its repository and its license.")
+                    .foregroundStyle(.secondary)
             }
         }
     }
 
     private func acknowledgement(_ title: LocalizedStringResource, _ text: LocalizedStringResource) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        LabeledContent {} label: {
             Text(title)
             Text(text)
-                .font(.callout)
-                .foregroundStyle(.secondary)
                 .textSelection(.enabled)
         }
     }
