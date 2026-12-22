@@ -40,6 +40,12 @@ public actor CloudSync {
     private var engine: CKSyncEngine?
     private var preferences = CloudSyncPreferences()
     private var lastSync: Date?
+    /// Set while `syncNow` runs, which reports the outcome of its whole
+    /// round itself.
+    private var isSyncingNow = false
+    /// Why iCloud refused a record in the last batch sent, until one goes
+    /// through whole.
+    private var refusal: String?
     private var observer: (any NSObjectProtocol)?
     /// Records fetched from iCloud that could not be merged here (the
     /// keychain locked, say), by record name; fetched and merged again
@@ -178,6 +184,7 @@ public actor CloudSync {
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
         engine = nil
+        refusal = nil
     }
 
     /// Deletes what Rayon keeps in iCloud and stops syncing here; what is
@@ -239,16 +246,31 @@ public actor CloudSync {
             return
         }
         publish(.syncing)
+        isSyncingNow = true
+        defer { isSyncingNow = false }
         do {
             try await engine.fetchChanges()
+            // The engine lets go of what iCloud refused (its storage full,
+            // say); it is still queued, and may go through now.
+            scheduleUploads()
             try await engine.sendChanges()
             guard engine === self.engine else { return }
-            lastSync = Date()
-            publish(.idle(lastSync: lastSync))
+            publishOutcome()
         } catch {
             Logger.syncEngine.errorFile("sync failed: \(error)")
             guard engine === self.engine else { return }
-            publish(.failed(error.localizedDescription))
+            let refused = (error as? CKError)?.code == .partialFailure ? refusal : nil
+            publish(.failed(refused ?? error.localizedDescription))
+        }
+    }
+
+    /// Something was exchanged with iCloud: when, or what it refused.
+    private func publishOutcome() {
+        if let refusal {
+            publish(.failed(refusal))
+        } else {
+            lastSync = Date()
+            publish(.idle(lastSync: lastSync))
         }
     }
 
@@ -518,6 +540,11 @@ public actor CloudSync {
             )
             if changed { notifyMerged() }
 
+        // The engine syncs by itself too, as changes come and go: the
+        // status follows it. A round that found nothing says nothing.
+        case let .didFetchRecordZoneChanges(fetched):
+            if fetched.error == nil, !isSyncingNow { publishOutcome() }
+
         case let .sentRecordZoneChanges(sent):
             storage.recordSentRecords(sent.savedRecords.map { record in
                 let sentModified = (record[CloudRecordCoding.Field.modified] as? Int64)
@@ -529,6 +556,7 @@ public actor CloudSync {
                 )
             })
             var retry: [CKSyncEngine.PendingRecordZoneChange] = []
+            refusal = nil
             var zoneMissing = false
             var changed = false
             for failure in sent.failedRecordSaves {
@@ -553,6 +581,7 @@ public actor CloudSync {
                     break
                 default:
                     Logger.syncEngine.errorFile("iCloud refused \(public: id.recordName): \(failure.error)")
+                    refusal = failure.error.localizedDescription
                 }
             }
             if zoneMissing {
@@ -564,6 +593,7 @@ public actor CloudSync {
                 engine.state.add(pendingRecordZoneChanges: retry)
             }
             if changed { notifyMerged() }
+            if !isSyncingNow, refusal != nil || !sent.savedRecords.isEmpty { publishOutcome() }
 
         default:
             break
