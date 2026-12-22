@@ -116,6 +116,7 @@
                         Text(filter.title).tag(filter)
                     }
                 }
+                .rxSegmentedPicker()
                 Spacer(minLength: 0)
                 if redaction != .none {
                     RedactionBanner()
@@ -130,8 +131,8 @@
                         .help("Show servers in folders")
                         .tag(ServersDisplayMode.icons)
                 }
+                .rxSegmentedPicker()
             }
-            .rxSegmentedPicker()
             .labelsHidden()
             .fixedSize(horizontal: false, vertical: true)
             .frame(height: RX.controlHeight)
