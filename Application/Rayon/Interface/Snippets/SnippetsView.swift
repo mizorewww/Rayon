@@ -114,22 +114,22 @@ struct SnippetsView: View {
                         return Snapshot(isEmpty: all.isEmpty, filtered: filtered)
                     }
 
-                    PageCanvas {
+                    PageCanvas(scrolls: !snapshot.filtered.isEmpty) {
                         PageTitle("Snippets")
                     } content: {
                         if snapshot.isEmpty {
                             ContentUnavailableView {
                                 Label("No snippets yet", systemImage: "chevron.left.forwardslash.chevron.right")
+                            } description: {
+                                Text("Commands to keep, and to run on your servers.")
                             } actions: {
                                 Button("New Snippet") { SnippetActions.edit(nil) }
                                     .buttonStyle(.borderedProminent)
                             }
-                            .frame(maxWidth: .infinity)
-                            .rxCard()
+                            .rxEmptyPage()
                         } else if snapshot.filtered.isEmpty {
                             ContentUnavailableView.search(text: model.searchText)
-                                .frame(maxWidth: .infinity)
-                                .rxCard()
+                                .rxEmptyPage()
                         } else {
                             LazyVGrid(
                                 columns: DeterministicGrid.columns(for: contentWidth, minimum: 280, spacing: RX.Space.s4),
@@ -150,6 +150,8 @@ struct SnippetsView: View {
             if store.snippets.isEmpty {
                 ContentUnavailableView {
                     Label("No snippets yet", systemImage: "chevron.left.forwardslash.chevron.right")
+                } description: {
+                    Text("Commands to keep, and to run on your servers.")
                 } actions: {
                     Button("New Snippet") { SnippetActions.edit(nil) }
                         .buttonStyle(.borderedProminent)

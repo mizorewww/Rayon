@@ -89,8 +89,7 @@
                         Button("New Identity") { model.create() }
                             .buttonStyle(.borderedProminent)
                     }
-                    .frame(maxWidth: .infinity)
-                    .rxCard()
+                    .rxEmptyPage()
                 } else {
                     table(snapshot: snapshot)
                 }

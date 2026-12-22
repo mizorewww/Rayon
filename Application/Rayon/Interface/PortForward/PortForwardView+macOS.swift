@@ -97,19 +97,19 @@
             } content: {
                 if snapshot.isEmpty {
                     ContentUnavailableView {
-                        Label("No port forwards", systemImage: "arrow.right")
+                        Label("No port forwards yet", systemImage: "arrow.left.arrow.right")
+                    } description: {
+                        Text("Reach a service behind a server from this Mac, or the other way round.")
                     } actions: {
                         Button("New Port Forward") {
                             model.editor = .init(forward: nil)
                         }
                         .buttonStyle(.borderedProminent)
                     }
-                    .frame(maxWidth: .infinity)
-                    .rxCard()
+                    .rxEmptyPage()
                 } else if snapshot.filtered.isEmpty {
                     ContentUnavailableView.search(text: model.searchText)
-                        .frame(maxWidth: .infinity)
-                        .rxCard()
+                        .rxEmptyPage()
                 } else {
                     table(snapshot: snapshot)
                 }

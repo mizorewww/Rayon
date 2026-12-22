@@ -273,6 +273,13 @@
     }
 
     extension View {
+        /// What a page says when it has nothing to list, in a card as large as
+        /// the list would be.
+        func rxEmptyPage() -> some View {
+            frame(maxWidth: .infinity, maxHeight: .infinity)
+                .rxCardChrome(radius: RX.Radius.lg)
+        }
+
         /// Wraps a macOS `Table` in semi-transparent layered card chrome and clears
         /// AppKit's opaque `NSTableView.cornerView` above the vertical scroller.
         /// Without stripes, which would go on through the empty part of a page.

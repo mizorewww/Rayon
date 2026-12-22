@@ -276,8 +276,7 @@
                 } actions: {
                     newServerButton
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .rxCardChrome(radius: RX.Radius.lg)
+                .rxEmptyPage()
             } else {
                 HStack(spacing: RX.Space.s3) {
                     Image(systemName: systemImage)
