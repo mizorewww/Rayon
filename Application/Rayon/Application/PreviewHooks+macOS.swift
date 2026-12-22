@@ -22,6 +22,16 @@
                 AppRouter.shared.openTerminal(command: command)
                 AppRouter.shared.route = .terminal(TerminalManager.shared.sessionContexts.last!.id)
             }
+            // Tools to open on Preview SSH, in order: "terminal,terminal,files,local".
+            for name in ProcessInfo.processInfo.environment["RAYON_PREVIEW_SESSIONS"]?.split(separator: ",") ?? [] {
+                switch name {
+                case "terminal": AppRouter.shared.openTerminal(machine: PreviewSSH.machineID, another: true)
+                case "files": AppRouter.shared.openFileTransfer(machine: PreviewSSH.machineID)
+                case "monitor": AppRouter.shared.openMonitor(machine: PreviewSSH.machineID)
+                case "local": AppRouter.shared.openLocalTerminal(another: true)
+                default: break
+                }
+            }
             if let categories = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS"]?.split(separator: ",").map(String.init) {
                 for (index, category) in categories.enumerated() {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1 + Double(index) * 2) {
