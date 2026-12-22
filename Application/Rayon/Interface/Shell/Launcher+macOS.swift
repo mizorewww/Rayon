@@ -143,7 +143,9 @@
 
         private func run(_ item: LauncherItem) {
             close()
-            item.run()
+            // Once the terminal behind has the keyboard back: what runs may
+            // want it for a field of its own.
+            Task { item.run() }
         }
     }
 
