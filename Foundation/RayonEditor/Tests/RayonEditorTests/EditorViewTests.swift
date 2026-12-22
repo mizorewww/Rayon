@@ -9,8 +9,8 @@ import XCTest
 @MainActor
 final class EditorViewTests: XCTestCase {
     func testTheThemeBackgroundHasABrightness() {
-        XCTAssertNotNil(EditorTheme.rayon.background.usingColorSpace(.sRGB))
-        _ = EditorTheme.rayon.background.brightnessComponent
+        XCTAssertGreaterThan(EditorTheme.rayon(dark: false).background.brightnessComponent, 0.5)
+        XCTAssertLessThan(EditorTheme.rayon(dark: true).background.brightnessComponent, 0.5)
     }
 
     func testTheEditorViewLoads() {
@@ -19,7 +19,7 @@ final class EditorViewTests: XCTestCase {
             let controller = TextViewController(
                 string: text,
                 language: EditorLanguage.bash.codeLanguage,
-                configuration: CodeEditor.configuration(for: text, wrapsLines: wrapsLines, fontSize: 13),
+                configuration: CodeEditor.configuration(for: text, wrapsLines: wrapsLines, fontSize: 13, dark: false),
                 cursorPositions: []
             )
             controller.loadView()
@@ -35,7 +35,7 @@ final class EditorViewTests: XCTestCase {
         let controller = TextViewController(
             string: "",
             language: EditorLanguage.bash.codeLanguage,
-            configuration: CodeEditor.configuration(for: "", wrapsLines: true, fontSize: 13),
+            configuration: CodeEditor.configuration(for: "", wrapsLines: true, fontSize: 13, dark: false),
             cursorPositions: [],
             coordinators: [sync]
         )

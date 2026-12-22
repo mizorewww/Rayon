@@ -47,6 +47,7 @@ public struct CodeEditor: View {
     @State private var state = SourceEditorState()
     @State private var textSync = EditorTextSync()
     @State private var initialIndentation: EditorIndentation
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(
         text: Binding<String>,
@@ -79,7 +80,12 @@ public struct CodeEditor: View {
         SourceEditor(
             editorBinding,
             language: language.codeLanguage,
-            configuration: Self.configuration(indentation: indentation ?? initialIndentation, wrapsLines: wrapsLines, fontSize: fontSize),
+            configuration: Self.configuration(
+                indentation: indentation ?? initialIndentation,
+                wrapsLines: wrapsLines,
+                fontSize: fontSize,
+                dark: colorScheme == .dark
+            ),
             state: $state,
             coordinators: [textSync]
         )
@@ -90,11 +96,13 @@ public struct CodeEditor: View {
             }
     }
 
-    static func configuration(for text: String, wrapsLines: Bool, fontSize: CGFloat) -> SourceEditorConfiguration {
-        configuration(indentation: EditorIndentation.detect(in: text), wrapsLines: wrapsLines, fontSize: fontSize)
+    static func configuration(for text: String, wrapsLines: Bool, fontSize: CGFloat, dark: Bool) -> SourceEditorConfiguration {
+        configuration(indentation: EditorIndentation.detect(in: text), wrapsLines: wrapsLines, fontSize: fontSize, dark: dark)
     }
 
-    static func configuration(indentation: EditorIndentation, wrapsLines: Bool, fontSize: CGFloat) -> SourceEditorConfiguration {
+    static func configuration(
+        indentation: EditorIndentation, wrapsLines: Bool, fontSize: CGFloat, dark: Bool
+    ) -> SourceEditorConfiguration {
         let indentOption: IndentOption
         switch indentation {
         case .tabs: indentOption = .tab
@@ -102,8 +110,7 @@ public struct CodeEditor: View {
         }
         return SourceEditorConfiguration(
             appearance: .init(
-                theme: .rayon,
-                useThemeBackground: false,
+                theme: .rayon(dark: dark),
                 font: .monospacedSystemFont(ofSize: fontSize, weight: .regular),
                 wrapLines: wrapsLines
             ),
@@ -146,29 +153,44 @@ final class EditorTextSync: @preconcurrency TextViewCoordinator {
 
 extension EditorTheme {
     /// Editor colours drawn from the app's tokens, so the editor reads as part
-    /// of Rayon in light and dark mode rather than as a separate tool. Built
-    /// once: the editor reloads whenever its configuration compares unequal,
-    /// and fresh dynamic colours never compare equal.
-    @MainActor static let rayon = EditorTheme(
-        text: Attribute(color: NSColor(Color.rxInk)),
-        insertionPoint: NSColor(Color.rxAccent),
-        invisibles: Attribute(color: NSColor(Color.rxInkTertiary)),
-        // Not drawn (`useThemeBackground: false`), but read for its
-        // brightness, which AppKit raises on for `.clear`'s gray space.
-        background: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0),
-        lineHighlight: NSColor(Color.rxAccent).withAlphaComponent(0.07),
-        selection: .selectedTextBackgroundColor,
-        keywords: Attribute(color: NSColor(EditorPalette.keyword)),
-        commands: Attribute(color: NSColor(EditorPalette.function)),
-        types: Attribute(color: NSColor(EditorPalette.type)),
-        attributes: Attribute(color: NSColor(EditorPalette.property)),
-        variables: Attribute(color: NSColor(EditorPalette.function)),
-        values: Attribute(color: NSColor(EditorPalette.constant)),
-        numbers: Attribute(color: NSColor(EditorPalette.number)),
-        strings: Attribute(color: NSColor(EditorPalette.string)),
-        characters: Attribute(color: NSColor(EditorPalette.string)),
-        comments: Attribute(color: NSColor(EditorPalette.comment), italic: true)
-    )
+    /// of Rayon in light and dark mode rather than as a separate tool.
+    @MainActor static func rayon(dark: Bool) -> EditorTheme { dark ? rayonDark : rayonLight }
+
+    // Built once: the editor reloads whenever its configuration compares
+    // unequal, and fresh dynamic colours never compare equal.
+    @MainActor private static let rayonLight = theme(background: windowBackground(in: .aqua))
+    @MainActor private static let rayonDark = theme(background: windowBackground(in: .darkAqua))
+
+    /// The window's background as it is in one mode: the editor reads its
+    /// brightness, which AppKit raises on for a dynamic colour.
+    private static func windowBackground(in appearance: NSAppearance.Name) -> NSColor {
+        var color = NSColor.white
+        NSAppearance(named: appearance)?.performAsCurrentDrawingAppearance {
+            color = NSColor.windowBackgroundColor.usingColorSpace(.sRGB) ?? color
+        }
+        return color
+    }
+
+    private static func theme(background: NSColor) -> EditorTheme {
+        EditorTheme(
+            text: Attribute(color: NSColor(Color.rxInk)),
+            insertionPoint: NSColor(Color.rxAccent),
+            invisibles: Attribute(color: NSColor(Color.rxInkTertiary)),
+            background: background,
+            lineHighlight: NSColor(Color.rxAccent).withAlphaComponent(0.07),
+            selection: .selectedTextBackgroundColor,
+            keywords: Attribute(color: NSColor(EditorPalette.keyword)),
+            commands: Attribute(color: NSColor(EditorPalette.function)),
+            types: Attribute(color: NSColor(EditorPalette.type)),
+            attributes: Attribute(color: NSColor(EditorPalette.property)),
+            variables: Attribute(color: NSColor(EditorPalette.function)),
+            values: Attribute(color: NSColor(EditorPalette.constant)),
+            numbers: Attribute(color: NSColor(EditorPalette.number)),
+            strings: Attribute(color: NSColor(EditorPalette.string)),
+            characters: Attribute(color: NSColor(EditorPalette.string)),
+            comments: Attribute(color: NSColor(EditorPalette.comment), italic: true)
+        )
+    }
 }
 
 private extension NSColor {
