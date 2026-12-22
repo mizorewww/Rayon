@@ -45,10 +45,10 @@
                 RXWindowBackground()
                     .ignoresSafeArea()
                 ActiveRouteBackdropHost()
-                KeepAliveDeck(
-                    deckStore: deckStore,
-                    serverColumns: $serverColumns
-                )
+                VStack(spacing: 0) {
+                    SessionTabStrip(deckStore: deckStore)
+                    KeepAliveDeck(deckStore: deckStore, serverColumns: $serverColumns)
+                }
                 ActiveRouteChrome(deckStore: deckStore)
             }
             .overlay(alignment: .bottomLeading) {

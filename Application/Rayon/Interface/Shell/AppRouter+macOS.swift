@@ -335,9 +335,16 @@
         @MainActor
         func closeTabInFront() {
             guard !MainWindow.isShowingSheetOrModal else { return }
+            close(route)
+        }
+
+        /// Closes an open session, asking first when something would be lost.
+        func close(_ route: Route) {
             switch route {
-            case .terminal:
-                if let terminal = terminalInFront { TerminalSessionActions.close(terminal) }
+            case let .terminal(id):
+                if let terminal = TerminalManager.shared.sessionContexts.first(where: { $0.id == id }) {
+                    TerminalSessionActions.close(terminal)
+                }
             case let .transfer(id):
                 if let context = FileTransferManager.shared.transfers.first(where: { $0.id == id }) {
                     FileTransferSessionActions.close(context)

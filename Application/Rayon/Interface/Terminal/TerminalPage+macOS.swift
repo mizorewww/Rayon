@@ -80,11 +80,8 @@
     struct TerminalPage: View {
         @ObservedObject var context: TerminalContext
         @Bindable var model: TerminalPageModel
-        /// The sidebar that lists the terminals is hidden.
-        let isSidebarHidden: Bool
         @ObservedObject var terminals = TerminalManager.shared
         @Environment(\.isPageVisible) private var isPageVisible
-        @AppSetting(AppSettings.terminalTabPlacement) private var tabPlacement
 
         @State private var activeSnapZone: TerminalSnapZone?
         @State private var surfaceGeoSize: CGSize = .init(width: 800, height: 500)
@@ -114,74 +111,58 @@
             currentSplitGroup?.orientation ?? .horizontal
         }
 
-        private var showsTabStrip: Bool {
-            (isSidebarHidden || tabPlacement == .aboveTerminal) && context.tabSiblings.count > 1
-        }
-
         var body: some View {
-            VStack(spacing: 0) {
-                if showsTabStrip {
-                    HStack(spacing: RX.Space.s2) {
-                        SessionTabs(current: context, page: model)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, RX.Space.s3)
-                    .padding(.bottom, RX.Space.s2)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                }
-                HStack(spacing: RX.Space.s3) {
-                    VStack(spacing: RX.Space.s2) {
-                        if model.showSearch {
-                            TerminalFindBar(
-                                context: context,
-                                query: $model.searchQuery,
-                                isPresented: $model.showSearch,
-                                focusTrigger: $searchFieldFocused,
-                                onDismissRestoreFocus: { syncActivePanes() }
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                        }
-                        GeometryReader { geo in
-                            ZStack {
-                                splitSurfaceContainer
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                if let zone = activeSnapZone {
-                                    TerminalSnapPreviewOverlay(zone: zone, containerSize: geo.size)
-                                        .allowsHitTesting(false)
-                                }
-                            }
-                            .onAppear { surfaceGeoSize = geo.size }
-                            .onChange(of: geo.size) { surfaceGeoSize = $0 }
-                            .onDrop(
-                                of: [UTType.text],
-                                delegate: TerminalSnapDropDelegate(
-                                    containerSize: surfaceGeoSize,
-                                    draggedTabID: $model.draggedTabID,
-                                    activeSnapZone: $activeSnapZone,
-                                    onPerformSnap: { droppedID, zone in
-                                        applySnapDrop(droppedID: droppedID, zone: zone)
-                                    }
-                                )
-                            )
-                        }
-                    }
-
-                    if model.showSnippetDrawer {
-                        TerminalSnippetPanel(
+            HStack(spacing: RX.Space.s3) {
+                VStack(spacing: RX.Space.s2) {
+                    if model.showSearch {
+                        TerminalFindBar(
                             context: context,
-                            onOpenSnippetsManager: { AppRouter.shared.route = .snippets },
-                            onClose: { withAnimation(.rxMove) { model.showSnippetDrawer = false } }
+                            query: $model.searchQuery,
+                            isPresented: $model.showSearch,
+                            focusTrigger: $searchFieldFocused,
+                            onDismissRestoreFocus: { syncActivePanes() }
                         )
-                        .frame(width: 260)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                    GeometryReader { geo in
+                        ZStack {
+                            splitSurfaceContainer
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            if let zone = activeSnapZone {
+                                TerminalSnapPreviewOverlay(zone: zone, containerSize: geo.size)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        .onAppear { surfaceGeoSize = geo.size }
+                        .onChange(of: geo.size) { surfaceGeoSize = $0 }
+                        .onDrop(
+                            of: [UTType.text],
+                            delegate: TerminalSnapDropDelegate(
+                                containerSize: surfaceGeoSize,
+                                draggedTabID: $model.draggedTabID,
+                                activeSnapZone: $activeSnapZone,
+                                onPerformSnap: { droppedID, zone in
+                                    applySnapDrop(droppedID: droppedID, zone: zone)
+                                }
+                            )
+                        )
                     }
                 }
-                .padding(.horizontal, RX.Space.s3)
-                .padding(.bottom, RX.Space.s3)
+
+                if model.showSnippetDrawer {
+                    TerminalSnippetPanel(
+                        context: context,
+                        onOpenSnippetsManager: { AppRouter.shared.route = .snippets },
+                        onClose: { withAnimation(.rxMove) { model.showSnippetDrawer = false } }
+                    )
+                    .frame(width: 260)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
             }
+            .padding(.horizontal, RX.Space.s3)
+            .padding(.bottom, RX.Space.s3)
             .padding(.top, RX.Space.s1)
-            .animation(.rxMove, value: showsTabStrip)
             .onAppear {
                 syncActivePanes()
             }
@@ -389,202 +370,6 @@
             guard model.showSearch, previous.id != current.id else { return }
             previous.termInterface.endSearch()
             current.termInterface.search(model.searchQuery)
-        }
-    }
-
-    struct SessionTabs: View {
-        @ObservedObject var current: TerminalContext
-        @Bindable var page: TerminalPageModel
-        @ObservedObject var terminals = TerminalManager.shared
-        @ObservedObject private var router = AppRouter.shared
-
-        private var siblings: [TerminalContext] { current.tabSiblings }
-
-        /// Clusters adjacent tabs that belong to the same `SplitGroup` into one
-        /// visual pill container so it's immediately clear which tabs are split together.
-        private var clusters: [TerminalManager.TabCluster] {
-            terminals.tabClusters(for: current)
-        }
-
-        var body: some View {
-            HStack(spacing: RX.Space.s1) {
-                ScrollViewReader { reader in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(clusters) { cluster in
-                                if let group = cluster.group {
-                                    groupedClusterView(group: group, items: cluster.items)
-                                } else if let single = cluster.items.first {
-                                    tabItemView(context: single, inSplitGroup: false)
-                                }
-                            }
-                        }
-                        .padding(.vertical, 2)
-                        .animation(.rxMove, value: siblings.map(\.id))
-                    }
-                    .onAppear { reader.scrollTo(current.id) }
-                    .onChange(of: current.id) { id in withAnimation(.rxMove) { reader.scrollTo(id) } }
-                    .onChange(of: siblings.count) { _ in withAnimation(.rxMove) { reader.scrollTo(current.id) } }
-                }
-                Button { router.newTerminal(on: current.owner) } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13))
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.rxInkSecondary)
-                .help(.newTerminal)
-                .accessibilityLabel("New Terminal")
-            }
-        }
-
-        @ViewBuilder
-        private func groupedClusterView(
-            group: TerminalManager.SplitGroup,
-            items: [TerminalContext]
-        ) -> some View {
-            let isActiveGroup = items.contains(current)
-            HStack(spacing: 2) {
-                // Split group badge: shows orientation icon + pane count, click to toggle H/V, context menu to ungroup
-                Button {
-                    if let firstID = items.first?.id {
-                        withAnimation(.rxMove) {
-                            terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next)
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: group.orientation.systemImage + ".fill")
-                            .font(.system(size: 10, weight: .semibold))
-                        Text("\(items.count)")
-                            .font(.system(size: 10, weight: .bold).monospacedDigit())
-                    }
-                    .foregroundStyle(isActiveGroup ? Color.rxInk : Color.rxInkSecondary)
-                    .padding(.horizontal, 6)
-                    .frame(height: 22)
-                    .background(
-                        Capsule()
-                            .fill(Color.primary.opacity(isActiveGroup ? 0.12 : 0.08))
-                    )
-                }
-                .buttonStyle(.plain)
-                .help("Split group (\(items.count) panes) · Click to lay out as \(group.orientation.next.title)")
-                .padding(.leading, 3)
-
-                ForEach(items) { item in
-                    tabItemView(context: item, inSplitGroup: true)
-                }
-            }
-            .padding(2)
-            .background(
-                Capsule()
-                    .fill(Color.primary.opacity(0.04))
-            )
-            .overlay(
-                Capsule()
-                    .strokeBorder(Color.rxHairline, lineWidth: 1)
-            )
-        }
-
-        @ViewBuilder
-        private func tabItemView(context: TerminalContext, inSplitGroup: Bool) -> some View {
-            let isVisibleInSplit = terminals.splitGroup(containing: current.id)?.memberIDs.contains(context.id) == true
-            SessionTab(
-                context: context,
-                current: current,
-                page: page,
-                selected: context.id == current.id,
-                visibleInSplit: isVisibleInSplit && context.id != current.id,
-                inSplitGroup: inSplitGroup,
-                // Its place among everything open, on any host: that is what
-                // ⌘1…⌘9 go by.
-                shortcut: SidebarView.shortcut(of: .terminal(context.id), among: router.openRoutes)
-            )
-            .id(context.id)
-            .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
-            .onDrag {
-                page.draggedTabID = context.id
-                return NSItemProvider(object: context.id.uuidString as NSString)
-            }
-            .onDrop(
-                of: [UTType.text],
-                delegate: TerminalTabDropDelegate(
-                    targetID: context.id,
-                    draggedID: $page.draggedTabID
-                )
-            )
-        }
-    }
-
-    private struct SessionTab: View {
-        private static let closeGlyphSize: CGFloat = 9
-
-        @ObservedObject var context: TerminalContext
-        let current: TerminalContext
-        let page: TerminalPageModel
-        let selected: Bool
-        var visibleInSplit = false
-        var inSplitGroup = false
-        var shortcut: String?
-
-        private var title: String { context.tabTitle }
-        @State private var hovered = false
-
-        var body: some View {
-            HStack(spacing: 4) {
-                Button {
-                    AppRouter.shared.route = .terminal(context.id)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(title)
-                            .font(.system(size: 12, weight: selected ? .semibold : (visibleInSplit ? .medium : .regular)))
-                            .foregroundStyle(selected || visibleInSplit ? Color.rxInk : Color.rxInkSecondary)
-                            .lineLimit(1)
-                            .frame(maxWidth: 160)
-                        if let shortcut {
-                            Text(shortcut)
-                                .font(.system(size: 11).monospacedDigit())
-                                .foregroundStyle(.rxInkTertiary)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .padding(.leading, 10)
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-
-                Button {
-                    TerminalSessionActions.close(context)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: Self.closeGlyphSize, weight: .bold))
-                        .foregroundStyle(.rxInkSecondary)
-                        .frame(width: 16, height: 16)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, 6)
-                .opacity(selected || visibleInSplit || hovered ? 1 : 0)
-                .animation(.rxQuick, value: hovered)
-                .animation(.rxQuick, value: selected)
-                .accessibilityLabel("Close \(title)")
-            }
-            .frame(height: inSplitGroup ? RX.controlHeight - 4 : RX.controlHeight)
-            .background {
-                Capsule()
-                    .fill(
-                        selected
-                            ? Color.primary.opacity(0.14)
-                            : (visibleInSplit ? Color.primary.opacity(0.08) : (hovered ? Color.primary.opacity(0.06) : Color.clear))
-                    )
-                    .animation(.rxQuick, value: selected)
-                    .animation(.rxQuick, value: hovered)
-            }
-            .onHover { hovered = $0 }
-            .contextMenu { TerminalMenu(context: context, front: current, page: page) }
         }
     }
 

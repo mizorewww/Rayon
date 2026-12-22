@@ -512,11 +512,7 @@
 
         var body: some View {
             if let context = terminals.sessionContexts.first(where: { .terminal($0.id) == route }) ?? terminals.sessionContexts.first {
-                TerminalPage(
-                    context: context,
-                    model: deckStore.terminal,
-                    isSidebarHidden: deckStore.sidebarVisibility == .detailOnly
-                )
+                TerminalPage(context: context, model: deckStore.terminal)
             }
         }
     }
