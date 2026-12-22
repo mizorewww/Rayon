@@ -45,6 +45,8 @@
                 && lhs.machine.remotePort == rhs.machine.remotePort
                 && lhs.machine.lastConnection == rhs.machine.lastConnection
                 && lhs.machine.remoteDesktopProtocol == rhs.machine.remoteDesktopProtocol
+                && lhs.machine.vncPort == rhs.machine.vncPort
+                && lhs.machine.vncOverSSH == rhs.machine.vncOverSSH
                 && lhs.machine.transport == rhs.machine.transport
                 && lhs.machine.uuDeviceID == rhs.machine.uuDeviceID
         }
@@ -106,9 +108,11 @@
             .frame(height: Self.height)
         }
 
-        /// As ssh writes it; the user name only when one is set.
+        /// As ssh writes it, the user name only when one is set; among the
+        /// desktops where its desktop is.
         private var address: String {
-            identity.username.map { "\($0)@\(machine.displayAddress)" } ?? machine.displayAddress
+            if primary == .desktop { return machine.remoteDesktopTarget(uuDevice: nil) }
+            return identity.username.map { "\($0)@\(machine.displayAddress)" } ?? machine.displayAddress
         }
 
         @ViewBuilder private var footnote: some View {
