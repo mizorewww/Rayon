@@ -13,7 +13,7 @@ WORKSPACE := App.xcworkspace
 TEST_PACKAGES := $(patsubst %/Tests,%,$(wildcard Foundation/*/Tests))
 RESOLVED_PACKAGES := $(patsubst %/Package.resolved,%,$(wildcard Foundation/*/Package.resolved))
 
-.PHONY: help build build-macos build-ios test test-live test-telemetry-server telemetry-report telemetry-crashes resolve scan-license sync-libraries check-localization sync-localization clean
+.PHONY: help build build-macos build-ios test test-live test-ui test-telemetry-server telemetry-report telemetry-crashes resolve scan-license sync-libraries check-localization sync-localization clean
 
 help:
 	@echo "build         Build the Mac and iOS apps"
@@ -21,6 +21,7 @@ help:
 	@echo "build-ios     Build the iOS app for the simulator, signed ad hoc so the keychain works"
 	@echo "test          Check the privacy policies' Markdown and run the Swift package tests: $(notdir $(TEST_PACKAGES))"
 	@echo "test-live     Run the SSH and VNC tests against throwaway containers (needs Docker)"
+	@echo "test-ui       Run the iOS UI tests on a simulator, against the app build-ios built (needs XcodeGen)"
 	@echo "test-telemetry-server  Typecheck and test the telemetry Worker in Server/Telemetry (needs bun)"
 	@echo "telemetry-report    The telemetry dashboard's figures as text (needs bun and cf, signed in);"
 	@echo "                    ARGS=\"--from 2026-11-01 --version 3.1.0\" and so on, see Server/Telemetry/scripts/report.ts"
@@ -69,6 +70,9 @@ test:
 test-live:
 	bash Foundation/RayonSSH/Tests/Docker/run-live-tests.sh
 	bash Foundation/RayonModule/Tests/Docker/run-vnc-live-tests.sh
+
+test-ui:
+	bash Workflow/Scripts/ui-tests.sh
 
 # Not part of `test`: it needs bun and downloads wrangler and workerd.
 test-telemetry-server:
