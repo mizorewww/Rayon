@@ -2,8 +2,8 @@
 //  MonitorPage+macOS.swift
 //  Rayon
 //
-//  A server's monitor (a session in the sidebar): the Terminal · Files · Monitor
-//  switcher, Show in Menu Bar, Close; the page header, then the card grid.
+//  A server's monitor (a session in the sidebar): Show in Menu Bar and Close
+//  in the toolbar; the page header, then the card grid.
 //
 
 #if os(macOS)
