@@ -87,6 +87,30 @@ final class SSHForwardListenerTests: XCTestCase {
         await server.stop()
     }
 
+    /// A client that connects and says nothing (a port check, a browser's
+    /// preconnect) does not hold up a dynamic forward that is stopped.
+    func testStoppingADynamicForwardClosesASilentClient() async throws {
+        let server = try await TestSSHServer.start()
+        let connection = try await server.connect()
+        let listener = try await SSHForwardListener.dynamic(port: 0)
+        let port = try XCTUnwrap(listener.localPort)
+        let forward = Task { try await connection.runForward(listener) }
+        let client = try await ClientBootstrap(group: MultiThreadedEventLoopGroup.singleton)
+            .connect(host: "127.0.0.1", port: port)
+            .get()
+        try await Task.sleep(for: .milliseconds(300))
+        forward.cancel()
+        let closed = client.eventLoop.makePromise(of: Bool.self)
+        client.closeFuture.whenComplete { _ in closed.succeed(true) }
+        client.eventLoop.scheduleTask(in: .seconds(3)) { closed.succeed(false) }
+        let didClose = try await closed.futureResult.get()
+        XCTAssertTrue(didClose, "the forward waits for a client that never speaks")
+        client.close(promise: nil)
+        _ = try? await forward.value
+        await connection.close()
+        await server.stop()
+    }
+
     func testDynamicSOCKS5NegotiationRepliesAndClosesOnRejection() async throws {
         let server = try await TestSSHServer.start()
         let connection = try await server.connect()

@@ -209,7 +209,13 @@ public extension SSHConnection {
     fileprivate nonisolated func serveSOCKS(_ client: PendingSOCKS) async {
         let channel = client.channel
         do {
-            let target = try await client.target.get()
+            // Waiting on a future ignores cancellation, and a client may
+            // connect and never say a word: closing it fails the future.
+            let target = try await withTaskCancellationHandler {
+                try await client.target.get()
+            } onCancel: {
+                channel.close(promise: nil)
+            }
             let remote: NIOAsyncChannel<ByteBuffer, ByteBuffer>
             do {
                 remote = try await openDirectTCPIP(host: target.host, port: target.port)
