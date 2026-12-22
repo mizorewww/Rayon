@@ -70,7 +70,13 @@ struct SettingsView: View {
         }
 
         private var searchBinding: Binding<String> {
-            pushed.isEmpty ? $search : $librarySearch
+            guard !pushed.isEmpty else { return $search }
+            return Binding(get: { librarySearch }, set: { text in
+                guard text != librarySearch else { return }
+                librarySearch = text
+                // From a license back to the list, where the matches are.
+                if pushed.count > 1 { pushed.removeLast(pushed.count - 1) }
+            })
         }
 
         private var content: some View {
