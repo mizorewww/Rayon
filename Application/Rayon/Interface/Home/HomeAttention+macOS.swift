@@ -63,7 +63,7 @@
                 // One connection carries all of a host's terminals: it drops
                 // for all of them.
                 if attention.isOfHost, found.contains(where: { $0.attention == attention && $0.owner == terminal.owner }) { continue }
-                found.append(Item(id: terminal.id, attention: attention, title: terminal.numberedTitle, owner: terminal.owner))
+                found.append(Item(id: terminal.id, attention: attention, title: terminal.tabTitle, owner: terminal.owner))
             }
             if items != found { items = found }
         }

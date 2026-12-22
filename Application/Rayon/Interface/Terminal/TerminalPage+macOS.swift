@@ -407,12 +407,11 @@
                 ScrollViewReader { reader in
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
-                            let totalCount = siblings.count
                             ForEach(clusters) { cluster in
                                 if let group = cluster.group {
-                                    groupedClusterView(group: group, items: cluster.items, totalCount: totalCount)
+                                    groupedClusterView(group: group, items: cluster.items)
                                 } else if let single = cluster.items.first {
-                                    tabItemView(index: single.index, context: single.context, totalCount: totalCount, inSplitGroup: false)
+                                    tabItemView(context: single, inSplitGroup: false)
                                 }
                             }
                         }
@@ -439,14 +438,13 @@
         @ViewBuilder
         private func groupedClusterView(
             group: TerminalManager.SplitGroup,
-            items: [(index: Int, context: TerminalContext)],
-            totalCount: Int
+            items: [TerminalContext]
         ) -> some View {
-            let isActiveGroup = items.contains { $0.context.id == current.id }
+            let isActiveGroup = items.contains(current)
             HStack(spacing: 2) {
                 // Split group badge: shows orientation icon + pane count, click to toggle H/V, context menu to ungroup
                 Button {
-                    if let firstID = items.first?.context.id {
+                    if let firstID = items.first?.id {
                         withAnimation(.rxMove) {
                             terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next)
                         }
@@ -470,8 +468,8 @@
                 .help("Split group (\(items.count) panes) · Click to lay out as \(group.orientation.next.title)")
                 .padding(.leading, 3)
 
-                ForEach(items, id: \.context.id) { item in
-                    tabItemView(index: item.index, context: item.context, totalCount: totalCount, inSplitGroup: true)
+                ForEach(items) { item in
+                    tabItemView(context: item, inSplitGroup: true)
                 }
             }
             .padding(2)
@@ -486,7 +484,7 @@
         }
 
         @ViewBuilder
-        private func tabItemView(index: Int, context: TerminalContext, totalCount: Int, inSplitGroup: Bool) -> some View {
+        private func tabItemView(context: TerminalContext, inSplitGroup: Bool) -> some View {
             let isVisibleInSplit = terminals.splitGroup(containing: current.id)?.memberIDs.contains(context.id) == true
             SessionTab(
                 context: context,
@@ -495,10 +493,9 @@
                 selected: context.id == current.id,
                 visibleInSplit: isVisibleInSplit && context.id != current.id,
                 inSplitGroup: inSplitGroup,
-                number: totalCount > 1 ? index + 1 : nil,
                 // Its place among everything open, on any host: that is what
                 // ⌘1…⌘9 go by.
-                shortcut: totalCount > 1 ? SidebarView.shortcut(of: .terminal(context.id), among: router.openRoutes) : nil
+                shortcut: SidebarView.shortcut(of: .terminal(context.id), among: router.openRoutes)
             )
             .id(context.id)
             .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
@@ -525,10 +522,9 @@
         let selected: Bool
         var visibleInSplit = false
         var inSplitGroup = false
-        let number: Int?
         var shortcut: String?
 
-        private var title: String { context.tabTitle(number: number) }
+        private var title: String { context.tabTitle }
         @State private var hovered = false
 
         var body: some View {

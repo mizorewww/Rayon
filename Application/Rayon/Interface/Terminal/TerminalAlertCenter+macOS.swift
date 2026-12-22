@@ -93,7 +93,7 @@
         private func notify(_ context: TerminalContext, _ event: TerminalEvent, message: String?) {
             let content = UNMutableNotificationContent()
             content.title = context.hostName(shownBy: AppSettings.serverRedaction.value) ?? "Rayon"
-            let title = context.tabTitle(number: nil)
+            let title = context.tabTitle
             content.body = switch event {
             case .bell: String(localized: "“\(title)” rang its bell.")
             case .commandFinished: String(localized: "A command in “\(title)” finished.")

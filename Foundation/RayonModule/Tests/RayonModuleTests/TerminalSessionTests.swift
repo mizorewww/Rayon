@@ -187,6 +187,25 @@ struct TerminalSessionTests {
     }
 
     @Test @MainActor
+    func aTerminalKeepsItsNumber() {
+        let manager = TerminalManager.shared
+        let machines = ["one", "two"].map { RDMachine(remoteAddress: $0, remotePort: "22", name: $0) }
+        defer { manager.closeAll() }
+        func open(on machine: RDMachine) -> TerminalContext {
+            let context = TerminalContext(machine: machine, startImmediately: false)
+            manager.add(context)
+            return context
+        }
+        let tabs = [open(on: machines[0]), open(on: machines[0]), open(on: machines[1]), open(on: machines[0])]
+        #expect(tabs.map(\.number) == [1, 2, 1, 3])
+        manager.groupSessions(anchorID: tabs[0].id, newID: tabs[3].id, orientation: .horizontal)
+        manager.closeWithUndo(tabs[1].id)
+        #expect(manager.sessionContexts == [tabs[0], tabs[3], tabs[2]])
+        #expect(tabs.map(\.number) == [1, 2, 1, 3])
+        #expect(open(on: machines[0]).number == 4)
+    }
+
+    @Test @MainActor
     func anEventIsSeenOnceTheTerminalIsShownReadOrMuted() {
         let manager = TerminalManager.shared
         let context = TerminalContext(

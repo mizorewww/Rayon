@@ -63,7 +63,7 @@ extension TerminalClipboardQuestion {
     }
 
     func message(in context: TerminalContext) -> String {
-        let terminal = context.tabTitle(number: nil)
+        let terminal = context.tabTitle
         return switch kind {
         case .paste: String(localized: "A shell may run a line as soon as it is pasted.")
         case .read: String(localized: "It runs in “\(terminal)” and would get this text:")

@@ -333,7 +333,7 @@
         var body: some View {
             Group {
                 if let closed = terminals.closedLast?.context {
-                    let title = closed.tabTitle(number: nil)
+                    let title = closed.tabTitle
                     HStack(spacing: RX.Space.s2) {
                         Text("Closed “\(title)”")
                             .lineLimit(1)

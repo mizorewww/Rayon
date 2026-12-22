@@ -16,21 +16,12 @@
         @ObservedObject var context: TerminalContext
 
         var body: some View {
-            let title = context.numberedTitle
+            let title = context.tabTitle
             switch context.remoteType {
             case .machine: SessionTitle(title: title, machine: context.machine)
             case .command: SessionTitle(title: title, address: context.command?.command)
             case .local: SessionTitle(title: title, detail: "This Mac")
             }
-        }
-    }
-
-    extension TerminalContext {
-        /// Its title, with its place among its server's terminals when there
-        /// are several and the title would not tell them apart.
-        var numberedTitle: String {
-            let siblings = tabSiblings
-            return tabTitle(number: siblings.count > 1 ? siblings.firstIndex(of: self).map { $0 + 1 } : nil)
         }
     }
 
@@ -87,7 +78,7 @@
         @MainActor var session: (title: String, tool: ServerTool)? {
             switch self {
             case let .terminal(id):
-                TerminalManager.shared.sessionContexts.first { $0.id == id }.map { ($0.numberedTitle, .terminal) }
+                TerminalManager.shared.sessionContexts.first { $0.id == id }.map { ($0.tabTitle, .terminal) }
             case let .transfer(id):
                 (FileTransferManager.shared.transfers.first { $0.id == id }?.folderTitle ?? String(localized: ServerTool.files.title), .files)
             case let .editor(id):

@@ -72,7 +72,7 @@ public extension TerminalManager {
     struct TabCluster: Identifiable {
         public let id: String
         public let group: SplitGroup?
-        public let items: [(index: Int, context: TerminalContext)]
+        public let items: [TerminalContext]
     }
 
     /// The tab strip of `context`: tabs that belong to the same `SplitGroup`
@@ -85,10 +85,10 @@ public extension TerminalManager {
         while i < list.count {
             let ctx = list[i]
             if let group = splitGroup(containing: ctx.id) {
-                var groupedItems: [(index: Int, context: TerminalContext)] = [(i, ctx)]
+                var groupedItems = [ctx]
                 var j = i + 1
                 while j < list.count, splitGroup(containing: list[j].id)?.id == group.id {
-                    groupedItems.append((j, list[j]))
+                    groupedItems.append(list[j])
                     j += 1
                 }
                 if groupedItems.count >= 2 {
@@ -97,7 +97,7 @@ public extension TerminalManager {
                     continue
                 }
             }
-            result.append(TabCluster(id: "single-\(ctx.id.uuidString)", group: nil, items: [(i, ctx)]))
+            result.append(TabCluster(id: "single-\(ctx.id.uuidString)", group: nil, items: [ctx]))
             i += 1
         }
         return result

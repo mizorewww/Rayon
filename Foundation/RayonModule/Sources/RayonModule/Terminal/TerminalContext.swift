@@ -36,6 +36,9 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         }
     }
 
+    /// Tells it from its host's other terminals. It keeps it, whatever is
+    /// opened, closed or split beside it.
+    public internal(set) var number = 1
     /// The title its shell set.
     @Published public var navigationSubtitle: String = ""
     /// The name the person gave it, which no program changes.

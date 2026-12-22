@@ -95,8 +95,7 @@ public final class TerminalManager: ObservableObject {
         completion: @escaping (TerminalContext) -> Void = { _ in }
     ) {
         let context = TerminalContext(machine: machine, resuming: uuSession)
-        sessionContexts.append(context)
-        Telemetry.record(.feature(.terminalSessionsOpened))
+        add(context)
         RayonStore.shared.storeRecentIfNeeded(from: machine.id)
         completion(context)
     }
@@ -104,8 +103,7 @@ public final class TerminalManager: ObservableObject {
     @discardableResult
     public func createSession(withCommand command: SSHCommandReader) -> TerminalContext {
         let context = TerminalContext(command: command)
-        sessionContexts.append(context)
-        Telemetry.record(.feature(.terminalSessionsOpened))
+        add(context)
         RayonStore.shared.storeRecentIfNeeded(from: command)
         return context
     }
@@ -113,9 +111,14 @@ public final class TerminalManager: ObservableObject {
     @discardableResult
     public func createLocalSession() -> TerminalContext {
         let context = TerminalContext(localShell: true)
+        add(context)
+        return context
+    }
+
+    func add(_ context: TerminalContext) {
+        context.number = (context.tabSiblings.map(\.number).max() ?? 0) + 1
         sessionContexts.append(context)
         Telemetry.record(.feature(.terminalSessionsOpened))
-        return context
     }
 
     public func sessionAlive(forContext contextId: TerminalContext.ID) -> Bool {

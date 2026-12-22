@@ -188,7 +188,7 @@
         }
 
         var body: some View {
-            let title = context.numberedTitle
+            let title = context.tabTitle
             RowFrame(closeTitle: "Close \(title)", shortcut: shortcut) {
                 TerminalSessionActions.close(context)
             } label: {
