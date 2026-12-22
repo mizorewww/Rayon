@@ -173,20 +173,9 @@
             } content: {
                 VStack(spacing: RX.Space.s4) {
                     if context.destroyedSession || (!context.connected && !context.processConnection) {
-                        ContentUnavailableView {
-                            Label("Connection closed", systemImage: "bolt.horizontal")
-                        } description: {
-                            if let failure = context.failure {
-                                Text(failure)
-                            }
-                        } actions: {
-                            if !context.destroyedSession {
-                                Button("Reconnect") { context.processBootstrap() }
-                                    .buttonStyle(.borderedProminent)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .rxCard()
+                        FilesDisconnectedView(context: context)
+                            .frame(maxWidth: .infinity)
+                            .rxCard()
                         Spacer()
                     } else if context.processConnection, !context.isReconnecting, context.currentFileList.isEmpty {
                         VStack(spacing: RX.Space.s3) {

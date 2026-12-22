@@ -33,7 +33,7 @@
         var body: some View {
             Group {
                 if context.destroyedSession {
-                    ContentUnavailableView("Connection closed", systemImage: "bolt.horizontal")
+                    FilesDisconnectedView(context: context)
                 } else {
                     VStack(spacing: RX.Space.s3) {
                         mainView
@@ -103,17 +103,8 @@
                 if context.isProgressRunning || context.processConnection {
                     progressView
                 } else if !context.connected {
-                    ContentUnavailableView {
-                        Label("Connection closed", systemImage: "bolt.horizontal")
-                    } description: {
-                        if let failure = context.failure {
-                            Text(failure)
-                        }
-                    } actions: {
-                        Button("Reconnect") { context.processBootstrap() }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    .rxCard()
+                    FilesDisconnectedView(context: context)
+                        .rxCard()
                 } else {
                     fileListView
                 }
