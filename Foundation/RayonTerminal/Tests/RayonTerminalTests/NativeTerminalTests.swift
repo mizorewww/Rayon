@@ -232,8 +232,6 @@ final class NativeTerminalTests: XCTestCase {
         XCTAssertTrue(terminal.session.backend.readViewportText()?.contains("before attach") == true)
     }
 
-    /// Find uses Ghostty's scrollback search: navigating to a match scrolls
-    /// the viewport to it, and ending the search leaves the viewport usable.
     /// A source that waits for room holds a flood's backlog to the high
     /// water mark, and is let go when its task ends or the view goes away.
     @MainActor
@@ -267,6 +265,29 @@ final class NativeTerminalTests: XCTestCase {
         await detached.value
     }
 
+    /// Out of a window Ghostty stops at the 64th title nobody took. The
+    /// source goes on, and what it sent is there when the terminal is back.
+    @MainActor
+    func testATerminalOutOfItsWindowHoldsNothingBack() async throws {
+        let terminal = RayonTerminalView()
+        let view = terminal.session.platformView()
+        TestHost(view).close()
+        terminal.write((0 ..< 200).map { "\u{1B}]2;title \($0)\u{07}" }.joined())
+        terminal.write(Data(repeating: UInt8(ascii: "x"), count: TerminalBacklog.highWater * 2))
+        let goesOn = expectation(description: "the source goes on")
+        Task { await terminal.waitForRoom(); goesOn.fulfill() }
+        await fulfillment(of: [goesOn], timeout: 5)
+        XCTAssertGreaterThan(terminal.session.backend.pendingOutputByteCount, TerminalBacklog.highWater)
+
+        let window = TestHost(view)
+        defer { window.close() }
+        terminal.write("\r\nback again\r\n")
+        XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
+        XCTAssertTrue(terminal.session.backend.readViewportText()?.contains("back again") == true)
+    }
+
+    /// Find uses Ghostty's scrollback search: navigating to a match scrolls
+    /// the viewport to it, and ending the search leaves the viewport usable.
     @MainActor
     func testSearchScrollsViewportToMatchInScrollback() async throws {
         let terminal = RayonTerminalView()

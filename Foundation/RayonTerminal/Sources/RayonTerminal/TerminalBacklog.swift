@@ -16,8 +16,13 @@ final class TerminalBacklog: Sendable {
     static let highWater = 4 << 20
     static let lowWater = 1 << 20
 
+    private struct State {
+        var isInWindow = false
+        var waiting: [UUID: CheckedContinuation<Void, Never>] = [:]
+    }
+
     private let backend: InMemoryTerminalSession
-    private let waiting = OSAllocatedUnfairLock(initialState: [UUID: CheckedContinuation<Void, Never>]())
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
     init(backend: InMemoryTerminalSession) {
         self.backend = backend
@@ -26,7 +31,16 @@ final class TerminalBacklog: Sendable {
         }
     }
 
-    var isFull: Bool { backend.pendingOutputByteCount >= Self.highWater }
+    var isFull: Bool { state.withLock { $0.isInWindow } && backend.pendingOutputByteCount >= Self.highWater }
+
+    /// Out of a window nothing waits: with no terminal in one, Ghostty leaves
+    /// the titles and bells it was sent unread, and stops parsing once there
+    /// are 64. The program behind the output would stand still until someone
+    /// looks at it.
+    func setInWindow(_ isInWindow: Bool) {
+        state.withLock { $0.isInWindow = isInWindow }
+        if !isInWindow { releaseAll() }
+    }
 
     /// Returns at once unless the backlog is full; then once it is mostly
     /// gone, the terminal leaves its window or the task is cancelled.
@@ -35,7 +49,7 @@ final class TerminalBacklog: Sendable {
         let id = UUID()
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                waiting.withLock { $0[id] = continuation }
+                state.withLock { $0.waiting[id] = continuation }
                 // Either may have happened before there was anyone to tell.
                 if Task.isCancelled || !isFull { release(id) }
             }
@@ -45,10 +59,10 @@ final class TerminalBacklog: Sendable {
     }
 
     func releaseAll() {
-        for continuation in waiting.withLock({ all in defer { all = [:] }; return all }).values { continuation.resume() }
+        for continuation in state.withLock({ state in defer { state.waiting = [:] }; return state.waiting }).values { continuation.resume() }
     }
 
     private func release(_ id: UUID) {
-        waiting.withLock { $0.removeValue(forKey: id) }?.resume()
+        state.withLock { $0.waiting.removeValue(forKey: id) }?.resume()
     }
 }

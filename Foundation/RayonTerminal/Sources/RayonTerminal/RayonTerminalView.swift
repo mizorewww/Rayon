@@ -207,10 +207,12 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         callbacks = session.callbacks
         backlog = session.backlog
         #if os(macOS)
-            view = PlatformTerminalView(frame: .zero)
+            let view = WindowAwareTerminalView(frame: .zero)
         #else
-            view = TouchSelectionTerminalView(frame: .zero)
+            let view = TouchSelectionTerminalView(frame: .zero)
         #endif
+        view.backlog = backlog
+        self.view = view
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(configurationDidApply), name: RayonTerminalConfiguration.didApply, object: nil)
         view.delegate = self
@@ -301,12 +303,28 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
     }
 }
 
-#if !os(macOS)
+#if os(macOS)
+    private final class WindowAwareTerminalView: AppTerminalView {
+        var backlog: TerminalBacklog?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            backlog?.setInWindow(window != nil)
+        }
+    }
+#else
     /// A touch selection is drawn and read by the view itself, never through
     /// Ghostty's selection, so neither Ghostty's copy binding nor its
     /// `copy-on-select` sees it. Its menu is where both are settled: the menu
     /// opens when a selection is made and again when a handle is let go.
     private final class TouchSelectionTerminalView: UITerminalView {
+        var backlog: TerminalBacklog?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            backlog?.setInWindow(window != nil)
+        }
+
         override func touchSelectionMenuItems(for context: TerminalTouchSelectionMenuContext) -> [UIMenuElement] {
             let text = context.selectedText
             if RayonTerminalConfiguration.copyOnSelect, !text.isEmpty {
