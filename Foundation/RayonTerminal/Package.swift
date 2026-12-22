@@ -23,7 +23,7 @@ let package = Package(
                 .product(name: "BlossomColorPicker", package: "BlossomColorPicker"),
                 .product(name: "RayonDesign", package: "RayonDesign"),
             ],
-            resources: [.process("Configuration/Resources")]
+            resources: [.process("Resources"), .process("Configuration/Resources")]
         ),
         .testTarget(name: "RayonTerminalTests", dependencies: ["RayonTerminal"]),
     ]
