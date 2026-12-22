@@ -1,9 +1,14 @@
 # Terminal settings in Rayon
 
-Rayon's single **Settings** holds General, Connection, every terminal category
-and About in one native SwiftUI view: a sidebar list and a grouped `Form` on
+Rayon's single **Settings** holds the app's own pages and every terminal
+category in one native SwiftUI view: a sidebar list and a grouped `Form` on
 macOS, a `NavigationStack` of lists and forms on iOS, with one search across
 all of it. There is no web view, JavaScript runtime or downloaded font.
+
+The terminal's shortcuts are a category of their own on iOS, **Keyboard**. On
+the Mac they are the last group of the app's **Shortcuts** page
+(`TerminalShortcutSections`), below the menu bar's commands (`AppCommand`), so
+that one search covers both and each names what else has its keys.
 
 ## The file
 

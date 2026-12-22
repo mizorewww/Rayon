@@ -8,6 +8,8 @@ struct CategoryPage: View {
     /// The group shown as a page of its own; nil for the category's page.
     var subpage: String?
     var header: AnyView?
+    /// The app's own rows on top of a group, by the group's id.
+    var rows: [String: AnyView] = [:]
     var open: (TerminalSettingsSubpage) -> Void = { _ in }
 
     /// What this page shows itself: the category's groups but its subpages,
@@ -20,7 +22,7 @@ struct CategoryPage: View {
         Form {
             header
             ForEach(groups) { group in
-                GroupSection(group: group, keys: group.keys)
+                GroupSection(group: group, keys: group.keys, rows: rows[group.id])
             }
             if subpage == nil {
                 SubpageLinks(category: category, open: open)
@@ -151,6 +153,7 @@ private struct RestorePageButton: View {
 private struct GroupSection: View {
     let group: SettingsLayout.Group
     let keys: [String]
+    var rows: AnyView?
     var query = ""
     var openCategory: ((String) -> Void)?
 
@@ -162,6 +165,7 @@ private struct GroupSection: View {
             ShortcutSearchSection(groupTitle: group.title, query: query) { openCategory?(SettingsLayout.shortcutsCategory) }
         } else if !settings.isEmpty {
             Section {
+                rows
                 ForEach(settings) { SettingRow(setting: $0, query: query) }
             } header: {
                 Text(group.title)

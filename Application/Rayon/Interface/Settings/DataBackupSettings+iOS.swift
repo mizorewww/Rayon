@@ -3,7 +3,7 @@
 //  Rayon
 //
 //  Backup export and import, and the OpenSSH config importer, under
-//  Settings › General › Data; the importer also sits in the Servers menu.
+//  Settings › Sync & Backup › Backup; the importer also sits in the Servers menu.
 //  Files come and go through the Files app's pickers.
 //
 
@@ -188,13 +188,19 @@
         }
     }
 
-    /// Settings › General › Data: backups of the data and of the settings,
-    /// the OpenSSH config importer, the app's container and its log.
+    /// Settings › Sync & Backup › Backup: the data, the settings and the
+    /// OpenSSH config importer.
     struct DataSettings: View {
         var body: some View {
             BackupRow()
             PreferencesRow()
             SSHConfigRow()
+        }
+    }
+
+    /// In About › Diagnostics & Usage: the app's container and its log.
+    struct AppFilesSettings: View {
+        var body: some View {
             LabeledContent {
                 Button("Show") { FilesApp.showDocuments() }
             } label: {

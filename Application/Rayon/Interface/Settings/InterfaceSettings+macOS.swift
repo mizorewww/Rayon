@@ -84,9 +84,9 @@
         }
     }
 
-    struct TerminalInterfaceSettings: View {
+    struct SidebarSettings: View {
         @AppSetting(AppSettings.terminalTabPlacement, title: "Terminal tabs") private var placement
-        @AppSetting(AppSettings.inactivePaneOpacity, title: "Inactive pane opacity") private var opacity
+        @AppSetting(AppSettings.libraryShowsIcons, title: "Library") private var libraryShowsIcons
 
         var body: some View {
             Picker(selection: $placement) {
@@ -96,19 +96,35 @@
                 Text("With the sidebar hidden, they are always above the terminal.")
             }
             .pickerStyle(.segmented)
+            Picker(selection: $libraryShowsIcons) {
+                Text("List").tag(false)
+                Text("Icons").tag(true)
+            } label: {
+                Text("Library")
+                Text("Servers, identities, snippets and port forwards.")
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    struct PaneSettings: View {
+        @AppSetting(AppSettings.inactivePaneOpacity, title: "Dim inactive panes") private var opacity
+
+        var body: some View {
+            let dimming = Binding(get: { ((1 - opacity) * 100).rounded() }, set: { opacity = (100 - $0.rounded()) / 100 })
             LabeledContent {
                 HStack {
-                    Slider(value: $opacity, in: 0.3 ... 1, step: 0.05) { Text("Inactive pane opacity") }
+                    Slider(value: dimming, in: 0 ... 60) { Text("Dim inactive panes") }
                         .labelsHidden()
                         .frame(width: 180)
-                    Text(opacity, format: .percent.precision(.fractionLength(0)))
+                    Text(dimming.wrappedValue / 100, format: .percent.precision(.fractionLength(0)))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                        .frame(width: 44, alignment: .trailing)
+                        .frame(width: 36, alignment: .trailing)
                 }
             } label: {
-                Text("Inactive pane opacity")
-                Text("In a split, dims the panes you are not typing in.")
+                Text("Dim inactive panes")
+                Text("In a split, the panes you are not typing in.")
             }
         }
     }

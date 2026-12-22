@@ -22,6 +22,8 @@ struct SettingsView: View {
         /// What is pushed over the page: Libraries, then a library.
         @State private var pushed = NavigationPath()
         @State private var librarySearch = ""
+        @State private var sidebarVisibility = NavigationSplitViewVisibility.all
+        @FocusState private var isListFocused: Bool
     #endif
     @State private var search = ""
     #if os(iOS)
@@ -67,22 +69,31 @@ struct SettingsView: View {
         }
 
         private var content: some View {
-            NavigationSplitView {
+            NavigationSplitView(columnVisibility: $sidebarVisibility) {
                 VStack(spacing: 0) {
-                    SettingsSidebarSearchField(
+                    SettingsSearchField(
                         text: searchBinding,
                         prompt: pushed.isEmpty ? "Search" : "Search libraries"
                     )
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
                     List(selection: Binding(get: { search.isEmpty ? selected.sidebarPage.id : nil }, set: { id in
                         guard let id else { return }
                         search = ""
                         navigation.go(id)
                     })) {
                         ForEach(SettingsPage.sections) { section in
-                            Section(section.title) { rows(section) }
+                            Section { rows(section) }
                         }
                     }
                     .listStyle(.sidebar)
+                    .focused($isListFocused)
+                    // A click would leave the focus here, and the selection
+                    // in the accent color. Reached with the keyboard, the
+                    // list keeps it, for the arrow keys.
+                    .onChange(of: isListFocused) { _, isFocused in
+                        if isFocused, NSApp.currentEvent?.type != .keyDown { isListFocused = false }
+                    }
                     .background(
                         SidebarOutlineReclickObserver {
                             guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
@@ -97,15 +108,18 @@ struct SettingsView: View {
                 GeometryReader { proxy in
                     NavigationStack(path: $pushed) {
                         Group {
-                            if search.isEmpty {
-                                // A new page starts at its top; its rows are all new anyway.
-                                SettingsPageView(page: selected) { navigation.go($0.id) }
-                                    .id(selected)
-                            } else {
+                            if !search.isEmpty {
                                 SettingsSearchResults(query: search) { id in
+                                    if id == SettingsPage.shortcuts.id, ShortcutsPage.answers(search) { navigation.pageSearch = search }
                                     search = ""
                                     navigation.go(id)
                                 }
+                            } else if selected == .shortcuts {
+                                ShortcutsPage(search: Bindable(navigation).pageSearch)
+                            } else {
+                                // A new page starts at its top; its rows are all new anyway.
+                                SettingsPageView(page: selected) { navigation.go($0.id) }
+                                    .id(selected)
                             }
                         }
                         // Outside the page's identity, so its terminal outlives page switches.
@@ -132,9 +146,15 @@ struct SettingsView: View {
                     .frame(width: proxy.size.width, height: proxy.size.height)
                 }
             }
+            .focusedSceneValue(\.sidebarIsHidden, sidebarVisibility == .detailOnly)
             .onChange(of: navigation.selection) {
                 pushed = NavigationPath()
                 librarySearch = ""
+                if selected != .shortcuts { navigation.pageSearch = "" }
+            }
+            // Asked to list something on a page, from a menu or the palette.
+            .onChange(of: navigation.pageSearch) {
+                if !navigation.pageSearch.isEmpty { search = "" }
             }
             .onChange(of: pushed.isEmpty) { _, isEmpty in
                 if isEmpty { librarySearch = "" }
@@ -251,10 +271,11 @@ private struct SettingsEnvironmentHooks: View {
         }
     }
 
-    /// Synchronous Frame-0 sidebar search field: keeps `NavigationSplitView`
-    /// structurally constant when pushing `Libraries`, and avoids AppKit's
-    /// Frame-1 `.searchable(placement: .sidebar)` insertion shift on open.
-    private struct SettingsSidebarSearchField: View {
+    /// Synchronous Frame-0 search field, in the sidebar and on Shortcuts:
+    /// keeps `NavigationSplitView` structurally constant when pushing
+    /// `Libraries`, and avoids AppKit's Frame-1
+    /// `.searchable(placement: .sidebar)` insertion shift on open.
+    struct SettingsSearchField: View {
         @Binding var text: String
         let prompt: LocalizedStringResource
 
@@ -289,8 +310,6 @@ private struct SettingsEnvironmentHooks: View {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .strokeBorder(Color.rxHairline, lineWidth: 0.75)
             )
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
         }
     }
 
@@ -378,8 +397,9 @@ private struct SettingsPageView: View {
     var body: some View {
         switch page {
         case let .terminal(category):
-            TerminalSettingsPage(category, open: open) {
-                ForEach(page.groups) { SettingsGroupSection(group: $0) }
+            // Rayon's Copy on Select is the first of the terminal's rows about copying.
+            TerminalSettingsPage(category, open: open, rows: ["copy": AnyView(TerminalClipboardSettings())]) {
+                ForEach(page.groups.filter { $0 != .terminalClipboard }) { SettingsGroupSection(group: $0) }
             }
         case let .terminalSubpage(subpage):
             TerminalSettingsPage(subpage.category, subpage: subpage, open: open)
@@ -404,11 +424,28 @@ private struct SettingsSearchResults: View {
         let query: String
         let groups: [SettingsGroup]
         let terminal: TerminalSettingsSearch
+        /// The app's commands, which only the Mac has a page for.
+        let commands: [AppCommand]
 
         @MainActor init(_ query: String) {
             self.query = query
             groups = SettingsGroup.allCases.filter { $0.isAvailable && $0.matches(query) }
             terminal = TerminalSettingsSearch(query)
+            #if os(macOS)
+                commands = ShortcutsPage.commands(for: ShortcutQuery(query))
+            #else
+                commands = []
+            #endif
+        }
+
+        var isEmpty: Bool {
+            groups.isEmpty && terminal.isEmpty && commands.isEmpty
+        }
+
+        /// The pages with a result, Rayon's own first.
+        var pages: [SettingsPage] {
+            let all = groups.map(\.page) + (commands.isEmpty ? [] : [.shortcuts]) + terminal.matchingCategories.compactMap { SettingsPage(id: $0.id) }
+            return all.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         }
     }
 
@@ -417,28 +454,25 @@ private struct SettingsSearchResults: View {
         // view to run the task on, so the search never ran.
         ZStack {
             if let found {
-                if found.groups.isEmpty, found.terminal.isEmpty {
+                if found.isEmpty {
                     ContentUnavailableView.search(text: found.query)
                 } else {
                     Form {
-                        let rayonPages = found.groups.map(\.page).reduce(into: [SettingsPage]()) { list, page in
-                            if !list.contains(page) { list.append(page) }
-                        }
-                        if !rayonPages.isEmpty || !found.terminal.matchingCategories.isEmpty {
-                            Section {
-                                RXFlowLayout {
-                                    ForEach(rayonPages, id: \.id) { page in
-                                        Button("Show \(page.title)", systemImage: page.icon) { show(page.id) }
-                                    }
-                                    ForEach(found.terminal.matchingCategories, id: \.id) { category in
-                                        Button("Show \(category.title)", systemImage: category.icon) { show(category.id) }
-                                    }
+                        Section {
+                            RXFlowLayout {
+                                ForEach(found.pages, id: \.id) { page in
+                                    Button("Show \(page.title)", systemImage: page.icon) { show(page.id) }
                                 }
                             }
                         }
                         ForEach(found.groups) { group in
                             SettingsGroupSection(group: group, prefix: group.page.title)
                         }
+                        #if os(macOS)
+                            if !found.commands.isEmpty {
+                                CommandSearchSection(commands: found.commands) { show(SettingsPage.shortcuts.id) }
+                            }
+                        #endif
                         TerminalSettingsSearchSections(found.terminal, show: show)
                     }
                     .settingsForm()
