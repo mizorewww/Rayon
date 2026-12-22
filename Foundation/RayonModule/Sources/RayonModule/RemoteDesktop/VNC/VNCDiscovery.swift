@@ -20,6 +20,12 @@ public struct VNCDiscoveredHost: Identifiable, Equatable, Sendable {
     public var hostName: String
     public var port: Int
 
+    public init(name: String, hostName: String, port: Int) {
+        self.name = name
+        self.hostName = hostName
+        self.port = port
+    }
+
     /// The service name as people write it: underscores read as spaces.
     public var displayName: String {
         name.replacingOccurrences(of: "_", with: " ")
@@ -64,9 +70,21 @@ public final class VNCDiscovery: ObservableObject {
     private var searchTask: Task<Void, Never>?
     private var watchers = 0
 
+    #if DEBUG
+        /// Debug builds: hosts to show in place of browsing, so a preview
+        /// neither asks for the local network nor shows what is on it.
+        public var previewHosts: [VNCDiscoveredHost]?
+    #endif
+
     /// Starts browsing for the first watcher.
     public func start() {
         watchers += 1
+        #if DEBUG
+            if let previewHosts {
+                hosts = previewHosts
+                return
+            }
+        #endif
         guard browser == nil else { return }
         failure = nil
         let browser = NWBrowser(for: .bonjour(type: "_rfb._tcp", domain: "local."), using: .tcp)
