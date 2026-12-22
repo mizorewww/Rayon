@@ -166,7 +166,8 @@ enum PlatformKeyTranslation {
                scalar.value > 0x20, scalar.value != 0x7F,
                !(0xF700 ... 0xF8FF).contains(scalar.value)
             {
-                return lowered
+                // As a character it would end the keys in `keys=action`.
+                return lowered == "=" ? "equal" : lowered
             }
         }
         if let terminalKey {
