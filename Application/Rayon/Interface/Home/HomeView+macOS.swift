@@ -54,6 +54,7 @@
         @Environment(\.isPageVisible) private var isPageVisible
         @AppSetting(AppSettings.remembersRecentCommands) private var remembersCommands
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
+        @AppSetting(AppSettings.shortcuts) private var shortcuts
         @State private var command = ""
         @State private var suggestion: String?
         @State private var snapshotBox = PageSnapshotBox<Snapshot>()
@@ -238,7 +239,7 @@
             } label: {
                 HStack(spacing: 6) {
                     Text("Open Local Terminal")
-                    KeyHint("⌥⌘T")
+                    if let keys = shortcuts[.newLocalTerminal] { KeyHint(keys.text) }
                 }
                 .foregroundStyle(.rxInk)
                 .padding(.leading, 12)

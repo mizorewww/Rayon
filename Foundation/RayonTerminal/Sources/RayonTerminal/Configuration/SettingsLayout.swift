@@ -140,7 +140,7 @@ enum SettingsLayout {
     static let wording: [String: (title: String, summary: String)] = [
         "font-family": (String(localized: "Font", bundle: .module), String(localized: "The typeface for terminal text, then fallbacks for characters it lacks.", bundle: .module)),
         "font-style": (String(localized: "Style", bundle: .module), String(localized: "Which of the font's styles regular text uses.", bundle: .module)),
-        "font-size": (String(localized: "Size", bundle: .module), String(localized: "Text size in points. ⌘+ and ⌘− change it for one session.", bundle: .module)),
+        "font-size": (String(localized: "Size", bundle: .module), String(localized: "Text size in points. Larger Text and Smaller Text in the Terminal menu change it for one session.", bundle: .module)),
         "font-thicken": (String(localized: "Thicken strokes", bundle: .module), String(localized: "Draw text with a heavier stroke, like Terminal on macOS.", bundle: .module)),
         "font-thicken-strength": (String(localized: "Thickening amount", bundle: .module), String(localized: "How much heavier strokes are drawn while thickening is on.", bundle: .module)),
         "font-family-bold": (String(localized: "Bold font", bundle: .module), String(localized: "The typeface for bold text; empty uses the main font.", bundle: .module)),
