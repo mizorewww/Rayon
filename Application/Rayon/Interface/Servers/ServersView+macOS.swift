@@ -682,6 +682,9 @@
                 }
             }
             .lineLimit(1)
+            // Every row has room for two lines: a table that measures its
+            // rows gives one the height of the row that was there before.
+            .frame(minHeight: 31)
         }
     }
 
