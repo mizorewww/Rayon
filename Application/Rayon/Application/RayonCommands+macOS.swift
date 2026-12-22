@@ -16,6 +16,8 @@
         @ObservedObject private var router = AppRouter.shared
         @ObservedObject private var desktops = RemoteDesktopManager.shared
         @Environment(\.openWindow) private var openWindow
+        @FocusedValue(\.sidebarIsHidden) private var sidebarIsHidden
+        @AppSetting(AppSettings.shortcuts) private var shortcuts
 
         var body: some Commands {
             if UpdateManager.shared.canCheckForUpdates {
@@ -29,33 +31,28 @@
                     AppRouter.shared.openWindow = openWindow
                     AppRouter.shared.openSettings()
                 }
-                    .keyboardShortcut(",", modifiers: .command)
+                    .shortcut(.settings)
             }
             CommandGroup(replacing: .newItem) {
                 Button("New Session…", action: run { AppRouter.shared.show(.newSession) })
-                    .keyboardShortcut("n", modifiers: .command)
-                Button("New Window") { openWindow(id: RayonApp.mainWindow) }
-                    .keyboardShortcut("n", modifiers: [.command, .option])
+                    .shortcut(.newSession)
                 Button("New Server…", action: run { ServerActions.create() })
-                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .shortcut(.newServer)
                 Button("New Terminal") { AppRouter.shared.newTerminal() }
-                    .keyboardShortcut("t", modifiers: .command)
+                    .shortcut(.newTerminal)
                 Button("New Local Terminal") { AppRouter.shared.openLocalTerminal(another: true) }
-                    .keyboardShortcut("t", modifiers: [.command, .option])
+                    .shortcut(.newLocalTerminal)
                 Button("Open Terminals…", action: run { AppRouter.shared.openTerminals() })
-                    .keyboardShortcut("t", modifiers: [.command, .shift])
+                    .shortcut(.openTerminals)
+                Button("New Window") { openWindow(id: RayonApp.mainWindow) }
+                    .shortcut(.newWindow)
             }
             if router.route.isSession {
-                CommandGroup(replacing: .saveItem) {
-                    Button("Close Tab") {
-                        // ⌘W in Settings closes Settings, not the main window's tab.
-                        if let window = NSApp.keyWindow, !MainWindow.ordinaryWindows.contains(window) {
-                            window.performClose(nil)
-                        } else {
-                            AppRouter.shared.closeTabInFront()
-                        }
-                    }
-                        .keyboardShortcut("w", modifiers: .command)
+                if shortcuts[.closeTab] == AppCommand.closeTab.defaultShortcut {
+                    CommandGroup(replacing: .saveItem) { closeTab }
+                } else {
+                    // The system's Close has ⌘W to itself again.
+                    CommandGroup(before: .saveItem) { closeTab }
                 }
             }
             if let desktop = router.desktopInFront {
@@ -63,16 +60,34 @@
                     DesktopCommands(session: desktop)
                 }
             }
-            CommandGroup(after: .sidebar) {
-                place("Home", .home, key: "1")
-                place("Dashboard", .dashboard, key: "2")
-                place("Servers", .servers, key: "3")
-                place("Identities", .identities, key: "4")
-                place("Snippets", .snippets, key: "5")
-                place("Port Forward", .portForward, key: "6")
-                place("Remote Desktop", .desktops, key: "7")
+            CommandGroup(replacing: .sidebar) {
+                Button(sidebarIsHidden == true ? "Show Sidebar" : "Hide Sidebar") {
+                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: nil)
+                }
+                .shortcut(.toggleSidebar)
+                .disabled(sidebarIsHidden == nil)
+                Divider()
+                place("Home", .home, .showHome)
+                place("Dashboard", .dashboard)
+                place("Servers", .servers, .showServers)
+                place("Identities", .identities, .showIdentities)
+                place("Snippets", .snippets, .showSnippets)
+                place("Port Forward", .portForward, .showPortForward)
+                place("Remote Desktop", .desktops)
                 Divider()
             }
+        }
+
+        private var closeTab: some View {
+            Button("Close Tab") {
+                // ⌘W in Settings closes Settings, not the main window's tab.
+                if let window = NSApp.keyWindow, !MainWindow.ordinaryWindows.contains(window) {
+                    window.performClose(nil)
+                } else {
+                    AppRouter.shared.closeTabInFront()
+                }
+            }
+            .shortcut(.closeTab)
         }
 
         @MainActor private func checkForUpdates() async {
@@ -95,10 +110,10 @@
             }
         }
 
-        private func place(_ title: LocalizedStringResource, _ route: Route, key: KeyEquivalent) -> some View {
+        private func place(_ title: LocalizedStringResource, _ route: Route, _ command: AppCommand? = nil) -> some View {
             Button(title) { AppRouter.shared.route = route }
                 // ⌘1…⌘9 go to what is open, if anything is.
-                .keyboardShortcut(router.openHosts.isEmpty ? KeyboardShortcut(key, modifiers: .command) : nil)
+                .shortcut(router.openHosts.isEmpty ? command : nil)
         }
     }
 
@@ -109,10 +124,10 @@
         var body: some View {
             let open = router.openRoutes
             Button("Previous Tab", action: run { router.showTab(-1) })
-                .keyboardShortcut("[", modifiers: [.command, .shift])
+                .shortcut(.previousTab)
                 .disabled(open.allSatisfy { $0 == router.route })
             Button("Next Tab", action: run { router.showTab(1) })
-                .keyboardShortcut("]", modifiers: [.command, .shift])
+                .shortcut(.nextTab)
                 .disabled(open.allSatisfy { $0 == router.route })
             if let last = open.last {
                 Divider()
@@ -133,6 +148,7 @@
         var body: some View {
             let connected = session.phase == .connected
             Button("Send Ctrl+Alt+Delete") { session.sendKeys(RemoteDesktopSpecialKeys.ctrlAltDelete) }
+                .shortcut(.sendCtrlAltDelete)
                 .disabled(!connected || session.viewOnly)
             Button("Paste Clipboard to Remote") {
                 session.syncLocalClipboardIfChanged()
@@ -140,7 +156,7 @@
                     session.pushClipboard(text)
                 }
             }
-            .keyboardShortcut("v", modifiers: [.command, .shift])
+            .shortcut(.pasteToRemote)
             .disabled(!connected)
             Button("Copy Remote Clipboard") {
                 session.syncLocalClipboardIfChanged()
@@ -149,18 +165,21 @@
                     : session.remoteClipboard
                 if !text.isEmpty { Pasteboard.copy(text) }
             }
+            .shortcut(.copyRemoteClipboard)
             .disabled(!connected && session.remoteClipboard.isEmpty)
             Divider()
             Toggle("View Only", isOn: $session.viewOnly)
+                .shortcut(.toggleViewOnly)
             Button("Refresh Screen") { session.refresh() }
-                .keyboardShortcut("r", modifiers: .command)
+                .shortcut(.refreshScreen)
                 .disabled(!connected)
             Divider()
             if session.phase.isTerminal || session.phase == .idle {
                 Button("Reconnect") { session.connect() }
-                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .shortcut(.reconnectDesktop)
             } else {
                 Button("Disconnect") { session.disconnect() }
+                    .shortcut(.disconnectDesktop)
             }
         }
     }

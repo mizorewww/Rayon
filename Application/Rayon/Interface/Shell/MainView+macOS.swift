@@ -26,6 +26,7 @@
             .navigationTitle("Rayon")
             .toolbar(removing: .title)
             .modifier(LauncherOverlay())
+            .focusedSceneValue(\.sidebarIsHidden, deckStore.sidebarVisibility == .detailOnly)
             .routerSheets()
             // A terminal's name is typed in its row.
             .onChange(of: deckStore.terminal.renaming) { _, renaming in

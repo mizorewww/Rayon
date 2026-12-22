@@ -60,7 +60,9 @@ struct RayonApp: App {
         .windowToolbarStyle(.unified)
         #endif
         .commands {
-            SidebarCommands()
+            #if os(iOS)
+                SidebarCommands()
+            #endif
             RayonCommands()
         }
         #if os(macOS)
