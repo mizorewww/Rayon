@@ -31,11 +31,14 @@ ADOPT_PREFIX = "adopt/pr-"
 # What a merge would run with the repository's secrets, or on the maintainer's
 # machine, or put into the signed app without a line of its source changing: the
 # workflows, the build and release scripts and settings, the dependencies, the
-# deployed Worker and the instructions coding agents follow. A person merges these.
-PROTECTED_FOLDERS = (".github/", "Workflow/", "Configuration/", "Server/")
+# deployed Worker and what coding agents follow. A person merges these. In lower
+# case, as the maintainer's file system does not tell the cases apart.
+PROTECTED_FOLDERS = (".github/", "workflow/", "configuration/", "server/")
 PROTECTED_NAMES = {
-    "AGENTS.md", "CLAUDE.md", "Makefile", "Package.resolved", "Package.swift", "project.yml",
+    ".mcp.json", "agents.md", "claude.md", "gnumakefile", "makefile", "package.resolved",
+    "package.swift", "project.yml",
 }
+PROTECTED_SUFFIXES = (".entitlements", ".plist", ".sh")
 
 
 def api(method, path, body=None):
@@ -54,9 +57,14 @@ def api(method, path, body=None):
 
 
 def is_protected(path):
+    path = path.lower()
+    name = path.rpartition("/")[2]
     return (
         path.startswith(PROTECTED_FOLDERS)
-        or path.rpartition("/")[2] in PROTECTED_NAMES
+        or name in PROTECTED_NAMES
+        or name.startswith("package@swift-")
+        or name.endswith(PROTECTED_SUFFIXES)
+        or "/.claude/" in f"/{path}"
         or ".xcodeproj/" in path
         or ".xcworkspace/" in path
     )
