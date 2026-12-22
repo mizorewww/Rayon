@@ -171,6 +171,42 @@ struct TerminalSessionTests {
     }
 
     @Test @MainActor
+    func aTerminalTakenBackLeavesASplitMadeSinceAlone() {
+        let manager = TerminalManager.shared
+        let tabs = ["one", "two", "three"].map {
+            TerminalContext(machine: RDMachine(remoteAddress: $0, remotePort: "22", name: $0), startImmediately: false)
+        }
+        manager.sessionContexts = tabs
+        defer { manager.closeAll() }
+        manager.groupSessions(anchorID: tabs[0].id, newID: tabs[1].id, orientation: .vertical)
+        manager.closeWithUndo(tabs[0].id)
+        manager.groupSessions(anchorID: tabs[1].id, newID: tabs[2].id, orientation: .horizontal)
+        #expect(manager.reopenClosed() == tabs[0])
+        #expect(manager.splitGroup(containing: tabs[0].id) == nil)
+        #expect(manager.splitGroup(containing: tabs[1].id)?.memberIDs == [tabs[1].id, tabs[2].id])
+    }
+
+    @Test @MainActor
+    func anEventIsSeenOnceTheTerminalIsShownReadOrMuted() {
+        let manager = TerminalManager.shared
+        let context = TerminalContext(
+            machine: RDMachine(remoteAddress: "127.0.0.1", remotePort: "22", name: "seen"),
+            startImmediately: false
+        )
+        var seen = 0
+        manager.onSeen = { if $0 == context { seen += 1 } }
+        defer { manager.onSeen = nil }
+        context.tell(of: .bell)
+        #expect(seen == 0)
+        context.setShown(true, focus: false)
+        #expect(seen == 1)
+        context.setShown(false, focus: false)
+        context.tell(of: .bell)
+        context.isMuted = true
+        #expect(context.unseen == nil && seen == 2)
+    }
+
+    @Test @MainActor
     func aTabOfAnotherHostJoinsTheSplitItIsDroppedOn() {
         let manager = TerminalManager.shared
         let tabs = ["web", "db"].map {
