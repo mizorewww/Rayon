@@ -14,8 +14,6 @@
 
     enum Route: Hashable {
         case home
-        /// Every saved server as a tile.
-        case dashboard
         case servers
         case identities
         case snippets

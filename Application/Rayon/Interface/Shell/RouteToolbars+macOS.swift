@@ -92,7 +92,7 @@
 
         var body: some View {
             switch route {
-            case .home, .dashboard:
+            case .home:
                 Color.clear.frame(width: 1, height: 1)
             case .servers:
                 ServersTrailingToolbar(model: deckStore.servers)

@@ -30,8 +30,6 @@
             switch route {
             case .home:
                 Color.clear
-            case .dashboard:
-                dashboardShell
             case .servers:
                 titledCardShell { PageTitle("Servers") }
             case .identities:
@@ -70,43 +68,6 @@
                             RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
                                 .strokeBorder(Color.rxHairline)
                         )
-                }
-            }
-        }
-
-        private var dashboardShell: some View {
-            GeometryReader { proxy in
-                if proxy.size.width > 0 {
-                    let width = max(0, proxy.size.width - RX.Space.s6 * 2)
-                    let count = RayonStore.shared.machineCount
-                    VStack(alignment: .leading, spacing: RX.Space.s3) {
-                        if count == 0 {
-                            RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
-                                .fill(Color.clear)
-                                .frame(maxWidth: 640, minHeight: 180, maxHeight: 180)
-                                .rxCardChrome(radius: RX.Radius.card)
-                                .frame(maxWidth: .infinity)
-                        } else {
-                            SectionTitle("Servers")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            let columns = DeterministicGrid.columns(
-                                for: width,
-                                minimum: DashboardView.minimumTileWidth,
-                                spacing: RX.Space.s4
-                            )
-                            let tileCount = min(count + 1, columns.count * 2)
-                            LazyVGrid(columns: columns, spacing: RX.Space.s4) {
-                                ForEach(0 ..< tileCount, id: \.self) { _ in
-                                    RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous)
-                                        .fill(Color.clear)
-                                        .frame(height: DashboardView.tileHeight)
-                                        .rxCardChrome(radius: RX.Radius.card)
-                                }
-                            }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(RX.Space.s6)
                 }
             }
         }

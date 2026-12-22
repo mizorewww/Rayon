@@ -63,11 +63,10 @@
             }
             CommandGroup(after: .sidebar) {
                 place("Home", .home, key: "1")
-                place("Dashboard", .dashboard, key: "2")
-                place("Servers", .servers, key: "3")
-                place("Identities", .identities, key: "4")
-                place("Snippets", .snippets, key: "5")
-                place("Port Forward", .portForward, key: "6")
+                place("Servers", .servers, key: "2")
+                place("Identities", .identities, key: "3")
+                place("Snippets", .snippets, key: "4")
+                place("Port Forward", .portForward, key: "5")
                 Divider()
             }
         }

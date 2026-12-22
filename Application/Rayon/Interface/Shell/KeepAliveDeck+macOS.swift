@@ -20,7 +20,6 @@
 
     enum DeckKey: Hashable {
         case home
-        case dashboard
         case servers
         case identities
         case snippets
@@ -34,7 +33,6 @@
         init(_ route: Route) {
             switch route {
             case .home: self = .home
-            case .dashboard: self = .dashboard
             case .servers: self = .servers
             case .identities: self = .identities
             case .snippets: self = .snippets
@@ -478,8 +476,6 @@
             switch key {
             case .home:
                 HomeView()
-            case .dashboard:
-                DashboardView()
             case .servers:
                 ServersView(model: deckStore.servers, columns: serverColumns)
             case .identities:

@@ -35,7 +35,6 @@
         var body: some View {
             List(selection: selection) {
                 place(.home, "Home", systemImage: "house")
-                place(.dashboard, "Dashboard", systemImage: "square.grid.2x2")
 
                 ForEach(router.openOwners, id: \.self) { owner in
                     let routes = router.routes(of: owner)

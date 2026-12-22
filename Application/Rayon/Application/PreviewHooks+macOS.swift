@@ -90,7 +90,7 @@
             }
             if let page = ProcessInfo.processInfo.environment["RAYON_PREVIEW_ROUTE"] {
                 let routes: [String: Route] = [
-                    "servers": .servers, "desktops": .servers, "home": .home, "dashboard": .dashboard,
+                    "servers": .servers, "desktops": .servers, "home": .home,
                     "identities": .identities, "snippets": .snippets, "forwards": .portForward,
                 ]
                 if page == "desktops" { ServersPageModel.shared.filter = .desktops }

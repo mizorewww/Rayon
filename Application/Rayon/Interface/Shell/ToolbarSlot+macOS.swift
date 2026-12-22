@@ -310,7 +310,7 @@
                 }
             case .trailing:
                 switch route {
-                case .home, .dashboard: false
+                case .home: false
                 default: true
                 }
             }
