@@ -189,6 +189,19 @@
         }
     }
 
+    /// What a key does with the item chosen.
+    struct LauncherHint: View {
+        let keys: String
+        let title: LocalizedStringResource
+
+        var body: some View {
+            HStack(spacing: RX.Space.s1) {
+                KeyHint(keys)
+                Text(title)
+            }
+        }
+    }
+
     // MARK: - New session
 
     /// + and ⌘N: a terminal to any server, or to one typed as user@host,
@@ -202,10 +215,7 @@
         var body: some View {
             LauncherPanel(prompt: "Search servers, or type user@host", width: 440, query: $query, items: items, close: close) { item in
                 HStack(spacing: RX.Space.s4) {
-                    HStack(spacing: RX.Space.s1) {
-                        KeyHint("↩")
-                        Text(ServerTool.terminal.title)
-                    }
+                    LauncherHint(keys: "↩", title: ServerTool.terminal.title)
                     tool(.files, keys: "⌘↩", modifiers: .command, on: item?.machine)
                     tool(.monitor, keys: "⌥↩", modifiers: .option, on: item?.machine)
                     Spacer(minLength: 0)
@@ -223,10 +233,7 @@
                 close()
                 tool.show(machine)
             } label: {
-                HStack(spacing: RX.Space.s1) {
-                    KeyHint(keys)
-                    Text(tool.title)
-                }
+                LauncherHint(keys: keys, title: tool.title)
             }
             .keyboardShortcut(.return, modifiers: modifiers)
             .disabled(machine == nil)

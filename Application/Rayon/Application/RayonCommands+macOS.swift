@@ -108,10 +108,10 @@
 
         var body: some View {
             let open = router.openRoutes
-            Button("Previous Tab", action: run { show(-1, in: open) })
+            Button("Previous Tab", action: run { router.showTab(-1) })
                 .keyboardShortcut("[", modifiers: [.command, .shift])
                 .disabled(open.allSatisfy { $0 == router.route })
-            Button("Next Tab", action: run { show(1, in: open) })
+            Button("Next Tab", action: run { router.showTab(1) })
                 .keyboardShortcut("]", modifiers: [.command, .shift])
                 .disabled(open.allSatisfy { $0 == router.route })
             if let last = open.last {
@@ -124,14 +124,6 @@
                 Button("Last Tab", action: run { router.route = last })
                     .keyboardShortcut("9", modifiers: .command)
             }
-        }
-
-        /// The session `offset` places along from the one in front, wrapping
-        /// around; from a page that is none, the first or the last.
-        private func show(_ offset: Int, in open: [Route]) {
-            guard !open.isEmpty else { return }
-            let current = open.firstIndex(of: router.route) ?? (offset > 0 ? -1 : open.count)
-            router.route = open[(current + offset + open.count) % open.count]
         }
     }
 

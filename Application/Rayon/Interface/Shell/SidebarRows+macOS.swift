@@ -30,13 +30,7 @@
             terminals.sessionContexts.filter { $0.owner == host.owner }
         }
 
-        private var title: String {
-            switch host.owner {
-            case let .server(id): ActiveSessionDirectory.serverTitle(for: id)
-            case .command: contexts.first?.displayName ?? String(localized: "Terminal")
-            case .local: String(localized: "This Mac")
-            }
-        }
+        private var title: String { host.owner.title }
 
         private var systemImage: String {
             switch host.owner {

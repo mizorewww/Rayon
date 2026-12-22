@@ -325,6 +325,15 @@
             }
         }
 
+        /// The session `offset` places along from the one in front, wrapping
+        /// around; from a page that is none, the first or the last.
+        func showTab(_ offset: Int) {
+            let open = openRoutes
+            guard !open.isEmpty else { return }
+            let current = open.firstIndex(of: route) ?? (offset > 0 ? -1 : open.count)
+            route = open[(current + offset + open.count) % open.count]
+        }
+
         /// ⌘W: closes the session page in front, as a browser closes its tab.
         @MainActor
         func closeTabInFront() {

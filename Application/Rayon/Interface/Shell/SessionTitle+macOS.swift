@@ -60,6 +60,35 @@
         }
     }
 
+    extension SessionOwner {
+        /// The host's name.
+        @MainActor var title: String {
+            switch self {
+            case let .server(id): ActiveSessionDirectory.serverTitle(for: id)
+            case .command: TerminalManager.shared.sessionContexts.first { $0.owner == self }?.displayName ?? String(localized: "Terminal")
+            case .local: String(localized: "This Mac")
+            }
+        }
+    }
+
+    extension Route {
+        /// What an open session is called, and the tool it is; nil for the
+        /// places of the Library.
+        @MainActor var session: (title: String, tool: ServerTool)? {
+            switch self {
+            case let .terminal(id):
+                TerminalManager.shared.sessionContexts.first { $0.id == id }.map { ($0.numberedTitle, .terminal) }
+            case let .transfer(id):
+                (FileTransferManager.shared.transfers.first { $0.id == id }?.folderTitle ?? String(localized: ServerTool.files.title), .files)
+            case let .editor(id):
+                (EditorCenter.shared.workspaces.first { $0.id == id }?.current?.name ?? String(localized: ServerTool.editor.title), .editor)
+            case .monitor: (String(localized: ServerTool.monitor.title), .monitor)
+            case .desktop: (String(localized: ServerTool.desktop.title), .desktop)
+            default: nil
+            }
+        }
+    }
+
     /// One line; the name is the last to be cut short.
     struct SessionTitle: View {
         let title: String
