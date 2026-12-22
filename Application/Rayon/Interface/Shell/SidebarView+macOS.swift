@@ -30,14 +30,18 @@
 
         var body: some View {
             ScrollViewReader { reader in
-                list(router.openRoutes)
-                    // The name is typed in the terminal's row, so that has to
-                    // be there; the sidebar may only come up for it.
-                    .onChange(of: deckStore.terminal.renaming, initial: true) { _, renaming in
-                        guard let terminal = terminals.sessionContexts.first(where: { $0.id == renaming }) else { return }
-                        collapsed.remove(terminal.owner)
-                        reader.scrollTo(Route.terminal(terminal.id))
-                    }
+                VStack(spacing: 0) {
+                    list(router.openRoutes)
+                    bottom
+                }
+                .onChange(of: router.route, initial: true) { _, route in reader.scrollTo(route) }
+                // The name is typed in the terminal's row, so that has to
+                // be there; the sidebar may only come up for it.
+                .onChange(of: deckStore.terminal.renaming, initial: true) { _, renaming in
+                    guard let terminal = terminals.sessionContexts.first(where: { $0.id == renaming }) else { return }
+                    collapsed.remove(terminal.owner)
+                    reader.scrollTo(Route.terminal(terminal.id))
+                }
             }
         }
 
@@ -94,17 +98,6 @@
                     if !Task.isCancelled { showsShortcuts = true }
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    SidebarLibrary()
-                    SidebarFooter()
-                }
-                .overlay(alignment: .top) {
-                    ClosedTerminalNotice()
-                        .padding(.horizontal, 10)
-                        .alignmentGuide(.top) { $0[.bottom] + RX.Space.s2 }
-                }
-            }
             .toolbar {
                 if #available(macOS 26.0, *) {
                     ToolbarItem { openers }
@@ -112,6 +105,18 @@
                 } else {
                     ToolbarItem { openers }
                 }
+            }
+        }
+
+        private var bottom: some View {
+            VStack(spacing: 0) {
+                SidebarLibrary()
+                SidebarFooter()
+            }
+            .overlay(alignment: .top) {
+                ClosedTerminalNotice()
+                    .padding(.horizontal, 10)
+                    .alignmentGuide(.top) { $0[.bottom] + RX.Space.s2 }
             }
         }
 
