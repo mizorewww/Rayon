@@ -2,7 +2,8 @@
 //  PortForwardBackend.swift
 //  RayonModule
 //
-//  Shared port-forward session manager used by both macOS and iOS apps.
+//  The port forwards running now. Only the Mac app starts any: iOS ends a
+//  forward as soon as the app leaves the screen.
 //
 
 import Combine

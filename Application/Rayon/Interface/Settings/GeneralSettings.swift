@@ -118,7 +118,11 @@ struct CloudSyncSettings: View {
                 Text("Including passwords and private keys.")
             }
             Toggle("Snippets", isOn: $sync.preferences.snippets)
-            Toggle("Port forwards", isOn: $sync.preferences.portForwards)
+            #if os(macOS)
+                // Port forwarding is a Mac feature; iPhone and iPad carry
+                // the Mac's forwards along untouched.
+                Toggle("Port forwards", isOn: $sync.preferences.portForwards)
+            #endif
             Toggle(isOn: $sync.preferences.terminalSettings) {
                 Text("Terminal settings")
                 Text("Theme, colors, fonts and shortcuts. Font size and padding stay on each device.")
