@@ -187,6 +187,7 @@ struct FolderHeader: View {
     let machines: [RDMachine.ID]
     var isExpanded: Binding<Bool>? = nil
     @State private var isDropTargeted = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var acceptsDrop: Bool {
         FolderActions.canAcceptDrop(folder: folder)
@@ -221,35 +222,45 @@ struct FolderHeader: View {
             Image(systemName: folder?.isLinked == true ? "link" : "folder.fill")
                 .foregroundStyle(iconColor)
                 .accessibilityHidden(true)
-            Group {
-                if name.isEmpty {
-                    Text("Default")
-                } else {
-                    Text(verbatim: name)
-                }
-            }
-            .foregroundStyle(.rxInk)
-            .lineLimit(1)
-            .textCase(nil)
-
-            Text("\(machines.count)")
-                .font(.caption.weight(.medium).monospacedDigit())
-                .foregroundStyle(.rxInkSecondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(Capsule().fill(Color.rxSurfaceSunken))
-
-            if let folder, case .uuRemote = folder.source {
-                UUFolderAccountBadge(folder: folder)
-            }
-            if machines.isEmpty {
-                Text(folder?.isLinked == true ? "No desktop devices on the account" : "Empty — move servers here from their menu")
-                    .foregroundStyle(.rxInkSecondary)
+            // Beside the name, the rest would leave the largest text sizes a
+            // few letters of either.
+            let isLarge = dynamicTypeSize.isAccessibilitySize
+            let layout = isLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(spacing: RX.Space.s2))
+            layout {
+                HStack(spacing: RX.Space.s2) {
+                    Group {
+                        if name.isEmpty {
+                            Text("Default")
+                        } else {
+                            Text(verbatim: name)
+                        }
+                    }
+                    .foregroundStyle(.rxInk)
                     .lineLimit(1)
                     .textCase(nil)
-                #if os(macOS)
-                    .fontWeight(.regular)
-                #endif
+
+                    Text("\(machines.count)")
+                        .font(.caption.weight(.medium).monospacedDigit())
+                        .foregroundStyle(.rxInkSecondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.rxSurfaceSunken))
+                }
+
+                if let folder, case .uuRemote = folder.source {
+                    UUFolderAccountBadge(folder: folder)
+                }
+                if machines.isEmpty {
+                    Text(folder?.isLinked == true ? "No desktop devices on the account" : "Empty — move servers here from their menu")
+                        .foregroundStyle(.rxInkSecondary)
+                        .lineLimit(isLarge ? nil : 1)
+                        .textCase(nil)
+                    #if os(macOS)
+                        .fontWeight(.regular)
+                    #endif
+                }
             }
             Spacer(minLength: RX.Space.s1)
             #if os(macOS)

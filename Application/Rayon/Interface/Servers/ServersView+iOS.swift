@@ -146,35 +146,21 @@
         let machine: RDMachine
         let monitorSession: MonitorSession?
         @AppSetting(AppSettings.serverRedaction) private var redaction
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
         var body: some View {
+            // Beside the name, the state would leave the largest text sizes
+            // a few letters of it.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(spacing: RX.Space.s3))
             Button {
                 ServerActions.openTerminal(machine.id)
             } label: {
                 HStack(spacing: RX.Space.s3) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        RedactableText(machine.name, redacted: redaction == .all)
-                            .foregroundStyle(.rxInk)
-                            .lineLimit(1)
-                        if machine.isUURemoteDevice {
-                            Text("UU Remote")
-                                .font(.footnote)
-                                .foregroundStyle(.rxInkSecondary)
-                        } else {
-                            RedactableText(machine.displayAddress, redacted: redaction != .none)
-                                .font(.rxCode)
-                                .foregroundStyle(.rxInkSecondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
-                    }
-                    Spacer()
-                    if let monitorSession {
-                        ServerRowState(session: monitorSession)
-                    } else {
-                        RXRelativeText(machine.lastConnection)
-                            .font(.footnote)
-                            .foregroundStyle(.rxInkSecondary)
+                    layout {
+                        name.frame(maxWidth: .infinity, alignment: .leading)
+                        state
                     }
                     Menu {
                         ServerContextMenu(machine: machine.id)
@@ -204,6 +190,35 @@
                     Label("Edit", systemImage: "pencil")
                 }
                 .tint(.rxAccent)
+            }
+        }
+
+        private var name: some View {
+            VStack(alignment: .leading, spacing: 2) {
+                RedactableText(machine.name, redacted: redaction == .all)
+                    .foregroundStyle(.rxInk)
+                    .lineLimit(1)
+                if machine.isUURemoteDevice {
+                    Text("UU Remote")
+                        .font(.footnote)
+                        .foregroundStyle(.rxInkSecondary)
+                } else {
+                    RedactableText(machine.displayAddress, redacted: redaction != .none)
+                        .font(.rxCode)
+                        .foregroundStyle(.rxInkSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+        }
+
+        @ViewBuilder private var state: some View {
+            if let monitorSession {
+                ServerRowState(session: monitorSession)
+            } else {
+                RXRelativeText(machine.lastConnection)
+                    .font(.footnote)
+                    .foregroundStyle(.rxInkSecondary)
             }
         }
     }
