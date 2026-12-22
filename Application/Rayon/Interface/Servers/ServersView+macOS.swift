@@ -405,7 +405,7 @@
 
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
                     if machine.isUURemoteDevice {
-                        UUDeviceStatus(machine: machine)
+                        UUDeviceStatus(machine: machine, hidesName: redaction == .all)
                     } else {
                         RedactableText(machine.displayAddress, redacted: redaction != .none)
                             .font(.rxCode)
@@ -417,8 +417,9 @@
                 .customizationID("address")
 
                 TableColumn("Identity") { machine in
-                    Text(ServerIdentityDisplay.name(for: machine, in: identityUsernames))
-                        .foregroundStyle(machine.associatedIdentity == nil ? .secondary : .primary)
+                    let identity = ServerIdentityDisplay(machine, usernames: identityUsernames)
+                    Text(identity.title)
+                        .foregroundStyle(identity.isMissing ? AnyShapeStyle(Color.rxWarning) : AnyShapeStyle(machine.associatedIdentity == nil ? .secondary : .primary))
                         .lineLimit(1)
                 }
                 .width(min: 46, ideal: 56, max: 116)
@@ -447,20 +448,10 @@
                 .customizationID("lastUsed")
 
                 TableColumn("Tools") { machine in
-                    Group {
-                        if machine.isUURemoteDevice {
-                            UUDeviceReachable(deviceID: machine.uuDeviceID) {
-                                ServerToolButtons(machine: machine)
-                            }
-                        } else {
-                            ServerToolButtons(machine: machine)
-                        }
-                    }
-                    .tint(nil)
-                    .padding(.trailing, 2)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    ServerToolButtons(machine: machine, keepsPlaces: true)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .width(min: 172, ideal: 176, max: 186)
+                .width(min: ServerToolButtons.width, ideal: ServerToolButtons.width, max: ServerToolButtons.width + 12)
                 .customizationID("tools")
             } rows: {
                 if !hasFolders, groups.count == 1, groups[0].name.isEmpty {
@@ -515,78 +506,27 @@
         }
     }
 
-    enum ServerIdentityDisplay {
-        static func name(for machine: RDMachine, in usernames: [RDIdentity.ID: String]) -> String {
-            guard let uid = machine.associatedIdentity else {
-                return machine.sshUsernameOverride.map { String(localized: "\($0) · Automatic") } ?? String(localized: "Automatic")
-            }
-            guard let username = usernames[uid], !username.isEmpty else {
-                return String(localized: "Missing")
-            }
-            return machine.sshUsernameOverride ?? username
-        }
-    }
-
-    /// Primary `Terminal` button plus compact bordered icon buttons for `Files`,
-    /// `Monitor`, and `Desktop`, fitting every tool cleanly even at 940×600.
-    struct ServerToolButtons: View {
-        let machine: RDMachine
-        @Environment(\.backgroundProminence) private var backgroundProminence
-
-        var body: some View {
-            let emphasized = backgroundProminence == .increased
-            HStack(spacing: 2) {
-                Button { ServerTool.terminal.show(machine.id) } label: {
-                    Text(ServerTool.terminal.title)
-                        .foregroundStyle(emphasized ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .help(ServerTool.terminal.help(for: machine))
-                let others: [ServerTool] = machine.hasRemoteDesktop ? [.files, .monitor, .desktop] : [.files, .monitor]
-                ForEach(others) { tool in
-                    Button { tool.show(machine.id) } label: {
-                        Label(tool.title, systemImage: tool.systemImage)
-                            .labelStyle(.iconOnly)
-                            .foregroundStyle(emphasized ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .help(tool.help(for: machine))
-                    .accessibilityLabel(tool.title)
-                }
-            }
-            .tint(nil)
-            .fixedSize()
-        }
-    }
-
-    /// Mounted only on UU Remote rows so SSH rows never subscribe to `UURemoteAccount`.
+    /// A UU Remote device's state in place of an address.
     struct UUDeviceStatus: View {
         let machine: RDMachine
-        @ObservedObject private var account = UURemoteAccount.shared
+        /// Leaves out the device's own name, which can differ from the server's.
+        var hidesName = false
 
         var body: some View {
-            let device = account.devices.first { $0.deviceID == machine.uuDeviceID }
-            HStack(spacing: RX.Space.s2) {
-                StatusDot(device.map { $0.isOnline ? .success : .off } ?? .off, size: .small)
-                Text(device.map { $0.isOnline ? "UU Remote · Online" : "UU Remote · Offline" } ?? "UU Remote")
-                    .foregroundStyle(device?.isOnline == true ? .primary : .secondary)
-                    .lineLimit(1)
+            UUDeviceReader(machine: machine) { device, _ in
+                HStack(spacing: RX.Space.s2) {
+                    StatusDot(device?.isOnline == true ? .success : .off, size: .small)
+                    Text(target(device))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
         }
-    }
 
-    /// Mounted only on UU Remote rows to disable tools when signed out or offline.
-    struct UUDeviceReachable<Content: View>: View {
-        let deviceID: String
-        @ViewBuilder let content: Content
-        @ObservedObject private var account = UURemoteAccount.shared
-
-        var body: some View {
-            let device = account.devices.first { $0.deviceID == deviceID }
-            content.disabled(!account.isLoggedIn || device?.isOnline == false)
+        private func target(_ device: UUDeviceInfo?) -> String {
+            var machine = machine
+            if hidesName { machine.uuDeviceAlias = "" }
+            return machine.remoteDesktopTarget(uuDevice: device)
         }
     }
-
 #endif

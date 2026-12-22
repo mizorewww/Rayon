@@ -83,7 +83,7 @@
                         ForEach(snapshot.machines) { machine in
                             ServerTile(
                                 machine: machine,
-                                identityName: ServerIdentityDisplay.name(for: machine, in: snapshot.identityNames),
+                                identityName: ServerIdentityDisplay(machine, usernames: snapshot.identityNames).title,
                                 redaction: redaction,
                                 isConnected: connectedIDs.contains(machine.id),
                                 monitorSession: sessionsByMachine[machine.id]
