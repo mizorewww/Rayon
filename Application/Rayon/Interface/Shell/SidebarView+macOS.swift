@@ -345,8 +345,9 @@
                 if let closed = terminals.closedLast?.context {
                     let title = closed.tabTitle
                     HStack(spacing: RX.Space.s2) {
+                        // One line is too short for it in the sidebar.
                         Text("Closed “\(title)”")
-                            .lineLimit(1)
+                            .lineLimit(2)
                             .truncationMode(.middle)
                         Spacer(minLength: 0)
                         Button("Undo") {
