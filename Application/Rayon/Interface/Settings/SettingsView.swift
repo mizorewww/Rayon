@@ -81,6 +81,8 @@ struct SettingsView: View {
                         guard let id else { return }
                         search = ""
                         navigation.go(id)
+                        // The focus may be here already, after a popover.
+                        if NSApp.currentEvent?.type != .keyDown { isListFocused = false }
                     })) {
                         ForEach(SettingsPage.sections) { section in
                             Section { rows(section) }
