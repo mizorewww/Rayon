@@ -765,9 +765,22 @@ public final class RemoteDesktopCanvasNSView: NSView {
     public override var acceptsFirstResponder: Bool { true }
     public override var isFlipped: Bool { true }
 
+    /// A desktop in a hidden page draws nothing until it shows again, and
+    /// then starts from the latest frame.
+    override public func viewDidHide() {
+        super.viewDidHide()
+        session?.stopObservingFrames(by: self)
+    }
+
+    override public func viewDidUnhide() {
+        super.viewDidUnhide()
+        if let session { follow(session) }
+    }
+
     func follow(_ session: RemoteDesktopSession) {
         if let previous = self.session, previous !== session { previous.stopObservingFrames(by: self) }
         self.session = session
+        guard !isHiddenOrHasHiddenAncestor else { return }
         session.observeFrames(
             by: self,
             frame: { [weak self] picture, size in self?.applyFrame(picture, framebufferSize: size) },
