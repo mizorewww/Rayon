@@ -304,9 +304,15 @@ struct PaletteEditor: View {
     private var settings: TerminalSettings { .shared }
     @Environment(\.colorScheme) private var scheme
     @State private var paletteGroup: PaletteRange = .basic
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric private var indexWidth: CGFloat = 28
+    @ScaledMetric private var baseWidth: CGFloat = 190
+    @ScaledMetric private var extendedWidth: CGFloat = 165
 
-    private static let baseColumns = [GridItem(.adaptive(minimum: 190), spacing: 8)]
-    private static let extendedColumns = [GridItem(.adaptive(minimum: 165), spacing: 8)]
+    /// In the largest text sizes one color may be wider than the row.
+    private func columns(minimum: CGFloat) -> [GridItem] {
+        [GridItem(dynamicTypeSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: minimum), spacing: 8)]
+    }
 
     var body: some View {
         let overrides = settings.paletteOverrides
@@ -323,13 +329,13 @@ struct PaletteEditor: View {
             .rxSegmentedPicker()
 
             if paletteGroup == .basic {
-                LazyVGrid(columns: Self.baseColumns, alignment: .leading, spacing: 6) {
+                LazyVGrid(columns: columns(minimum: baseWidth), alignment: .leading, spacing: 6) {
                     ForEach(paletteGroup.indices, id: \.self) { index in
                         paletteCell(index: index, override: overrides[index], isDark: isDark)
                     }
                 }
             } else {
-                LazyVGrid(columns: Self.extendedColumns, alignment: .leading, spacing: 6) {
+                LazyVGrid(columns: columns(minimum: extendedWidth), alignment: .leading, spacing: 6) {
                     ForEach(paletteGroup.indices, id: \.self) { index in
                         extendedPaletteCell(index: index, override: overrides[index], isDark: isDark)
                     }
@@ -340,7 +346,7 @@ struct PaletteEditor: View {
 
     private func paletteCell(index: Int, override: String?, isDark: Bool) -> some View {
         HStack(spacing: 6) {
-            Text("\(index)").monospacedDigit().foregroundStyle(.secondary).frame(width: 28, alignment: .trailing)
+            Text("\(index)").monospacedDigit().foregroundStyle(.secondary).frame(width: indexWidth, alignment: .trailing)
             ColorControl(
                 effective: settings.effectivePalette(index, dark: isDark),
                 value: override,
@@ -360,7 +366,7 @@ struct PaletteEditor: View {
     private func extendedPaletteCell(index: Int, override: String?, isDark: Bool) -> some View {
         let effective = settings.effectivePalette(index, dark: isDark)
         return HStack(spacing: 6) {
-            Text("\(index)").monospacedDigit().foregroundStyle(.secondary).frame(width: 28, alignment: .trailing)
+            Text("\(index)").monospacedDigit().foregroundStyle(.secondary).frame(width: indexWidth, alignment: .trailing)
             ColorSwatchButton(
                 effective: effective,
                 title: String(localized: "Color \(index)", bundle: .module),

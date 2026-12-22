@@ -427,7 +427,11 @@ private struct PairEditor: View {
         let parsed = PairValue.parse(value, scroll: scroll, fallback: fallback.count == 2 ? fallback : ["1", "3"])
         let parts = parsed.values
         HStack(spacing: 6) {
-            Text(labels[0]).font(.caption).foregroundStyle(.secondary)
+            // The labels come first: the fields can be narrower, words cannot.
+            Text(labels[0])
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .layoutPriority(1)
             CommitField(labels[0], text: parts[0], width: 54) {
                 set(PairValue.render($0, parsed.linked ? $0 : parts[1], linked: parsed.linked, scroll: scroll))
             }
@@ -445,6 +449,7 @@ private struct PairEditor: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 46, alignment: .trailing)
+                .layoutPriority(1)
             CommitField(labels[1], text: parts[1], width: 54) {
                 set(PairValue.render(parsed.linked ? $0 : parts[0], $0, linked: parsed.linked, scroll: scroll))
             }
@@ -498,6 +503,7 @@ private struct BytesEditor: View {
     let title: String
     let value: String
     let set: (String) -> Void
+    @ScaledMetric private var fieldWidth: CGFloat = 80
     /// Far below Int.max, so the conversion cannot trap.
     private static let maxMegabytes: Double = 1e12
 
@@ -513,7 +519,7 @@ private struct BytesEditor: View {
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.leading)
-                .frame(width: 80)
+                .frame(width: fieldWidth)
             Stepper(title, onIncrement: { set(megabytes: megabytes + 1) }, onDecrement: { set(megabytes: megabytes - 1) })
                 .labelsHidden()
             Text("MB", bundle: .module).foregroundStyle(.secondary)
@@ -530,6 +536,7 @@ struct SliderControl: View {
     let range: ClosedRange<Double>
     let step: Double
     let onChange: (Double) -> Void
+    @ScaledMetric private var valueWidth: CGFloat = 48
 
     var body: some View {
         #if os(macOS)
@@ -558,7 +565,7 @@ struct SliderControl: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                    .frame(width: 48, alignment: .trailing)
+                    .frame(width: valueWidth, alignment: .trailing)
             }
         #endif
     }

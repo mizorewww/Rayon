@@ -35,9 +35,9 @@ struct DiagnosticsSettings: View {
             ) {
                 Text("Diagnostics & Usage")
             } minimumValueLabel: {
-                Text("Off")
+                Text("Off").fixedSize()
             } maximumValueLabel: {
-                Text("Detailed")
+                Text("Detailed").fixedSize()
             }
             .labelsHidden()
             .accessibilityValue(level.title)

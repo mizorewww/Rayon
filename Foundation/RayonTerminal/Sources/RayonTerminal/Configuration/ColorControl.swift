@@ -17,6 +17,13 @@ struct ColorControl: View {
     let title: String
     let set: (String) -> Void
 
+    // Seven monospaced characters and the border, in the platform's text size.
+    #if os(macOS)
+        private static let hexWidth: CGFloat = 84
+    #else
+        private static let hexWidth: CGFloat = 92
+    #endif
+
     var body: some View {
         HStack(spacing: 8) {
             if !presets.isEmpty {
@@ -30,7 +37,7 @@ struct ColorControl: View {
                 .fixedSize()
                 .help(.init("A value that follows the cell under it", bundle: .module))
             }
-            CommitField("#RRGGBB", text: value ?? effective, width: 84, monospaced: true) { set($0) }
+            CommitField("#RRGGBB", text: value ?? effective, width: Self.hexWidth, monospaced: true) { set($0) }
             ColorSwatchButton(effective: effective, title: title, set: set)
         }
     }
@@ -46,6 +53,7 @@ struct ColorSwatchButton: View {
     var onReset: (() -> Void)? = nil
     let set: (String) -> Void
     @State private var showingPopover = false
+    @ScaledMetric(relativeTo: .callout) private var hexLabelWidth: CGFloat = 74
 
     var body: some View {
         Button {
@@ -61,7 +69,7 @@ struct ColorSwatchButton: View {
                         .font(.callout.monospaced())
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                        .frame(width: 74, alignment: .leading)
+                        .frame(width: hexLabelWidth, alignment: .leading)
                 }
             }
             .contentShape(Rectangle())
@@ -166,9 +174,12 @@ extension Color {
 struct CommitField: View {
     let prompt: String
     let text: String
+    /// In the default text size; in larger ones the field grows while its row
+    /// has room, then its text shrinks.
     var width: CGFloat? = nil
     var monospaced = false
     let commit: (String) -> Void
+    @ScaledMetric private var scale: CGFloat = 1.0
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -208,7 +219,8 @@ struct CommitField: View {
             .focused($focused)
             .font(monospaced ? .body.monospaced() : .body)
             .multilineTextAlignment(.leading)
-            .frame(width: width)
+            .minimumScaleFactor(width == nil ? 1 : 0.5)
+            .frame(minWidth: width, maxWidth: width.map { $0 * max(1, scale) })
             .onAppear { draft = text }
             .onChange(of: text) { _, new in if !focused { draft = new } }
             .onChange(of: focused) { _, now in if !now, draft != text { commit(draft) } }
