@@ -75,7 +75,7 @@
                         if showsLocal {
                             rowLabel(
                                 title: String(localized: "Local Terminal"),
-                                detail: ProcessInfo.processInfo.hostName,
+                                detail: ProcessInfo.processInfo.localHostName,
                                 systemImage: "laptopcomputer"
                             )
                             .tag(Choice.local)

@@ -208,7 +208,7 @@ public extension TerminalContext {
     /// What the status line names this terminal by: the SSH target, the
     /// command, or the UU Remote device.
     var endpointDescription: String {
-        if remoteType == .local { return String(localized: "Local Shell · \(ProcessInfo.processInfo.hostName)", bundle: .module) }
+        if remoteType == .local { return String(localized: "Local Shell · \(ProcessInfo.processInfo.localHostName)", bundle: .module) }
         if let command { return command.command }
         if machine.isUURemoteDevice { return "UU Remote · " + machine.name }
         return machine.getCommand(insertLeadingSSH: false)
