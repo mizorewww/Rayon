@@ -129,6 +129,8 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     /// What the server was found to know; the same after reconnecting.
     private var terminalType: String?
+    /// A shell ran in this terminal before.
+    private var hadShell = false
 
     /// The pause before the next attempt to reconnect.
     var pause: Task<Void, Never>?
@@ -350,7 +352,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             var outage = Outage()
             while case let .lost(lastAnswer) = ending, let lease = await connectAgain(outage) {
                 let opened = SuspendingClock.now
-                ending = await runShell(on: lease, isAgain: true)
+                ending = await runShell(on: lease)
                 // One that keeps dropping is still the same outage.
                 if SuspendingClock.now - opened > .seconds(30) { outage = Outage() }
                 if case .failed = ending { ending = .lost(lastAnswer: lastAnswer) }
@@ -364,7 +366,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     }
 
     /// Opens a shell on the connection and runs it to its end.
-    private func runShell(on lease: SSHLease, isAgain: Bool = false) async -> Ending {
+    private func runShell(on lease: SSHLease) async -> Ending {
         defer { lease.release() }
         guard !closed else { return .closed }
         let connection = lease.connection
@@ -374,7 +376,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
             RayonStore.shared.noteConnected(machine.id, banner: banner)
         }
 
-        let terminalType = if isAgain, let terminalType { terminalType } else { await prepareTerminalType(on: connection) }
+        let terminalType = if hadShell, let terminalType { terminalType } else { await prepareTerminalType(on: connection) }
         self.terminalType = terminalType
         let size = Self.usableSize(terminalSize)
         let shell: SSHShell
@@ -388,10 +390,11 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         ssh.shell = shell
         ssh.input = continuation
         move(to: .running)
-        if isAgain {
+        if hadShell {
             let now = Date().formatted(date: .omitted, time: .shortened)
             putInformation("\u{1B}[2m\(String(localized: "Reconnected at \(now). This is a new shell: what ran in the old one ended with it.", bundle: .module))\u{1B}[0m")
         }
+        hadShell = true
         let listening = Task { [weak self] in
             for await since in connection.silences { self?.silentSince = since }
         }
