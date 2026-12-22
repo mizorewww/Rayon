@@ -70,6 +70,8 @@ struct EditorSurface: View {
                 ) { [caret = document.caret] in
                     caret.value = $0
                 }
+                // The line numbers' background reaches past it.
+                .clipped()
                 .transition(.opacity)
             }
         }
