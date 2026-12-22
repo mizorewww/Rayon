@@ -83,41 +83,14 @@ extension StoredRecord {
     var secretAccount: String { "\(Self.tableName).\(id.uuidString)" }
 }
 
-/// What travels for a record: the row and its secrets. CloudKit keeps it in
-/// an encrypted field.
-public struct RecordPayload<Record: StoredRecord>: Codable {
+/// The row and its secrets, for `syncedContentData`.
+private struct RecordPayload<Record: StoredRecord>: Encodable {
     var record: Record
     var secrets: Record.Secrets
 
     init(_ record: Record) {
         self.record = record
         secrets = record.secrets
-    }
-
-    var resolved: Record {
-        var record = record
-        record.secrets = secrets
-        return record
-    }
-
-    private static var encoder: JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .millisecondsSince1970
-        return encoder
-    }
-
-    private static var decoder: JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .millisecondsSince1970
-        return decoder
-    }
-
-    func encoded() throws -> Data {
-        try Self.encoder.encode(self)
-    }
-
-    static func decode(_ data: Data) throws -> Record {
-        try decoder.decode(Self.self, from: data).resolved
     }
 }
 

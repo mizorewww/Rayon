@@ -198,11 +198,6 @@ public final class BatchSnippetExecContext: ObservableObject {
         }
     }
 
-    public func requestBuffer(for terminalId: UUID, machine: UUID) -> String {
-        let slice = requestBufferData(for: terminalId, machine: machine)
-        return slice.isEmpty ? "" : String(decoding: slice, as: UTF8.self)
-    }
-
     private nonisolated func appendToBuffer(_ text: String, for machine: RDMachine.ID) {
         appendBytes(text.utf8, normalizingNewlines: false, for: machine)
     }

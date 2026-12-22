@@ -332,67 +332,12 @@ public extension RayonStorage {
     }
 }
 
-/// Writes for `RayonStorage.insertMissing`, inside its transaction.
-final class RecordInserter {
-    private let storage: RayonStorage
-    let handle: Handle
-    /// The keychain items written, to remove if the transaction fails.
-    private(set) var secretAccounts: [String] = []
-
-    fileprivate init(storage: RayonStorage, handle: Handle) {
-        self.storage = storage
-        self.handle = handle
-    }
-
-    func insert<T: StoredRecord>(_ record: T, modified: Date) throws {
-        let existing: T? = try handle.getObject(fromTable: T.tableName, where: idColumn == record.id.uuidString)
-        guard existing == nil else { return }
-        var record = record
-        record.modified = modified.wholeMilliseconds
-        record.removed = false
-        if T.Secrets.self != NoSecrets.self, record.secrets != T.Secrets() {
-            secretAccounts.append(record.secretAccount)
-            try storage.secrets.setValue(record.secrets, for: record.secretAccount)
-            try storage.notePresence(true, of: record, handle: handle)
-        }
-        try handle.insert([record], intoTable: T.tableName)
-        try storage.enqueueUpload(T.self, id: record.id, modified: record.modified, handle: handle)
-    }
-}
-
 extension RayonStorage {
     /// Every kind of record, in the order a backup or a full upload writes
     /// them (folders before the servers in them).
     static let recordTypes: [any StoredRecord.Type] = [
         RDFolder.self, RDIdentity.self, RDMachine.self, RDSnippet.self, RDPortForward.self, RDTerminalSettings.self, RDAppSettings.self,
     ]
-
-    /// Adds records that are not here yet (a deleted one counts as here)
-    /// and queues them for iCloud, all in one transaction: when anything
-    /// fails, nothing is kept, the secrets written to the keychain included.
-    func insertMissing(_ write: (RecordInserter) throws -> Void) throws {
-        try requireOpen()
-        try writes.withLock { _ in try insertMissingLocked(write) }
-    }
-
-    private func insertMissingLocked(_ write: (RecordInserter) throws -> Void) throws {
-        var inserter: RecordInserter?
-        do {
-            try withoutActuallyEscaping(write) { write in
-                try db.run(transaction: { handle in
-                    let current = RecordInserter(storage: self, handle: handle)
-                    inserter = current
-                    try write(current)
-                })
-            }
-        } catch {
-            for account in inserter?.secretAccounts ?? [] {
-                try? secrets.remove(account)
-            }
-            throw error
-        }
-        NotificationCenter.default.post(name: Self.didQueueChanges, object: self)
-    }
 
     /// When a change made at `date` counts as made: after the version it
     /// changes, even when that one came from a device whose clock is ahead,

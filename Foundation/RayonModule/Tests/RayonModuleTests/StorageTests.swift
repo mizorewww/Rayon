@@ -200,13 +200,6 @@ final class StorageTests: XCTestCase {
         XCTAssertTrue(test.storage.pendingUploads().isEmpty)
     }
 
-    func testPayloadCarriesTheSecrets() throws {
-        var identity = RDIdentity(username: "root", password: "pw", lastRecentUsed: Self.when)
-        identity.modified = Date(timeIntervalSince1970: 1_700_000_000.123)
-        let data = try RecordPayload(identity).encoded()
-        XCTAssertEqual(try RecordPayload<RDIdentity>.decode(data), identity)
-    }
-
     // MARK: Validation
 
     func testProxyJumpCyclesAreFound() throws {

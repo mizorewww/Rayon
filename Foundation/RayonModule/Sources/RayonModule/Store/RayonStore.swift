@@ -221,10 +221,6 @@ public extension RayonStore {
         index.identities[id].map { identities[$0] }
     }
 
-    func identityUsername(for id: RDIdentity.ID) -> String? {
-        identityUsernames[id]
-    }
-
     func snippet(_ id: RDSnippet.ID) -> RDSnippet? {
         index.snippets[id].map { snippets[$0] }
     }
