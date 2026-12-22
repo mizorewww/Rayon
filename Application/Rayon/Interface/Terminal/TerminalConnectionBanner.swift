@@ -100,7 +100,9 @@ extension View {
     func checkingCard(of session: MonitorSession) -> some View {
         VStack(spacing: 0) {
             if case let .checking(since) = session.phase, session.hasFigures { CheckingCard(since: since) }
-            self
+            // The figures change with the card's leaving: without a group of
+            // their own they would fly to their places, apart from their labels.
+            geometryGroup()
         }
         .animation(.rxMove, value: session.isChecking)
     }

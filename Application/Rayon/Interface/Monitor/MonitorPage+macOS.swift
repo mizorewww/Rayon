@@ -43,6 +43,8 @@
             } content: {
                 MonitorStage(presented: presented, retry: { session.reconnect() })
             }
+            // Above what scrolls: it says that none of it is of now.
+            .checkingCard(of: presented)
             .background {
                 if isPageVisible {
                     MonitorPresentationSync(source: session, target: presented)
@@ -66,7 +68,6 @@
                 }
             }
             .animation(.easeOut(duration: 0.22), value: presented.hasFigures)
-            .checkingCard(of: presented)
         }
     }
 
