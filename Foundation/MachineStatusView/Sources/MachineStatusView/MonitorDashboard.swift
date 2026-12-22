@@ -40,6 +40,9 @@ public struct MonitorDashboard: View {
             MemoryCard(session: session).rxRise(4)
             DiskCard(session: session).rxRise(6)
         }
+        // Beside the other column it would be offered that one's height, and
+        // the large figures would shrink to share it.
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
     }
 
@@ -54,6 +57,7 @@ public struct MonitorDashboard: View {
             ProcessesCard(session: session).rxRise(5)
             GraphicsCard(session: session).rxRise(7)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
     }
 }
