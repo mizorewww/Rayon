@@ -164,6 +164,9 @@ enum Indicator {
                     alert.addAction(UIAlertAction(title: String(localized: "Allow Until Closed"), style: .default) { _ in
                         continuation.resume(returning: TerminalClipboardAnswer(allows: true, isRemembered: true))
                     })
+                    alert.addAction(UIAlertAction(title: String(localized: "Don't Allow Until Closed"), style: .default) { _ in
+                        continuation.resume(returning: TerminalClipboardAnswer(allows: false, isRemembered: true))
+                    })
                 }
                 alert.preferredAction = question.isPaste ? allow : refuse
                 ModalPresenter.present(alert)
