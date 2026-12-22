@@ -400,7 +400,7 @@ private struct FlagsEditor: View {
     }
 
     var body: some View {
-        HStack {
+        RXFlowLayout(spacing: 8) {
             ForEach(features) { feature in
                 Toggle(feature.label, isOn: Binding(get: { isOn(feature) }, set: { on in
                     var state = Dictionary(uniqueKeysWithValues: features.map { ($0.id, isOn($0)) })

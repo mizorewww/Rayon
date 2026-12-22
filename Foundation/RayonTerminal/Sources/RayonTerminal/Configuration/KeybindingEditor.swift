@@ -574,7 +574,7 @@ struct KeybindingBuilder: View {
                 .buttonStyle(.borderless)
             }
         }
-        HStack {
+        RXFlowLayout(spacing: 8) {
             ForEach(KeybindingNames.modifiers, id: \.id) { modifier in
                 Toggle(modifier.symbol + " " + modifier.name, isOn: Binding(get: { mods.contains(modifier.id) }, set: { on in
                     edit {
