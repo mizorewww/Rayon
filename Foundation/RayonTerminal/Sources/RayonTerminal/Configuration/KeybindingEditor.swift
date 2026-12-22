@@ -116,7 +116,10 @@ struct KeybindingList: View {
             let option = SettingCatalog.shared.setting("macos-option-as-alt").flatMap { setting in
                 query.matches(SettingsLayout.searchBlobByKey[setting.key] ?? "", steps: []) ? setting : nil
             }
-            if option != nil || !groups.isEmpty || draft != nil {
+            // Without a row of its own, its header would take the style of
+            // the group below.
+            let hasOwnRows = option != nil || draft != nil
+            if hasOwnRows {
                 presenting(Section {
                     if let option { SettingRow(setting: option) }
                     draftRow
@@ -131,6 +134,7 @@ struct KeybindingList: View {
                 })
             }
         #else
+            let hasOwnRows = true
             let hidden = settings.parsedShortcuts.filter { !$0.applies }.count
             presenting(Section {
                 HStack {
@@ -148,8 +152,13 @@ struct KeybindingList: View {
             })
         #endif
         ForEach(groups, id: \.title) { group in
-            Section(group.title) {
+            let section = Section(group.title) {
                 ForEach(group.rows) { row($0) }
+            }
+            if !hasOwnRows, group.title == groups.first?.title {
+                presenting(section)
+            } else {
+                section
             }
         }
     }
