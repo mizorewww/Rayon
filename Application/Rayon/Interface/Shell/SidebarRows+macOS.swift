@@ -31,6 +31,7 @@
         }
 
         private var title: String { host.owner.title }
+        private var shownTitle: String { host.owner.isHidden(by: redaction) ? String(localized: "the server") : title }
 
         private var systemImage: String {
             switch host.owner {
@@ -44,7 +45,7 @@
         var body: some View {
             HStack(spacing: RX.Space.s2) {
                 Label {
-                    RedactableText(title, redacted: host.owner != .local && redaction == .all)
+                    RedactableText(title, redacted: host.owner.isHidden(by: redaction))
                         .lineLimit(1)
                         .truncationMode(.middle)
                 } icon: {
@@ -61,8 +62,8 @@
                     .buttonStyle(.borderless)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .help("Open on \(title)")
-                    .accessibilityLabel("Open on \(title)")
+                    .help("Open on \(shownTitle)")
+                    .accessibilityLabel("Open on \(shownTitle)")
                 } else if let trouble {
                     Text(trouble)
                         .foregroundStyle(.orange)
@@ -120,7 +121,7 @@
                 return EditorCenter.shared.workspaces.first { $0.id == id }?.hasUnsavedChanges ?? false
             }
             Indicator.confirm(
-                message: "Close everything open on \(title)?",
+                message: "Close everything open on \(shownTitle)?",
                 informative: unsaved ? "Unsaved changes in the editor will be lost." : nil,
                 confirmTitle: unsaved ? "Discard Changes and Close" : "Close All",
                 destructive: true,

@@ -21,7 +21,18 @@ extension TerminalContext {
         if let customTitle { return customTitle }
         if !navigationSubtitle.isEmpty { return navigationSubtitle }
         if let number { return String(localized: "Terminal \(number)") }
-        return remoteType == .machine ? String(localized: "Terminal") : displayName
+        return remoteType == .local ? displayName : String(localized: "Terminal")
+    }
+
+    /// Its host's name as far as `redaction` lets it be shown: that of a
+    /// Quick Connect is an address.
+    func hostName(shownBy redaction: RDMachine.RedactedLevel) -> String? {
+        let isHidden = switch remoteType {
+        case .local: false
+        case .machine: redaction == .all
+        case .command: redaction != .none
+        }
+        return isHidden ? nil : displayName
     }
 }
 

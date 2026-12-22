@@ -61,7 +61,7 @@
                                 rowLabel(
                                     title: tab.displayName,
                                     detail: tab.navigationSubtitle,
-                                    redactTitle: tab.remoteType == .machine && redaction == .all,
+                                    redactTitle: tab.hostName(shownBy: redaction) == nil,
                                     systemImage: tab.closed ? "bolt.slash" : "terminal"
                                 )
                                 .tag(Choice.tab(tab.id))

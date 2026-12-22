@@ -22,6 +22,7 @@
         @Environment(\.colorScheme) private var colorScheme
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
         @AppSetting(AppSettings.inactivePaneOpacity) private var inactiveOpacity
+        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         struct Split {
             let orientation: TerminalManager.SplitOrientation
@@ -120,7 +121,8 @@
         /// Its title, with the server first when the split shows several.
         private func title(namingServer: Bool) -> String {
             let title = context.numberedTitle
-            return namingServer && title != context.displayName ? "\(context.displayName) · \(title)" : title
+            guard namingServer, let host = context.hostName(shownBy: redaction), host != title else { return title }
+            return "\(host) · \(title)"
         }
 
         private func show() {

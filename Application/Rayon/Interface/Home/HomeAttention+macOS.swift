@@ -39,8 +39,7 @@
             let attention: TerminalAttention
             /// The title of the terminal that rang.
             let title: String
-            let host: String
-            let isLocal: Bool
+            let owner: SessionOwner
         }
 
         @Published private(set) var items: [Item] = []
@@ -61,17 +60,10 @@
             var found: [Item] = []
             for terminal in terminals {
                 guard let attention = terminal.attention else { continue }
-                let host = terminal.owner.title
                 // One connection carries all of a host's terminals: it drops
                 // for all of them.
-                if attention.isOfHost, found.contains(where: { $0.attention == attention && $0.host == host }) { continue }
-                found.append(Item(
-                    id: terminal.id,
-                    attention: attention,
-                    title: terminal.numberedTitle,
-                    host: host,
-                    isLocal: terminal.remoteType == .local
-                ))
+                if attention.isOfHost, found.contains(where: { $0.attention == attention && $0.owner == terminal.owner }) { continue }
+                found.append(Item(id: terminal.id, attention: attention, title: terminal.numberedTitle, owner: terminal.owner))
             }
             if items != found { items = found }
         }
@@ -138,7 +130,7 @@
         }
 
         private var host: some View {
-            RedactableText(item.host, redacted: !item.isLocal && redaction == .all)
+            RedactableText(item.owner.title, redacted: item.owner.isHidden(by: redaction))
         }
     }
 #endif

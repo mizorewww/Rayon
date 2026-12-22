@@ -92,7 +92,7 @@
         /// ever asks macOS for the permission.
         private func notify(_ context: TerminalContext, _ event: TerminalEvent, message: String?) {
             let content = UNMutableNotificationContent()
-            content.title = AppSettings.serverRedaction.value == .all ? "Rayon" : context.displayName
+            content.title = context.hostName(shownBy: AppSettings.serverRedaction.value) ?? "Rayon"
             let title = context.tabTitle(number: nil)
             content.body = switch event {
             case .bell: String(localized: "“\(title)” rang its bell.")

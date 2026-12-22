@@ -14,6 +14,7 @@ import SwiftUI
 
 struct TerminalConnectionBanner: View {
     @ObservedObject var target: TerminalContext
+    @AppSetting(AppSettings.serverRedaction) private var redaction
 
     var body: some View {
         content
@@ -102,11 +103,13 @@ struct TerminalConnectionBanner: View {
             : "Trying again in \(seconds) s. Attempt \(retry.attempt), stops after \(limit.title)."
     }
 
+    private var host: String { target.hostName(shownBy: redaction) ?? String(localized: "the server") }
+
     private func title(of ending: TerminalContext.Ending) -> LocalizedStringKey {
         switch ending {
         case .closed: "The session ended"
-        case .failed: "Could not connect to \(target.displayName)"
-        case .lost: "Disconnected from \(target.displayName)"
+        case .failed: "Could not connect to \(host)"
+        case .lost: "Disconnected from \(host)"
         }
     }
 

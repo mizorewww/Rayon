@@ -61,7 +61,7 @@
                     guard let (title, tool) = route.session, matches(title, host.owner.title) else { return nil }
                     return LauncherItem(
                         id: "\(route)", group: "Open Now", title: title,
-                        detail: host.owner.title, isDetailRedacted: redaction == .all && host.owner != .local,
+                        detail: host.owner.title, isDetailRedacted: host.owner.isHidden(by: redaction),
                         systemImage: tool.systemImage
                     ) {
                         router.route = route

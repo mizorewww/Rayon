@@ -69,6 +69,16 @@
             case .local: String(localized: "This Mac")
             }
         }
+
+        /// Whether `redaction` hides that name: a Quick Connect's is an
+        /// address.
+        func isHidden(by redaction: RDMachine.RedactedLevel) -> Bool {
+            switch self {
+            case .server: redaction == .all
+            case .command: redaction != .none
+            case .local: false
+            }
+        }
     }
 
     extension Route {
