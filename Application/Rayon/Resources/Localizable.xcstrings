@@ -3947,7 +3947,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按一下通知即可前往該終端機。"
+            "value" : "按一下通知即可前往該終端。"
           }
         }
       }
@@ -24843,7 +24843,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端機提醒"
+            "value" : "終端提醒"
           }
         }
       }
@@ -25013,7 +25013,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端機標籤頁"
+            "value" : "終端標籤頁"
           }
         }
       }
@@ -25047,7 +25047,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端機"
+            "value" : "終端"
           }
         }
       }
@@ -25523,7 +25523,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待你處理的終端機數量。"
+            "value" : "等待你處理的終端數量。"
           }
         }
       }
@@ -28155,7 +28155,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當你沒在看的終端機響鈴或會話結束時。側邊欄一律會標示它。"
+            "value" : "當你沒在看的終端響鈴或會話結束時。側邊欄一律會標示它。"
           }
         }
       }
@@ -28189,7 +28189,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "側邊欄隱藏時，標籤頁一律顯示在終端機上方。"
+            "value" : "側邊欄隱藏時，標籤頁一律顯示在終端上方。"
           }
         }
       }
