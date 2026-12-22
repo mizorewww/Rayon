@@ -189,7 +189,7 @@
                         Image(systemName: tool.systemImage)
                             .frame(width: 22, height: 22)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(HoverIconButtonStyle())
                     .help(tool.title)
                     .accessibilityLabel(tool.title)
                 }
