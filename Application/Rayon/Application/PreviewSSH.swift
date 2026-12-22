@@ -6,6 +6,7 @@
 //  SSH", a server that signs in with that password, and
 //  `RAYON_PREVIEW_SSH_HOSTKEY=<type> <base64>` trusts its host key, so QA
 //  reaches a local test sshd without typing into the app.
+//  `RAYON_PREVIEW_SSH_NAME` calls it something else.
 //
 
 #if DEBUG
@@ -29,7 +30,7 @@
             let port = String(value[value.index(after: portColon)...])
             let identity = RDIdentity(id: identityID, username: String(value[..<colon]), password: String(value[value.index(after: colon) ..< at]))
             _ = RayonStore.shared.save(identity)
-            _ = RayonStore.shared.save(RDMachine(id: machineID, remoteAddress: host, remotePort: port, name: "Preview SSH", associatedIdentity: identityID))
+            _ = RayonStore.shared.save(RDMachine(id: machineID, remoteAddress: host, remotePort: port, name: environment["RAYON_PREVIEW_SSH_NAME"] ?? "Preview SSH", associatedIdentity: identityID))
             if let parts = environment["RAYON_PREVIEW_SSH_HOSTKEY"]?.split(separator: " "), parts.count == 2,
                let key = Data(base64Encoded: String(parts[1])), let portNumber = Int(port)
             {

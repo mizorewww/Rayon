@@ -13,9 +13,25 @@
     import RayonTerminal
     import SwiftUI
 
+    @MainActor private var previewFrame: NSRect?
+    @MainActor private var placedWindows: Set<Int> = []
+
+    @MainActor private func placePreviewWindow(_ window: NSWindow) {
+        guard let previewFrame, window.windowNumber > 0, !placedWindows.contains(window.windowNumber) else { return }
+        if MainWindow.ordinaryWindows.contains(window) {
+            window.setFrame(previewFrame, display: true)
+        } else if SettingsWindow.contains(window) {
+            window.setFrameTopLeftPoint(NSPoint(x: previewFrame.minX, y: previewFrame.maxY))
+        } else {
+            return
+        }
+        placedWindows.insert(window.windowNumber)
+    }
+
     extension AppDelegate {
         func runPreviewHooks() {
             PreviewSSH.seed()
+            PreviewSample.seed()
             if ProcessInfo.processInfo.environment["RAYON_PREVIEW_TERMINAL"] != nil,
                let command = SSHCommandReader(command: "ssh demo@203.0.113.10")
             {
@@ -54,8 +70,20 @@
                 MenubarTool.shared.showPreview()
             }
             Bench.runIfRequested()
+            // "x,y,width,height" in screen points from the top left, for the
+            // main window; Settings opens at the same corner.
+            if let frame = ProcessInfo.processInfo.environment["RAYON_PREVIEW_FRAME"]?.split(separator: ",").compactMap({ Double($0) }), frame.count == 4 {
+                previewFrame = NSRect(x: frame[0], y: (NSScreen.screens.first?.frame.maxY ?? 0) - frame[1] - frame[3], width: frame[2], height: frame[3])
+                NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated { NSApp.windows.forEach(placePreviewWindow) }
+                }
+                NSApp.windows.forEach(placePreviewWindow)
+            }
             if let page = ProcessInfo.processInfo.environment["RAYON_PREVIEW_ROUTE"] {
-                let routes: [String: Route] = ["servers": .servers, "desktops": .desktops, "home": .home, "dashboard": .dashboard]
+                let routes: [String: Route] = [
+                    "servers": .servers, "desktops": .desktops, "home": .home, "dashboard": .dashboard,
+                    "identities": .identities, "snippets": .snippets, "forwards": .portForward,
+                ]
                 if let route = routes[page] { AppRouter.shared.route = route }
             }
             if let path = ProcessInfo.processInfo.environment["RAYON_PREVIEW_UU_SESSION"] {
