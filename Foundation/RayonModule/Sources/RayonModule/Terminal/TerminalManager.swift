@@ -68,6 +68,10 @@ public final class TerminalManager: ObservableObject {
     /// Tells of an event, with the program's own words when it sent some.
     public var onEvent: ((TerminalContext, TerminalEvent, _ message: String?) -> Void)?
 
+    /// Tells that a terminal has nothing unseen any more: it was looked at,
+    /// marked as read or muted.
+    public var onSeen: ((TerminalContext) -> Void)?
+
     /// Opens a link the person clicked, or asks first.
     public var onLink: ((TerminalContext, _ address: String) -> Void)?
 

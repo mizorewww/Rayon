@@ -29,6 +29,7 @@
         func start() {
             UNUserNotificationCenter.current().delegate = self
             TerminalManager.shared.onEvent = { [weak self] in self?.tell(of: $1, in: $0, message: $2) }
+            TerminalManager.shared.onSeen = { [weak self] in self?.forget([$0.id]) }
             // Anything that can bring a waiting terminal into sight, or end it.
             Publishers.Merge3(
                 AppRouter.shared.$route.map { _ in () },
@@ -49,8 +50,11 @@
         private func settle() {
             let told = waiting.union(notified)
             guard !told.isEmpty else { return }
-            let seen = told.subtracting(TerminalManager.shared.sessionContexts.map(\.id)).union(told.intersection(inSight))
-            guard !seen.isEmpty else { return }
+            forget(told.subtracting(TerminalManager.shared.sessionContexts.map(\.id)).union(told.intersection(inSight)))
+        }
+
+        private func forget(_ seen: Set<TerminalContext.ID>) {
+            guard !seen.isDisjoint(with: waiting.union(notified)) else { return }
             waiting.subtract(seen)
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: notified.intersection(seen).map(\.uuidString))
             notified.subtract(seen)

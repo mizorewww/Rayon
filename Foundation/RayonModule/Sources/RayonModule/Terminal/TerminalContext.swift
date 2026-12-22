@@ -128,7 +128,9 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     var pause: Task<Void, Never>?
 
     /// What happened last while no page showed this terminal.
-    @Published public private(set) var unseen: TerminalEvent?
+    @Published public private(set) var unseen: TerminalEvent? {
+        didSet { if unseen == nil, oldValue != nil { TerminalManager.shared.onSeen?(self) } }
+    }
     public private(set) var isShown = false
     /// A muted terminal marks nothing and alerts nobody.
     @Published public var isMuted = false {
