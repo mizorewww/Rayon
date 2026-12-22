@@ -69,9 +69,12 @@
                         .foregroundStyle(.orange)
                         .lineLimit(1)
                         .fixedSize()
+                        // Above what the rows end with.
+                        .padding(.trailing, RX.Space.s3)
                 } else if isCollapsed {
                     Text(host.routes.count, format: .number)
                         .monospacedDigit()
+                        .padding(.trailing, RX.Space.s3)
                 }
             }
             .contentShape(Rectangle())
