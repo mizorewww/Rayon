@@ -74,7 +74,6 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     public var closed: Bool { !continueDecision }
 
     @Published public var interfaceToken: UUID = .init()
-    @Published public var interfaceDisabled: Bool = false
 
     public nonisolated static let defaultTerminalSize = CGSize(width: 80, height: 40)
 
@@ -124,11 +123,8 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         wake?.yield()
     }
 
-    public var continueDecision: Bool = true {
-        didSet {
-            wake?.yield()
-            interfaceDisabled = !continueDecision
-        }
+    @Published public var continueDecision: Bool = true {
+        didSet { wake?.yield() }
     }
 
     // MARK: SHELL CONTEXT -
