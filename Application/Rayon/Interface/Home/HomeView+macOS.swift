@@ -149,6 +149,7 @@
             // After the update that shows the page: until then nothing in it
             // can have the keyboard.
             .task(id: isPageVisible) { focused = isPageVisible }
+            .onReceive(AppRouter.shared.quickConnectFocus) { if isPageVisible { focused = true } }
         }
 
         private func field(canConnect: Bool) -> some View {
