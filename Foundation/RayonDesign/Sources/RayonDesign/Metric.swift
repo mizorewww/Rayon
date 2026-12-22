@@ -204,7 +204,9 @@ public enum RXFormat {
     public static func relative(_ date: Date, unitsStyle: Date.RelativeFormatStyle.UnitsStyle = .wide) -> String {
         if date.timeIntervalSince1970 < 86400 * 365 { return String(localized: "Never", bundle: .module) }
         if abs(date.timeIntervalSinceNow) < 60 { return String(localized: "Now", bundle: .module) }
-        return date.formatted(.relative(presentation: .named, unitsStyle: unitsStyle))
+        var style = Date.RelativeFormatStyle(presentation: .named, unitsStyle: unitsStyle)
+        style.capitalizationContext = .beginningOfSentence
+        return date.formatted(style)
     }
 }
 
