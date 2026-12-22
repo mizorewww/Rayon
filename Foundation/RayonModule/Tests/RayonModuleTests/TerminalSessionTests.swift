@@ -108,6 +108,28 @@ struct TerminalSessionTests {
         #expect(context.unseen == .bell)
     }
 
+    #if os(macOS)
+        /// What the shell leaves behind keeps the pseudo-terminal open, so
+        /// that only the exit itself can end the session.
+        @Test @MainActor
+        func aLocalTerminalEndsWithItsShell() async throws {
+            let shell = FileManager.default.temporaryDirectory.appending(path: "rayon-shell-\(UUID().uuidString)")
+            try Data("#!/bin/sh\ntrap '' HUP\nsleep 15 &\n".utf8).write(to: shell)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: shell.path)
+            setenv("SHELL", shell.path, 1)
+            defer {
+                unsetenv("SHELL")
+                try? FileManager.default.removeItem(at: shell)
+            }
+            let context = TerminalContext(localShell: true)
+            let deadline = ContinuousClock.now + .seconds(10)
+            while !context.closed, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(context.phase == .ended(.closed))
+        }
+    #endif
+
     /// Nobody looks away from a command that is over in a moment.
     @Test @MainActor
     func onlyALongCommandIsWorthTelling() {

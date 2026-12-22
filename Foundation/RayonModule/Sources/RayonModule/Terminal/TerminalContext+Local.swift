@@ -62,7 +62,7 @@
             // The shell's exit ends the tab even while a process it left
             // behind keeps the pseudo-terminal open.
             let exit = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .global(qos: .utility))
-            exit.setEventHandler { ended.finish() }
+            exit.setEventHandler { @Sendable in ended.finish() }
             exit.resume()
 
             // Typing, a resize and closing the tab each wake the loop, and
