@@ -80,6 +80,14 @@ struct RayonCommands: Commands {
             Button("Larger Text") { terminal?.adjustFontSize?(1) }
                 .keyboardShortcut("+", modifiers: .command)
                 .disabled(terminal?.adjustFontSize == nil || fontSize >= 30)
+            #if os(macOS)
+                Button("Actual Size", action: run(terminal?.resetFontSize))
+                    .keyboardShortcut("0", modifiers: .command)
+                    .disabled(terminal == nil || fontSize == AppSettings.terminalFontSize.defaultValue)
+                Divider()
+                Button("Rename…", action: run(terminal?.rename))
+                    .disabled(terminal?.rename == nil)
+            #endif
             Divider()
             #if os(macOS)
                 SessionCommands()

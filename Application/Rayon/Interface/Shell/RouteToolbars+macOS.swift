@@ -17,68 +17,60 @@
         let deckStore: ShellDeckStore
         @ObservedObject private var terminals = TerminalManager.shared
         @ObservedObject private var transfers = FileTransferManager.shared
+        @ObservedObject private var editors = EditorCenter.shared
+        @ObservedObject private var monitors = MonitorCenter.shared
+        @ObservedObject private var desktops = RemoteDesktopManager.shared
 
         var body: some View {
+            if route.isSession {
+                HStack(spacing: RX.Space.s3) {
+                    session
+                }
+                // As wide as there is room for, so a program that keeps
+                // changing its title does not move the toolbar.
+                .frame(width: deckStore.titleWidth, alignment: .leading)
+                .padding(.leading, RX.Space.s1)
+            } else {
+                library
+            }
+        }
+
+        @ViewBuilder private var library: some View {
             switch route {
             case .servers:
                 ServersLeadingToolbar()
             case .snippets:
                 SnippetsLeadingToolbar(model: deckStore.snippets)
+            default:
+                Color.clear.frame(width: 1, height: 1)
+            }
+        }
+
+        @ViewBuilder private var session: some View {
+            switch route {
             case let .terminal(id):
                 if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
-                    TerminalLeadingToolbar(context: context, model: deckStore.terminal)
+                    TerminalTitle(context: context)
                 }
             case let .transfer(id):
                 if let context = transfers.transfers.first(where: { $0.id == id }) {
                     FileTransferLeadingToolbar(context: context, browser: deckStore.fileBrowser(for: context))
+                    FilesTitle(context: context)
+                }
+            case let .editor(id):
+                if let workspace = editors.workspaces.first(where: { $0.id == id }) {
+                    EditorTitle(workspace: workspace)
+                }
+            case let .monitor(id):
+                if let machine = monitors.session(withID: id)?.machine {
+                    SessionTitle(title: String(localized: ServerTool.monitor.title), machine: machine)
+                }
+            case let .desktop(id):
+                if let machine = desktops.session(withID: id)?.machine {
+                    SessionTitle(title: String(localized: ServerTool.desktop.title), machine: machine)
                 }
             default:
-                Color.clear.frame(width: 1, height: 1)
-            }
-        }
-    }
-
-    struct PrincipalToolbarObserver: View {
-        let deckStore: ShellDeckStore
-
-        var body: some View {
-            ShellPrincipalToolbar(route: deckStore.activeToolbarRoute)
-        }
-    }
-
-    private struct ShellPrincipalToolbar: View {
-        let route: Route
-        @ObservedObject private var terminals = TerminalManager.shared
-        @ObservedObject private var transfers = FileTransferManager.shared
-        @ObservedObject private var editors = EditorCenter.shared
-        @ObservedObject private var monitors = MonitorCenter.shared
-        @ObservedObject private var desktops = RemoteDesktopManager.shared
-
-        private var toolSwitch: ServerToolSwitch? {
-            switch route {
-            case let .terminal(id):
-                guard let context = terminals.sessionContexts.first(where: { $0.id == id }),
-                      context.remoteType == .machine
-                else { return nil }
-                return ServerToolSwitch(machine: context.machine.id, current: .terminal)
-            case let .transfer(id):
-                return transfers.transfers.first { $0.id == id }.map { ServerToolSwitch(machine: $0.machine.id, current: .files) }
-            case let .editor(id):
-                return editors.workspaces.first { $0.id == id }.map { ServerToolSwitch(machine: $0.context.machine.id, current: .editor) }
-            case let .monitor(id):
-                return monitors.sessions.first { $0.id == id }.map { ServerToolSwitch(machine: $0.machine.id, current: .monitor) }
-            case let .desktop(id):
-                return desktops.sessions.first { $0.id == id }.map { ServerToolSwitch(machine: $0.machine.id, current: .desktop) }
-            default:
-                return nil
-            }
-        }
-
-        var body: some View {
-            if let toolSwitch {
-                ServerToolSwitcher(machine: toolSwitch.machine, current: toolSwitch.current)
-            } else {
-                Color.clear.frame(width: 1, height: 1)
+                EmptyView()
             }
         }
     }
@@ -108,7 +100,7 @@
                 RemoteDesktopsTrailingToolbar(model: deckStore.desktops)
             case let .terminal(id):
                 if let context = terminals.sessionContexts.first(where: { $0.id == id }) {
-                    TerminalTrailingToolbar(context: context)
+                    TerminalTrailingToolbar(context: context, model: deckStore.terminal, showsLoad: deckStore.detailWidth > 760)
                 }
             case let .transfer(id):
                 if let context = transfers.transfers.first(where: { $0.id == id }) {

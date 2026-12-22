@@ -281,7 +281,7 @@
                 if let route = self.scheduledRoute {
                     self.scheduledRoute = nil
                     self.applyRoute(route)
-                    self.syncToolbarState(route: route)
+                    self.syncToolbarState()
                 }
             }
         }
@@ -305,8 +305,8 @@
             switch role {
             case .leading:
                 switch route {
-                case .servers, .snippets, .terminal, .transfer: true
-                default: false
+                case .servers, .snippets: true
+                default: route.isSession
                 }
             case .trailing:
                 switch route {
@@ -396,7 +396,7 @@
             onNextRunLoopTurn { [weak self] in
                 guard let self else { return }
                 self.isToolbarSyncScheduled = false
-                self.syncToolbarState(route: nil)
+                self.syncToolbarState()
             }
         }
 
@@ -466,11 +466,8 @@
             }
         }
 
-        private func syncToolbarState(route: Route?) {
+        private func syncToolbarState() {
             deckStore.setToolbarSize(currentSize, for: role)
-            if let route, deckStore.activeToolbarRoute != route {
-                deckStore.activeToolbarRoute = route
-            }
             invalidateEnclosingToolbarLayout(performLayoutNow: true)
             schedulePostFrameToolbarInvalidation()
         }

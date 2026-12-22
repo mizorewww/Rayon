@@ -367,6 +367,7 @@ struct TerminalSnippetPanel: View {
 
 // MARK: - Status Bar
 
+#if os(iOS)
 struct TerminalStatusBar: View {
     @ObservedObject var context: TerminalContext
     @ObservedObject private var monitors = MonitorCenter.shared
@@ -383,13 +384,8 @@ struct TerminalStatusBar: View {
                 LiveFigures(session: session)
             }
         }
-        #if os(macOS)
-        .font(.subheadline.monospacedDigit())
-        .frame(height: 32)
-        #else
         .font(.caption2.monospacedDigit())
         .frame(height: 28)
-        #endif
         .foregroundStyle(.rxInkSecondary)
         .padding(.horizontal, RX.Space.s1)
     }
@@ -406,3 +402,4 @@ struct TerminalStatusBar: View {
         }
     }
 }
+#endif

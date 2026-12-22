@@ -125,7 +125,6 @@
         @ObservedObject var workspace: EditorWorkspace
         @ObservedObject var context: FileTransferContext
         @Bindable var model: EditorPageModel
-        @AppSetting(AppSettings.serverRedaction) private var redaction
         @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines
         @State private var draggedDocumentID: EditorDocument.ID?
 
@@ -139,8 +138,6 @@
 
         var body: some View {
             PageCanvas(scrolls: false) {
-                PageTitle(redaction == .all ? "Editor" : "\(context.machine.name)", subtitle: "\(subtitle)")
-            } content: {
                 Group {
                     if workspace.documents.isEmpty {
                         VStack(spacing: RX.Space.s4) {
@@ -164,10 +161,6 @@
                 }
                 .animation(.easeOut(duration: 0.18), value: workspace.documents.isEmpty)
             }
-        }
-
-        private var subtitle: String {
-            redaction == .none ? context.machine.getCommand(insertLeadingSSH: false) : ""
         }
 
         // MARK: Editor

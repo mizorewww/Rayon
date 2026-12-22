@@ -27,6 +27,8 @@ struct TerminalCommandActions {
     var newTab: (() -> Void)?
     var closeTab: (() -> Void)?
     var adjustFontSize: ((Int) -> Void)?
+    var resetFontSize: (() -> Void)?
+    var rename: (() -> Void)?
 }
 
 /// The editor in front.

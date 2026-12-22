@@ -58,15 +58,12 @@
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { deckStore.detailWidth = $0 }
 
             if #available(macOS 26.0, *) {
                 base.toolbar {
                     ToolbarItem(id: "leading", placement: .navigation) {
                         KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
-                    }
-                    .sharedBackgroundVisibility(.hidden)
-                    ToolbarItem(id: "principal", placement: .principal) {
-                        PrincipalToolbarObserver(deckStore: deckStore)
                     }
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarItem(id: "trailing", placement: .primaryAction) {
@@ -78,9 +75,6 @@
                 base.toolbar {
                     ToolbarItem(id: "leading", placement: .navigation) {
                         KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
-                    }
-                    ToolbarItem(id: "principal", placement: .principal) {
-                        PrincipalToolbarObserver(deckStore: deckStore)
                     }
                     ToolbarItem(id: "trailing", placement: .primaryAction) {
                         KeepAliveToolbarSlot(role: .trailing, deckStore: deckStore)

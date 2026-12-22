@@ -2,8 +2,8 @@
 //  ServerActions+macOS.swift
 //  Rayon
 //
-//  Opening a server's editor and its tools on the Mac, the figures its open
-//  monitor shows, and the tool switcher of its session pages.
+//  Opening a server's editor and its tools on the Mac, and the figures its
+//  open monitor shows.
 //
 
 #if os(macOS)
@@ -89,95 +89,6 @@
             @ViewBuilder let content: (ServerLiveState) -> Content
             var body: some View { content(ServerLiveState.of(session)) }
         }
-    }
-
-    /// Terminal · Files · Editor · Monitor (· Desktop when the server has a remote
-    /// desktop) for one server, centred in a session page's toolbar, so moving
-    /// between its views is one click from any of them.
-    struct ServerToolSwitcher: View {
-        let machine: RDMachine.ID
-        let current: ServerTool
-
-        @ViewBuilder var body: some View {
-            if let summary = ActiveSessionDirectory.machineSummary(for: machine) {
-                let tools = ServerTool.available(for: summary)
-                ServerToolSegmentedControl(
-                    tools: tools,
-                    current: current,
-                    helpProvider: { String(localized: $0.help(for: summary)) },
-                    onSelect: { $0.show(machine) }
-                )
-                .fixedSize()
-                .help("Switch between this server's terminal, files, editor and monitor")
-            }
-        }
-    }
-
-    /// Uses `NSSegmentedControl` with `.fit` distribution so short labels (`Files`,
-    /// `Editor`) take their natural width instead of `.fillEqually`'s 385 pt span.
-    private struct ServerToolSegmentedControl: NSViewRepresentable {
-        let tools: [ServerTool]
-        let current: ServerTool
-        let helpProvider: (ServerTool) -> String
-        let onSelect: (ServerTool) -> Void
-
-        final class Coordinator: NSObject {
-            var tools: [ServerTool] = []
-            var onSelect: ((ServerTool) -> Void)?
-
-            @MainActor
-            @objc func selectionChanged(_ sender: NSSegmentedControl) {
-                let index = sender.selectedSegment
-                guard tools.indices.contains(index) else { return }
-                onSelect?(tools[index])
-            }
-        }
-
-        func makeCoordinator() -> Coordinator { Coordinator() }
-
-        func makeNSView(context: Context) -> NSSegmentedControl {
-            let control = NSSegmentedControl()
-            control.trackingMode = .selectOne
-            control.segmentStyle = .automatic
-            control.segmentDistribution = .fit
-            control.font = .systemFont(ofSize: 12, weight: .medium)
-            control.target = context.coordinator
-            control.action = #selector(Coordinator.selectionChanged(_:))
-            control.setContentHuggingPriority(.required, for: .horizontal)
-            control.setContentCompressionResistancePriority(.required, for: .horizontal)
-            apply(to: control, coordinator: context.coordinator)
-            return control
-        }
-
-        func updateNSView(_ nsView: NSSegmentedControl, context: Context) {
-            apply(to: nsView, coordinator: context.coordinator)
-        }
-
-        func sizeThatFits(_: ProposedViewSize, nsView: NSSegmentedControl, context _: Context) -> CGSize? {
-            nsView.fittingSize
-        }
-
-        private func apply(to control: NSSegmentedControl, coordinator: Coordinator) {
-            coordinator.tools = tools
-            coordinator.onSelect = onSelect
-            if control.segmentCount != tools.count {
-                control.segmentCount = tools.count
-            }
-            for (index, tool) in tools.enumerated() {
-                control.setLabel(String(localized: tool.title), forSegment: index)
-                control.setWidth(0, forSegment: index)
-                control.setToolTip(helpProvider(tool), forSegment: index)
-            }
-            if let selectedIndex = tools.firstIndex(of: current) {
-                control.selectedSegment = selectedIndex
-            }
-        }
-    }
-
-    /// The server and tool a session page shows, for the switcher in its toolbar.
-    struct ServerToolSwitch: Equatable {
-        let machine: RDMachine.ID
-        let current: ServerTool
     }
 
 #endif

@@ -102,7 +102,6 @@
         @ObservedObject var context: FileTransferContext
         @ObservedObject var browser: FileBrowser
         @Environment(\.isPageVisible) private var isPageVisible
-        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         @State private var dropTargeted = false
         @State private var pointerHistory = FolderHistoryPointer()
@@ -112,7 +111,6 @@
         var body: some View {
             PageCanvas(scrolls: false) {
                 VStack(alignment: .leading, spacing: RX.Space.s2) {
-                    PageTitle(redaction == .all ? "File Transfer" : "\(context.machine.name)", subtitle: "\(subtitle)")
                     HStack(spacing: RX.Space.s2) {
                         Button { browser.goUp() } label: {
                             Image(systemName: "arrow.up")
@@ -240,10 +238,6 @@
                     if let text = note.userInfo?["filter"] as? String { browser.filter = text }
                 }
             #endif
-        }
-
-        var subtitle: String {
-            redaction == .none ? context.machine.getCommand(insertLeadingSSH: false) : ""
         }
 
         // MARK: Table

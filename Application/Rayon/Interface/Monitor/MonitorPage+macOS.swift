@@ -39,10 +39,7 @@
 
         var body: some View {
             PageCanvas {
-                VStack(alignment: .leading, spacing: RX.Space.s5) {
-                    PageTitle(redaction == .all ? "Server" : "\(presented.machine.name)")
-                    MonitorFacts(session: presented, redactAddress: redaction != .none)
-                }
+                MonitorFacts(session: presented, redactAddress: redaction != .none)
             } content: {
                 MonitorStage(presented: presented, retry: { session.reconnect() })
             }

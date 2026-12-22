@@ -24,7 +24,6 @@
 
     private struct DeckEntranceView: View {
         let route: Route
-        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
             switch route {
@@ -46,26 +45,8 @@
                 }
             case .terminal:
                 terminalShell
-            case let .transfer(id):
-                let context = FileTransferManager.shared.transfers.first { $0.id == id }
-                let title = redaction == .all ? String(localized: "File Transfer") : (context?.machine.name ?? String(localized: "File Transfer"))
-                let subtitle = redaction == .none ? (context?.machine.getCommand(insertLeadingSSH: false) ?? "") : ""
-                titledCardShell {
-                    PageTitle("\(title)", subtitle: "\(subtitle)")
-                }
-            case let .editor(id):
-                let workspace = EditorCenter.shared.workspaces.first { $0.id == id }
-                let title = redaction == .all ? String(localized: "Editor") : (workspace?.context.machine.name ?? String(localized: "Editor"))
-                let subtitle = redaction == .none ? (workspace?.context.machine.getCommand(insertLeadingSSH: false) ?? "") : ""
-                titledCardShell {
-                    PageTitle("\(title)", subtitle: "\(subtitle)")
-                }
-            case let .monitor(id):
-                let session = MonitorCenter.shared.session(withID: id)
-                let title = redaction == .all ? String(localized: "Server") : (session?.machine.name ?? String(localized: "Server"))
-                titledCardShell {
-                    PageTitle("\(title)")
-                }
+            case .transfer, .editor, .monitor:
+                titledCardShell { EmptyView() }
             case .desktop:
                 PageCanvas(scrolls: false) {
                     RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
@@ -153,11 +134,9 @@
                         RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
                             .strokeBorder(Color.rxHairline, lineWidth: 1)
                     )
-                    .padding(.horizontal, RX.Space.s6)
-                Color.clear
-                    .frame(height: 32)
+                    .padding([.horizontal, .bottom], RX.Space.s3)
             }
-            .padding(.top, RX.Space.s3)
+            .padding(.top, RX.Space.s1)
         }
 
         private func titledCardShell<Header: View>(@ViewBuilder header: () -> Header) -> some View {

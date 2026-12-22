@@ -43,64 +43,6 @@
         }
     }
 
-    struct TerminalLeadingToolbar: View {
-        @ObservedObject var context: TerminalContext
-        let model: TerminalPageModel
-
-        var body: some View {
-            HStack(spacing: 4) {
-                ToolbarActionGroup(items: [
-                    ToolbarGroupItem("New Terminal Tab", systemImage: "plus") {
-                        TerminalPage.openAnotherTab(for: context)
-                    },
-                    ToolbarGroupItem("Split Right (⌘D)", systemImage: "rectangle.split.2x1") {
-                        TerminalPage.split(context, .horizontal)
-                    },
-                    ToolbarGroupItem("Split Down (⌘⇧D)", systemImage: "rectangle.split.1x2") {
-                        TerminalPage.split(context, .vertical)
-                    },
-                    ToolbarGroupItem("Split with Server… (⌥⌘D)", systemImage: "square.grid.2x2") {
-                        TerminalPage.splitWithServer(context: context)
-                    },
-                ])
-                ToolbarActionGroup(items: [
-                    ToolbarGroupItem("Find in Terminal (⌘F)", systemImage: "magnifyingglass") {
-                        model.toggleFind()
-                    },
-                    ToolbarGroupItem("Snippets", systemImage: "chevron.left.forwardslash.chevron.right") {
-                        model.toggleSnippets()
-                    },
-                ])
-            }
-        }
-    }
-
-    struct TerminalTrailingToolbar: View {
-        @ObservedObject var context: TerminalContext
-        @AppSetting(AppSettings.terminalFontSize) private var fontSize
-
-        var body: some View {
-            HStack(spacing: 4) {
-                ToolbarActionGroup(items: [
-                    ToolbarGroupItem("Smaller Text (⌘−)", systemImage: "textformat.size.smaller", isEnabled: fontSize > 4) {
-                        TerminalRouteChrome.adjustFontSize(-1, for: context, fontSize: $fontSize)
-                    },
-                    ToolbarGroupItem("Larger Text (⌘+)", systemImage: "textformat.size.larger", isEnabled: fontSize < 30) {
-                        TerminalRouteChrome.adjustFontSize(1, for: context, fontSize: $fontSize)
-                    },
-                ])
-                if context.closed {
-                    ToolbarAction("Reconnect", systemImage: "arrow.clockwise", primary: true) {
-                        context.reconnect()
-                    }
-                }
-                ToolbarAction("Close Tab", systemImage: "xmark") {
-                    TerminalSessionActions.close(context)
-                }
-            }
-        }
-    }
-
     struct TerminalRouteChrome: View {
         @ObservedObject var context: TerminalContext
         let model: TerminalPageModel
@@ -119,14 +61,16 @@
                 splitRight: { TerminalPage.split(context, .horizontal) },
                 splitDown: { TerminalPage.split(context, .vertical) },
                 splitWithServer: { TerminalPage.splitWithServer(context: context) },
-                adjustFontSize: { Self.adjustFontSize($0, for: context, fontSize: $fontSize) }
+                adjustFontSize: { Self.setFontSize(fontSize + $0, for: context) },
+                resetFontSize: { Self.setFontSize(AppSettings.terminalFontSize.defaultValue, for: context) },
+                rename: { model.renaming = context.id }
             )
         }
 
-        static func adjustFontSize(_ delta: Int, for context: TerminalContext, fontSize: Binding<Int>) {
-            let next = min(30, max(4, fontSize.wrappedValue + delta))
-            guard next != fontSize.wrappedValue else { return }
-            fontSize.wrappedValue = next
+        static func setFontSize(_ size: Int, for context: TerminalContext) {
+            let next = min(30, max(4, size))
+            guard next != AppSettings.terminalFontSize.value else { return }
+            AppSettings.terminalFontSize.set(next)
             for pane in TerminalManager.shared.visiblePanes(for: context) {
                 pane.termInterface.setTerminalFontSize(with: next)
             }
@@ -243,10 +187,9 @@
                     }
                 }
                 .padding(.horizontal, RX.Space.s3)
-                TerminalStatusBar(context: context)
-                    .padding(.horizontal, RX.Space.s3)
+                .padding(.bottom, RX.Space.s3)
             }
-            .padding(.top, RX.Space.s2)
+            .padding(.top, RX.Space.s1)
             .animation(.rxMove, value: showsTabStrip)
             .onAppear {
                 syncActivePanes()
