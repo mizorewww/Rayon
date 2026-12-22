@@ -134,13 +134,19 @@ enum SettingsLayout {
 
     // MARK: Wording
 
+    #if os(macOS)
+        private static let linksSummary = String(localized: "⌘-click URLs in terminal output to open them.", bundle: .module)
+    #else
+        private static let linksSummary = String(localized: "Hold ⌘ on a hardware keyboard and tap a URL in the terminal to open it.", bundle: .module)
+    #endif
+
     /// Rayon's title and summary for every setting Settings shows: the
     /// catalog's are English, written for standalone Ghostty, and may not match
     /// the control (sizes edited in MB, fonts picked from a list).
     static let wording: [String: (title: String, summary: String)] = [
         "font-family": (String(localized: "Font", bundle: .module), String(localized: "The typeface for terminal text, then fallbacks for characters it lacks.", bundle: .module)),
         "font-style": (String(localized: "Style", bundle: .module), String(localized: "Which of the font's styles regular text uses.", bundle: .module)),
-        "font-size": (String(localized: "Size", bundle: .module), String(localized: "Text size in points. Larger Text and Smaller Text in the Terminal menu change it for one session.", bundle: .module)),
+        "font-size": (String(localized: "Size", bundle: .module), String(localized: "In points. Larger Text and Smaller Text change the open terminal, and new ones too while no size is set here.", bundle: .module)),
         "font-thicken": (String(localized: "Thicken strokes", bundle: .module), String(localized: "Draw text with a heavier stroke, like Terminal on macOS.", bundle: .module)),
         "font-thicken-strength": (String(localized: "Thickening amount", bundle: .module), String(localized: "How much heavier strokes are drawn while thickening is on.", bundle: .module)),
         "font-family-bold": (String(localized: "Bold font", bundle: .module), String(localized: "The typeface for bold text; empty uses the main font.", bundle: .module)),
@@ -208,7 +214,7 @@ enum SettingsLayout {
         "mouse-reporting": (String(localized: "Send the mouse to programs", bundle: .module), String(localized: "Let programs such as vim or tmux receive clicks and scrolling when they ask for them.", bundle: .module)),
         "mouse-shift-capture": (String(localized: "Shift-click to programs", bundle: .module), String(localized: "Whether Shift-click reaches programs that use the mouse, instead of extending the selection.", bundle: .module)),
         "cursor-click-to-move": (String(localized: "Option-click moves the cursor", bundle: .module), String(localized: "Option-click at a prompt to move the cursor there.", bundle: .module)),
-        "link-url": (String(localized: "Detect links", bundle: .module), String(localized: "⌘-click URLs in terminal output to open them.", bundle: .module)),
+        "link-url": (String(localized: "Detect links", bundle: .module), linksSummary),
         "right-click-action": (String(localized: "Right-click", bundle: .module), String(localized: "What a right-click in the terminal does.", bundle: .module)),
         "middle-click-action": (String(localized: "Middle-click", bundle: .module), String(localized: "What a middle-click in the terminal does.", bundle: .module)),
         "click-repeat-interval": (String(localized: "Double-click interval", bundle: .module), String(localized: "Milliseconds between clicks of a double or triple click; 0 follows the system.", bundle: .module)),

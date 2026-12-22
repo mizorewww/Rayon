@@ -6860,6 +6860,40 @@
         }
       }
     },
+    "Hold ⌘ on a hardware keyboard and tap a URL in the terminal to open it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsada ⌘ en un teclado externo y toca una URL del terminal para abrirla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez ⌘ sur un clavier externe et touchez une URL du terminal pour l’ouvrir."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部キーボードの ⌘ を押しながらターミナル内の URL をタップすると開きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在外接键盘上按住 ⌘，轻点终端中的 URL 即可打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在外接鍵盤上按住 ⌘，點一下終端中的 URL 即可開啟。"
+          }
+        }
+      }
+    },
     "Hollow": {
       "localizations": {
         "es": {
@@ -7366,6 +7400,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已從 Ghostty 匯入"
+          }
+        }
+      }
+    },
+    "In points. Larger Text and Smaller Text change the open terminal, and new ones too while no size is set here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En puntos. Texto más grande y Texto más pequeño cambian el terminal abierto, y también los nuevos mientras no se defina aquí un tamaño."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En points. Agrandir le texte et Réduire le texte modifient le terminal ouvert, et les nouveaux aussi tant qu’aucune taille n’est définie ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポイント単位です。“文字を大きく”と“文字を小さく”は開いているターミナルを変え、ここでサイズを設定していない間は新しいターミナルにも反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以点为单位。“放大文字”和“缩小文字”更改打开的终端；这里没有设置大小时，新终端也随之改变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以點為單位。「放大文字」和「縮小文字」更改開啟的終端；這裡沒有設定大小時，新終端也隨之改變。"
           }
         }
       }
@@ -14758,40 +14826,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "程式傳送 ENQ 字元（0x05）時回傳的文字。"
-          }
-        }
-      }
-    },
-    "Text size in points. Larger Text and Smaller Text in the Terminal menu change it for one session.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tamaño del texto en puntos. Texto más grande y Texto más pequeño, en el menú Terminal, lo cambian en una sola sesión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taille du texte en points. Agrandir le texte et Réduire le texte, dans le menu Terminal, la modifient pour une session."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ポイント単位の文字サイズです。“ターミナル”メニューの“文字を大きく”と“文字を小さく”では、1つのセッションだけ変わります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以点为单位的文字大小。“终端”菜单中的“放大文字”和“缩小文字”只对单个会话生效。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以點為單位的文字大小。「終端」選單中的「放大文字」和「縮小文字」只對單一會話生效。"
           }
         }
       }

@@ -32230,36 +32230,36 @@
         }
       }
     },
-    "When you ⌘-click a link that is not a web page, such as mailto: or vscode:." : {
+    "When you open a link that is not a web page, such as mailto: or vscode:." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al hacer ⌘-clic en un enlace que no es una página web, como mailto: o vscode:."
+            "value" : "Al abrir un enlace que no es una página web, como mailto: o vscode:."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand vous cliquez avec ⌘ sur un lien qui n’est pas une page web, comme mailto: ou vscode:."
+            "value" : "Quand vous ouvrez un lien qui n’est pas une page web, comme mailto: ou vscode:."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "mailto:やvscode:など、Webページ以外のリンクを⌘クリックしたとき。"
+            "value" : "mailto:やvscode:など、Webページ以外のリンクを開くとき。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按住 ⌘ 点按非网页链接（例如 mailto: 或 vscode:）时。"
+            "value" : "打开非网页链接（例如 mailto: 或 vscode:）时。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按住 ⌘ 點按非網頁連結（例如 mailto: 或 vscode:）時。"
+            "value" : "開啟非網頁連結（例如 mailto: 或 vscode:）時。"
           }
         }
       }

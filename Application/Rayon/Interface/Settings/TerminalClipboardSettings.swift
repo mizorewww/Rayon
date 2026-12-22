@@ -27,7 +27,7 @@ struct TerminalAccessSettings: View {
         }
         picker($opensLinks) {
             Text("Open links to other apps")
-            Text("When you ⌘-click a link that is not a web page, such as mailto: or vscode:.")
+            Text("When you open a link that is not a web page, such as mailto: or vscode:.")
         }
     }
 
