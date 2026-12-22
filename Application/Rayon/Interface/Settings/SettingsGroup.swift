@@ -3,8 +3,8 @@
 //  Rayon
 //
 //  What Settings is made of: Rayon's own pages, each a form of titled
-//  groups, and the terminal's categories and their subpages from
-//  RayonTerminal. Search finds a Rayon group by its words.
+//  groups, the Mac's Shortcuts, and the terminal's categories and their
+//  subpages from RayonTerminal. Search finds a Rayon group by its words.
 //
 
 import RayonModule
@@ -16,6 +16,8 @@ enum SettingsPage: Hashable {
     /// The Mac's; the iPhone and iPad keep the appearance under General.
     case interface
     case notifications
+    /// The Mac's; the iPhone and iPad have the terminal's Keyboard page.
+    case shortcuts
     case connection
     case sync
     case terminal(TerminalSettingsCategory)
@@ -29,6 +31,7 @@ enum SettingsPage: Hashable {
         case .general: "general"
         case .interface: "interface"
         case .notifications: "notifications"
+        case .shortcuts: "shortcuts"
         case .connection: "connection"
         case .sync: "sync"
         case let .terminal(category): category.id
@@ -47,6 +50,9 @@ enum SettingsPage: Hashable {
         case "general": self = .general
         case "interface": self = .interface
         case "notifications": self = .notifications
+        #if os(macOS)
+            case "shortcuts": self = .shortcuts
+        #endif
         case "connection": self = .connection
         case "sync": self = .sync
         case "about": self = .about
@@ -66,6 +72,7 @@ enum SettingsPage: Hashable {
         case .general: String(localized: "General")
         case .interface: String(localized: "Interface")
         case .notifications: String(localized: "Notifications")
+        case .shortcuts: String(localized: "Shortcuts")
         case .connection: String(localized: "Connection")
         case .sync: String(localized: "Sync & Backup")
         case let .terminal(category): category.title
@@ -79,6 +86,7 @@ enum SettingsPage: Hashable {
         case .general: "gearshape"
         case .interface: "macwindow.on.rectangle"
         case .notifications: "bell.badge"
+        case .shortcuts: "command"
         case .connection: "network"
         case .sync: "arrow.triangle.2.circlepath.icloud"
         case let .terminal(category): category.icon
@@ -94,6 +102,7 @@ enum SettingsPage: Hashable {
         case .general, .about: .gray
         case .interface: .indigo
         case .notifications: .red
+        case .shortcuts: Color(white: 0.4)
         case .connection: .blue
         case .sync: .cyan
         case let .terminalSubpage(subpage): SettingsPage.terminal(subpage.category).tint
@@ -124,9 +133,10 @@ enum SettingsPage: Hashable {
         let terminal = TerminalSettingsCategory.all.map(SettingsPage.terminal)
         #if os(macOS)
             return [
-                SettingsSection(pages: [.general, .interface, .notifications]),
+                SettingsSection(pages: [.general, .interface, .notifications, .shortcuts]),
                 SettingsSection(pages: [.connection, .sync]),
-                SettingsSection(pages: terminal),
+                // The app's own Shortcuts has the terminal's too.
+                SettingsSection(pages: terminal.filter { $0.id != SettingsPage.shortcuts.id }),
                 SettingsSection(pages: [.about]),
             ]
         #else
