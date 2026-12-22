@@ -296,10 +296,11 @@ enum PlatformKeyTranslation {
         }
 
         static func key(for event: NSEvent) -> String? {
-            ghosttyKeyString(
-                terminalKey: appKitKeys[event.keyCode],
-                unshiftedText: event.characters(byApplyingModifiers: [])
-            )
+            var text = event.characters(byApplyingModifiers: [])
+            // A Cyrillic or Greek layout types Latin letters with ⌘, and
+            // those are what a menu compares.
+            if text?.allSatisfy(\.isASCII) == false { text = event.characters(byApplyingModifiers: .command) }
+            return ghosttyKeyString(terminalKey: appKitKeys[event.keyCode], unshiftedText: text)
         }
     }
 #else
