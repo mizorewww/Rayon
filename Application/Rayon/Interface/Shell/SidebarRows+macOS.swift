@@ -432,7 +432,8 @@
                 .focused($isFocused)
                 .onAppear {
                     name = title
-                    isFocused = true
+                    // As its host unfolds, the row is not in the window yet.
+                    Task { isFocused = true }
                 }
                 .onSubmit { isFocused = false }
                 .onExitCommand {
