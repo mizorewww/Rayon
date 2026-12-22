@@ -60,17 +60,8 @@
                                 }
                             }
                             ForEach(tools, id: \.route) { route, tool in
-                                TabFrame(
-                                    title: String(localized: tool.title),
-                                    systemImage: tool.systemImage,
-                                    isSelected: route == self.route,
-                                    shortcut: shortcut(of: route)
-                                ) {
-                                    router.route = route
-                                } close: {
-                                    router.close(route)
-                                }
-                                .id(route)
+                                toolTab(route, tool)
+                                    .id(route)
                             }
                         }
                         .padding(.vertical, 2)
@@ -131,6 +122,32 @@
             .overlay(Capsule().strokeBorder(Color.rxHairline, lineWidth: 1))
         }
 
+        /// Files says the folder it shows and the editor its file, which change.
+        @ViewBuilder private func toolTab(_ route: Route, _ tool: ServerTool) -> some View {
+            if case let .transfer(id) = route, let context = FileTransferManager.shared.transfers.first(where: { $0.id == id }) {
+                Observing(object: context) { tab(route, tool) }
+            } else if case let .editor(id) = route, let workspace = EditorCenter.shared.workspaces.first(where: { $0.id == id }) {
+                Observing(object: workspace) { tab(route, tool) }
+            } else {
+                tab(route, tool)
+            }
+        }
+
+        private func tab(_ route: Route, _ tool: ServerTool) -> some View {
+            TabFrame(
+                title: route.session?.title ?? String(localized: tool.title),
+                systemImage: tool.systemImage,
+                isSelected: route == self.route,
+                shortcut: shortcut(of: route)
+            ) {
+                router.route = route
+            } close: {
+                router.close(route)
+            }
+            // The end of a path says which folder it is.
+            .truncationMode(tool == .files ? .head : .tail)
+        }
+
         private func terminalTab(_ context: TerminalContext, inSplitGroup: Bool) -> some View {
             let tab = Route.terminal(context.id)
             let front = router.terminalInFront
@@ -151,6 +168,13 @@
             }
             .onDrop(of: [.text], delegate: TerminalTabDropDelegate(targetID: context.id, draggedID: $page.draggedTabID))
         }
+    }
+
+    private struct Observing<Object: ObservableObject, Content: View>: View {
+        @ObservedObject var object: Object
+        @ViewBuilder let content: () -> Content
+
+        var body: some View { content() }
     }
 
     /// Observes its terminal, whose title changes.
