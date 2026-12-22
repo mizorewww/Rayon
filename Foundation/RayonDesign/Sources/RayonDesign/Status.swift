@@ -112,6 +112,7 @@ public struct RXTag: View {
 public struct RedactableText: View {
     let text: String
     let redacted: Bool
+    @Environment(\.backgroundProminence) private var backgroundProminence
 
     public init(_ text: String, redacted: Bool) {
         self.text = text
@@ -119,15 +120,17 @@ public struct RedactableText: View {
     }
 
     public var body: some View {
+        // In a selected row the accent color is behind it.
+        let ink = backgroundProminence == .increased ? Color.white : Color.rxInkTertiary
         Text(text)
             .opacity(redacted ? 0 : 1)
             .overlay(alignment: .leading) {
                 if redacted {
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Color.rxInkTertiary.opacity(0.28))
+                        .fill(ink.opacity(0.28))
                         .overlay(
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .strokeBorder(Color.rxInkTertiary.opacity(0.45), lineWidth: 1)
+                                .strokeBorder(ink.opacity(0.45), lineWidth: 1)
                         )
                         .frame(height: 11)
                         .accessibilityLabel(Text("Hidden", bundle: .module))
