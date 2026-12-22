@@ -43,7 +43,8 @@
         }
 
         private var inSight: Set<TerminalContext.ID> {
-            guard NSApp.isActive, let front = AppRouter.shared.terminalInFront else { return [] }
+            guard NSApp.isActive, MainWindow.ordinaryWindows.contains(where: \.isVisible),
+                  let front = AppRouter.shared.terminalInFront else { return [] }
             return Set(TerminalManager.shared.visiblePanes(for: front).map(\.id))
         }
 
