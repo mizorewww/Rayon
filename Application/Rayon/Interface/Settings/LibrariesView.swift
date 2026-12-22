@@ -9,6 +9,7 @@
 //
 
 import RayonModule
+import RayonTerminal
 import SwiftUI
 
 /// Where About's Libraries row goes.
@@ -45,13 +46,14 @@ struct LibrariesView: View {
 
     var body: some View {
         #if os(macOS)
-            List(libraries) { library in
-                NavigationLink(value: library) {
-                    LibraryRow(library: library)
+            Form {
+                ForEach(libraries) { library in
+                    NavigationLink(value: library) {
+                        LibraryRow(library: library)
+                    }
                 }
-                .rxListRow()
             }
-            .scrollContentBackground(.hidden)
+            .settingsForm()
             .overlay { emptySearch }
             .background(RXWindowBackground().ignoresSafeArea())
             .navigationTitle("Libraries")
@@ -83,6 +85,15 @@ private struct LibraryRow: View {
     let library: LibraryNotice
 
     var body: some View {
+        HStack {
+            names
+            Spacer(minLength: 8)
+            Text(library.license ?? String(localized: "No license file"))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var names: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(library.name)
@@ -107,7 +118,6 @@ private struct LibraryRow: View {
                 .help(url.absoluteString)
             }
         }
-        .badge(Text(library.license ?? String(localized: "No license file")))
     }
 }
 
@@ -143,6 +153,8 @@ private struct LibraryLicenseView: View {
         }
         #if os(macOS)
             .background(RXWindowBackground().ignoresSafeArea())
+            // Over anything but a list the toolbar would always have its own.
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         #else
             .background(RXBackdrop().ignoresSafeArea())
         #endif
