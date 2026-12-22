@@ -87,6 +87,7 @@ public struct MonitorFacts: View {
 public struct MonitorPlaceholder: View {
     @ObservedObject var session: MonitorSession
     let retry: (() -> Void)?
+    @AppSetting(AppSettings.serverRedaction) private var redaction
 
     public init(session: MonitorSession, retry: (() -> Void)? = nil) {
         self.session = session
@@ -100,7 +101,7 @@ public struct MonitorPlaceholder: View {
                 ContentUnavailableView {
                     Label(.init("Can't connect", bundle: .module), systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text(session.machine.hidingAddress(in: message))
+                    Text(session.machine.message(message, shownBy: redaction))
                 } actions: {
                     if let retry {
                         Button(String(localized: "Try Again", bundle: .module), action: retry)

@@ -24,13 +24,14 @@ struct FilesReconnectingCard: View {
 
 struct FilesDisconnectedView: View {
     @ObservedObject var context: FileTransferContext
+    @AppSetting(AppSettings.serverRedaction) private var redaction
 
     var body: some View {
         ContentUnavailableView {
             Label(title, systemImage: "bolt.slash")
         } description: {
             if let failure = context.failure {
-                Text(context.machine.hidingAddress(in: failure))
+                Text(context.machine.message(failure, shownBy: redaction))
             } else if !context.destroyedSession {
                 Text("The folder is listed again once you reconnect.")
             }
@@ -43,7 +44,7 @@ struct FilesDisconnectedView: View {
     }
 
     private var title: LocalizedStringKey {
-        let host = context.machine.nameInSentences
+        let host = context.machine.name(shownBy: redaction)
         if context.destroyedSession { return "Connection closed" }
         return context.failure == nil ? "Disconnected from \(host)" : "Could not connect to \(host)"
     }

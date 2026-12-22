@@ -18,14 +18,19 @@ public extension RDMachine {
     /// cannot: it needs no article or case in any language.
     static let hiddenName = "••••"
 
-    /// What a question or a message calls it.
+    /// What a sentence on a page calls it.
+    func name(shownBy level: RedactedLevel) -> String {
+        level == .all ? Self.hiddenName : name
+    }
+
+    /// What a question or a message calls it, asked once.
     @MainActor var nameInSentences: String {
-        AppSettings.serverRedaction.value == .all ? Self.hiddenName : name
+        name(shownBy: AppSettings.serverRedaction.value)
     }
 
     /// A message about it, without its address while addresses are hidden.
-    @MainActor func hidingAddress(in message: String) -> String {
-        AppSettings.serverRedaction.value == .none || remoteAddress.isEmpty
+    func message(_ message: String, shownBy level: RedactedLevel) -> String {
+        level == .none || remoteAddress.isEmpty
             ? message
             : message.replacingOccurrences(of: remoteAddress, with: Self.hiddenName)
     }

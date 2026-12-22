@@ -229,7 +229,7 @@ public struct RemoteDesktopStageView: View {
                 Text(title)
                     .font(.headline)
                 if !detail.isEmpty {
-                    Text(session.machine.hidingAddress(in: detail))
+                    Text(session.machine.message(detail, shownBy: redaction))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -422,7 +422,7 @@ public struct RemoteDesktopStageView: View {
             return session.desktopName.isEmpty || redaction == .all ? session.phaseTitle : session.desktopName
         }
         let machine = session.machine
-        return machine.name.isEmpty ? machine.hidingAddress(in: machine.remoteAddress) : machine.nameInSentences
+        return machine.name.isEmpty ? machine.message(machine.remoteAddress, shownBy: redaction) : machine.name(shownBy: redaction)
     }
 
     private var metricsText: String {

@@ -56,8 +56,10 @@
                 button.action = #selector(statusButtonClicked)
                 button.sendAction(on: [.leftMouseUp, .rightMouseUp])
                 button.imagePosition = .imageLeading
-                button.toolTip = machine.nameInSentences
                 button.image = idleFrame
+                AppSettings.serverRedaction.publisher
+                    .sink { button.toolTip = machine.name(shownBy: $0) }
+                    .store(in: &cancellables)
             }
 
             observeSession()
