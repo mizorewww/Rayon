@@ -13717,36 +13717,36 @@
         }
       }
     },
-    "Import from File" : {
+    "Import from File…" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importar desde archivo"
+            "value" : "Importar desde archivo…"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importer depuis un fichier"
+            "value" : "Importer depuis un fichier…"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ファイルから読み込む"
+            "value" : "ファイルから読み込む…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从文件导入"
+            "value" : "从文件导入…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從檔案匯入"
+            "value" : "從檔案匯入…"
           }
         }
       }

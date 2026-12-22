@@ -146,7 +146,7 @@ struct IdentityEditor: View {
 
     @ViewBuilder private var keyPairSections: some View {
         Section {
-            Button("Import from File", systemImage: "square.and.arrow.down") { importing = .privateKey }
+            Button("Import from File…", systemImage: "square.and.arrow.down") { importing = .privateKey }
             Button("Import from Pasteboard", systemImage: "doc.on.clipboard") { load(Pasteboard.string, as: .privateKey) }
             Button("Generate Ed25519 Key Pair", systemImage: "key.horizontal", action: generateKeyPair)
                 .help("Generate a new OpenSSH Ed25519 key pair in memory")
@@ -188,7 +188,7 @@ struct IdentityEditor: View {
                     Label("Share Public Key", systemImage: "square.and.arrow.up")
                 }
             }
-            Button("Import from File", systemImage: "square.and.arrow.down") { importing = .publicKey }
+            Button("Import from File…", systemImage: "square.and.arrow.down") { importing = .publicKey }
             Button("Import from Pasteboard", systemImage: "doc.on.clipboard") { load(Pasteboard.string, as: .publicKey) }
             Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.publicKey = "" }
                 .disabled(draft.publicKey.isEmpty)
