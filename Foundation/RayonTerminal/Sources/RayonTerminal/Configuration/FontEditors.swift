@@ -21,7 +21,6 @@ struct FontPicker: View {
             HStack {
                 Text(family.isEmpty ? placeholder : family)
                     .font(.body)
-                    .foregroundStyle(family.isEmpty ? .secondary : .primary)
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(.secondary)
             }
