@@ -364,10 +364,13 @@
                             .foregroundStyle(.rxInk)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        Text(detail)
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(.rxInkSecondary)
-                            .lineLimit(1)
+                        ViewThatFits(in: .horizontal) {
+                            Text(details.joined(separator: " · "))
+                                .lineLimit(1)
+                            Text(details.joined(separator: "\n"))
+                        }
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.rxInkSecondary)
                     }
                     Spacer()
                     if editMode?.wrappedValue.isEditing != true {
@@ -386,14 +389,14 @@
                 .contentShape(Rectangle())
             }
 
-            /// Size (for a file), modified, permissions and owner, as the Mac's columns.
-            var detail: String {
+            /// Size (for a file) and modified, then permissions and owner, as
+            /// the Mac's columns: a line each where one is too narrow.
+            var details: [String] {
                 var parts: [String] = []
                 if !file.isFolder { parts.append(file.sizeText) }
                 if file.fstat.modificationDate != nil { parts.append(file.modifiedText) }
-                parts.append(file.fstat.permissionDescription)
-                parts.append(file.ownerText)
-                return parts.joined(separator: " · ")
+                let access = [file.fstat.permissionDescription, file.ownerText]
+                return [parts, access].filter { !$0.isEmpty }.map { $0.joined(separator: " · ") }
             }
         }
     }
