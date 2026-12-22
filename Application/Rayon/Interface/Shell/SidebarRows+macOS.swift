@@ -445,7 +445,7 @@
             let name = name.trimmingCharacters(in: .whitespaces)
             if !isCancelled, name != title { context.customTitle = name.isEmpty ? nil : name }
             done()
-            context.setShown(context.isShown, focus: context == AppRouter.shared.terminalInFront)
+            AppRouter.shared.terminalInFront?.setShown(true, focus: true)
         }
     }
 
