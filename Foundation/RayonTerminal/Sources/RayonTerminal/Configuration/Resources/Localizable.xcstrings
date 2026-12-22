@@ -146,40 +146,6 @@
         }
       }
     },
-    "%@ uses the same keys and is set later, so it wins.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ usa las mismas teclas y se define después, así que prevalece."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ utilise les mêmes touches et est défini plus tard : il l’emporte."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ は同じキーを使い、後で設定されているため、こちらが優先されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 使用相同的按键且设置在后，因此以它为准。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 使用相同的按鍵且設定在後，因此以它為準。"
-          }
-        }
-      }
-    },
     "%@ · on by default": {
       "localizations": {
         "es": {
@@ -1580,6 +1546,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "同時將按鍵傳送給程式"
+          }
+        }
+      }
+    },
+    "Also used by %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También lo usa %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussi utilisé par %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@でも使用中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时用于%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時用於%@"
           }
         }
       }
@@ -5154,40 +5154,6 @@
         }
       }
     },
-    "Delete Shortcut": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminar atajo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer le raccourci"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ショートカットを削除"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除快捷键"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刪除快捷鍵"
-          }
-        }
-      }
-    },
     "Delete to End of Line": {
       "localizations": {
         "es": {
@@ -7434,6 +7400,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Insert"
+          }
+        }
+      }
+    },
+    "Inside the Terminal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dentro del Terminal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le terminal"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナル内"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端内"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終端內"
           }
         }
       }
@@ -11450,6 +11450,40 @@
         }
       }
     },
+    "Record": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄製"
+          }
+        }
+      }
+    },
     "Redo": {
       "localizations": {
         "es": {
@@ -11994,6 +12028,40 @@
         }
       }
     },
+    "Restore Default": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar Valor Predeterminado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer la valeur par défaut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトに戻す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復預設"
+          }
+        }
+      }
+    },
     "Restore Defaults": {
       "localizations": {
         "es": {
@@ -12058,6 +12126,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢復預設…"
+          }
+        }
+      }
+    },
+    "Restore the default": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar el valor predeterminado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer la valeur par défaut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトに戻す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復預設"
           }
         }
       }
@@ -14660,36 +14762,36 @@
         }
       }
     },
-    "Text size in points. ⌘+ and ⌘− change it for one session.": {
+    "Text size in points. Larger Text and Smaller Text in the Terminal menu change it for one session.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamaño del texto en puntos. ⌘+ y ⌘− lo cambian para una sesión."
+            "value": "Tamaño del texto en puntos. Texto más grande y Texto más pequeño, en el menú Terminal, lo cambian en una sola sesión."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taille du texte en points. ⌘+ et ⌘− la changent pour une session."
+            "value": "Taille du texte en points. Agrandir le texte et Réduire le texte, dans le menu Terminal, la modifient pour une session."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "文字サイズ（ポイント）。⌘+ と ⌘− で1つのセッションだけ変更できます。"
+            "value": "ポイント単位の文字サイズです。“ターミナル”メニューの“文字を大きく”と“文字を小さく”では、1つのセッションだけ変わります。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文字大小，以点为单位。⌘+ 和 ⌘− 可为单个会话更改。"
+            "value": "以点为单位的文字大小。“终端”菜单中的“放大文字”和“缩小文字”只对单个会话生效。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "文字大小，以點為單位。⌘+ 和 ⌘− 可為單個會話更改。"
+            "value": "以點為單位的文字大小。「終端」選單中的「放大文字」和「縮小文字」只對單一會話生效。"
           }
         }
       }
@@ -16084,40 +16186,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "用於該字型缺少的字元"
-          }
-        }
-      }
-    },
-    "Uses the same keys as %@; this one is set later, so it wins.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa las mismas teclas que %@; este se define después, así que prevalece."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utilise les mêmes touches que %@ ; celui-ci est défini plus tard, il l’emporte donc."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ と同じキーを使用しています。こちらが後で設定されているため優先されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "与 %@ 使用相同的按键；此项设置在后，因此以此项为准。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "與 %@ 使用相同的按鍵；此項設定在後，因此以此項為準。"
           }
         }
       }
