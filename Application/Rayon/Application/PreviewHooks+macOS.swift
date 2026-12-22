@@ -21,6 +21,9 @@
         if MainWindow.ordinaryWindows.contains(window) {
             window.setFrame(previewFrame, display: true)
         } else if SettingsWindow.contains(window) {
+            // RAYON_PREVIEW_SETTINGS_SIZE=720,480 for a size of its own.
+            let size = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS_SIZE"]?.split(separator: ",").compactMap { Double($0) }
+            if let size, size.count == 2 { window.setContentSize(NSSize(width: size[0], height: size[1])) }
             window.setFrameTopLeftPoint(NSPoint(x: previewFrame.minX, y: previewFrame.maxY))
         } else {
             return
