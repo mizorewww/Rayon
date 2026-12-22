@@ -1,5 +1,6 @@
 #if os(macOS)
 import CodeEditSourceEditor
+import CodeEditTextView
 @testable import RayonEditor
 import XCTest
 
@@ -49,6 +50,27 @@ final class EditorViewTests: XCTestCase {
         sync.noteEditorDidChange(typed)
         sync.show(typed)
         XCTAssertEqual(controller.text, "echo hello-snippet; uname -s")
+    }
+
+    /// No row of a wrapped line draws the start of the next one as well.
+    func testARowOfAWrappedLineEndsWithItsOwnText() {
+        let text = String(repeating: "word ", count: 100)
+        let rows = EditorRows()
+        let controller = TextViewController(
+            string: text,
+            language: EditorLanguage.plain.codeLanguage,
+            configuration: CodeEditor.configuration(for: text, wrapsLines: true, fontSize: 13, dark: false),
+            cursorPositions: [],
+            coordinators: [rows]
+        )
+        controller.loadView()
+        controller.view.frame = NSRect(x: 0, y: 0, width: 400, height: 600)
+        controller.view.layoutSubtreeIfNeeded()
+        controller.textView.layoutManager.layoutLines(in: controller.view.bounds)
+
+        let widths = controller.textView.subviews.compactMap { ($0 as? LineFragmentView)?.frame.width }
+        XCTAssertGreaterThan(widths.count, 3)
+        XCTAssertLessThanOrEqual(widths.max() ?? 0, 400)
     }
 }
 #endif

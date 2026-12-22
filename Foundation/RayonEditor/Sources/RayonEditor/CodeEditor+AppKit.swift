@@ -2,6 +2,7 @@
 import AppKit
 import CodeEditLanguages
 import CodeEditSourceEditor
+import CodeEditTextView
 import RayonDesign
 import SwiftUI
 
@@ -46,6 +47,7 @@ public struct CodeEditor: View {
     let onCaretChange: (EditorCaret) -> Void
     @State private var state = SourceEditorState()
     @State private var textSync = EditorTextSync()
+    @State private var rows = EditorRows()
     @State private var initialIndentation: EditorIndentation
     @Environment(\.colorScheme) private var colorScheme
 
@@ -87,7 +89,7 @@ public struct CodeEditor: View {
                 dark: colorScheme == .dark
             ),
             state: $state,
-            coordinators: [textSync]
+            coordinators: [textSync, rows]
         )
             .onChange(of: text) { textSync.show($0) }
             .onChange(of: state.cursorPositions) { positions in
@@ -148,6 +150,29 @@ final class EditorTextSync: @preconcurrency TextViewCoordinator {
         lastKnownText = text
         guard controller.text != text else { return }
         controller.setText(text)
+    }
+}
+
+/// Draws each row of a wrapped line as wide as its own text.
+/// CodeEditTextView 0.12.1 sets the text that follows a row into it too, so
+/// that the start of the next one showed again at its end
+/// (CodeEditApp/CodeEditTextView#122).
+@MainActor
+final class EditorRows: @preconcurrency TextViewCoordinator, @preconcurrency TextLayoutManagerRenderDelegate {
+    func prepareCoordinator(controller: TextViewController) {
+        controller.textView.layoutManager.renderDelegate = self
+    }
+
+    func lineFragmentView(for _: LineFragment) -> LineFragmentView { Row() }
+
+    private final class Row: LineFragmentView {
+        override func setLineFragment(_ newFragment: LineFragment, fragmentRange: NSRange, renderer: LineFragmentRenderer) {
+            super.setLineFragment(newFragment, fragmentRange: fragmentRange, renderer: renderer)
+            guard newFragment.contents.count == 1, case let .text(line) = newFragment.contents[0].data else { return }
+            let end = CTLineGetStringRange(line).location + fragmentRange.length
+            clipsToBounds = end < CTLineGetStringRange(line).location + CTLineGetStringRange(line).length
+            if clipsToBounds { frame.size.width = CTLineGetOffsetForStringIndex(line, end, nil) }
+        }
     }
 }
 
