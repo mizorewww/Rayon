@@ -23,18 +23,23 @@ struct UURemoteAccountSheet: View {
                 onOpenTerminal: onOpenTerminal ?? defaultOpenTerminal
             )
             #if os(macOS)
+            .padding(.horizontal, RX.Space.s4)
             .padding(.vertical, RX.Space.s1)
             #else
             .padding(RX.Space.s4)
             #endif
         }
+        #if os(macOS)
+        // The scroll view ends at the sheet's edge, not at the cards', whose
+        // shadows it would cut off.
+        .padding(.horizontal, -RX.Space.s4)
+        #endif
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") { finish() }
             }
         }
         .modalSheet("UU Remote", width: 540, height: 460)
-        .tint(.rxAccent)
     }
 
     private func finish() {

@@ -72,7 +72,6 @@ public struct UURemoteAccountView: View {
                     .foregroundStyle(Color.rxInkSecondary)
             }
         }
-        .tint(.rxAccent)
         .task(id: account.isLoggedIn) {
             if account.isLoggedIn, account.devices.isEmpty {
                 try? await account.refreshDevices()
@@ -97,23 +96,28 @@ public struct UURemoteAccountView: View {
             }
             Spacer()
             Button(.init("Sign Out", bundle: .module), role: .destructive) { account.logout() }
-                .buttonStyle(.borderless)
         }
         .rxCard()
+    }
+
+    private func title(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .font(.rxBodyStrong)
+            .foregroundStyle(Color.rxInk)
     }
 
     /// The devices, which are servers in the account's folder.
     private var devicesCard: some View {
         VStack(alignment: .leading, spacing: RX.Space.s2) {
             HStack {
-                CardHead(.init("Devices", bundle: .module))
+                title(.init("Devices", bundle: .module))
                 Spacer()
                 Button {
                     run("refreshing") { try await account.refreshDevices() }
                 } label: {
                     Label(.init("Refresh", bundle: .module), systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(busyAction == "refreshing")
             }
@@ -130,7 +134,7 @@ public struct UURemoteAccountView: View {
                         .foregroundStyle(Color.rxInkSecondary)
                     Spacer()
                     Button(.init("Show Again", bundle: .module)) { account.restoreRemovedDevices() }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.bordered)
                         .controlSize(.small)
                 }
             }
@@ -163,7 +167,7 @@ public struct UURemoteAccountView: View {
             Spacer()
             if let onOpenTerminal {
                 Button(.init("Terminal", bundle: .module)) { onOpenTerminal(account.upsertMachine(for: device).id) }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.bordered)
                     .controlSize(.small)
                     .disabled(!device.isOnline)
             }
@@ -177,7 +181,7 @@ public struct UURemoteAccountView: View {
 
     private var assistCard: some View {
         VStack(alignment: .leading, spacing: RX.Space.s2) {
-            CardHead(.init("Remote Assistance", bundle: .module))
+            title(.init("Remote Assistance", bundle: .module))
             Text("Join someone's screen with the Connect ID and code their UU Remote shows.", bundle: .module)
                 .font(.rxHelp)
                 .foregroundStyle(Color.rxInkSecondary)
