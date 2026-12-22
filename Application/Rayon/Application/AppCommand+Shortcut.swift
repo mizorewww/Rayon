@@ -30,7 +30,7 @@ extension AppCommand {
         case .openTerminals: String(localized: "Open Terminals")
         case .closeTab: String(localized: "Close Tab")
         case .renameTerminal: String(localized: "Rename Terminal")
-        case .muteTerminal: String(localized: "Mute or Unmute Terminal")
+        case .muteTerminal: String(localized: "Mute or Unmute Alerts")
         case .reconnectTerminal: String(localized: "Reconnect Terminal")
         case .previousTab: String(localized: "Previous Tab")
         case .nextTab: String(localized: "Next Tab")

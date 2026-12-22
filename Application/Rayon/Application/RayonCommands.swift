@@ -89,6 +89,7 @@ struct RayonCommands: Commands {
                 Button("Rename…", action: run(terminal?.rename))
                     .shortcut(.renameTerminal)
                     .disabled(terminal?.rename == nil)
+                TerminalStateCommands()
             #endif
             Divider()
             #if os(macOS)

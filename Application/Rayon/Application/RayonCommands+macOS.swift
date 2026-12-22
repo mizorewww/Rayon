@@ -34,16 +34,11 @@
                     .shortcut(.settings)
             }
             CommandGroup(replacing: .newItem) {
-                Button("New Session…", action: run { AppRouter.shared.show(.newSession) })
-                    .shortcut(.newSession)
-                Button("New Server…", action: run { ServerActions.create() })
-                    .shortcut(.newServer)
-                Button("New Terminal") { AppRouter.shared.newTerminal() }
-                    .shortcut(.newTerminal)
-                Button("New Local Terminal") { AppRouter.shared.openLocalTerminal(another: true) }
-                    .shortcut(.newLocalTerminal)
-                Button("Open Terminals…", action: run { AppRouter.shared.openTerminals() })
-                    .shortcut(.openTerminals)
+                CommandItem("New Session…", .newSession)
+                CommandItem("New Server…", .newServer)
+                CommandItem("New Terminal", .newTerminal)
+                CommandItem("New Local Terminal", .newLocalTerminal)
+                CommandItem("Open Terminals…", .openTerminals)
                 Button("New Window") { openWindow(id: RayonApp.mainWindow) }
                     .shortcut(.newWindow)
             }
@@ -123,12 +118,8 @@
 
         var body: some View {
             let open = router.openRoutes
-            Button("Previous Tab", action: run { router.showTab(-1) })
-                .shortcut(.previousTab)
-                .disabled(open.allSatisfy { $0 == router.route })
-            Button("Next Tab", action: run { router.showTab(1) })
-                .shortcut(.nextTab)
-                .disabled(open.allSatisfy { $0 == router.route })
+            CommandItem("Previous Tab", .previousTab)
+            CommandItem("Next Tab", .nextTab)
             if let last = open.last {
                 Divider()
                 // ⌘1…⌘8 pick that session, ⌘9 the last.
@@ -142,44 +133,39 @@
         }
     }
 
+    struct TerminalStateCommands: View {
+        @ObservedObject private var router = AppRouter.shared
+
+        var body: some View {
+            if let context = router.terminalInFront { Items(context: context) }
+        }
+
+        private struct Items: View {
+            @ObservedObject var context: TerminalContext
+
+            var body: some View {
+                CommandItem(context.isMuted ? "Unmute Alerts" : "Mute Alerts", .muteTerminal)
+                CommandItem("Reconnect", .reconnectTerminal)
+            }
+        }
+    }
+
     private struct DesktopCommands: View {
         @ObservedObject var session: RemoteDesktopSession
 
         var body: some View {
-            let connected = session.phase == .connected
-            Button("Send Ctrl+Alt+Delete") { session.sendKeys(RemoteDesktopSpecialKeys.ctrlAltDelete) }
-                .shortcut(.sendCtrlAltDelete)
-                .disabled(!connected || session.viewOnly)
-            Button("Paste Clipboard to Remote") {
-                session.syncLocalClipboardIfChanged()
-                if let text = NSPasteboard.general.string(forType: .string), !text.isEmpty {
-                    session.pushClipboard(text)
-                }
-            }
-            .shortcut(.pasteToRemote)
-            .disabled(!connected)
-            Button("Copy Remote Clipboard") {
-                session.syncLocalClipboardIfChanged()
-                let text = session.remoteClipboard.isEmpty
-                    ? (NSPasteboard.general.string(forType: .string) ?? "")
-                    : session.remoteClipboard
-                if !text.isEmpty { Pasteboard.copy(text) }
-            }
-            .shortcut(.copyRemoteClipboard)
-            .disabled(!connected && session.remoteClipboard.isEmpty)
+            CommandItem("Send Ctrl+Alt+Delete", .sendCtrlAltDelete)
+            CommandItem("Paste Clipboard to Remote", .pasteToRemote)
+            CommandItem("Copy Remote Clipboard", .copyRemoteClipboard)
             Divider()
             Toggle("View Only", isOn: $session.viewOnly)
                 .shortcut(.toggleViewOnly)
-            Button("Refresh Screen") { session.refresh() }
-                .shortcut(.refreshScreen)
-                .disabled(!connected)
+            CommandItem("Refresh Screen", .refreshScreen)
             Divider()
-            if session.phase.isTerminal || session.phase == .idle {
-                Button("Reconnect") { session.connect() }
-                    .shortcut(.reconnectDesktop)
+            if session.isOver {
+                CommandItem("Reconnect", .reconnectDesktop)
             } else {
-                Button("Disconnect") { session.disconnect() }
-                    .shortcut(.disconnectDesktop)
+                CommandItem("Disconnect", .disconnectDesktop)
             }
         }
     }
