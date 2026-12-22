@@ -484,7 +484,7 @@ private struct LengthEditor: View {
     var body: some View {
         let parsed = LengthValue.parse(value)
         HStack(spacing: 6) {
-            CommitField(String(localized: "Default", bundle: .module), text: parsed.number, width: 70) { set(LengthValue.render($0, percent: parsed.percent)) }
+            CommitField(String(localized: "Default", bundle: .module), text: parsed.number, width: 90) { set(LengthValue.render($0, percent: parsed.percent)) }
             Picker(.init("Unit", bundle: .module), selection: Binding(get: { parsed.percent }, set: { set(LengthValue.render(parsed.number, percent: $0)) })) {
                 Text("pt", bundle: .module).tag(false)
                 Text(verbatim: "%").tag(true)

@@ -28101,7 +28101,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Synchronisation et sauvegarde"
+            "value" : "Synchro et sauvegarde"
           }
         },
         "ja" : {
@@ -32881,13 +32881,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sincronización de iCloud desactivada"
+            "value" : "iCloud desactivado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Synchro iCloud désactivée"
+            "value" : "iCloud désactivé"
           }
         },
         "ja" : {
