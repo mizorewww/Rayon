@@ -214,9 +214,8 @@ private struct ShortcutSearchSection: View {
     }
 }
 
-/// Every setting matching all the words typed, under their
-/// categories, each with a way to its category. The matches are worked out
-/// once, when it is made.
+/// Every setting matching all the words typed, as form sections under their
+/// categories.
 struct SearchResults: View {
     /// A category with a match, and its groups with their matching keys.
     typealias Match = (SettingsLayout.Category, [(SettingsLayout.Group, [String])])
@@ -224,16 +223,6 @@ struct SearchResults: View {
     let query: String
     let results: [Match]
     let show: (String) -> Void
-
-    init(query: String, categories: [SettingsLayout.Category], show: @escaping (String) -> Void) {
-        self.init(query: query, results: Self.results(for: query, in: categories), show: show)
-    }
-
-    init(query: String, results: [Match], show: @escaping (String) -> Void) {
-        self.query = query
-        self.results = results
-        self.show = show
-    }
 
     /// Whether a shortcut in use answers `query` by its keys or its action.
     static func shortcutsMatch(_ query: String) -> Bool {
@@ -264,45 +253,14 @@ struct SearchResults: View {
     }
 
     var body: some View {
-        if results.isEmpty {
-            ContentUnavailableView.search(text: query)
-        } else {
-            Form {
-                categoryLinks(results)
-                sections(results)
-            }
-            .settingsForm()
-        }
-    }
-
-    @ViewBuilder
-    func categoryLinks(_ results: [Match]) -> some View {
-        if !results.isEmpty {
-            Section {
-                RXFlowLayout {
-                    ForEach(results, id: \.0.id) { category, _ in
-                        Button(.init("Show \(category.title)", bundle: .module), systemImage: category.icon) { show(category.id) }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Matching groups under their categories, without per-category empty jump cards.
-    func sections(_ results: [Match], includesCategoryLinks: Bool = false) -> some View {
-        Group {
-            if includesCategoryLinks {
-                categoryLinks(results)
-            }
-            ForEach(results, id: \.0.id) { category, groups in
-                ForEach(groups, id: \.0.id) { group, keys in
-                    GroupSection(
-                        group: SettingsLayout.Group(group.id, "\(category.title) › \(group.title)", keys: group.keys),
-                        keys: keys,
-                        query: query,
-                        openCategory: show
-                    )
-                }
+        ForEach(results, id: \.0.id) { category, groups in
+            ForEach(groups, id: \.0.id) { group, keys in
+                GroupSection(
+                    group: SettingsLayout.Group(group.id, "\(category.title) › \(group.title)", keys: group.keys),
+                    keys: keys,
+                    query: query,
+                    openCategory: show
+                )
             }
         }
     }

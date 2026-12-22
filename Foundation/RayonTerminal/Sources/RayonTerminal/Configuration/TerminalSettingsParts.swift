@@ -120,16 +120,16 @@ public struct TerminalSettingsSearch {
 /// A search's terminal settings as form sections under their categories;
 /// `show` opens a category.
 public struct TerminalSettingsSearchSections: View {
-    private let search: SearchResults
-    private let includesCategoryLinks: Bool
+    private let search: TerminalSettingsSearch
+    private let show: (String) -> Void
 
-    public init(_ search: TerminalSettingsSearch, includesCategoryLinks: Bool = false, show: @escaping (String) -> Void) {
-        self.search = SearchResults(query: search.query, results: search.results, show: show)
-        self.includesCategoryLinks = includesCategoryLinks
+    public init(_ search: TerminalSettingsSearch, show: @escaping (String) -> Void) {
+        self.search = search
+        self.show = show
     }
 
     public var body: some View {
-        search.sections(search.results, includesCategoryLinks: includesCategoryLinks)
+        SearchResults(query: search.query, results: search.results, show: show)
     }
 }
 
