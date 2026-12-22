@@ -27,7 +27,7 @@
                         FileRowIcon(symbol: file.symbol, isDirectory: file.isFolder)
                     }
                 }
-                .width(min: 118, ideal: 144)
+                .width(min: 118, ideal: 136)
                 TableColumn("Size", sortUsing: RemoteFileComparator(.size)) { file in
                     Text(file.sizeText)
                         .monospacedDigit()
@@ -47,8 +47,9 @@
                     Text(file.kind)
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
+                        .help(file.kind)
                 }
-                .width(min: 50, ideal: 58, max: 90)
+                .width(min: 50, ideal: 66, max: 220)
                 TableColumn("Permissions") { file in
                     Text(file.fstat.permissionDescription)
                         .font(.rxCode)
