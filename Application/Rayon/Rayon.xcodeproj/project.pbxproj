@@ -116,6 +116,7 @@
 		CA689F54C45541D247F1E9D0 /* FileTransferSessionActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1157755A37A6A791F9CAD115 /* FileTransferSessionActions.swift */; };
 		CDB964E4FC6CD3396A1E2AD2 /* TerminalAlertCenter+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6145160EA597E6420F323DA5 /* TerminalAlertCenter+macOS.swift */; };
 		CDF2CF1328B8EA5BA88266B7 /* RayonEditor in Frameworks */ = {isa = PBXBuildFile; productRef = 1F9D3E0CB0D3A8B5CC89EBFE /* RayonEditor */; };
+		CE070FD147769E65AE465F4B /* TerminalPane+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C31F82CA94C97E52211DDAF0 /* TerminalPane+macOS.swift */; };
 		CF32332F983AEDC29DD162DE /* Appearance+Apply.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8EF6F6A2D3A971B358CD88 /* Appearance+Apply.swift */; };
 		CFA6A5F671852D006E689C55 /* PortForwardView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E60EDE590AD0C28643352 /* PortForwardView+macOS.swift */; };
 		D001746A42CCB07D68A973D2 /* TerminalSessionActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23D3C8E150F61373705E80C /* TerminalSessionActions.swift */; };
@@ -261,6 +262,7 @@
 		BF976BD9CB2E2407F0E7AACC /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C06FA8CD33BCACA3FE0634A5 /* RayonApp+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RayonApp+iOS.swift"; sourceTree = "<group>"; };
 		C271F9345D5AE7980B3BE9F8 /* MonitorView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MonitorView+iOS.swift"; sourceTree = "<group>"; };
+		C31F82CA94C97E52211DDAF0 /* TerminalPane+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalPane+macOS.swift"; sourceTree = "<group>"; };
 		C373069797F3269A59602E7C /* ToolbarOverflowMenu+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ToolbarOverflowMenu+macOS.swift"; sourceTree = "<group>"; };
 		C3BBF7F3E3D41F326EAA0620 /* RemoteFile+Display.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RemoteFile+Display.swift"; sourceTree = "<group>"; };
 		C4B45351BAEF77A59D3679D5 /* Libraries.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Libraries.json; sourceTree = "<group>"; };
@@ -357,6 +359,7 @@
 				5EFD99DAA5D4CCE8E4C25C66 /* TerminalManager+iOS.swift */,
 				B5411ED54CA239E8AC5E6847 /* TerminalManager+macOS.swift */,
 				574BCE00636C1AD0B3E7D306 /* TerminalPage+macOS.swift */,
+				C31F82CA94C97E52211DDAF0 /* TerminalPane+macOS.swift */,
 				F23D3C8E150F61373705E80C /* TerminalSessionActions.swift */,
 				72B120F9F98EB23F7148DC36 /* TerminalTabs+iOS.swift */,
 				C4B6A1FF28D478F930DD7D19 /* TerminalToolbar+macOS.swift */,
@@ -902,6 +905,7 @@
 				2FE34FFC04BAF7DDCAC07C1D /* TerminalManager+iOS.swift in Sources */,
 				6B336A3320B9136DB0015DC5 /* TerminalManager+macOS.swift in Sources */,
 				50EECDBE1396B28BF067EFA2 /* TerminalPage+macOS.swift in Sources */,
+				CE070FD147769E65AE465F4B /* TerminalPane+macOS.swift in Sources */,
 				D001746A42CCB07D68A973D2 /* TerminalSessionActions.swift in Sources */,
 				4A2538F7D51D2869CCD95EFC /* TerminalTabs+iOS.swift in Sources */,
 				AD5A24D06AF897D19B8D25D7 /* TerminalToolbar+macOS.swift in Sources */,

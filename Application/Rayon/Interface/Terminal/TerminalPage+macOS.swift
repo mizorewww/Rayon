@@ -84,10 +84,7 @@
         let isSidebarHidden: Bool
         @ObservedObject var terminals = TerminalManager.shared
         @Environment(\.isPageVisible) private var isPageVisible
-        @Environment(\.colorScheme) private var colorScheme
-        @AppSetting(AppSettings.terminalFontSize) private var fontSize
         @AppSetting(AppSettings.terminalTabPlacement) private var tabPlacement
-        @AppSetting(AppSettings.inactivePaneOpacity) private var inactivePaneOpacity
 
         @State private var activeSnapZone: TerminalSnapZone?
         @State private var surfaceGeoSize: CGSize = .init(width: 800, height: 500)
@@ -134,7 +131,7 @@
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 HStack(spacing: RX.Space.s3) {
-                    VStack(spacing: 0) {
+                    VStack(spacing: RX.Space.s2) {
                         if model.showSearch {
                             TerminalFindBar(
                                 context: context,
@@ -143,6 +140,7 @@
                                 focusTrigger: $searchFieldFocused,
                                 onDismissRestoreFocus: { syncActivePanes() }
                             )
+                            .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
                             .transition(.move(edge: .top).combined(with: .opacity))
                         }
                         GeometryReader { geo in
@@ -169,12 +167,6 @@
                             )
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
-                            .strokeBorder(Color.rxHairline, lineWidth: 1)
-                    )
-                    .animation(.rxMove, value: context.closed && visiblePanes.count == 1)
 
                     if model.showSnippetDrawer {
                         TerminalSnippetPanel(
@@ -345,146 +337,58 @@
         @ViewBuilder private var splitSurfaceContainer: some View {
             let panes = visiblePanes
             if panes.count == 1, let single = panes.first {
-                paneSurface(for: single, showHeader: false, totalPanes: 1, index: 0)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                TerminalPane(context: single, split: nil, isFocused: true)
             } else if splitOrientation == .grid {
                 // Rows stacked, panes side by side in each: both dividers drag.
-                let rows = SplitGrid.rows(Array(panes.enumerated()))
+                let rows = SplitGrid.rows(panes)
                 VSplitView {
-                    ForEach(rows, id: \.first?.element.id) { row in
+                    ForEach(rows, id: \.first?.id) { row in
                         HSplitView {
-                            ForEach(row, id: \.element.id) { idx, pane in
-                                paneSurface(for: pane, showHeader: true, totalPanes: panes.count, index: idx)
+                            ForEach(row) { pane in
+                                card(pane, of: panes)
+                                    .padding(.leading, pane == row.first ? 0 : Self.gap)
+                                    .padding(.trailing, pane == row.last ? 0 : Self.gap)
                                     .frame(minWidth: 200, maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
                             }
                         }
+                        .padding(.top, row.first == panes.first ? 0 : Self.gap)
+                        .padding(.bottom, row.last == panes.last ? 0 : Self.gap)
                     }
                 }
             } else if splitOrientation == .horizontal {
                 HSplitView {
-                    ForEach(Array(panes.enumerated()), id: \.element.id) { idx, pane in
-                        paneSurface(for: pane, showHeader: true, totalPanes: panes.count, index: idx)
+                    ForEach(panes) { pane in
+                        card(pane, of: panes)
+                            .padding(.leading, pane == panes.first ? 0 : Self.gap)
+                            .padding(.trailing, pane == panes.last ? 0 : Self.gap)
                             .frame(minWidth: 200, maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             } else {
                 VSplitView {
-                    ForEach(Array(panes.enumerated()), id: \.element.id) { idx, pane in
-                        paneSurface(for: pane, showHeader: true, totalPanes: panes.count, index: idx)
+                    ForEach(panes) { pane in
+                        card(pane, of: panes)
+                            .padding(.top, pane == panes.first ? 0 : Self.gap)
+                            .padding(.bottom, pane == panes.last ? 0 : Self.gap)
                             .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
                     }
                 }
             }
         }
 
-        @ViewBuilder private func paneSurface(for pane: TerminalContext, showHeader: Bool, totalPanes: Int, index: Int) -> some View {
-            let isFocused = pane.id == context.id
-            let spansServers = showHeader && terminals.splitSpansServers(context)
-            VStack(spacing: 0) {
-                if showHeader {
-                    HStack(spacing: RX.Space.s2) {
-                        Circle()
-                            .fill(isFocused ? Color.rxAccent : Color.rxInkTertiary.opacity(0.4))
-                            .frame(width: 7, height: 7)
-                        Text(verbatim: "\(index + 1)")
-                            .font(.caption2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(isFocused ? Color.rxAccent : Color.rxInkSecondary)
-                        Text(Self.paneTitle(pane, namingServer: spansServers))
-                            .font(.caption.weight(isFocused ? .semibold : .medium))
-                            .foregroundStyle(isFocused ? Color.rxInk : Color.rxInkSecondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Spacer()
-                        if pane.closed {
-                            Button("Reconnect") { pane.reconnect() }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                        }
-                        if index == totalPanes - 1 {
-                            Button {
-                                withAnimation(.rxMove) {
-                                    terminals.setSplitOrientation(for: pane.id, orientation: splitOrientation.next)
-                                }
-                            } label: {
-                                Image(systemName: splitOrientation.next.systemImage)
-                                    .font(.subheadline)
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.rxInkSecondary)
-                            .help("Lay out as \(splitOrientation.next.title)")
-                        }
-                        Button {
-                            withAnimation(.rxMove) {
-                                terminals.ungroupSession(pane.id)
-                                if isFocused, let remaining = visiblePanes.first(where: { $0.id != pane.id }) {
-                                    AppRouter.shared.route = .terminal(remaining.id)
-                                }
-                            }
-                        } label: {
-                            Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                .font(.caption2.weight(.semibold))
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.rxInkSecondary)
-                        .help("Detach from split group (keep tab open)")
-                        Button {
-                            TerminalSessionActions.close(pane)
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.caption2.weight(.bold))
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.rxInkSecondary)
-                        .help("Close this terminal pane")
-                    }
-                    .padding(.horizontal, RX.Space.s3)
-                    .frame(height: 26)
-                    .background(isFocused ? Color.rxAccent.opacity(0.10) : Color.rxSurface)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        AppRouter.shared.route = .terminal(pane.id)
-                    }
-                    Hairline()
-                }
-                // onAppear inside the id: it must run again for each tab shown here.
-                pane.termInterface
-                    .onAppear {
-                        pane.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
-                        pane.setShown(isPageVisible, focus: isPageVisible && isFocused)
-                    }
-                    .onChange(of: isFocused) { focused in
-                        pane.setShown(isPageVisible, focus: isPageVisible && focused)
-                    }
-                    .id(pane.id)
-                    // Toward the terminal's own background, as Ghostty dims
-                    // its splits: the window behind may be light.
-                    .overlay {
-                        if showHeader, !isFocused {
-                            TerminalSettings.shared.backgroundColor(dark: colorScheme == .dark)
-                                .opacity(1 - inactivePaneOpacity)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    .simultaneousGesture(TapGesture().onEnded {
-                        if AppRouter.shared.route != .terminal(pane.id) {
-                            AppRouter.shared.route = .terminal(pane.id)
-                        }
-                    })
-                    .overlay(alignment: .top) { TerminalConnectionBanner(target: pane) }
-            }
-            .overlay(
-                Rectangle()
-                    .strokeBorder(showHeader && isFocused ? Color.rxAccent.opacity(0.45) : Color.clear, lineWidth: 1)
-                    .allowsHitTesting(false)
-            )
-        }
+        /// Half of what is between two panes: the divider runs in its middle.
+        private static let gap: CGFloat = 4
 
-        /// What a pane's header calls it: its title, with the server first
-        /// when the split shows more than one server.
-        private static func paneTitle(_ pane: TerminalContext, namingServer: Bool) -> String {
-            let title = pane.navigationSubtitle
-            guard namingServer else { return title.isEmpty ? pane.displayName : title }
-            return title.isEmpty || title == pane.displayName ? pane.displayName : "\(pane.displayName) · \(title)"
+        private func card(_ pane: TerminalContext, of panes: [TerminalContext]) -> some View {
+            TerminalPane(
+                context: pane,
+                split: .init(
+                    orientation: splitOrientation,
+                    spansServers: terminals.splitSpansServers(context),
+                    isLast: pane == panes.last
+                ),
+                isFocused: pane.id == context.id
+            )
         }
 
         /// The find bar searches the pane in focus: the pane left drops its
@@ -577,12 +481,12 @@
                         Text("\(items.count)")
                             .font(.system(size: 10, weight: .bold).monospacedDigit())
                     }
-                    .foregroundStyle(isActiveGroup ? Color.rxAccent : Color.rxInkSecondary)
+                    .foregroundStyle(isActiveGroup ? Color.rxInk : Color.rxInkSecondary)
                     .padding(.horizontal, 6)
                     .frame(height: 22)
                     .background(
                         Capsule()
-                            .fill(isActiveGroup ? Color.rxAccent.opacity(0.18) : Color.primary.opacity(0.08))
+                            .fill(Color.primary.opacity(isActiveGroup ? 0.12 : 0.08))
                     )
                 }
                 .buttonStyle(.plain)
@@ -596,11 +500,11 @@
             .padding(2)
             .background(
                 Capsule()
-                    .fill(isActiveGroup ? Color.rxAccent.opacity(0.09) : Color.primary.opacity(0.04))
+                    .fill(Color.primary.opacity(0.04))
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(isActiveGroup ? Color.rxAccent.opacity(0.55) : Color.rxHairline, lineWidth: 1)
+                    .strokeBorder(Color.rxHairline, lineWidth: 1)
             )
         }
 
@@ -661,11 +565,6 @@
                     AppRouter.shared.route = .terminal(context.id)
                 } label: {
                     HStack(spacing: 6) {
-                        if inSplitGroup {
-                            Circle()
-                                .fill(selected ? Color.rxAccent : (visibleInSplit ? Color.rxAccent.opacity(0.45) : Color.rxInkTertiary))
-                                .frame(width: 6, height: 6)
-                        }
                         Text(title)
                             .font(.system(size: 12, weight: selected ? .semibold : (visibleInSplit ? .medium : .regular)))
                             .foregroundStyle(selected || visibleInSplit ? Color.rxInk : Color.rxInkSecondary)
@@ -706,7 +605,7 @@
                 Capsule()
                     .fill(
                         selected
-                            ? (inSplitGroup ? Color.rxAccent.opacity(0.22) : Color.primary.opacity(0.14))
+                            ? Color.primary.opacity(0.14)
                             : (visibleInSplit ? Color.primary.opacity(0.08) : (hovered ? Color.primary.opacity(0.06) : Color.clear))
                     )
                     .animation(.rxQuick, value: selected)

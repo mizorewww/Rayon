@@ -29,6 +29,11 @@ extension TerminalSettings {
         Color(configHex: effectiveColor("background", dark: dark))
     }
 
+    /// The color of the terminal's plain text.
+    public func foregroundColor(dark: Bool) -> Color {
+        Color(configHex: effectiveColor("foreground", dark: dark))
+    }
+
     /// Palette entries set here, by index.
     var paletteOverrides: [Int: String] {
         var result: [Int: String] = [:]
