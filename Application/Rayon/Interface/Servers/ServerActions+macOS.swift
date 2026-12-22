@@ -180,24 +180,4 @@
         let current: ServerTool
     }
 
-    private struct ServerToolSwitchKey: EnvironmentKey {
-        static let defaultValue: ServerToolSwitch? = nil
-    }
-
-    extension EnvironmentValues {
-        var serverToolSwitch: ServerToolSwitch? {
-            get { self[ServerToolSwitchKey.self] }
-            set { self[ServerToolSwitchKey.self] = newValue }
-        }
-    }
-
-    extension View {
-        /// Places the `ServerToolSwitcher` in the centre of the window toolbar. The
-        /// page's toolbar (`pageToolbar`) lays it out with the rest, so this goes
-        /// outside it.
-        func serverToolSwitcher(machine: RDMachine.ID?, current: ServerTool) -> some View {
-            environment(\.serverToolSwitch, machine.map { ServerToolSwitch(machine: $0, current: current) })
-        }
-    }
-
 #endif

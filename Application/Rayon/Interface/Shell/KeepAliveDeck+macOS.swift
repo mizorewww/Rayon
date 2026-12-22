@@ -1828,7 +1828,7 @@
         var body: some View {
             ZStack {
                 if animatesHome, router.route == .home {
-                    HomeBackdrop(isVisible: true)
+                    HomeBackdrop()
                         .ignoresSafeArea()
                         .compositingGroup()
                         .transition(.opacity)

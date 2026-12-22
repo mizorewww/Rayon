@@ -69,7 +69,6 @@
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .rxStaggerScope()
             .onChange(of: openedFolder == nil) { _, isMissing in
                 if isMissing, openedFolderID != nil {
                     openedFolderID = nil

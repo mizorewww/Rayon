@@ -51,7 +51,6 @@
         private var lastRoute: [SessionOwner: Route] = [:]
         /// The last page that is not a session; closing a session returns here.
         private(set) var lastPlace: Route = .home
-        @Published var columnVisibility: NavigationSplitViewVisibility = .all
         /// The sheets over the main windows and Settings, at most one per
         /// window, asked for from anywhere: a menu, a context menu, a command.
         @Published private(set) var sheets: [WindowSheet] = []
