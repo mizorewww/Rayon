@@ -156,7 +156,7 @@ enum RXPalette {
     static let danger = Color(rxLight: 0xD930_25FF, dark: 0xFF69_61FF)
     #if os(macOS)
         static let rowSelected = Color(rxLight: 0x1216_261F, dark: 0xFFFF_FF24)
-        static let segmentSelected = Color(rxLight: 0xFFFF_FFFF, dark: 0x5E5E_5EFF)
+        static let segmentSelected = Color(rxLight: 0xFFFF_FFFF, dark: 0x7272_72FF)
     #else
         static let rowSelected = Color(rxLight: 0x4B49_C824, dark: 0x8583_FF33)
     #endif
