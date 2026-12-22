@@ -56,7 +56,7 @@
                                 if let group = cluster.group {
                                     splitTabs(group, cluster.items)
                                 } else {
-                                    ForEach(cluster.items) { terminalTab($0, inSplitGroup: false) }
+                                    ForEach(cluster.items) { terminalTab($0, inSplitGroup: false).id(Route.terminal($0.id)) }
                                 }
                             }
                             ForEach(tools, id: \.route) { route, tool in
@@ -95,31 +95,43 @@
         private func splitTabs(_ group: TerminalManager.SplitGroup, _ items: [TerminalContext]) -> some View {
             let isInFront = items.contains { .terminal($0.id) == route }
             return HStack(spacing: 2) {
-                Button {
-                    guard let first = items.first else { return }
-                    withAnimation(.rxMove) {
-                        terminals.setSplitOrientation(for: first.id, orientation: group.orientation.next)
+                ForEach(items) { item in
+                    HStack(spacing: 2) {
+                        // The first scrolls into view together with it.
+                        if item.id == items.first?.id { layoutButton(group.orientation, of: items, isInFront: isInFront) }
+                        terminalTab(item, inSplitGroup: true)
                     }
-                } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: group.orientation.systemImage + ".fill")
-                            .font(.system(size: 10, weight: .semibold))
-                        Text(items.count, format: .number)
-                            .font(.system(size: 10, weight: .bold).monospacedDigit())
-                    }
-                    .foregroundStyle(isInFront ? Color.rxInk : Color.rxInkSecondary)
-                    .padding(.horizontal, 6)
-                    .frame(height: 22)
-                    .background(Color.primary.opacity(isInFront ? 0.12 : 0.08), in: Capsule())
+                    .id(Route.terminal(item.id))
                 }
-                .buttonStyle(.plain)
-                .help("Split group (\(items.count) panes) · Click to lay out as \(group.orientation.next.title)")
-                .padding(.leading, 3)
-                ForEach(items) { terminalTab($0, inSplitGroup: true) }
             }
             .padding(2)
             .background(Color.primary.opacity(0.04), in: Capsule())
             .overlay(Capsule().strokeBorder(Color.rxHairline, lineWidth: 1))
+        }
+
+        private func layoutButton(
+            _ orientation: TerminalManager.SplitOrientation, of items: [TerminalContext], isInFront: Bool
+        ) -> some View {
+            Button {
+                guard let first = items.first else { return }
+                withAnimation(.rxMove) {
+                    terminals.setSplitOrientation(for: first.id, orientation: orientation.next)
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Image(systemName: orientation.systemImage + ".fill")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(items.count, format: .number)
+                        .font(.system(size: 10, weight: .bold).monospacedDigit())
+                }
+                .foregroundStyle(isInFront ? Color.rxInk : Color.rxInkSecondary)
+                .padding(.horizontal, 6)
+                .frame(height: 22)
+                .background(Color.primary.opacity(isInFront ? 0.12 : 0.08), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help("Split group (\(items.count) panes) · Click to lay out as \(orientation.next.title)")
+            .padding(.leading, 3)
         }
 
         /// Files says the folder it shows and the editor its file, which change.
@@ -160,7 +172,6 @@
                 isInSplitGroup: inSplitGroup,
                 shortcut: shortcut(of: tab)
             )
-            .id(tab)
             .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
             .onDrag {
                 page.draggedTabID = context.id
