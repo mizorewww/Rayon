@@ -29,7 +29,19 @@
         }
 
         var body: some View {
-            let open = router.openRoutes
+            ScrollViewReader { reader in
+                list(router.openRoutes)
+                    // The name is typed in the terminal's row, so that has to
+                    // be there; the sidebar may only come up for it.
+                    .onChange(of: deckStore.terminal.renaming, initial: true) { _, renaming in
+                        guard let terminal = terminals.sessionContexts.first(where: { $0.id == renaming }) else { return }
+                        collapsed.remove(terminal.owner)
+                        reader.scrollTo(Route.terminal(terminal.id))
+                    }
+            }
+        }
+
+        private func list(_ open: [Route]) -> some View {
             List(selection: selection) {
                 ForEach(router.openHosts) { host in
                     Section(isExpanded: isExpanded(host.owner)) {
