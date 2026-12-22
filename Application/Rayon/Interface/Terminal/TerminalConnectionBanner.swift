@@ -9,6 +9,7 @@
 //  moves above it once the session is over, as it would hide the text.
 //
 
+import MachineStatusView
 import RayonDesign
 import RayonModule
 import SwiftUI
@@ -29,9 +30,7 @@ struct TerminalConnectionBanner: View {
             EmptyView()
         case .running:
             if let since = target.silentSince {
-                ConnectionCard("Checking the connection…", "No answer since \(Self.time(since)). Nothing is closed until the check fails.") {
-                    ProgressView().controlSize(.small)
-                } actions: {}
+                CheckingCard(since: since)
             }
         case let .reconnecting(retry):
             // Another attempt within seconds; a tick each second counts down.
@@ -80,12 +79,29 @@ struct TerminalConnectionBanner: View {
         switch ending {
         case .closed: "Its text stays until you close the terminal."
         case .failed: "The terminal below says why."
-        case let .lost(lastAnswer): "Last answer at \(Self.time(lastAnswer)). The text stays until you close the terminal."
+        case let .lost(lastAnswer): "Last answer at \(lastAnswer.formatted(date: .omitted, time: .shortened)). The text stays until you close the terminal."
         }
     }
+}
 
-    private static func time(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+/// The server stopped answering, and may answer again.
+struct CheckingCard: View {
+    let since: Date
+
+    var body: some View {
+        ConnectionCard("Checking the connection…", "No answer since \(since.formatted(date: .omitted, time: .shortened)). Nothing is closed until the check fails.") {
+            ProgressView().controlSize(.small)
+        } actions: {}
+    }
+}
+
+extension View {
+    /// Says over a monitor's figures that they are not of now.
+    func checkingCard(of session: MonitorSession) -> some View {
+        overlay(alignment: .top) {
+            if case let .checking(since) = session.phase, session.hasFigures { CheckingCard(since: since) }
+        }
+        .animation(.rxMove, value: session.isChecking)
     }
 }
 

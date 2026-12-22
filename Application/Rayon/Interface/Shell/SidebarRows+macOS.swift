@@ -341,6 +341,7 @@
             } status: {
                 switch session.phase {
                 case .connecting: StatusSpinner("Connecting")
+                case .checking: StatusSpinner("Checking the connection…")
                 // It goes on trying.
                 case .failed: DisconnectedMark(isLost: true)
                 case .connected, .unavailable, .closed: EmptyView()

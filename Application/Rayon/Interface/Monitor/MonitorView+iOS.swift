@@ -22,9 +22,8 @@
             ScrollView {
                 VStack(alignment: .leading, spacing: RX.Space.s4) {
                     facts
-                    let hasLiveData = session.phase == .connected && session.status.hasData
                     Group {
-                        if hasLiveData {
+                        if session.hasFigures {
                             MonitorDashboard(session: session)
                                 .transition(.opacity)
                         } else {
@@ -34,7 +33,8 @@
                             .transition(.opacity)
                         }
                     }
-                    .animation(.easeOut(duration: 0.22), value: hasLiveData)
+                    .animation(.easeOut(duration: 0.22), value: session.hasFigures)
+                    .checkingCard(of: session)
                 }
                 .padding(RX.Space.s4)
             }

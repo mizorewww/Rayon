@@ -56,9 +56,8 @@
         let retry: () -> Void
 
         var body: some View {
-            let hasLiveData = presented.phase == .connected && presented.status.hasData
             Group {
-                if hasLiveData {
+                if presented.hasFigures {
                     MonitorDashboard(session: presented)
                         .transition(.opacity)
                 } else {
@@ -66,7 +65,8 @@
                         .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.22), value: hasLiveData)
+            .animation(.easeOut(duration: 0.22), value: presented.hasFigures)
+            .checkingCard(of: presented)
         }
     }
 

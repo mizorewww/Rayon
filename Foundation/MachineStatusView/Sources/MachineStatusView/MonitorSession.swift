@@ -111,11 +111,23 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     public enum Phase: Equatable {
         case connecting
         case connected
+        /// The server left a round without an answer, and the connection
+        /// asks whether it is still there; the last reading was at `since`.
+        case checking(since: Date)
         /// Connected, but the server does not run the status script (no
         /// POSIX shell, as on Windows OpenSSH). Not retried on its own.
         case unavailable
         case failed(String)
         case closed
+
+        /// Whether the figures count: those of now, or the last ones while
+        /// the connection is checked.
+        public var hasFigures: Bool {
+            switch self {
+            case .connected, .checking: true
+            case .connecting, .unavailable, .failed, .closed: false
+            }
+        }
     }
 
     public nonisolated let id = UUID()
@@ -129,6 +141,13 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
 
     public var status: ServerStatus { snapshot.status }
     public var history: MonitorHistory { snapshot.history }
+
+    public var isChecking: Bool {
+        if case .checking = phase { true } else { false }
+    }
+
+    /// Whether there are figures to show.
+    public var hasFigures: Bool { phase.hasFigures && status.hasData }
 
     private var updateTask: Task<Void, Never>?
 
@@ -233,8 +252,9 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     private func updateLoop(background startsInBackground: Bool) async {
         let sampler = ServerStatusSampler()
         var failures = 0
-        /// Whether this connection produced a reading yet.
-        var hasReading = false
+        /// When this connection last produced a reading.
+        var lastReading: Date?
+        var hasReading: Bool { lastReading != nil }
         var countedRemoteOS = false
         var lease: SSHLease?
         defer { lease?.release() }
@@ -249,7 +269,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                 // Statics and counters belong to the connection; a reconnect may land
                 // on a reimaged or different host.
                 sampler.resetConnection()
-                hasReading = false
+                lastReading = nil
                 let background = reconnecting
                 reconnecting = true
                 do {
@@ -265,7 +285,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
             }
             if Task.isCancelled { break }
             if let connection = lease?.connection {
-                if failures == 0 { setPhase(.connected) }
+                if failures == 0, !isChecking { setPhase(.connected) }
                 let timeout = Duration.seconds(max(10, refreshInterval * 2))
                 // Output counts whatever the exit status: a missing tool fails
                 // the script's last command, not its other sections.
@@ -289,23 +309,31 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                 switch round {
                 case let .status(status):
                     failures = 0
-                    hasReading = true
+                    lastReading = Date()
                     setPhase(.connected)
                     snapshot = snapshot.recording(status)
                 case .baseline:
                     failures = 0
-                    hasReading = true
+                    lastReading = Date()
                     setPhase(.connected)
                     // Rates need a second reading; take it after a second
                     // instead of a whole interval.
                     try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
                     continue
                 case .empty:
+                    let timedOut = await trouble.timedOut
+                    // One round without an answer is not a dead link: the
+                    // terminals on it are only checking it as well. It ends
+                    // by itself if the server is gone; if the server is
+                    // there, the next round has the word.
+                    if let lastReading, timedOut, connection.isActive, !isChecking {
+                        setPhase(.checking(since: lastReading))
+                        if await connection.answers(within: .seconds(60)) { continue }
+                    }
                     // The lease goes either way; the next round, if any,
                     // takes the pool's connection again, a new one if this
                     // one has dropped.
                     var linkAnswers = connection.isActive
-                    let timedOut = await trouble.timedOut
                     let refusal = await trouble.refusal
                     // A server that does not answer at all (paused, or a
                     // link that has not noticed it dropped) is out of

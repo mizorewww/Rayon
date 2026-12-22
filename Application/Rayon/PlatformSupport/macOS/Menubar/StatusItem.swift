@@ -233,7 +233,7 @@
                 Hairline()
                 ScrollView {
                     VStack(spacing: RX.Space.s3) {
-                        if session.phase == .connected, session.status.hasData {
+                        if session.hasFigures {
                             SystemCard(session: session)
                             ProcessorCard(session: session)
                             MemoryCard(session: session)

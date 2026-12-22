@@ -71,7 +71,7 @@
 
         @MainActor
         static func of(_ session: MonitorSession?) -> ServerLiveState {
-            if let session, session.phase == .connected, session.status.hasData {
+            if let session, session.hasFigures {
                 return ServerLiveState(
                     cpu: Double(session.status.processor.summary.sumUsed),
                     memory: session.status.memoryUsedPercent
