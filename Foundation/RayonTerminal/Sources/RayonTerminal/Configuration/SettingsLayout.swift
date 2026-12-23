@@ -193,7 +193,7 @@ enum SettingsLayout {
         "palette": (String(localized: "Palette", bundle: .module), String(localized: "The 256 colors programs pick by number; the first 16 are the basic colors.", bundle: .module)),
         "palette-generate": (String(localized: "Generate extended colors", bundle: .module), String(localized: "Derive colors 16 to 255 from the 16 base colors; colors you set are kept.", bundle: .module)),
         "palette-harmonious": (String(localized: "Reverse generated colors", bundle: .module), String(localized: "Invert the generated colors, so programs that use them suit light and dark backgrounds.", bundle: .module)),
-        "search-foreground": (String(localized: "Match text", bundle: .module), String(localized: "Text of every match while finding. Cell colors work too.", bundle: .module)),
+        "search-foreground": (String(localized: "Match text", bundle: .module), String(localized: "Text of every match while finding.", bundle: .module)),
         "search-background": (String(localized: "Match background", bundle: .module), String(localized: "Color behind every match while finding.", bundle: .module)),
         "search-selected-foreground": (String(localized: "Current match text", bundle: .module), String(localized: "Text of the match you are on.", bundle: .module)),
         "search-selected-background": (String(localized: "Current match background", bundle: .module), String(localized: "Color behind the match you are on.", bundle: .module)),

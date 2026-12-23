@@ -14830,36 +14830,36 @@
         }
       }
     },
-    "Text of every match while finding. Cell colors work too.": {
+    "Text of every match while finding.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texto de cada coincidencia al buscar. También sirven los colores de celda."
+            "value": "Texto de cada coincidencia al buscar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texte de chaque occurrence pendant la recherche. Les couleurs de cellule fonctionnent aussi."
+            "value": "Texte de chaque occurrence pendant la recherche."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "検索中のすべての一致のテキスト。セルの色も使用できます。"
+            "value": "検索中のすべての一致のテキスト。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "查找时每个匹配项的文本颜色，也可使用单元格颜色。"
+            "value": "查找时每个匹配项的文本颜色。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尋找時每個符合項目的文字顏色，也可使用儲存格顏色。"
+            "value": "尋找時每個符合項目的文字顏色。"
           }
         }
       }
