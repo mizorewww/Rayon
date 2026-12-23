@@ -292,12 +292,7 @@ struct PaletteEditor: View {
 
         var label: String {
             switch self {
-            #if os(macOS)
-                case .basic: String(localized: "Basic 0–15", bundle: .module)
-            #else
-                // No room for more in a fifth of an iPhone's width.
-                case .basic: "0–15"
-            #endif
+            case .basic: "0–15"
             case .cube1: "16–87"
             case .cube2: "88–159"
             case .cube3: "160–231"
