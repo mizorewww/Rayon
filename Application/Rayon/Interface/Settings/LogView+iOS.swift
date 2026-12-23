@@ -24,12 +24,14 @@
                     Text("No diagnostic entries")
                         .font(.rxCode)
                         .foregroundStyle(.rxInkSecondary)
+                        .listRowBackground(Color.clear)
                 } else {
                     ForEach(Array(filteredLines.enumerated()), id: \.offset) { _, line in
                         Text(line)
                             .font(.caption2.monospaced())
                             .foregroundStyle(.rxInk)
                             .textSelection(.enabled)
+                            .listRowBackground(Color.clear)
                             .contextMenu {
                                 Button {
                                     Pasteboard.copy(line)
@@ -41,6 +43,8 @@
                 }
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(RXBackdrop().ignoresSafeArea())
             .searchable(text: $searchText, prompt: "Filter logs")
             .refreshable {
                 await reloadLogs()
@@ -49,7 +53,7 @@
                 await reloadLogs()
             }
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle("Diagnostic")
+            .navigationTitle("Logs")
             .toolbar {
                 ToolbarItem {
                     // The log file itself, not its text: it can be megabytes,
