@@ -262,6 +262,31 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The names on the group's rows, which search finds it by in the
+    /// interface's language.
+    private var names: [LocalizedStringResource] {
+        switch self {
+        case .appearance: ["Light or dark", "Animate Home"]
+        case .sidebar: ["Terminal tabs", "Library"]
+        case .panes: ["Dim inactive panes"]
+        case .alerts: ["Notification", "Dock badge", "Sound", "Bell", "Command finished", "Command failed", "Message from a program", "Connection lost"]
+        case .alertDelivery: ["Sound", "Notifications from Rayon"]
+        case .language: []
+        case .sessions: ["Show a session when it connects", "Ask before closing a session"]
+        case .recent: ["Remember recent servers", "Number to keep", "Include Quick Connect commands"]
+        case .sync: ["Sync with iCloud", "iCloud account", "Sync now", "Servers", "Identities", "Snippets", "Port forwards", "Terminal settings", "Settings", "Data in iCloud"]
+        case .data: ["Your data", "Rayon's settings", "OpenSSH config"]
+        case .ssh: ["Connection timeout", "Reconnect automatically", "Stop trying after", "Install Ghostty's terminfo", "Saved host keys"]
+        case .uuRemote: ["Account", "Devices"]
+        case .monitor: ["Refresh"]
+        case .terminalAccess: ["Replace the clipboard", "Read the clipboard", "Open links to other apps"]
+        case .terminalClipboard: ["Copy on select"]
+        case .about: ["Version", "Build", "Source code", "Report a problem", "License"]
+        case .diagnostics: ["Privacy"]
+        case .acknowledgements: ["Maintained by", "Libraries"]
+        }
+    }
+
     /// Text under the group's rows.
     var footer: String? {
         #if os(macOS)
@@ -317,8 +342,8 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     }
 
     func matches(_ query: String) -> Bool {
-        let text = "\(page.title) \(title) \(keywords)".lowercased()
-        return query.lowercased().split(whereSeparator: \.isWhitespace).allSatisfy { text.contains($0) }
+        let text = ([page.title, title, keywords] + names.map { String(localized: $0) }).joined(separator: " ")
+        return query.split(whereSeparator: \.isWhitespace).allSatisfy { text.localizedStandardContains($0) }
     }
 
     @MainActor @ViewBuilder var rows: some View {
