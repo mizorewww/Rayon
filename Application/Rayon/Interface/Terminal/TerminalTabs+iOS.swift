@@ -231,7 +231,7 @@
                     }
                 }
                 Button(role: .destructive) { TerminalSessionActions.close(context) } label: {
-                    Label("Close Session", systemImage: "xmark")
+                    Label("Close Tab", systemImage: "xmark")
                 }
             }
         }
