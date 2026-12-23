@@ -19,7 +19,7 @@ public extension RDMachine {
             if vncOverSSH { parts.append(String(localized: "over SSH", bundle: .module)) }
             return parts.joined(separator: " · ")
         case .uuRemote:
-            var parts = ["UU Remote"]
+            var parts = [String(localized: "UU Remote", bundle: .module)]
             // The device's name only when the server's says something else.
             let alias = uuDeviceAlias
             if !alias.isEmpty, alias != name { parts.append(alias) }

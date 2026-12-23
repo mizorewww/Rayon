@@ -209,7 +209,7 @@ public extension TerminalContext {
     var endpointDescription: String {
         if remoteType == .local { return String(localized: "Local Shell · \(ProcessInfo.processInfo.localHostName)", bundle: .module) }
         if let command { return command.title }
-        if machine.isUURemoteDevice { return "UU Remote · " + machine.name }
+        if machine.isUURemoteDevice { return String(localized: "UU Remote", bundle: .module) + " · " + machine.name }
         return machine.getCommand(insertLeadingSSH: false)
     }
 

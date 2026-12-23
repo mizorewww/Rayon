@@ -554,7 +554,7 @@ public extension RDMachine.RemoteDesktopProtocolType {
         switch self {
         case .none: return String(localized: "None", bundle: .module)
         case .vnc: return "VNC"
-        case .uuRemote: return "UU Remote"
+        case .uuRemote: return String(localized: "UU Remote", bundle: .module)
         }
     }
 }

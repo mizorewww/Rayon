@@ -148,7 +148,7 @@
     extension RDMachine {
         /// user@host:port, or how else it is reached.
         var addressLabel: String {
-            if isUURemoteDevice || remoteAddress.isEmpty { return "UU Remote" }
+            if isUURemoteDevice || remoteAddress.isEmpty { return String(localized: "UU Remote") }
             // One that only has a remote desktop.
             if remotePort.isEmpty { return remoteAddress }
             return getCommand(insertLeadingSSH: false).replacingOccurrences(of: " -p ", with: ":")
