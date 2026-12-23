@@ -106,6 +106,11 @@
                     if !Task.isCancelled { showsShortcuts = true }
                 }
             }
+            // The window that has the keyboard next hears of ⌘ let go.
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+                shortcutsDelay?.cancel()
+                showsShortcuts = false
+            }
             .toolbar {
                 if #available(macOS 26.0, *) {
                     ToolbarItem { openers }
