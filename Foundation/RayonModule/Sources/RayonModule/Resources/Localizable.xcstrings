@@ -1277,9 +1277,6 @@
         }
       }
     },
-    "+86": {
-      "shouldTranslate": false
-    },
     "1 minute": {
       "localizations": {
         "es": {
@@ -3054,6 +3051,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法儲存 %@。%@"
+          }
+        }
+      }
+    },
+    "Country code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de país"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicatif du pays"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国番号"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国家/地区代码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "國家/地區代碼"
           }
         }
       }
