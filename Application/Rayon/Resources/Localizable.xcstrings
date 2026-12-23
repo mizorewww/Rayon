@@ -15700,7 +15700,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ としてレイアウト"
+            "value" : "「%@」としてレイアウト"
           }
         },
         "zh-Hans" : {
@@ -26383,7 +26383,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ を表示"
+            "value" : "「%@」を表示"
           }
         },
         "zh-Hans" : {
