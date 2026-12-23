@@ -86,7 +86,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ :ポート (SOCKS5) → サーバ → 任意の宛先"
+            "value": "%@ :ポート（SOCKS5）→ サーバ → 任意の宛先"
           }
         },
         "zh-Hans": {
@@ -2286,7 +2286,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "電話でサインインを確認してください。"
+            "value": "スマートフォンでサインインを確認してください。"
           }
         },
         "zh-Hans": {
@@ -4786,7 +4786,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "公式の UU Remote App に引き継ぐ"
+            "value": "公式の UU Remote アプリに引き継ぐ"
           }
         },
         "zh-Hans": {
@@ -4820,7 +4820,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アドレスを隠す"
+            "value": "アドレスを非表示"
           }
         },
         "zh-Hans": {
@@ -4854,7 +4854,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "キーボードを隠す"
+            "value": "キーボードを非表示"
           }
         },
         "zh-Hans": {
@@ -4888,7 +4888,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "名前とアドレスを隠す"
+            "value": "名前とアドレスを非表示"
           }
         },
         "zh-Hans": {
@@ -5370,7 +5370,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "踏み台ホスト %1$@: %2$@"
+            "value": "踏み台サーバ %1$@: %2$@"
           }
         },
         "zh-Hans": {
@@ -6424,7 +6424,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "公式 App"
+            "value": "公式アプリ"
           }
         },
         "zh-Hans": {
@@ -6526,7 +6526,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "電話で UU Remote を開いてください。"
+            "value": "スマートフォンで UU Remote を開いてください。"
           }
         },
         "zh-Hans": {
@@ -6560,7 +6560,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "UU Remote App で開く"
+            "value": "UU Remote アプリで開く"
           }
         },
         "zh-Hans": {
@@ -6594,7 +6594,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "UU Remote App で開く（PiP）"
+            "value": "UU Remote アプリで開く（PiP）"
           }
         },
         "zh-Hans": {
@@ -6906,7 +6906,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ペーストボードは空です"
+            "value": "クリップボードは空です"
           }
         },
         "zh-Hans": {
@@ -8380,7 +8380,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スキャンしました。電話で確認してください。"
+            "value": "スキャンしました。スマートフォンで確認してください。"
           }
         },
         "zh-Hans": {
@@ -9590,7 +9590,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止"
+            "value": "停止済み"
           }
         },
         "zh-Hans": {
@@ -10276,7 +10276,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VNC サーバが認証情報を求めています。"
+            "value": "VNC サーバが資格情報を求めています。"
           }
         },
         "zh-Hans": {
@@ -11830,7 +11830,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "UU Remote App"
+            "value": "UU Remote アプリ"
           }
         },
         "zh-Hans": {
@@ -11932,7 +11932,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "UURemote App がインストールされていません"
+            "value": "UU Remote アプリがインストールされていません"
           }
         },
         "zh-Hans": {

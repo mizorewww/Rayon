@@ -569,7 +569,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@：%2$@"
+            "value" : "%1$@: %2$@"
           }
         },
         "zh-Hans" : {
@@ -812,7 +812,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld件オン"
+            "value" : "%lld 件オン"
           }
         },
         "zh-Hans" : {
@@ -1687,7 +1687,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ではすでにターミナルが開いています"
+            "value" : "「%@」ではすでにターミナルが開いています"
           }
         },
         "zh-Hans" : {
@@ -2605,7 +2605,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "システム設定で許可されています。"
+            "value" : "「システム設定」で許可されています。"
           }
         },
         "zh-Hans" : {
@@ -2673,7 +2673,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホームで入力した user@host コマンドも記憶します。"
+            "value" : "「ホーム」で入力した user@host コマンドも記憶します。"
           }
         },
         "zh-Hans" : {
@@ -2843,7 +2843,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App"
+            "value" : "アプリ"
           }
         },
         "zh-Hans" : {
@@ -2877,7 +2877,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App コンテナ"
+            "value" : "アプリコンテナ"
           }
         },
         "zh-Hans" : {
@@ -2911,7 +2911,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App ログ"
+            "value" : "アプリログ"
           }
         },
         "zh-Hans" : {
@@ -5101,7 +5101,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ファイルを閉じる"
+            "value" : "「ファイル」を閉じる"
           }
         },
         "zh-Hans" : {
@@ -6223,7 +6223,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この最近のコマンドで接続"
+            "value" : "最近使ったこのコマンドで接続"
           }
         },
         "zh-Hans" : {
@@ -6365,7 +6365,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接続中。%1$lld回目の試行、%2$@後に停止します。"
+            "value" : "接続中。%1$lld 回目の試行、%2$@後に停止します。"
           }
         },
         "zh-Hans" : {
@@ -6399,7 +6399,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接続中。%lld回目の試行。"
+            "value" : "接続中。%lld 回目の試行。"
           }
         },
         "zh-Hans" : {
@@ -11664,7 +11664,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App が「ファイル」App に保存しているファイル。"
+            "value" : "アプリが「ファイル」アプリに保存しているファイル。"
           }
         },
         "zh-Hans" : {
@@ -12650,7 +12650,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ghostty、その設定カタログ、App アイコンのプリセット（MIT、Ghostty contributors）。"
+            "value" : "Ghostty、その設定カタログ、アプリアイコンのプリセット（MIT、Ghostty contributors）。"
           }
         },
         "zh-Hans" : {
@@ -12956,7 +12956,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アドレスを隠す"
+            "value" : "アドレスを非表示"
           }
         },
         "zh-Hans" : {
@@ -12990,7 +12990,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "名前とアドレスを隠す"
+            "value" : "名前とアドレスを非表示"
           }
         },
         "zh-Hans" : {
@@ -13024,7 +13024,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ほかを隠す"
+            "value" : "ほかを非表示"
           }
         },
         "zh-Hans" : {
@@ -13058,7 +13058,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "パスワードを隠す"
+            "value" : "パスワードを非表示"
           }
         },
         "zh-Hans" : {
@@ -13092,7 +13092,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon を隠す"
+            "value" : "Rayon を非表示"
           }
         },
         "zh-Hans" : {
@@ -13126,7 +13126,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイドバーを隠す"
+            "value" : "サイドバーを非表示"
           }
         },
         "zh-Hans" : {
@@ -13160,7 +13160,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイドバーを隠す／表示"
+            "value" : "サイドバーを表示／非表示"
           }
         },
         "zh-Hans" : {
@@ -13806,7 +13806,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ペーストボードから読み込む"
+            "value" : "クリップボードから読み込む"
           }
         },
         "zh-Hans" : {
@@ -14074,7 +14074,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@servers@と%#@identities@を読み込みました"
+            "value" : "%#@servers@と %#@identities@を読み込みました"
           },
           "substitutions" : {
             "identities" : {
@@ -14270,7 +14270,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%3$@ から%#@servers@と%#@identities@を読み込みました。"
+            "value" : "%3$@ から %#@servers@と %#@identities@を読み込みました。"
           },
           "substitutions" : {
             "identities" : {
@@ -14742,7 +14742,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」で実行中で、次のテキストを受け取ります："
+            "value" : "「%@」で実行中で、次のテキストを受け取ります:"
           }
         },
         "zh-Hans" : {
@@ -14776,7 +14776,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」で実行中で、次のテキストを入れます："
+            "value" : "「%@」で実行中で、次のテキストを入れます:"
           }
         },
         "zh-Hans" : {
@@ -15286,7 +15286,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最後の応答：%@。ターミナルを閉じるまでテキストは残ります。"
+            "value" : "最後の応答: %@。ターミナルを閉じるまでテキストは残ります。"
           }
         },
         "zh-Hans" : {
@@ -15462,7 +15462,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レイアウトを%@に変更"
+            "value" : "レイアウトを「%@」に変更"
           }
         },
         "zh-Hans" : {
@@ -15496,7 +15496,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」としてレイアウト"
+            "value" : "レイアウトを「%@」に変更"
           }
         },
         "zh-Hans" : {
@@ -15904,7 +15904,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホームの「クイック接続」に表示されます。"
+            "value" : "「ホーム」の「クイック接続」に表示されます。"
           }
         },
         "zh-Hans" : {
@@ -18910,7 +18910,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開いているものはありません。+を押して接続します。"
+            "value" : "開いているものはありません。+ を押して接続します。"
           }
         },
         "zh-Hans" : {
@@ -19706,7 +19706,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ファイルを開く"
+            "value" : "「ファイル」を開く"
           }
         },
         "zh-Hans" : {
@@ -19808,7 +19808,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "認証情報を開く"
+            "value" : "「認証情報」を開く"
           }
         },
         "zh-Hans" : {
@@ -20046,7 +20046,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スニペットを開く"
+            "value" : "「スニペット」を開く"
           }
         },
         "zh-Hans" : {
@@ -20080,7 +20080,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "システム設定を開く…"
+            "value" : "「システム設定」を開く…"
           }
         },
         "zh-Hans" : {
@@ -22847,7 +22847,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コマンドを記録"
+            "value" : "コマンドを記憶"
           }
         },
         "zh-Hans" : {
@@ -26281,7 +26281,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホームを表示"
+            "value" : "「ホーム」を表示"
           }
         },
         "zh-Hans" : {
@@ -26315,7 +26315,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "認証情報を表示"
+            "value" : "「認証情報」を表示"
           }
         },
         "zh-Hans" : {
@@ -26383,7 +26383,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ポートフォワードを表示"
+            "value" : "「ポートフォワード」を表示"
           }
         },
         "zh-Hans" : {
@@ -26417,7 +26417,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバを表示"
+            "value" : "「サーバ」を表示"
           }
         },
         "zh-Hans" : {
@@ -26485,7 +26485,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スニペットを表示"
+            "value" : "「スニペット」を表示"
           }
         },
         "zh-Hans" : {
@@ -27437,7 +27437,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバの vim や tmux でのコピーがここに届くようにします (OSC 52)。"
+            "value" : "サーバの vim や tmux でのコピーがここに届くようにします（OSC 52）。"
           }
         },
         "zh-Hans" : {
@@ -27890,7 +27890,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "分割グループ（%lld ペイン）· クリックして %@ としてレイアウト"
+                  "value" : "分割グループ（%lld ペイン）· クリックしてレイアウトを「%@」に変更"
                 }
               }
             }
@@ -27972,7 +27972,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "分割グループ（%lld ペイン）· タップして %@ としてレイアウト"
+                  "value" : "分割グループ（%lld ペイン）· タップしてレイアウトを「%@」に変更"
                 }
               }
             }
@@ -29335,7 +29335,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「ファイル」App がインストールされていません。"
+            "value" : "「ファイル」アプリがインストールされていません。"
           }
         },
         "zh-Hans" : {
@@ -30919,7 +30919,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld秒後に再試行します。%2$lld回目の試行、%3$@後に停止します。"
+            "value" : "%1$lld 秒後に再試行します。%2$lld 回目の試行、%3$@後に停止します。"
           }
         },
         "zh-Hans" : {
@@ -30959,7 +30959,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld秒後に再試行します。%2$lld回目の試行。"
+            "value" : "%1$lld 秒後に再試行します。%2$lld 回目の試行。"
           }
         },
         "zh-Hans" : {
@@ -31061,7 +31061,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "システム設定でオフになっています。"
+            "value" : "「システム設定」でオフになっています。"
           }
         },
         "zh-Hans" : {
@@ -32693,7 +32693,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイドバーが隠れているときは、常にターミナルの上に表示されます。"
+            "value" : "サイドバーが非表示のときは、常にターミナルの上に表示されます。"
           }
         },
         "zh-Hans" : {
@@ -32965,7 +32965,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あなたのデータ"
+            "value" : "データ"
           }
         },
         "zh-Hans" : {

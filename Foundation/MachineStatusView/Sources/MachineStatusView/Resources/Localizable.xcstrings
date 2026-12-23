@@ -1770,7 +1770,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このサーバでは状況スクリプトを実行できません。POSIX シェルが必要です。"
+            "value" : "このサーバではステータススクリプトを実行できません。POSIX シェルが必要です。"
           }
         },
         "zh-Hans" : {

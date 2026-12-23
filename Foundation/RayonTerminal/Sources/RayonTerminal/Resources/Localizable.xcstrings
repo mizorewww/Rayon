@@ -1601,7 +1601,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@でも使用中"
+            "value": "「%@」でも使用中"
           }
         },
         "zh-Hans": {
@@ -6945,7 +6945,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "入力中にポインタを隠す"
+            "value": "入力中にポインタを非表示"
           }
         },
         "zh-Hans": {
@@ -13861,7 +13861,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift-クリックをプログラムへ"
+            "value": "Shift + クリックをプログラムへ"
           }
         },
         "zh-Hans": {
@@ -15323,7 +15323,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ターミナルのテキストに使う書体と、その書体にない文字のフォールバック。"
+            "value": "ターミナルのテキストに使うフォントと、そのフォントにない文字のフォールバック。"
           }
         },
         "zh-Hans": {
@@ -15391,7 +15391,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "これらは内蔵フォントの機能です。そのフォント独自の機能を表示するには、「フォント」でフォントを選択してください。"
+            "value": "これらは内蔵フォントの機能です。ほかのフォントの機能を見るには、「フォント」でフォントを選択してください。"
           }
         },
         "zh-Hans": {
@@ -16819,7 +16819,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift-クリックを選択範囲の拡張ではなく、マウスを使うプログラムに送るかどうか。"
+            "value": "Shift + クリックを選択範囲の拡張ではなく、マウスを使うプログラムに送るかどうか。"
           }
         },
         "zh-Hans": {
