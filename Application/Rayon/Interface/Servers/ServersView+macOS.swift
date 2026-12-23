@@ -26,7 +26,11 @@
         static let shared = ServersPageModel()
 
         var filter = ServersFilter.all
-        var searchText = ""
+        /// What is no longer listed must not stay selected.
+        var searchText = "" {
+            didSet { if searchText != oldValue { selection.removeAll() } }
+        }
+
         var selection = Set<RDMachine.ID>()
         var sortOrder = [KeyPathComparator(\RDMachine.name, comparator: .localizedStandard)]
         var openedFolderID: RDFolder.ID?

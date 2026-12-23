@@ -13,7 +13,11 @@
     @MainActor
     @Observable
     final class IdentitiesPageModel {
-        var searchText = ""
+        /// What is no longer listed must not stay selected.
+        var searchText = "" {
+            didSet { if searchText != oldValue { selection.removeAll() } }
+        }
+
         var selection = Set<RDIdentity.ID>()
 
         func create() {

@@ -19,7 +19,11 @@
             let forward: RDPortForward.ID?
         }
 
-        var searchText = ""
+        /// What is no longer listed must not stay selected.
+        var searchText = "" {
+            didSet { if searchText != oldValue { selection.removeAll() } }
+        }
+
         var selection = Set<RDPortForward.ID>()
         var editor: EditorTarget?
     }
