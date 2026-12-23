@@ -54,7 +54,7 @@ public extension FileTransferContext {
             } catch let error as SFTPByteLimitExceeded {
                 throw RemoteTextFileError.tooLarge(bytes: error.bytes, limit: Self.editableSizeLimit)
             } catch {
-                throw RemoteTextFileError.transfer(Self.describe(error, String(localized: "Couldn't read \(remotePath)", bundle: .module)))
+                throw RemoteTextFileError.transfer(Self.describe(error))
             }
         }
         guard !data.contains(0), let text = String(data: data, encoding: .utf8) else {
