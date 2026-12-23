@@ -36,6 +36,7 @@
         @Published var route: Route = .home {
             didSet {
                 if !route.isSession { lastPlace = route }
+                if route != oldValue { behindLauncher = nil }
             }
         }
         /// The last page that is not a session; closing the last session
@@ -52,6 +53,8 @@
         /// The panel over a main window that starts a session.
         /// Its window is nil while it waits for one to open.
         @Published private(set) var launcher: (kind: Launcher, window: Int?)?
+        /// What on the page had the keyboard before the panel's field.
+        private weak var behindLauncher: NSView?
         /// The page Settings shows, kept from one launch to the next.
         /// Settings follows this itself, so a change of page does not go
         /// through every view that watches the router.
@@ -400,13 +403,27 @@
             if let launcher, launcher == (kind, window.windowNumber) { return closeLauncher() }
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
+            if launcher == nil {
+                // A field is typed into through the window's editor.
+                let editor = (window.firstResponder as? NSText).flatMap { $0.isFieldEditor ? $0.delegate as? NSView : nil }
+                behindLauncher = editor ?? window.firstResponder as? NSView
+            }
             launcher = (kind, window.windowNumber)
         }
 
+        /// Its field had the keyboard, which goes back to the page.
         func closeLauncher() {
             launcher = nil
-            // Its field had the keyboard.
-            terminalInFront?.setShown(true, focus: true)
+            if let terminalInFront {
+                terminalInFront.setShown(true, focus: true)
+            } else if let behindLauncher {
+                behindLauncher.window?.makeFirstResponder(behindLauncher)
+            }
+        }
+
+        /// Something else in the window has the keyboard now.
+        func leaveLauncher() {
+            if launcher != nil { launcher = nil }
         }
 
         /// The sheet `window` shows, if any.
