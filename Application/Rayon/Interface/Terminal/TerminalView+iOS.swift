@@ -324,6 +324,7 @@
                 pane.setShown(true, focus: pane.id == focused.id)
             }
             TerminalFocus.shared.show(focused.id, on: interfaceToken)
+            SessionNavigation.shared.terminalFront[focused.tabGroupKey] = focused.id
         }
 
         private func sessionsChanged(_ ids: [TerminalContext.ID]) {

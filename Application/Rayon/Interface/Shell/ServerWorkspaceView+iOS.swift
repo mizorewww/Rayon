@@ -79,8 +79,9 @@
         /// Whether the iPad sidebar is on screen; then a page opens beside it,
         /// else it is presented over what is there.
         var isSidebarShown = false
-        /// The tab a server's terminal shows in front when it appears.
-        private(set) var terminalFront: [String: TerminalContext.ID] = [:]
+        /// The tab a server's terminal shows in front when it appears: the one
+        /// opened or shown there last.
+        var terminalFront: [String: TerminalContext.ID] = [:]
         /// Pages on screen, so a session of theirs switches them rather than
         /// opening another.
         private var onScreen: [SessionOwner: Int] = [:]
@@ -308,8 +309,8 @@
             }
         }
 
-        /// The tab just opened, else any tab of the group: the terminal page
-        /// keeps track of the tab in front itself.
+        /// The tab in front when the page was left or a new one opened, else
+        /// any tab of the group.
         private func terminal(_ key: String) -> TerminalContext? {
             let front = navigation.terminalFront[key]
             return terminals.sessionContexts.first { $0.id == front && $0.tabGroupKey == key }
