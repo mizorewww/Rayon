@@ -368,9 +368,12 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         return message
     }
 
+    nonisolated static func describe(_ error: Error) -> String {
+        error is CancellationError ? String(localized: "Cancelled", bundle: .module) : SFTPSession.describe(error)
+    }
+
     nonisolated static func describe(_ error: Error, _ fallback: String) -> String {
-        if error is CancellationError { return String(localized: "Cancelled", bundle: .module) }
-        return String(localized: "\(fallback): \(SFTPSession.describe(error))", bundle: .module)
+        error is CancellationError ? describe(error) : String(localized: "\(fallback): \(describe(error))", bundle: .module)
     }
 
     /// SFTP reports progress from its own threads, already throttled to 20 Hz.

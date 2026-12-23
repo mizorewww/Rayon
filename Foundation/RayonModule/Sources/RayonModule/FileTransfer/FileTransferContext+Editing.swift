@@ -72,7 +72,7 @@ public extension FileTransferContext {
             do {
                 try await sftp.writeBytes(data, to: remotePath)
             } catch {
-                throw RemoteTextFileError.transfer(Self.describe(error, String(localized: "Couldn't save \(remotePath)", bundle: .module)))
+                throw RemoteTextFileError.transfer(Self.describe(error))
             }
         }
     }
