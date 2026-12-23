@@ -121,6 +121,7 @@ struct MonitorSettings: View {
                     HStack {
                         Text(UURemoteAccount.deviceCount(account.desktopDevices.count))
                             .foregroundStyle(.secondary)
+                            .fixedSize()
                         Button("Refresh") {
                             Task { try? await account.refreshDevices() }
                         }
