@@ -72,9 +72,7 @@
         }
 
         private var servers: [LauncherItem] {
-            store.machines
-                .filter { $0.isQualifiedForSearch(text: typed) }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            store.servers(launching: typed)
                 .map { LauncherItem(terminalOn: $0, in: "Servers", redaction: redaction) }
         }
 

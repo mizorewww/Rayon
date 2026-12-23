@@ -34,12 +34,31 @@
             self.init(
                 id: machine.id.uuidString, group: group,
                 title: machine.name, isTitleRedacted: redaction == .all,
-                detail: machine.addressLabel, isDetailRedacted: redaction != .none,
+                detail: machine.addressLabel, isDetailRedacted: redaction != .none && !machine.isUURemoteDevice,
                 systemImage: machine.isUURemoteDevice ? "display" : "server.rack",
                 machine: machine.id
             ) {
                 AppRouter.shared.openTerminal(machine: machine.id, another: true)
             }
+        }
+    }
+
+    extension RayonStore {
+        /// The servers a launcher finds: first those whose name begins with
+        /// the text, then those with it in the name, then the others.
+        func servers(launching text: String) -> [RDMachine] {
+            let found = machines.compactMap { machine -> (rank: Int, machine: RDMachine)? in
+                if let range = machine.name.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) {
+                    return (range.lowerBound == machine.name.startIndex ? 0 : 1, machine)
+                }
+                // Not what a row does not show and nobody wrote, such as the
+                // SSH banner: every server has an "s" in it.
+                let others = [machine.addressLabel, machine.uuDeviceAlias, machine.comment]
+                return others.contains { $0.localizedCaseInsensitiveContains(text) } ? (2, machine) : nil
+            }
+            return found.sorted {
+                $0.rank == $1.rank ? $0.machine.name.localizedStandardCompare($1.machine.name) == .orderedAscending : $0.rank < $1.rank
+            }.map(\.machine)
         }
     }
 
@@ -218,6 +237,7 @@
                 KeyHint(keys)
                 Text(title)
             }
+            .fixedSize()
         }
     }
 
@@ -233,7 +253,7 @@
         @State private var query = ""
 
         var body: some View {
-            LauncherPanel(prompt: "Search servers, or type user@host", width: 440, query: $query, items: items, close: close) { item in
+            LauncherPanel(prompt: "Search servers, or type user@host", width: 480, query: $query, items: items, close: close) { item in
                 HStack(spacing: RX.Space.s4) {
                     LauncherHint(keys: "↩", title: ServerTool.terminal.title)
                         .opacity(item == nil ? 0.5 : 1)
@@ -274,14 +294,14 @@
                     AppRouter.shared.openTerminal(command: command)
                 })
             }
-            let machines = store.machines.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             if typed.isEmpty {
+                let machines = store.machines.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                 let recents = store.recentRecord.prefix(4).compactMap(item(for:))
                 items += recents
                 let shown = Set(recents.compactMap(\.machine))
                 items += machines.filter { !shown.contains($0.id) }.map(server)
             } else {
-                items += machines.filter { $0.isQualifiedForSearch(text: typed) }.map(server)
+                items += store.servers(launching: typed).map(server)
             }
             let local = String(localized: "New Local Terminal")
             if typed.isEmpty || local.localizedCaseInsensitiveContains(typed) {
