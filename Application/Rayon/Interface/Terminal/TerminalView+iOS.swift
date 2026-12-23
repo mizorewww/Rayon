@@ -39,6 +39,7 @@
         @State private var activeSnapZone: TerminalSnapZone?
         @State private var canvasSize: CGSize = .init(width: 400, height: 400)
         @State private var showSearch = false
+        @FocusState private var isSearchFocused: Bool
         @State private var searchQuery = ""
         @State private var showSnippets = false
 
@@ -90,7 +91,8 @@
                             TerminalFindBar(
                                 context: focused,
                                 query: $searchQuery,
-                                isPresented: $showSearch
+                                isPresented: $showSearch,
+                                focusTrigger: $isSearchFocused
                             )
                             .transition(.move(edge: .top).combined(with: .opacity))
                         }
