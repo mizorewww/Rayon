@@ -173,8 +173,10 @@
                         refreshSuggestion()
                     }
                     .accessibilityLabel("Quick Connect")
+                    .frame(minWidth: 120)
                 if let suggestion {
                     suggestionButton(suggestion)
+                        .layoutPriority(1)
                         .transition(.opacity)
                 }
                 Button(action: connect) {
@@ -204,14 +206,18 @@
         }
 
         private func suggestionButton(_ suggestion: String) -> some View {
-            Button {
+            let shown = redaction == .none ? suggestion : command + RDMachine.hiddenName
+            return Button {
                 command = suggestion
                 connect()
             } label: {
                 HStack(spacing: 6) {
-                    Text("Did you mean “\(redaction == .none ? suggestion : command + RDMachine.hiddenName)”?")
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    ViewThatFits(in: .horizontal) {
+                        Text("Did you mean “\(shown)”?")
+                        Text(shown)
+                            .truncationMode(.middle)
+                    }
+                    .lineLimit(1)
                     KeyHint("⌘↩")
                 }
                 .font(.rxHelp)
