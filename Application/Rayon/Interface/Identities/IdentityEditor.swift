@@ -201,7 +201,7 @@ struct IdentityEditor: View {
             Text(trimmedPublicKey.isEmpty ? "Optional. Needed to deploy the key to servers." : "\(draft.keyAlgorithmLabel ?? String(localized: "Public key"))")
         }
         Section {
-            FormField("Passphrase", text: $draft.passphrase, prompt: Text("None"), secure: true)
+            FormField("Passphrase", text: $draft.passphrase, prompt: Text("None (passphrase)"), secure: true)
         } footer: {
             Text("Unlocks the private key, when it has one.")
         }
