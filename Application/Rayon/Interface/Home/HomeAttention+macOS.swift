@@ -40,6 +40,8 @@
             /// The title of the terminal that rang.
             let title: String
             let owner: SessionOwner
+            /// How many of its host's terminals it stands for.
+            var count = 1
         }
 
         @Published private(set) var items: [Item] = []
@@ -62,7 +64,10 @@
                 guard let attention = terminal.attention else { continue }
                 // One connection carries all of a host's terminals: it drops
                 // for all of them.
-                if attention.isOfHost, found.contains(where: { $0.attention == attention && $0.owner == terminal.owner }) { continue }
+                if attention.isOfHost, let index = found.firstIndex(where: { $0.attention == attention && $0.owner == terminal.owner }) {
+                    found[index].count += 1
+                    continue
+                }
                 found.append(Item(id: terminal.id, attention: attention, title: terminal.tabTitle, owner: terminal.owner))
             }
             if items != found { items = found }
@@ -113,7 +118,9 @@
                             .foregroundStyle(.orange)
                             .accessibilityHidden(true)
                         host.foregroundStyle(.rxInk)
-                        Text("Disconnected")
+                        // Of the terminals only: Files or the monitor may
+                        // have the server back.
+                        Text("\(item.count) terminals disconnected")
                             .foregroundStyle(.rxInkSecondary)
                     }
                 }
