@@ -156,8 +156,9 @@ struct TerminalFindBar: View {
                 } label: {
                     Image(systemName: "chevron.up")
                         .font(.caption.weight(.semibold))
+                        .frame(height: 14)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.smallSymbol)
                 .foregroundStyle(.white.opacity(0.85))
                 .keyboardShortcut("g", modifiers: [.command, .shift])
                 .help("Previous Match")
@@ -168,8 +169,9 @@ struct TerminalFindBar: View {
                 } label: {
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.semibold))
+                        .frame(height: 14)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.smallSymbol)
                 .foregroundStyle(.white.opacity(0.85))
                 .keyboardShortcut("g", modifiers: .command)
                 .help("Next Match")
