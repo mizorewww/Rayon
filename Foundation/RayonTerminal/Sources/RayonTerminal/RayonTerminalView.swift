@@ -56,6 +56,11 @@ public struct RayonTerminalView: Sendable {
         session.callbacks.receiveClipboard(TerminalClipboardQuestion(pasting: text) { if $0 { paste() } })
     }
 
+    /// Shows the newest output, as typing does.
+    @MainActor public func scrollToBottom() {
+        _ = session.platformView().performBindingAction("scroll_to_bottom")
+    }
+
     /// Searches the terminal's screen and scrollback with Ghostty's own
     /// search: every match is highlighted and the viewport moves to the
     /// selected one. An empty query ends the search.

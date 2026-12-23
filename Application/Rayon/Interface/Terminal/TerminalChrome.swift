@@ -362,8 +362,7 @@ struct TerminalSnippetPanel: View {
                                 .controlSize(.small)
                                 .disabled(context.closed || context.isReconnecting)
                                 Button("Run") {
-                                    let code = snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n"
-                                    context.insertBuffer(code)
+                                    context.run(snippet.code)
                                     goBack()
                                 }
                                 .buttonStyle(.borderedProminent)

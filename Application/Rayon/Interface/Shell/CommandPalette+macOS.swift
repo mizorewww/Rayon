@@ -98,14 +98,14 @@
 
         private var snippets: [LauncherItem] {
             store.snippets(matching: typed).map { snippet in
-                let front = router.terminalInFront.flatMap { $0.closed ? nil : $0 }
+                let front = router.terminalInFront.flatMap { $0.closed || $0.isReconnecting ? nil : $0 }
                 return LauncherItem(
                     id: snippet.id.uuidString, group: "Snippets", title: snippet.name,
                     detail: front == nil ? String(localized: "Run on servers…") : String(localized: "Run in this terminal"),
                     systemImage: "chevron.left.forwardslash.chevron.right"
                 ) {
                     if let front {
-                        front.insertBuffer(snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n")
+                        front.run(snippet.code)
                     } else {
                         SnippetActions.run(snippet.id)
                     }

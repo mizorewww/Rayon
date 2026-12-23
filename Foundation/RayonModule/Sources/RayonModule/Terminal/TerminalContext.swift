@@ -241,6 +241,12 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         wake?.yield()
     }
 
+    /// Runs `code` in the shell, and shows it from the prompt on.
+    public func run(_ code: String) {
+        termInterface.scrollToBottom()
+        insertBuffer(code.hasSuffix("\n") ? code : code + "\n")
+    }
+
     // MARK: SHELL CONTEXT -
 
     public init(machine: RDMachine, resuming uuSession: UInt32? = nil, startImmediately: Bool = true) {
