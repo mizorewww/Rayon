@@ -90,15 +90,15 @@
                 fact("Hostname", system.hostname.isEmpty ? "—" : system.hostname, redacted: redaction == .all)
                 fact("System", system.releaseName.isEmpty ? "—" : system.releaseName)
                 fact("Uptime", RXFormat.duration(system.uptimeSec))
-                fact("Address", session.machine.remoteAddress, mono: true, redacted: redaction != .none)
+                fact("Address", session.machine.remoteAddress, redacted: redaction != .none)
             }
         }
 
-        func fact(_ label: LocalizedStringResource, _ value: String, mono: Bool = false, redacted: Bool = false) -> some View {
+        func fact(_ label: LocalizedStringResource, _ value: String, redacted: Bool = false) -> some View {
             VStack(alignment: .leading, spacing: RX.Space.s1) {
                 CapsLabel(label)
                 RedactableText(value, redacted: redacted)
-                    .font(mono ? .rxCode.weight(.medium) : .rxMetricMD)
+                    .font(.rxMetricMD)
                     .foregroundStyle(.rxInk)
                     .lineLimit(1)
             }
