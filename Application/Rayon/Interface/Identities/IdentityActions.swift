@@ -67,11 +67,11 @@ enum IdentityActions {
             Task { @MainActor in
                 let outcome = await PublicKeyDeployment.deploy(pub, to: machines)
                 if !outcome.failed.isEmpty {
-                    Indicator.error(String(localized: "Failed to deploy public key to: \(outcome.failed.joined(separator: ", "))."))
+                    Indicator.error(String(localized: "Failed to deploy public key to: \(outcome.failed.map(\.nameInSentences).joined(separator: ", "))."))
                 } else if !outcome.succeeded.isEmpty {
                     PublicKeyDeployment.adopt(identity: identityID, on: machines)
                     #if os(iOS)
-                        Indicator.success("Public key deployed", message: "\(outcome.succeeded.joined(separator: ", "))")
+                        Indicator.success("Public key deployed", message: "\(outcome.succeeded.map(\.nameInSentences).joined(separator: ", "))")
                     #endif
                 }
             }
