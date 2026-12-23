@@ -1854,6 +1854,40 @@
         }
       }
     },
+    "A transfer is still running and will be interrupted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay una transferencia en curso y se interrumpirá."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un transfert est encore en cours et sera interrompu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "転送がまだ実行中で、中断されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍有传输正在进行，关闭后会中断。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍有傳輸正在進行，關閉後會中斷。"
+          }
+        }
+      }
+    },
     "A username with a password or key." : {
       "localizations" : {
         "es" : {
