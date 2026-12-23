@@ -36,7 +36,7 @@ struct BatchRunView: View {
     }
 
     private var completedCount: Int { context.completedCount }
-    private var finished: Bool { completedCount >= machines.count }
+    private var finished: Bool { context.isFinished }
 
     private var stacksVertically: Bool {
         #if os(iOS)
@@ -151,13 +151,17 @@ struct BatchRunView: View {
             Image(systemName: "xmark.circle.fill")
                 .foregroundStyle(.rxDanger)
                 .accessibilityLabel("Failed")
+        case .notRun:
+            Image(systemName: "minus.circle")
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Not run")
         }
     }
 
     @ViewBuilder
     private func duration(_ state: BatchSnippetExecContext.MachineState) -> some View {
         switch state {
-        case .waiting:
+        case .waiting, .notRun:
             EmptyView()
         case let .running(since):
             TimelineView(.periodic(from: since, by: 0.1)) { timeline in

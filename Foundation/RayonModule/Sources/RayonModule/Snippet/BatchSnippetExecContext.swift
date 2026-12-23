@@ -25,7 +25,9 @@ public final class BatchSnippetExecContext: ObservableObject {
     public nonisolated let names: [RDMachine.ID: String]
 
     @Published public private(set) var completedCount: Int = 0
-    @Published public private(set) var isRunning: Bool = false
+    /// Nothing runs any more, and nothing will: not every server need have
+    /// run it, after Stop.
+    @Published public private(set) var isFinished = false
 
     /// Fires when a server's output grows.
     private let outputAppended = PassthroughSubject<RDMachine.ID, Never>()
@@ -111,7 +113,6 @@ public final class BatchSnippetExecContext: ObservableObject {
         guard !didStart else { return }
         didStart = true
         Telemetry.record(.feature(.snippetsRun))
-        isRunning = true
         batch = Task { await self.runAll() }
     }
 
@@ -131,17 +132,21 @@ public final class BatchSnippetExecContext: ObservableObject {
         case running(since: Date)
         case done(duration: TimeInterval)
         case failed(duration: TimeInterval)
+        /// Stopped before its turn, or not a server Rayon can read.
+        case notRun
 
         public var isFinished: Bool {
             switch self {
-            case .done, .failed: return true
+            case .done, .failed, .notRun: return true
             case .waiting, .running: return false
             }
         }
     }
 
     public func state(for machine: RDMachine.ID) -> MachineState {
-        guard let start = startedAt[machine] else { return .waiting }
+        guard let start = startedAt[machine] else {
+            return stopped.contains(machine) || names[machine] == nil ? .notRun : .waiting
+        }
         if let end = finishedAt[machine] {
             let duration = end.timeIntervalSince(start)
             return failedMachines.contains(machine) ? .failed(duration: duration) : .done(duration: duration)
@@ -154,12 +159,14 @@ public final class BatchSnippetExecContext: ObservableObject {
         stopped.formUnion(machines)
         batch?.cancel()
         running.values.forEach { $0.cancel() }
+        objectWillChange.send()
     }
 
     /// Stops a single machine's execution.
     public func stop(machine: RDMachine.ID) {
         stopped.insert(machine)
         running[machine]?.cancel()
+        objectWillChange.send()
     }
 
     private func runAll() async {
@@ -175,8 +182,7 @@ public final class BatchSnippetExecContext: ObservableObject {
                 group.addTask { await self.runTracked(on: machine) }
             }
         }
-        isRunning = false
-        objectWillChange.send()
+        isFinished = true
     }
 
     /// Runs on one server in a task of its own, so it can be stopped alone.

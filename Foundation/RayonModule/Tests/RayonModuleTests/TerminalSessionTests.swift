@@ -36,6 +36,17 @@ struct TerminalSessionTests {
         #expect(output.droppedByteCount[id] == 11)
     }
 
+    @Test @MainActor
+    func aBatchRunFinishesWithoutTheServersItCannotRun() async {
+        let id = UUID()
+        let run = BatchSnippetExecContext(snippet: RDSnippet(name: "uptime", code: "uptime"), machines: [id])
+        #expect(!run.isFinished)
+        run.start()
+        for await finished in run.$isFinished.values where finished { break }
+        #expect(run.completedCount == 0)
+        #expect(run.state(for: id) == .notRun)
+    }
+
     @Test
     func aMessageHidesANameWithTheAddressInIt() {
         let machine = RDMachine(remoteAddress: "10.0.0.8", remotePort: "22", name: "billing 10.0.0.8")
