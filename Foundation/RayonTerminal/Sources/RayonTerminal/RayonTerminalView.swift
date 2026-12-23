@@ -16,6 +16,9 @@ import SwiftUI
 /// same view/session, preserving scrollback when a terminal moves between windows.
 public struct RayonTerminalView: Sendable {
     nonisolated let session: RayonTerminalSession
+    #if os(macOS)
+        private var didTakeOver: (@MainActor () -> Void)?
+    #endif
 
     nonisolated public init() { session = RayonTerminalSession() }
 
@@ -124,8 +127,18 @@ public struct RayonTerminalView: Sendable {
 
 #if os(macOS)
     extension RayonTerminalView: NSViewRepresentable {
-        public func makeNSView(context _: Context) -> AppTerminalView { session.platformView() }
-        public func updateNSView(_: AppTerminalView, context _: Context) {}
+        public func makeNSView(context _: Context) -> TerminalHostView { TerminalHostView(terminal: session.platformView()) }
+        public func updateNSView(_ view: TerminalHostView, context _: Context) { view.didTakeOver = didTakeOver }
+
+        /// Runs `action` when the terminal comes here from another window.
+        public func onTakeOver(_ action: @escaping @MainActor () -> Void) -> Self {
+            var view = self
+            view.didTakeOver = action
+            return view
+        }
+
+        /// Whether a window on screen shows it.
+        @MainActor public var isOnScreen: Bool { session.platformView().window?.isVisible == true }
     }
 #else
     extension RayonTerminalView: UIViewRepresentable {

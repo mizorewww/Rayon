@@ -53,6 +53,7 @@
         private var terminal: some View {
             // onAppear inside the id: it must run again for each terminal shown here.
             context.termInterface
+                .onTakeOver { context.setShown(isPageVisible, focus: isPageVisible && isFocused) }
                 .onAppear {
                     context.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
                     context.setShown(isPageVisible, focus: isPageVisible && isFocused)

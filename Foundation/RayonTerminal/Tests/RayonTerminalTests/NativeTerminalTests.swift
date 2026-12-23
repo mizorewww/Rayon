@@ -411,6 +411,39 @@ final class NativeTerminalTests: XCTestCase {
         terminal.endSearch()
     }
 
+    #if os(macOS)
+        /// Two windows with one session: the one that gets the keyboard shows
+        /// the terminal, and it comes back when that window closes.
+        @MainActor
+        func testATerminalFollowsTheKeyboardBetweenWindows() async throws {
+            TestHost.prepare()
+            let session = RayonTerminalSession()
+            let terminal = session.platformView()
+            func open() -> (NSWindow, TerminalHostView) {
+                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                let host = TerminalHostView(terminal: terminal)
+                window.contentView = host
+                window.orderFront(nil)
+                return (window, host)
+            }
+            let (first, firstHost) = open()
+            defer { first.close() }
+            XCTAssertTrue(terminal.superview === firstHost)
+
+            let (second, secondHost) = open()
+            XCTAssertTrue(terminal.superview === firstHost, "A window without the keyboard takes nothing")
+            NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: second)
+            XCTAssertTrue(terminal.superview === secondHost)
+
+            var cameBack = false
+            firstHost.didTakeOver = { cameBack = true }
+            second.close()
+            for _ in 0..<50 where !cameBack { try await Task.sleep(for: .milliseconds(20)) }
+            XCTAssertTrue(terminal.superview === firstHost, "The window that is left shows it again")
+        }
+    #endif
+
     @MainActor
     func testLastSessionReferenceMayBeReleasedBySSHWorker() async throws {
         let owner = SessionOwner()

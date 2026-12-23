@@ -184,8 +184,9 @@
                 syncActivePanes()
             }
             // Off screen, the terminals stop drawing; their sessions go on.
+            // Another window may show them now.
             .onDisappear {
-                for pane in visiblePanes { pane.setShown(false, focus: false) }
+                for pane in visiblePanes where !pane.termInterface.isOnScreen { pane.setShown(false, focus: false) }
             }
         }
 
