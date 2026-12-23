@@ -129,11 +129,11 @@
                         Image(systemName: "exclamationmark.triangle")
                             .foregroundStyle(.rxWarning)
                         Text("Quick Connect signs in with identities set to “Authenticate automatically”. You have none yet.")
+                            .foregroundStyle(.rxInkSecondary)
                         Button("Open Identities") { AppRouter.shared.route = .identities }
                             .controlSize(.small)
                     }
                     .font(.rxHelp)
-                    .foregroundStyle(.rxInkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
