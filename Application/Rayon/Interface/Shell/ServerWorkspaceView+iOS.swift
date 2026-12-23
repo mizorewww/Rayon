@@ -237,13 +237,26 @@
         @ObservedObject var monitors = MonitorCenter.shared
         @ObservedObject var desktops = RemoteDesktopManager.shared
         @Environment(\.dismiss) private var dismiss
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
         @AppSetting(AppSettings.serverRedaction) private var redaction
+
+        /// The tools to switch between, with the server they are of.
+        private var choice: (machine: RDMachine.ID, tools: [ServerTool])? {
+            guard case let .server(machine) = owner, let summary = ActiveSessionDirectory.machineSummary(for: machine) else { return nil }
+            let tools = ServerTool.available(for: summary)
+            return tools.count > 1 ? (machine, tools) : nil
+        }
 
         var body: some View {
             VStack(spacing: 0) {
-                if case let .server(machine) = owner, let summary = ActiveSessionDirectory.machineSummary(for: machine) {
-                    let tools = ServerTool.available(for: summary)
-                    if tools.count > 1 { switcher(machine, tools) }
+                if let choice, verticalSizeClass != .compact {
+                    switcher(choice.machine, choice.tools)
+                        .padding(.horizontal, RX.Space.s4)
+                        .padding(.vertical, RX.Space.s2)
+                        .frame(maxWidth: 560)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.rxSurface)
+                        .overlay(alignment: .bottom) { Color.rxHairline.frame(height: 1) }
                 }
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -252,6 +265,16 @@
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle(owner.isNameHidden(by: redaction) ? String(localized: "Server") : SessionDirectory.title(of: owner))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                // On an iPhone held sideways the keyboard leaves the tool a
+                // strip, so the switcher takes the title's place.
+                if let choice, verticalSizeClass == .compact {
+                    ToolbarItem(placement: .principal) {
+                        switcher(choice.machine, choice.tools)
+                            .frame(width: 340)
+                    }
+                }
+            }
             .onAppear { navigation.appeared(owner) }
             .onDisappear { navigation.disappeared(owner) }
             // Everything of the server closed: the page goes too.
@@ -271,12 +294,6 @@
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding(.horizontal, RX.Space.s4)
-            .padding(.vertical, RX.Space.s2)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
-            .background(Color.rxSurface)
-            .overlay(alignment: .bottom) { Color.rxHairline.frame(height: 1) }
         }
 
         @ViewBuilder private var content: some View {

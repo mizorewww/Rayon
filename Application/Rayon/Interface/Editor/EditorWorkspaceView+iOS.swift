@@ -21,6 +21,7 @@
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
 
         @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines
         @State private var openPrompt = false
@@ -88,7 +89,8 @@
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea(.container, edges: .bottom)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if let current {
+                    // An iPhone held sideways has no line to spare.
+                    if let current, verticalSizeClass != .compact {
                         EditorStatusLine(document: current, caret: current.caret)
                     }
                 }

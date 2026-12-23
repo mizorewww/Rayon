@@ -17,6 +17,7 @@
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
 
         @State var openFilePicker: Bool = false
         @State private var dropTargeted = false
@@ -120,7 +121,8 @@
 
         var hintView: some View {
             Group {
-                if !context.currentHint.isEmpty {
+                // An iPhone held sideways has no line to spare.
+                if !context.currentHint.isEmpty, verticalSizeClass != .compact {
                     HelpText(verbatim: context.currentHint)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

@@ -29,6 +29,7 @@
 
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
 
         /// The tab in front; `context` until another tab is chosen.
         @State private var focusedID: TerminalContext.ID?
@@ -109,8 +110,11 @@
                     }
                 }
                 .padding(.horizontal, canSplit ? RX.Space.s3 : 2)
-                TerminalStatusBar(context: focused)
-                    .padding(.horizontal, RX.Space.s3)
+                // An iPhone held sideways has no line to spare.
+                if verticalSizeClass != .compact {
+                    TerminalStatusBar(context: focused)
+                        .padding(.horizontal, RX.Space.s3)
+                }
             }
             .animation(.rxMove, value: siblings.count > 1)
             .background(RXBackdrop().ignoresSafeArea())
