@@ -42,17 +42,7 @@ public extension FileTransferContext {
 
     /// Reads a remote file as UTF-8 text in memory, after the operations queued before.
     func readText(at remotePath: String) async throws -> String {
-        if !connected && !processConnection {
-            processBootstrap()
-            let changes = $connected
-                .combineLatest($processConnection)
-                .timeout(.seconds(30), scheduler: DispatchQueue.main)
-                .values
-            for await (connected, connecting) in changes where connected || !connecting || destroyedSession {
-                break
-            }
-        }
-        guard connected else { throw RemoteTextFileError.notConnected }
+        try connectIfNeeded()
         let data = try await perform { sftp in
             do {
                 return try await sftp.readBytes(at: remotePath, maxBytes: Self.editableSizeLimit)
@@ -71,7 +61,7 @@ public extension FileTransferContext {
     /// Replaces a remote file's contents with `text` (UTF-8) directly in
     /// memory, after the operations queued before.
     func writeText(_ text: String, to remotePath: String) async throws {
-        guard connected else { throw RemoteTextFileError.notConnected }
+        try connectIfNeeded()
         let data = Data(text.utf8)
         try await perform { sftp in
             do {
@@ -82,12 +72,21 @@ public extension FileTransferContext {
         }
     }
 
+    /// Queues a connect when there is no connection, so that what is queued
+    /// next has one. While a lost one is tried again that could take as long
+    /// as the server stays away.
+    private func connectIfNeeded() throws {
+        guard !connected else { return }
+        if isReconnecting || destroyedSession { throw RemoteTextFileError.notConnected }
+        if !processConnection { processBootstrap() }
+    }
+
     /// Runs `work` in the session's queue and hands back how it ended.
     private func perform<T: Sendable>(_ work: @escaping @Sendable (SFTPSession) async throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
             enqueue(needsSession: false) { sftp in
                 guard let sftp, sftp.isActive else {
-                    continuation.resume(throwing: RemoteTextFileError.notConnected)
+                    continuation.resume(throwing: self.failure.map(RemoteTextFileError.transfer) ?? .notConnected)
                     return
                 }
                 do {
