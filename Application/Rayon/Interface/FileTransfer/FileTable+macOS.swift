@@ -27,6 +27,7 @@
                         } icon: {
                             FileRowIcon(symbol: file.symbol)
                         }
+                        .help(file.name)
                     }
                     .width(min: 118, ideal: 136)
                     TableColumn("Size", sortUsing: RemoteFileComparator(.size)) { file in

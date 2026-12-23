@@ -40,7 +40,7 @@ struct FolderBreadcrumb: View {
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Text("…").foregroundStyle(.rxInkSecondary)
+                    segment("…").foregroundStyle(.rxInkSecondary)
                 }
             }
         }
