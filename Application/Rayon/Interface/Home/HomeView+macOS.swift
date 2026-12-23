@@ -127,12 +127,13 @@
                 if !snapshot.hasAutoAuthIdentity {
                     HStack(spacing: RX.Space.s2) {
                         Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(.rxWarning)
                         Text("Quick Connect signs in with identities set to “Authenticate automatically”. You have none yet.")
                         Button("Open Identities") { AppRouter.shared.route = .identities }
-                            .rxLinkButton()
+                            .controlSize(.small)
                     }
                     .font(.rxHelp)
-                    .foregroundStyle(.rxWarning)
+                    .foregroundStyle(.rxInkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
