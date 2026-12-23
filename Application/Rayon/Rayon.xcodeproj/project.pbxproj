@@ -67,6 +67,7 @@
 		5C44A830FF6CC3134A416F2E /* ServersFinderView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE8BDEAB54E1493E7395715E /* ServersFinderView+macOS.swift */; };
 		5E9BF46F267A3773FCC04017 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 2C7CD87B933BC6EB14E4AFC2 /* InfoPlist.xcstrings */; };
 		61BBD29D1024C28EDB8626E1 /* EditorWorkspace+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404B7787715C58F509E48233 /* EditorWorkspace+macOS.swift */; };
+		61FCF63A96A72DEC618E99A2 /* View+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C1CCA1F5B7B9CE644C3670A /* View+macOS.swift */; };
 		6B336A3320B9136DB0015DC5 /* TerminalManager+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5411ED54CA239E8AC5E6847 /* TerminalManager+macOS.swift */; };
 		6BE14F2785DBBE3346CE8220 /* UIWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 789C0A14AD613CA687C88D63 /* UIWindow.swift */; };
 		6CFC9192EEB229EF6AA4EA6C /* MonitorPage+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA464F99BA28F5390418B68 /* MonitorPage+macOS.swift */; };
@@ -221,6 +222,7 @@
 		67BF050074CA99B10ADA24D4 /* UUTileObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UUTileObserver.swift; sourceTree = "<group>"; };
 		68EF0B11EAAADAA8A5712883 /* MainView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainView+macOS.swift"; sourceTree = "<group>"; };
 		68F10DF839BAC3F4E345BD6C /* Privacy */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Privacy; path = ../../Resources/Privacy; sourceTree = SOURCE_ROOT; };
+		6C1CCA1F5B7B9CE644C3670A /* View+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+macOS.swift"; sourceTree = "<group>"; };
 		6D0E89532034A9DB432850DE /* FolderBreadcrumb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderBreadcrumb.swift; sourceTree = "<group>"; };
 		6E0AEFC07EC306232C10CCE4 /* EULA */ = {isa = PBXFileReference; path = EULA; sourceTree = "<group>"; };
 		6FF65F88613D8DEBFABCC991 /* RayonApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RayonApp.swift; sourceTree = "<group>"; };
@@ -701,6 +703,7 @@
 				46910F2B6D3EE880A8F2A142 /* Pasteboard.swift */,
 				942DABEC7925BEBD536CD478 /* RayonUtil+iOS.swift */,
 				F303FA061D1A76E58FCA4BA2 /* View+iOS.swift */,
+				6C1CCA1F5B7B9CE644C3670A /* View+macOS.swift */,
 			);
 			path = Extension;
 			sourceTree = "<group>";
@@ -967,6 +970,7 @@
 				D8CAFB1638E85094BF10215C /* UURemoteSessionList.swift in Sources */,
 				A96DB3FF4F2FB8A113F618AE /* UUTileObserver.swift in Sources */,
 				BB0CCF64B24775610335BBAA /* View+iOS.swift in Sources */,
+				61FCF63A96A72DEC618E99A2 /* View+macOS.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

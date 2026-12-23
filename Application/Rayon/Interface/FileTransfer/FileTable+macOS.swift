@@ -35,6 +35,7 @@
                             .lineLimit(1)
                             .foregroundStyle(file.isFolder ? .secondary : .primary)
                             .frame(maxWidth: .infinity, alignment: .trailing)
+                            .skippedByTypeSelect()
                     }
                     .width(min: 62, ideal: 66, max: 84)
                     TableColumn("Modified", sortUsing: RemoteFileComparator(.modified)) { file in
@@ -42,6 +43,7 @@
                             .monospacedDigit()
                             .lineLimit(1)
                             .foregroundStyle(.secondary)
+                            .skippedByTypeSelect()
                     }
                     .width(min: 146, ideal: 164, max: 190)
                     TableColumn("Kind", sortUsing: RemoteFileComparator(.kind)) { file in
@@ -49,6 +51,7 @@
                             .lineLimit(1)
                             .foregroundStyle(.secondary)
                             .help(file.kind)
+                            .skippedByTypeSelect()
                     }
                     .width(min: 50, ideal: 66, max: 220)
                     TableColumn("Permissions") { file in
@@ -56,6 +59,7 @@
                             .font(.rxCode)
                             .lineLimit(1)
                             .foregroundStyle(.secondary)
+                            .skippedByTypeSelect()
                     }
                     .width(min: 82, ideal: 84, max: 92)
                     TableColumn("Owner") { file in
@@ -63,6 +67,7 @@
                             .monospacedDigit()
                             .lineLimit(1)
                             .foregroundStyle(.secondary)
+                            .skippedByTypeSelect()
                     }
                     .width(min: 46, ideal: 48, max: 80)
                 }

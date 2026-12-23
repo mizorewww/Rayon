@@ -112,24 +112,28 @@
                     Text(identity.authDescription)
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 .width(min: 100, ideal: 140)
                 TableColumn("Group", value: \.group, comparator: .localizedStandard) { identity in
                     Text(identity.group.isEmpty ? "Default" : "\(identity.group)")
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 .width(min: 72, ideal: 100, max: 160)
                 TableColumn("Automatic", value: \.authenticAutomatically.sortKey) { identity in
                     Text(identity.authenticAutomatically ? "Yes" : "No")
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 .width(min: 68, ideal: 80, max: 110)
                 TableColumn("Servers") { identity in
                     Text("\(snapshot.serverCounts[identity.id] ?? 0)")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 .width(min: 56, ideal: 68, max: 96)
             }

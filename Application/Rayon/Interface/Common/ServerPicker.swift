@@ -118,10 +118,12 @@ struct ServerPicker: View {
                 }
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
                     address(machine)
+                        .skippedByTypeSelect()
                 }
                 TableColumn("Folder") { machine in
                     Text(store.folder(machine.folderId)?.name ?? String(localized: "Default"))
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
             }
             .alternatingRowBackgrounds(.disabled)

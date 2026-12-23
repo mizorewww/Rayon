@@ -72,9 +72,11 @@ struct IdentityPicker: View {
                 }
                 TableColumn("Authentication") { identity in
                     Text(identity.authDescription).foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 TableColumn("Group", value: \.group, comparator: .localizedStandard) { identity in
                     Text(identity.group.isEmpty ? "Default" : "\(identity.group)").foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
             }
             .alternatingRowBackgrounds(.disabled)

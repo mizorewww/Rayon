@@ -525,6 +525,7 @@
                         showsDesktop: listing.filter == .desktops && nearby[machine.id] == nil,
                         redaction: redaction
                     )
+                    .skippedByTypeSelect()
                 }
                 .width(min: 90, ideal: 138)
                 .customizationID("address")
@@ -535,6 +536,7 @@
                         Text("—").foregroundStyle(.secondary)
                     } else {
                         Text(identity.title)
+                            .skippedByTypeSelect()
                             .foregroundStyle(identity.isMissing ? AnyShapeStyle(Color.rxWarning) : AnyShapeStyle(machine.associatedIdentity == nil ? .secondary : .primary))
                             .lineLimit(1)
                     }
@@ -552,6 +554,7 @@
                             Text("—").foregroundStyle(.secondary)
                         }
                     }
+                    .skippedByTypeSelect()
                 }
                 .width(min: 34, ideal: 34, max: 44)
                 .customizationID("cpu")
@@ -566,6 +569,7 @@
                     }
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .skippedByTypeSelect()
                 }
                 .width(min: 72, ideal: 80, max: 110)
                 .customizationID("lastUsed")
