@@ -33,7 +33,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\n此處的使用者名稱會覆蓋該身份在這臺伺服器上的使用者名稱。"
+            "value" : "%@\n此處的使用者名稱會覆蓋該身分在這部伺服器上的使用者名稱。"
           }
         }
       }
@@ -101,7 +101,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@（來自身份）"
+            "value" : "%@（來自身分）"
           }
         }
       }
@@ -135,7 +135,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@此設定僅適用於這臺裝置。"
+            "value" : "%@此設定僅適用於這部裝置。"
           }
         }
       }
@@ -169,7 +169,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」已有一個開啟的終端"
+            "value" : "「%@」已有一個開啟的終端機"
           }
         }
       }
@@ -906,7 +906,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 份報告等待發送，其後是上次傳送的那份。"
+            "value" : "%lld 份報告等待傳送，其後是上次傳送的那份。"
           }
         }
       }
@@ -988,7 +988,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 份報告等待發送。"
+            "value" : "%lld 份報告等待傳送。"
           }
         }
       }
@@ -1080,7 +1080,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已選擇 %lld 項"
+            "value" : "已選取 %lld 項"
           }
         }
       }
@@ -1162,7 +1162,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 臺伺服器"
+            "value" : "%lld 部伺服器"
           }
         }
       }
@@ -1244,7 +1244,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 臺伺服器正在使用它，之後會改為嘗試自動身份。"
+            "value" : "%lld 部伺服器正在使用它，之後會改為嘗試自動身分。"
           }
         }
       }
@@ -1326,7 +1326,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 個終端已中斷連線"
+            "value" : "%lld 個終端機已中斷連線"
           }
         }
       }
@@ -1539,7 +1539,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有程式響了終端的鈴聲。"
+            "value" : "有程式讓終端機響鈴。"
           }
         }
       }
@@ -1631,7 +1631,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉標籤頁後，會話仍會在裝置上執行，直到你在此處結束它。你可以恢復一個會話，或開始新會話。"
+            "value" : "關閉標籤頁後，工作階段仍會在裝置上執行，直到你在此處結束它。你可以繼續某個工作階段，或開始新的工作階段。"
           }
         }
       }
@@ -1699,7 +1699,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@上已開啟一個終端"
+            "value" : "「%@」上已開啟一個終端機"
           }
         }
       }
@@ -1733,7 +1733,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有一個開啟的終端"
+            "value" : "有一個開啟的終端機"
           }
         }
       }
@@ -2141,7 +2141,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增"
+            "value" : "加入"
           }
         }
       }
@@ -2209,7 +2209,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增並連線"
+            "value" : "加入並連線"
           }
         }
       }
@@ -2345,7 +2345,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增…"
+            "value" : "加入…"
           }
         }
       }
@@ -2413,7 +2413,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用者協議…"
+            "value" : "許可協議…"
           }
         }
       }
@@ -2481,7 +2481,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有分組"
+            "value" : "所有群組"
           }
         }
       }
@@ -2685,7 +2685,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同時記住在主頁輸入的 user@host 指令。"
+            "value" : "同時記住在首頁輸入的 user@host 指令。"
           }
         }
       }
@@ -2753,7 +2753,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主頁動畫"
+            "value" : "首頁動畫"
           }
         }
       }
@@ -2787,7 +2787,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此指令的另一個終端已在執行"
+            "value" : "此指令的另一個終端機已在執行"
           }
         }
       }
@@ -2821,7 +2821,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這臺機器的另一個終端已在執行"
+            "value" : "這部機器的另一個終端機已在執行"
           }
         }
       }
@@ -2923,7 +2923,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 日誌"
+            "value" : "App 記錄"
           }
         }
       }
@@ -2991,7 +2991,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "外觀、會話、最近使用的伺服器、超時、監控和終端行為。字型大小、觸控模式和選單欄僅保留在各自的裝置上。"
+            "value" : "外觀、工作階段、最近使用的伺服器、逾時、監控和終端機行為。字型大小、觸控模式和選單列僅保留在各自的裝置上。"
           }
         }
       }
@@ -3025,7 +3025,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將此身份的公鑰追加到所選伺服器的 ~/.ssh/authorized_keys。"
+            "value" : "將此身分的公鑰加到所選伺服器的 ~/.ssh/authorized_keys。"
           }
         }
       }
@@ -3093,7 +3093,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉會話前詢問"
+            "value" : "關閉工作階段前詢問"
           }
         }
       }
@@ -3535,7 +3535,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "繫結"
+            "value" : "綁定"
           }
         }
       }
@@ -3569,7 +3569,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "繫結埠"
+            "value" : "綁定連接埠"
           }
         }
       }
@@ -3603,7 +3603,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "繫結埠必須介於 1 到 65535 之間。"
+            "value" : "綁定連接埠必須介於 1 到 65535 之間。"
           }
         }
       }
@@ -3671,7 +3671,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通過 SFTP 瀏覽、上傳和下載檔案"
+            "value" : "透過 SFTP 瀏覽、上傳和下載檔案"
           }
         }
       }
@@ -3773,7 +3773,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "構建版本"
+            "value" : "建置版本"
           }
         }
       }
@@ -3977,7 +3977,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更改快捷鍵"
+            "value" : "更改快速鍵"
           }
         }
       }
@@ -4249,7 +4249,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "檢查連線並找到可以登入的身份，然後儲存伺服器並開啟終端。"
+            "value" : "檢查連線並找到可以登入的身分，然後儲存伺服器並開啟終端機。"
           }
         }
       }
@@ -4283,7 +4283,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取"
+            "value" : "選擇"
           }
         }
       }
@@ -4317,7 +4317,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取身份"
+            "value" : "選擇身分"
           }
         }
       }
@@ -4351,7 +4351,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯伺服器時，在「遠端桌面」下選取 VNC 或 UU 遠端。"
+            "value" : "編輯伺服器時，在「遠端桌面」下選擇 VNC 或 UU 遠端。"
           }
         }
       }
@@ -4385,7 +4385,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取跳板伺服器…"
+            "value" : "選擇跳板伺服器…"
           }
         }
       }
@@ -4419,7 +4419,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取伺服器"
+            "value" : "選擇伺服器"
           }
         }
       }
@@ -4453,7 +4453,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取 OpenSSH 配置檔案（如 ~/.ssh/config）"
+            "value" : "選擇 OpenSSH 設定檔（如 ~/.ssh/config）"
           }
         }
       }
@@ -4487,7 +4487,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取匯出的 Rayon 設定"
+            "value" : "選擇匯出的 Rayon 設定"
           }
         }
       }
@@ -4521,7 +4521,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取「%@」的儲存位置"
+            "value" : "選擇「%@」的儲存位置"
           }
         }
       }
@@ -4637,7 +4637,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取…"
+            "value" : "選擇…"
           }
         }
       }
@@ -4739,7 +4739,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點按返回，或將伺服器拖放至此以移回「預設」"
+            "value" : "按一下以返回，或將伺服器拖放至此以移回「預設」"
           }
         }
       }
@@ -4773,7 +4773,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "客戶端金鑰"
+            "value" : "用戶端密鑰"
           }
         }
       }
@@ -5147,7 +5147,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉查詢"
+            "value" : "關閉尋找"
           }
         }
       }
@@ -5283,7 +5283,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉終端"
+            "value" : "關閉終端機"
           }
         }
       }
@@ -5453,7 +5453,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉此終端面板"
+            "value" : "關閉此終端機窗格"
           }
         }
       }
@@ -5487,7 +5487,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉此終端標籤頁？"
+            "value" : "關閉此終端機標籤頁？"
           }
         }
       }
@@ -5589,7 +5589,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudflare Access 服務令牌"
+            "value" : "Cloudflare Access 服務權杖"
           }
         }
       }
@@ -5997,7 +5997,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉已連線的終端前進行確認。"
+            "value" : "關閉已連線的終端機前進行確認。"
           }
         }
       }
@@ -6031,7 +6031,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉某部伺服器上的所有內容或退出前先確認。單獨關閉的終端可以復原。"
+            "value" : "關閉某部伺服器上的所有內容或結束前先確認。單獨關閉的終端機可以重新開啟。"
           }
         }
       }
@@ -6581,7 +6581,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "連線超時"
+            "value" : "連線逾時"
           }
         }
       }
@@ -6615,7 +6615,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "連線方式等同於 ssh -o ProxyCommand='cloudflared access ssh --hostname %h'，但無需 cloudflared。如果應用沒有 Access 策略，請將服務令牌留空。埠僅用於標識伺服器的主機金鑰。"
+            "value" : "連線方式等同於 ssh -o ProxyCommand='cloudflared access ssh --hostname %h'，但無需 cloudflared。如果應用程式沒有 Access 原則，請將服務權杖留空。連接埠僅用於識別伺服器的主機金鑰。"
           }
         }
       }
@@ -6717,7 +6717,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已複製"
+            "value" : "已拷貝"
           }
         }
       }
@@ -6751,7 +6751,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製"
+            "value" : "拷貝"
           }
         }
       }
@@ -6826,7 +6826,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製位址"
+            "value" : "拷貝位址"
           }
         }
       }
@@ -6860,7 +6860,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製指令"
+            "value" : "拷貝指令"
           }
         }
       }
@@ -6894,7 +6894,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製裝置 ID"
+            "value" : "拷貝裝置 ID"
           }
         }
       }
@@ -6928,7 +6928,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製名稱"
+            "value" : "拷貝名稱"
           }
         }
       }
@@ -6962,7 +6962,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製路徑"
+            "value" : "拷貝路徑"
           }
         }
       }
@@ -6996,7 +6996,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製私鑰"
+            "value" : "拷貝私鑰"
           }
         }
       }
@@ -7030,7 +7030,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製公鑰"
+            "value" : "拷貝公鑰"
           }
         }
       }
@@ -7064,7 +7064,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製遠端剪貼簿"
+            "value" : "拷貝遠端剪貼簿"
           }
         }
       }
@@ -7098,7 +7098,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製 SSH 指令"
+            "value" : "拷貝 SSH 指令"
           }
         }
       }
@@ -7166,7 +7166,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選中時複製"
+            "value" : "選取時拷貝"
           }
         }
       }
@@ -7200,7 +7200,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成選擇文字後立即將其複製到剪貼簿。"
+            "value" : "選取文字後立即將其拷貝到剪貼簿。"
           }
         }
       }
@@ -7234,7 +7234,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法將伺服器新增到選單欄：缺少其詳細資訊"
+            "value" : "無法將伺服器加入選單列：缺少其詳細資訊"
           }
         }
       }
@@ -7478,7 +7478,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法通過埠 %2$@ 訪問 %1$@。"
+            "value" : "無法透過連接埠 %2$@ 連線到 %1$@。"
           }
         }
       }
@@ -7682,7 +7682,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "儀表盤"
+            "value" : "儀表板"
           }
         }
       }
@@ -7900,7 +7900,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除 %lld 個身份…"
+            "value" : "刪除 %lld 個身分…"
           }
         }
       }
@@ -7982,7 +7982,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除 %lld 臺伺服器…"
+            "value" : "刪除 %lld 部伺服器…"
           }
         }
       }
@@ -8064,7 +8064,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除 %lld 個轉發？"
+            "value" : "刪除 %lld 個轉送？"
           }
         }
       }
@@ -8146,7 +8146,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除 %lld 個身份？"
+            "value" : "刪除 %lld 個身分？"
           }
         }
       }
@@ -8310,7 +8310,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除 %lld 臺伺服器？"
+            "value" : "刪除 %lld 部伺服器？"
           }
         }
       }
@@ -8378,7 +8378,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除身份"
+            "value" : "刪除身分"
           }
         }
       }
@@ -8412,7 +8412,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除待發送的報告"
+            "value" : "刪除待傳送的報告"
           }
         }
       }
@@ -8548,7 +8548,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除身份「%@」？"
+            "value" : "刪除身分「%@」？"
           }
         }
       }
@@ -8582,7 +8582,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除埠 %@ 上的轉發？"
+            "value" : "刪除連接埠 %@ 上的轉送？"
           }
         }
       }
@@ -8616,7 +8616,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除這臺伺服器？"
+            "value" : "刪除這部伺服器？"
           }
         }
       }
@@ -8922,7 +8922,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "部署會將公鑰追加到你所選伺服器上的 ~/.ssh/authorized_keys。"
+            "value" : "部署會將公鑰加到你所選伺服器上的 ~/.ssh/authorized_keys。"
           }
         }
       }
@@ -9092,7 +9092,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此帳號下的桌面裝置。每台裝置都是帳號資料夾中的一台伺服器。"
+            "value" : "此帳號下的桌面裝置。每部裝置都是帳號資料夾中的一部伺服器。"
           }
         }
       }
@@ -9160,7 +9160,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從分屏組中分離（保持標籤頁開啟）"
+            "value" : "從分割群組中分離（保持標籤頁開啟）"
           }
         }
       }
@@ -9330,7 +9330,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用於報告問題的診斷資訊。"
+            "value" : "用於回報問題的診斷資訊。"
           }
         }
       }
@@ -9432,7 +9432,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "直連（TCP）"
+            "value" : "直接連線（TCP）"
           }
         }
       }
@@ -9466,7 +9466,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "放棄更改"
+            "value" : "捨棄更動"
           }
         }
       }
@@ -9500,7 +9500,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "放棄更改並關閉"
+            "value" : "捨棄更動並關閉"
           }
         }
       }
@@ -9534,7 +9534,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "放棄更改並退出"
+            "value" : "捨棄更動並結束"
           }
         }
       }
@@ -9568,7 +9568,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "斷開連線"
+            "value" : "中斷連線"
           }
         }
       }
@@ -9602,7 +9602,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "斷開桌面連線"
+            "value" : "中斷桌面連線"
           }
         }
       }
@@ -9772,7 +9772,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此終端關閉前都這樣處理"
+            "value" : "在此終端機關閉前都這樣處理"
           }
         }
       }
@@ -10044,7 +10044,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在「檔案」中雙擊文字檔案，或按路徑開啟檔案。"
+            "value" : "在「檔案」中按兩下文字檔案，或依路徑開啟檔案。"
           }
         }
       }
@@ -10282,7 +10282,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon 附帶的每個程式庫、其儲存庫和授權。"
+            "value" : "Rayon 附帶的每個程式庫、其儲存庫和授權條款。"
           }
         }
       }
@@ -10350,7 +10350,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯身份"
+            "value" : "編輯身分"
           }
         }
       }
@@ -10384,7 +10384,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯埠轉發"
+            "value" : "編輯連接埠轉送"
           }
         }
       }
@@ -10520,7 +10520,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯這臺伺服器上的文字檔案"
+            "value" : "編輯這部伺服器上的文字檔案"
           }
         }
       }
@@ -10656,7 +10656,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "空"
+            "value" : "空白"
           }
         }
       }
@@ -10690,7 +10690,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "空資料夾"
+            "value" : "空白資料夾"
           }
         }
       }
@@ -10724,7 +10724,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "空 — 可通過伺服器的選單將其移到此處"
+            "value" : "空白 — 可透過伺服器的選單將其移到此處"
           }
         }
       }
@@ -10826,7 +10826,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束會話"
+            "value" : "結束工作階段"
           }
         }
       }
@@ -10860,7 +10860,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束會話…"
+            "value" : "結束工作階段…"
           }
         }
       }
@@ -10894,7 +10894,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端使用者許可協議"
+            "value" : "使用者許可協議"
           }
         }
       }
@@ -10928,7 +10928,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端使用者許可協議"
+            "value" : "使用者許可協議"
           }
         }
       }
@@ -11098,7 +11098,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有指令和終端都會恢復為最初的快捷鍵，「將 Option 用作 Alt」也會一併恢復。"
+            "value" : "所有指令和終端機都會回復為最初的快速鍵，「將 Option 用作 Alt」也會一併回復。"
           }
         }
       }
@@ -11540,7 +11540,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "立即獲取併發送更改。"
+            "value" : "立即取得並傳送更動。"
           }
         }
       }
@@ -11642,7 +11642,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯器中開啟的檔案有未儲存的更改。如果關閉，這些更改將會丟失。"
+            "value" : "編輯器中開啟的檔案有未儲存的更動。如果關閉，這些更動將會遺失。"
           }
         }
       }
@@ -11710,7 +11710,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「檔案」、「監控」和編輯器會通過 UU 遠端訪問裝置自身的 SSH 伺服器，並使用下方的身份登入；在 Mac 上，請開啟「系統設定」 › 「通用」 › 「分享」 › 「遠端登入」。終端使用 UU 遠端自帶的終端，兩者都不需要。"
+            "value" : "「檔案」、「監控」和編輯器會透過 UU 遠端連線到裝置自身的 SSH 伺服器，並使用下方的身分登入；在 Mac 上，請開啟「系統設定」›「一般」›「共享」›「遠端登入」。終端機使用 UU 遠端本身的終端機，兩者都不需要。"
           }
         }
       }
@@ -11744,7 +11744,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按分組過濾"
+            "value" : "依群組過濾"
           }
         }
       }
@@ -11778,7 +11778,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按分組過濾"
+            "value" : "依群組過濾"
           }
         }
       }
@@ -11812,7 +11812,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "過濾日誌"
+            "value" : "過濾記錄"
           }
         }
       }
@@ -11914,7 +11914,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在終端中查詢"
+            "value" : "在終端機中尋找"
           }
         }
       }
@@ -11948,7 +11948,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在終端輸出中查詢…"
+            "value" : "在終端機輸出中尋找…"
           }
         }
       }
@@ -12084,7 +12084,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資料夾為空"
+            "value" : "資料夾是空的"
           }
         }
       }
@@ -12356,7 +12356,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "忘記使用 Rayon 的天數記錄；這些記錄只會以計數形式離開這臺裝置。"
+            "value" : "忘記使用 Rayon 的天數記錄；這些記錄只會以次數形式離開這部裝置。"
           }
         }
       }
@@ -12526,7 +12526,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通用"
+            "value" : "一般"
           }
         }
       }
@@ -12560,7 +12560,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "生成 Ed25519 金鑰對"
+            "value" : "產生 Ed25519 金鑰對"
           }
         }
       }
@@ -12594,7 +12594,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在記憶體中生成新的 OpenSSH Ed25519 金鑰對"
+            "value" : "在記憶體中產生新的 OpenSSH Ed25519 金鑰對"
           }
         }
       }
@@ -12628,7 +12628,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ghostty 及其配置目錄（MIT，Ghostty 貢獻者）。"
+            "value" : "Ghostty 及其設定目錄（MIT，Ghostty 貢獻者）。"
           }
         }
       }
@@ -12662,7 +12662,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ghostty、其配置目錄及 App 圖示預設（MIT，Ghostty 貢獻者）。"
+            "value" : "Ghostty、其設定目錄及 App 圖示預設集（MIT，Ghostty 貢獻者）。"
           }
         }
       }
@@ -12900,7 +12900,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分組"
+            "value" : "群組"
           }
         }
       }
@@ -13206,7 +13206,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主頁"
+            "value" : "首頁"
           }
         }
       }
@@ -13512,7 +13512,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "圖像"
+            "value" : "圖示"
           }
         }
       }
@@ -13546,7 +13546,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身份"
+            "value" : "身分"
           }
         }
       }
@@ -13580,7 +13580,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身份"
+            "value" : "身分"
           }
         }
       }
@@ -13614,7 +13614,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺少身份"
+            "value" : "缺少身分"
           }
         }
       }
@@ -13716,7 +13716,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從 OpenSSH 配置中匯入 Host 條目、IdentityFile 金鑰和 ProxyJump 連結。請選取整個 .ssh 資料夾，以便同時載入其中引用的金鑰。"
+            "value" : "從 OpenSSH 設定檔中匯入 Host 條目、IdentityFile 金鑰和 ProxyJump 連結。請選擇整個 .ssh 資料夾，以便同時載入其中引用的金鑰。"
           }
         }
       }
@@ -13750,7 +13750,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從 ~/.ssh/config 或其他 OpenSSH 配置檔案中匯入 Host 條目、IdentityFile 金鑰和 ProxyJump 連結。"
+            "value" : "從 ~/.ssh/config 或其他 OpenSSH 設定檔中匯入 Host 條目、IdentityFile 金鑰和 ProxyJump 連結。"
           }
         }
       }
@@ -14116,7 +14116,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已匯入 %lld 臺伺服器和 %lld 個身份"
+            "value" : "已匯入 %lld 部伺服器和 %lld 個身分"
           }
         }
       }
@@ -14312,7 +14312,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已從 %3$@ 匯入 %1$lld 臺伺服器和 %2$lld 個身份。"
+            "value" : "已從 %3$@ 匯入 %1$lld 部伺服器和 %2$lld 個身分。"
           }
         }
       }
@@ -14414,7 +14414,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分屏時你沒有在其中輸入的窗格。"
+            "value" : "分割顯示時，你沒有在其中輸入的窗格。"
           }
         }
       }
@@ -14686,7 +14686,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "問題反饋"
+            "value" : "問題回報"
           }
         }
       }
@@ -14822,7 +14822,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它在「%@」上的會話將結束。"
+            "value" : "它在「%@」上的工作階段將結束。"
           }
         }
       }
@@ -14890,7 +14890,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端關閉前，其中的文字會一直保留。"
+            "value" : "終端機關閉前，其中的文字會一直保留。"
           }
         }
       }
@@ -14924,7 +14924,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "跳板伺服器（堡壘機）"
+            "value" : "跳板伺服器（堡壘主機）"
           }
         }
       }
@@ -14992,7 +14992,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "讓登入了你 iCloud 帳號的所有裝置上的資料保持一致。密碼和金鑰採用端到端加密傳輸。"
+            "value" : "讓所有登入你 iCloud 帳號的裝置上的資料保持一致。密碼和金鑰採用端對端加密傳輸。"
           }
         }
       }
@@ -15298,7 +15298,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上次回應時間：%@。終端關閉前，其中的文字會一直保留。"
+            "value" : "上次回應時間：%@。終端機關閉前，其中的文字會一直保留。"
           }
         }
       }
@@ -15508,7 +15508,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "佈局為%@"
+            "value" : "佈局改為%@"
           }
         }
       }
@@ -15644,7 +15644,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "庫"
+            "value" : "程式庫"
           }
         }
       }
@@ -15882,7 +15882,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示在「主頁」和「新建會話」中。"
+            "value" : "顯示在「首頁」和「新增工作階段」中。"
           }
         }
       }
@@ -15916,7 +15916,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "列在主頁的「快速連線」下。"
+            "value" : "列在首頁的「快速連線」下。"
           }
         }
       }
@@ -15956,7 +15956,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "第 %lld 行，第 %lld 列"
+            "value" : "第 %lld 行，第 %lld 欄"
           }
         }
       }
@@ -16058,7 +16058,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本地（-L）"
+            "value" : "本機（-L）"
           }
         }
       }
@@ -16092,7 +16092,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本地終端"
+            "value" : "本機終端機"
           }
         }
       }
@@ -16160,7 +16160,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日誌"
+            "value" : "記錄"
           }
         }
       }
@@ -16194,7 +16194,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在此網路上查詢開啟了螢幕共享的 Mac 和 VNC 伺服器…"
+            "value" : "正在此網路上尋找開啟了螢幕共享的 Mac 和 VNC 伺服器…"
           }
         }
       }
@@ -16296,7 +16296,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建資料夾，或從 UU 遠端帳號填充資料夾"
+            "value" : "新增資料夾，或從 UU 遠端帳號填充資料夾"
           }
         }
       }
@@ -16602,7 +16602,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將此裝置上的伺服器、身份和設定與目前登入的帳號合併，併發送到該帳號。或者關閉同步，僅將它們保留在此裝置上。"
+            "value" : "將此裝置上的伺服器、身分和設定與目前登入的帳號合併，並傳送到該帳號。或者關閉同步，僅將它們保留在此裝置上。"
           }
         }
       }
@@ -16704,7 +16704,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "缺失"
+            "value" : "缺少"
           }
         }
       }
@@ -16874,7 +16874,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移出分屏"
+            "value" : "移出分割顯示"
           }
         }
       }
@@ -16976,7 +16976,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將提醒靜音或取消靜音"
+            "value" : "將提醒靜音或解除靜音"
           }
         }
       }
@@ -17316,7 +17316,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從不傳送：伺服器位址、使用者名稱、金鑰、指令、檔案或終端內容。"
+            "value" : "從不傳送：伺服器位址、使用者名稱、金鑰、指令、檔案或終端機內容。"
           }
         }
       }
@@ -17350,7 +17350,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建資料夾"
+            "value" : "新增資料夾"
           }
         }
       }
@@ -17426,7 +17426,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用所選項目新建資料夾（%lld 項）…"
+            "value" : "用所選項目新增資料夾（%lld 項）…"
           }
         }
       }
@@ -17460,7 +17460,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建資料夾…"
+            "value" : "新增資料夾…"
           }
         }
       }
@@ -17494,7 +17494,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建身份"
+            "value" : "新增身分"
           }
         }
       }
@@ -17528,7 +17528,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建本地終端"
+            "value" : "新增本機終端機"
           }
         }
       }
@@ -17562,7 +17562,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建埠轉發"
+            "value" : "新增連接埠轉送"
           }
         }
       }
@@ -17596,7 +17596,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建伺服器"
+            "value" : "新增伺服器"
           }
         }
       }
@@ -17698,7 +17698,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建伺服器…"
+            "value" : "新增伺服器…"
           }
         }
       }
@@ -17732,7 +17732,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建會話"
+            "value" : "新增工作階段"
           }
         }
       }
@@ -17766,7 +17766,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增會話…"
+            "value" : "新增工作階段…"
           }
         }
       }
@@ -17800,7 +17800,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建程式碼片段"
+            "value" : "新增程式碼片段"
           }
         }
       }
@@ -17834,7 +17834,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建終端"
+            "value" : "新增終端機"
           }
         }
       }
@@ -17868,7 +17868,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建終端標籤頁"
+            "value" : "新增終端機標籤頁"
           }
         }
       }
@@ -18004,7 +18004,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下一個匹配項"
+            "value" : "下一個符合項目"
           }
         }
       }
@@ -18310,7 +18310,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還沒有身份"
+            "value" : "還沒有身分"
           }
         }
       }
@@ -18344,7 +18344,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有可自動認證的身份能夠登入。請選擇一個身份。"
+            "value" : "沒有可自動認證的身分能夠登入。請選擇一個身分。"
           }
         }
       }
@@ -18378,7 +18378,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無授權檔案"
+            "value" : "沒有授權條款檔案"
           }
         }
       }
@@ -18412,7 +18412,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無匹配項"
+            "value" : "沒有符合項目"
           }
         }
       }
@@ -18480,7 +18480,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還沒有埠轉發"
+            "value" : "還沒有連接埠轉送"
           }
         }
       }
@@ -18616,7 +18616,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有會話"
+            "value" : "沒有工作階段"
           }
         }
       }
@@ -18786,7 +18786,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未找到。在 Mac 上，請在「系統設定」 › 「通用」 › 「分享」中開啟「螢幕共享」。"
+            "value" : "找不到。在 Mac 上，請在「系統設定」›「一般」›「共享」中開啟「螢幕共享」。"
           }
         }
       }
@@ -19126,7 +19126,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關"
+            "value" : "關閉"
           }
         }
       }
@@ -19194,7 +19194,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開"
+            "value" : "開啟"
           }
         }
       }
@@ -19228,7 +19228,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在下一個終端上檢查伺服器是否仍有 Ghostty 的 terminfo，如果沒有則安裝"
+            "value" : "在下一個終端機上檢查伺服器是否仍有 Ghostty 的 terminfo，如果沒有則安裝"
           }
         }
       }
@@ -19480,7 +19480,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 %lld 個終端"
+            "value" : "開啟 %lld 個終端機"
           }
         }
       }
@@ -19514,7 +19514,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟全部終端（%lld）"
+            "value" : "開啟全部終端機（%lld）"
           }
         }
       }
@@ -19786,7 +19786,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打開資料夾"
+            "value" : "開啟資料夾"
           }
         }
       }
@@ -19820,7 +19820,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟身份"
+            "value" : "開啟身分"
           }
         }
       }
@@ -19888,7 +19888,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟本地終端"
+            "value" : "開啟本機終端機"
           }
         }
       }
@@ -19956,7 +19956,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已打開"
+            "value" : "已開啟"
           }
         }
       }
@@ -20126,7 +20126,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟終端"
+            "value" : "開啟終端機"
           }
         }
       }
@@ -20160,7 +20160,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟終端"
+            "value" : "開啟終端機"
           }
         }
       }
@@ -20201,7 +20201,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已開啟的終端"
+            "value" : "已開啟的終端機"
           }
         }
       }
@@ -20235,7 +20235,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟終端…"
+            "value" : "開啟終端機…"
           }
         }
       }
@@ -20303,7 +20303,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通過 UU 遠端在裝置上開啟終端會話"
+            "value" : "透過 UU 遠端在裝置上開啟終端機工作階段"
           }
         }
       }
@@ -20337,7 +20337,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從「檔案」App 或按路徑開啟文字檔案。"
+            "value" : "從「檔案」中開啟文字檔案，或依路徑開啟。"
           }
         }
       }
@@ -20371,7 +20371,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此伺服器上開啟 SSH 終端"
+            "value" : "在此伺服器上開啟 SSH 終端機"
           }
         }
       }
@@ -20405,7 +20405,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打開資料夾「%@」"
+            "value" : "開啟資料夾「%@」"
           }
         }
       }
@@ -20507,7 +20507,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟的終端會話將被關閉。"
+            "value" : "開啟的終端機工作階段將被關閉。"
           }
         }
       }
@@ -20541,7 +20541,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "連線後立即開啟終端。"
+            "value" : "連線後立即開啟終端機。"
           }
         }
       }
@@ -20609,7 +20609,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenSSH 配置"
+            "value" : "OpenSSH 設定檔"
           }
         }
       }
@@ -20677,7 +20677,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可選"
+            "value" : "選填"
           }
         }
       }
@@ -20711,7 +20711,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可選。將金鑰部署到伺服器時需要。"
+            "value" : "選填。將金鑰部署到伺服器時需要。"
           }
         }
       }
@@ -20847,7 +20847,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有者"
+            "value" : "擁有者"
           }
         }
       }
@@ -20989,7 +20989,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "密碼短語"
+            "value" : "密語"
           }
         }
       }
@@ -21125,7 +21125,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將剪貼簿貼上到遠端"
+            "value" : "將剪貼簿內容貼到遠端"
           }
         }
       }
@@ -21227,7 +21227,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可權"
+            "value" : "權限"
           }
         }
       }
@@ -21261,7 +21261,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇多臺伺服器並在每臺上開啟終端"
+            "value" : "選擇多部伺服器並在每部上開啟終端機"
           }
         }
       }
@@ -21295,7 +21295,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "埠"
+            "value" : "連接埠"
           }
         }
       }
@@ -21329,7 +21329,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "埠轉發"
+            "value" : "連接埠轉送"
           }
         }
       }
@@ -21363,7 +21363,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "埠轉發"
+            "value" : "連接埠轉送"
           }
         }
       }
@@ -21397,7 +21397,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "經由它的埠轉發將停止工作。"
+            "value" : "經由它的連接埠轉送將停止工作。"
           }
         }
       }
@@ -21431,7 +21431,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "經由它的埠轉發將停止工作。UU 遠端裝置仍會留在你的 UU 遠端帳號中，Rayon 無法將其從帳號移除，只會不再列出它。"
+            "value" : "經由它的連接埠轉送將停止工作。UU 遠端裝置仍會留在你的 UU 遠端帳號中，Rayon 無法將其從帳號移除，只會不再列出它。"
           }
         }
       }
@@ -21465,7 +21465,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "經由它們的埠轉發將停止工作。"
+            "value" : "經由它們的連接埠轉送將停止工作。"
           }
         }
       }
@@ -21499,7 +21499,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "經由它們的埠轉發將停止工作。UU 遠端裝置仍會留在你的 UU 遠端帳號中，Rayon 無法將其從帳號移除，只會不再列出它。"
+            "value" : "經由它們的連接埠轉送將停止工作。UU 遠端裝置仍會留在你的 UU 遠端帳號中，Rayon 無法將其從帳號移除，只會不再列出它。"
           }
         }
       }
@@ -21567,7 +21567,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上一個匹配項"
+            "value" : "上一個符合項目"
           }
         }
       }
@@ -21635,7 +21635,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隱私"
+            "value" : "隱私權"
           }
         }
       }
@@ -21669,7 +21669,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隱私政策"
+            "value" : "隱私權政策"
           }
         }
       }
@@ -21703,7 +21703,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隱私政策…"
+            "value" : "隱私權政策…"
           }
         }
       }
@@ -21975,7 +21975,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快速連線需要一個可自動認證的身份。"
+            "value" : "快速連線需要一個可自動認證的身分。"
           }
         }
       }
@@ -22009,7 +22009,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快速連線使用設為「自動認證」的身份登入。你還沒有這樣的身份。"
+            "value" : "快速連線使用設為「自動認證」的身分登入。你還沒有這樣的身分。"
           }
         }
       }
@@ -22043,7 +22043,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出"
+            "value" : "結束"
           }
         }
       }
@@ -22077,7 +22077,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出 Rayon"
+            "value" : "結束 Rayon"
           }
         }
       }
@@ -22111,7 +22111,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要退出 Rayon 嗎？"
+            "value" : "要結束 Rayon 嗎？"
           }
         }
       }
@@ -22315,7 +22315,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon 會發送匿名崩潰報告和功能使用計數以幫助修復錯誤。它從不傳送你的伺服器、使用者名稱或終端內容。"
+            "value" : "Rayon 會傳送匿名當機報告和功能使用次數以幫助修正錯誤。它從不傳送你的伺服器、使用者名稱或終端機內容。"
           }
         }
       }
@@ -22417,7 +22417,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon 的設定（不含資料），用於帶到另一臺裝置。"
+            "value" : "Rayon 的設定（不含資料），用於帶到另一部裝置。"
           }
         }
       }
@@ -22451,7 +22451,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon 的終端是 Ghostty。在缺少其 terminfo 的伺服器上，Rayon 會將它一次性新增到 ~/.terminfo，使那裡的程式能使用全部功能；伺服器上的其他內容不會改變。關閉此項或無法新增時，會話將以 xterm-256color 執行。"
+            "value" : "Rayon 的終端機是 Ghostty。在缺少其 terminfo 的伺服器上，Rayon 會將它一次性加入 ~/.terminfo，使那裡的程式能使用全部功能；伺服器上的其他內容不會改變。關閉此項或無法加入時，工作階段將以 xterm-256color 執行。"
           }
         }
       }
@@ -22485,7 +22485,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從這部 Mac 存取伺服器背後的服務，或反過來。"
+            "value" : "從這部 Mac 連線到伺服器背後的服務，或反過來。"
           }
         }
       }
@@ -22519,7 +22519,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通過在跳板伺服器上開啟的 SSH 隧道訪問此伺服器（ssh -J）。"
+            "value" : "透過在跳板伺服器上開啟的 SSH 通道連線到此伺服器（ssh -J）。"
           }
         }
       }
@@ -22553,7 +22553,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "閱讀隱私政策"
+            "value" : "閱讀隱私權政策"
           }
         }
       }
@@ -22621,7 +22621,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近"
+            "value" : "最近使用"
           }
         }
       }
@@ -22723,7 +22723,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新連線終端"
+            "value" : "重新連線終端機"
           }
         }
       }
@@ -23267,7 +23267,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移除資料夾並退出登入…"
+            "value" : "移除資料夾並登出…"
           }
         }
       }
@@ -23301,7 +23301,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從選單欄移除"
+            "value" : "從選單列移除"
           }
         }
       }
@@ -23335,7 +23335,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從最近使用中移除"
+            "value" : "從「最近使用」中移除"
           }
         }
       }
@@ -23369,7 +23369,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從分屏組中移除"
+            "value" : "從分割群組中移除"
           }
         }
       }
@@ -23403,7 +23403,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移除它並停止在這臺裝置上同步。"
+            "value" : "移除它並停止在這部裝置上同步。"
           }
         }
       }
@@ -23539,7 +23539,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新命名終端"
+            "value" : "重新命名終端機"
           }
         }
       }
@@ -23607,7 +23607,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "替換"
+            "value" : "取代"
           }
         }
       }
@@ -23675,7 +23675,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要替換金鑰對嗎？"
+            "value" : "要取代金鑰對嗎？"
           }
         }
       }
@@ -23709,7 +23709,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "報告問題"
+            "value" : "回報問題"
           }
         }
       }
@@ -23981,7 +23981,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重啟 nginx"
+            "value" : "重新啟動 nginx"
           }
         }
       }
@@ -24015,7 +24015,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢復預設快捷鍵"
+            "value" : "回復預設快速鍵"
           }
         }
       }
@@ -24049,7 +24049,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢復預設值"
+            "value" : "回復預設值"
           }
         }
       }
@@ -24083,7 +24083,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢復預設快捷鍵？"
+            "value" : "要回復預設快速鍵嗎？"
           }
         }
       }
@@ -24219,7 +24219,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此終端中執行"
+            "value" : "在此終端機中執行"
           }
         }
       }
@@ -24321,7 +24321,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 127.0.0.1:%@ 上執行本地 SOCKS5 代理，通過所選伺服器隧道傳輸所有連線（ssh -D）。"
+            "value" : "在 127.0.0.1:%@ 上執行本機 SOCKS5 代理伺服器，讓所有連線經由所選伺服器的通道傳輸（ssh -D）。"
           }
         }
       }
@@ -24491,7 +24491,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SSH 代理"
+            "value" : "SSH 代理程式"
           }
         }
       }
@@ -24525,7 +24525,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SSH 會話將被關閉；UU 遠端會話會在其裝置上繼續執行，以便下次恢復。"
+            "value" : "SSH 工作階段將被關閉；UU 遠端工作階段會在其裝置上繼續執行，下次可以接著使用。"
           }
         }
       }
@@ -24627,7 +24627,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "儲存伺服器，一鍵即可訪問"
+            "value" : "儲存伺服器，按一下即可連線"
           }
         }
       }
@@ -24695,7 +24695,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "儲存為 VNC 伺服器，並輸入這臺 Mac 的使用者名稱和密碼"
+            "value" : "儲存為 VNC 伺服器，並輸入這部 Mac 的使用者名稱和密碼"
           }
         }
       }
@@ -24831,7 +24831,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "儲存的伺服器會保留其位址、埠和身份，可用來開啟終端、檔案或監控。"
+            "value" : "儲存的伺服器會保留其位址、連接埠和身分，可用來開啟終端機、檔案或監控。"
           }
         }
       }
@@ -24865,7 +24865,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已儲存到「檔案」"
+            "value" : "已儲存到「檔案」App"
           }
         }
       }
@@ -25001,7 +25001,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按名稱或按鍵搜尋，例如 ⌘D"
+            "value" : "依名稱或按鍵搜尋，例如 ⌘D"
           }
         }
       }
@@ -25035,7 +25035,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋指令、終端、伺服器和程式碼片段"
+            "value" : "搜尋指令、終端機、伺服器和程式碼片段"
           }
         }
       }
@@ -25103,7 +25103,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋轉發"
+            "value" : "搜尋轉送"
           }
         }
       }
@@ -25137,7 +25137,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋身份"
+            "value" : "搜尋身分"
           }
         }
       }
@@ -25341,7 +25341,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜尋終端和伺服器"
+            "value" : "搜尋終端機和伺服器"
           }
         }
       }
@@ -25375,7 +25375,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇"
+            "value" : "選取"
           }
         }
       }
@@ -25579,7 +25579,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設為「自動」的伺服器需要一個自動認證的身份。"
+            "value" : "設為「自動」的伺服器需要一個自動認證的身分。"
           }
         }
       }
@@ -25613,7 +25613,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅接受目前金鑰的伺服器將不再接受此身份。"
+            "value" : "僅接受目前金鑰的伺服器將不再接受此身分。"
           }
         }
       }
@@ -25647,7 +25647,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "伺服器、身份、程式碼片段和埠轉發。"
+            "value" : "伺服器、身分、程式碼片段和連接埠轉送。"
           }
         }
       }
@@ -25681,7 +25681,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "伺服器、身份、程式碼片段、埠轉發、資料夾和已知主機金鑰都在一個檔案中。包含密碼和金鑰時，檔案受密碼保護。"
+            "value" : "伺服器、身分、程式碼片段、連接埠轉送、資料夾和已知主機金鑰都在一個檔案中。包含密碼和金鑰時，檔案受密碼保護。"
           }
         }
       }
@@ -25715,7 +25715,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "服務令牌客戶端 ID"
+            "value" : "服務權杖用戶端 ID"
           }
         }
       }
@@ -25749,7 +25749,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "會話"
+            "value" : "工作階段"
           }
         }
       }
@@ -25783,7 +25783,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法列出會話"
+            "value" : "無法列出工作階段"
           }
         }
       }
@@ -26021,7 +26021,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分享會話"
+            "value" : "共享工作階段"
           }
         }
       }
@@ -26089,7 +26089,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快捷鍵更改"
+            "value" : "快速鍵更動"
           }
         }
       }
@@ -26123,7 +26123,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快捷鍵"
+            "value" : "快速鍵"
           }
         }
       }
@@ -26225,7 +26225,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在「檔案」中顯示下載項"
+            "value" : "在「檔案」App 中顯示下載項目"
           }
         }
       }
@@ -26293,7 +26293,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示主頁"
+            "value" : "顯示首頁"
           }
         }
       }
@@ -26327,7 +26327,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示身份"
+            "value" : "顯示身分"
           }
         }
       }
@@ -26395,7 +26395,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示埠轉發"
+            "value" : "顯示連接埠轉送"
           }
         }
       }
@@ -26565,7 +26565,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "連線時顯示會話"
+            "value" : "連線時顯示工作階段"
           }
         }
       }
@@ -26599,7 +26599,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此終端旁顯示另一個終端，可來自任意伺服器。三個或更多窗格會以網格排列。"
+            "value" : "在此終端機旁顯示另一個終端機，可來自任意伺服器。三個或更多窗格會以網格排列。"
           }
         }
       }
@@ -26633,7 +26633,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示為圖像"
+            "value" : "顯示為圖示"
           }
         }
       }
@@ -26701,7 +26701,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在選單欄中顯示"
+            "value" : "在選單列中顯示"
           }
         }
       }
@@ -26871,7 +26871,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示此終端"
+            "value" : "顯示此終端機"
           }
         }
       }
@@ -26973,7 +26973,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出登入"
+            "value" : "登出"
           }
         }
       }
@@ -27041,7 +27041,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登入 UU 遠端帳號以選取裝置，或在下方貼上裝置 ID / 協助碼。"
+            "value" : "登入 UU 遠端帳號以選擇裝置，或在下方貼上裝置 ID / 協助碼。"
           }
         }
       }
@@ -27211,7 +27211,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已退出登入"
+            "value" : "已登出"
           }
         }
       }
@@ -27245,7 +27245,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Mac 上正在執行的 SSH 代理（SSH_AUTH_SOCK）登入。iPhone 和 iPad 沒有 SSH 代理，因此此身份只能通過 Mac 上的 Rayon 登入。"
+            "value" : "使用 Mac 上正在執行的 SSH 代理程式（SSH_AUTH_SOCK）登入。iPhone 和 iPad 沒有 SSH 代理程式，因此此身分只能透過 Mac 上的 Rayon 登入。"
           }
         }
       }
@@ -27279,7 +27279,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用你 Mac 上正在執行的 SSH 代理（SSH_AUTH_SOCK）登入，包括系統 ssh-agent、1Password SSH Agent、Secretive 或 YubiKey/GPG 代理。"
+            "value" : "使用你 Mac 上正在執行的 SSH 代理程式（SSH_AUTH_SOCK）登入，包括系統 ssh-agent、1Password SSH Agent、Secretive 或 YubiKey/GPG 代理程式。"
           }
         }
       }
@@ -27313,7 +27313,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通過QR 碼、簡訊或匯入的令牌登入內建的 UU 遠端客戶端。"
+            "value" : "透過 QR 碼、簡訊或匯入的權杖登入內建的 UU 遠端用戶端。"
           }
         }
       }
@@ -27449,7 +27449,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這樣在伺服器的 vim 或 tmux 中複製的內容會來到這裡 (OSC 52)。"
+            "value" : "這樣在伺服器的 vim 或 tmux 中拷貝的內容會來到這裡（OSC 52）。"
           }
         }
       }
@@ -27483,7 +27483,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "部分檔案有未儲存的更改。如果關閉編輯器，這些更改將丟失。"
+            "value" : "部分檔案有未儲存的更動。如果關閉編輯器，這些更動將遺失。"
           }
         }
       }
@@ -27619,7 +27619,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分屏"
+            "value" : "分割"
           }
         }
       }
@@ -27653,7 +27653,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向下分屏"
+            "value" : "向下分割"
           }
         }
       }
@@ -27687,7 +27687,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與目前標籤頁向下分屏"
+            "value" : "在目前標籤頁下方分割顯示"
           }
         }
       }
@@ -27721,7 +27721,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與目前終端向下分屏"
+            "value" : "在目前終端機下方分割顯示"
           }
         }
       }
@@ -27755,7 +27755,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向右分屏"
+            "value" : "向右分割"
           }
         }
       }
@@ -27789,7 +27789,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與目前標籤頁向右分屏"
+            "value" : "在目前標籤頁右側分割顯示"
           }
         }
       }
@@ -27823,7 +27823,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與目前終端向右分屏"
+            "value" : "在目前終端機右側分割顯示"
           }
         }
       }
@@ -27905,7 +27905,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分屏組（%lld 個窗格）· 點按以排列為%@"
+            "value" : "分割群組（%lld 個窗格）· 按一下將佈局改為%@"
           }
         }
       }
@@ -27987,7 +27987,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分屏組（%lld 個窗格）· 輕點以排列為%@"
+            "value" : "分割群組（%lld 個窗格）· 點一下將佈局改為%@"
           }
         }
       }
@@ -28021,7 +28021,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與伺服器分屏"
+            "value" : "與伺服器分割顯示"
           }
         }
       }
@@ -28055,7 +28055,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與伺服器分屏…"
+            "value" : "與伺服器分割顯示…"
           }
         }
       }
@@ -28327,7 +28327,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端開啟後立即切換到它。"
+            "value" : "終端機開啟後立即切換到它。"
           }
         }
       }
@@ -28599,7 +28599,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語法高亮"
+            "value" : "語法突顯"
           }
         }
       }
@@ -28871,7 +28871,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目標埠"
+            "value" : "目標連接埠"
           }
         }
       }
@@ -28905,7 +28905,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目標埠必須介於 1 到 65535 之間。"
+            "value" : "目標連接埠必須介於 1 到 65535 之間。"
           }
         }
       }
@@ -28939,7 +28939,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端"
+            "value" : "終端機"
           }
         }
       }
@@ -28973,7 +28973,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端 %lld"
+            "value" : "終端機 %lld"
           }
         }
       }
@@ -29007,7 +29007,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端顏色在「顏色」中設定。"
+            "value" : "終端機顏色在「顏色」中設定。"
           }
         }
       }
@@ -29041,7 +29041,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端已移到另一個視窗"
+            "value" : "終端機已移到另一個視窗"
           }
         }
       }
@@ -29075,7 +29075,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 上的終端"
+            "value" : "「%@」上的終端機"
           }
         }
       }
@@ -29109,7 +29109,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端設定"
+            "value" : "終端機設定"
           }
         }
       }
@@ -29143,7 +29143,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端標籤頁"
+            "value" : "終端機標籤頁"
           }
         }
       }
@@ -29177,7 +29177,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端"
+            "value" : "終端機"
           }
         }
       }
@@ -29211,7 +29211,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你沒在看的終端"
+            "value" : "你沒在看的終端機"
           }
         }
       }
@@ -29245,7 +29245,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你開啟的終端、檔案、監控和桌面會顯示在這裡，每臺伺服器一行。"
+            "value" : "你開啟的終端機、檔案、監控和桌面會顯示在這裡，每部伺服器一列。"
           }
         }
       }
@@ -29449,7 +29449,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "該資料夾及其中的所有內容將從伺服器中刪除。此操作無法撤銷。"
+            "value" : "該資料夾及其中的所有內容將從伺服器中刪除。此操作無法還原。"
           }
         }
       }
@@ -29517,7 +29517,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "構建此副本所用的 git 提交；原始碼有未提交的更改時顯示「-dirty」。"
+            "value" : "建置此副本所用的 git 提交；原始碼有未提交的更動時顯示「-dirty」。"
           }
         }
       }
@@ -29551,7 +29551,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它登入所用的身份已被刪除。請在「編輯」中另選一個。"
+            "value" : "它登入所用的身分已被刪除。請在「編輯」中另選一個。"
           }
         }
       }
@@ -29619,7 +29619,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每臺伺服器在下次連線時出示的金鑰將被儲存為其金鑰。"
+            "value" : "每部伺服器在下次連線時出示的金鑰將被儲存為其金鑰。"
           }
         }
       }
@@ -29755,7 +29755,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法載入隱私政策。"
+            "value" : "無法載入隱私權政策。"
           }
         }
       }
@@ -29789,7 +29789,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所選身份無法登入 %@。"
+            "value" : "所選身分無法登入 %@。"
           }
         }
       }
@@ -29891,7 +29891,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "會話已結束"
+            "value" : "工作階段已結束"
           }
         }
       }
@@ -29925,7 +29925,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "側邊欄一律會標出該終端。只有 shell 啟用了 Ghostty 整合時，Rayon 才能得知指令完成或失敗。"
+            "value" : "側邊欄一律會標出該終端機。只有 shell 啟用了 Ghostty 整合時，Rayon 才能得知指令完成或失敗。"
           }
         }
       }
@@ -29959,7 +29959,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原因見下方終端。"
+            "value" : "原因見下方終端機。"
           }
         }
       }
@@ -30027,7 +30027,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主題、顏色、字型和快捷鍵。字型大小和邊距保留在各個裝置上。"
+            "value" : "主題、顏色、字型和快速鍵。字型大小和邊距保留在各個裝置上。"
           }
         }
       }
@@ -30095,7 +30095,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 中沒有可讀取的配置檔案。"
+            "value" : "%@ 中沒有可讀取的設定檔。"
           }
         }
       }
@@ -30129,7 +30129,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這臺 Mac"
+            "value" : "這部 Mac"
           }
         }
       }
@@ -30197,7 +30197,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此版本不會發送它們。"
+            "value" : "此版本不會傳送它們。"
           }
         }
       }
@@ -30333,7 +30333,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此身份沒有可部署的公鑰。"
+            "value" : "此身分沒有可部署的公鑰。"
           }
         }
       }
@@ -30367,7 +30367,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此伺服器已在選單欄中"
+            "value" : "此伺服器已在選單列中"
           }
         }
       }
@@ -30435,7 +30435,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此會話已在另一個視窗中開啟。"
+            "value" : "此工作階段已在另一個視窗中開啟。"
           }
         }
       }
@@ -30585,7 +30585,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "部署到 %lld 臺伺服器"
+            "value" : "部署到 %lld 部伺服器"
           }
         }
       }
@@ -30653,7 +30653,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "若要使用其他語言，請打開「設定」›「App」›「Rayon」›「語言」。裝置有多種偏好語言時，「設定」App 才會列出此項目。"
+            "value" : "若要使用其他語言，請開啟「設定」›「App」›「Rayon」›「語言」。裝置有多種偏好語言時，「設定」App 才會列出此項目。"
           }
         }
       }
@@ -30823,7 +30823,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依次嘗試每個可自動認證的身份。此處的使用者名稱會覆蓋身份中針對此伺服器的使用者名稱。"
+            "value" : "依次嘗試每個可自動認證的身分。對於此伺服器，此處的使用者名稱會覆蓋身分的使用者名稱。"
           }
         }
       }
@@ -31005,7 +31005,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通過 SSH 建立隧道"
+            "value" : "透過 SSH 建立通道"
           }
         }
       }
@@ -31039,7 +31039,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在設定中開啟「記住最近使用的伺服器」以保留指令"
+            "value" : "在「設定」中開啟「記住最近使用的伺服器」以保留指令"
           }
         }
       }
@@ -31175,7 +31175,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "UU 遠端（畫中畫）"
+            "value" : "UU 遠端（子母畫面）"
           }
         }
       }
@@ -31379,7 +31379,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "UU 遠端會話會在其裝置上繼續執行，以便下次恢復。"
+            "value" : "UU 遠端工作階段會在其裝置上繼續執行，下次可以接著使用。"
           }
         }
       }
@@ -31549,7 +31549,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "復原"
+            "value" : "還原"
           }
         }
       }
@@ -31719,7 +31719,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消提醒靜音"
+            "value" : "解除提醒靜音"
           }
         }
       }
@@ -31753,7 +31753,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯器中未儲存的更改將丟失。"
+            "value" : "編輯器中未儲存的更動將遺失。"
           }
         }
       }
@@ -31821,7 +31821,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上一級"
+            "value" : "上一層"
           }
         }
       }
@@ -31957,7 +31957,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "執行時間"
+            "value" : "運作時間"
           }
         }
       }
@@ -32025,7 +32025,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用身份密碼"
+            "value" : "使用身分的密碼"
           }
         }
       }
@@ -32059,7 +32059,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用身份使用者名稱"
+            "value" : "使用身分的使用者名稱"
           }
         }
       }
@@ -32229,7 +32229,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VNC 埠"
+            "value" : "VNC 連接埠"
           }
         }
       }
@@ -32331,7 +32331,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "檢視"
+            "value" : "顯示方式"
           }
         }
       }
@@ -32671,7 +32671,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有會話開啟時，⌘1 至 ⌘9 依側邊欄中的順序前往各個會話。"
+            "value" : "有工作階段開啟時，⌘1 至 ⌘9 依側邊欄中的順序前往各個工作階段。"
           }
         }
       }
@@ -32705,7 +32705,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "側邊欄隱藏時，標籤頁一律顯示在終端上方。"
+            "value" : "側邊欄隱藏時，標籤頁一律顯示在終端機上方。"
           }
         }
       }
@@ -32909,7 +32909,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果不儲存，你的更改將丟失。"
+            "value" : "如果不儲存，你的更動將遺失。"
           }
         }
       }
@@ -32943,7 +32943,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的更改將被伺服器上的檔案替換。"
+            "value" : "你的更動將被伺服器上的檔案取代。"
           }
         }
       }
@@ -33011,7 +33011,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的資料會保留在這臺裝置上。仍在同步的裝置會再次儲存自己的資料，因此也請在那臺裝置上關閉同步。"
+            "value" : "你的資料會保留在這部裝置上。仍在同步的裝置會再次儲存自己的資料，因此也請在那部裝置上關閉同步。"
           }
         }
       }
@@ -33045,7 +33045,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯出身份的私鑰"
+            "value" : "匯出身分的私鑰"
           }
         }
       }
@@ -33249,7 +33249,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS 螢幕共享使用 Mac 使用者名稱和密碼登入。將 VNC 密碼留空以使用身份中的密碼；僅填寫 VNC 密碼則使用 VNC 認證。"
+            "value" : "macOS 螢幕共享使用 Mac 使用者名稱和密碼登入。將 VNC 密碼留空以使用身分中的密碼；僅填寫 VNC 密碼則使用 VNC 認證。"
           }
         }
       }
@@ -33453,7 +33453,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示身份的密碼"
+            "value" : "顯示身分的密碼"
           }
         }
       }
@@ -33623,7 +33623,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已執行 %@"
+            "value" : "已運作 %@"
           }
         }
       }

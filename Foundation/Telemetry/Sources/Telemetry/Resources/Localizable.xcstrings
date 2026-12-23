@@ -30,7 +30,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另外還會發送每日的功能使用計數、連線結果和 App 效能。不保留任何識別符號或 IP 位址。"
+            "value" : "另外還會傳送每日的功能使用次數、連線結果和 App 效能。不保留任何識別碼或 IP 位址。"
           }
         }
       }
@@ -98,7 +98,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "崩潰和卡頓報告，不含你的主機、名稱或終端內容。"
+            "value" : "當機和停頓報告，不含你的主機、名稱或終端機內容。"
           }
         }
       }
@@ -132,7 +132,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "崩潰報告"
+            "value" : "當機報告"
           }
         }
       }
@@ -166,7 +166,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "崩潰報告和使用情況"
+            "value" : "當機報告與用量"
           }
         }
       }

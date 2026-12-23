@@ -64,7 +64,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "丟包 %.0f%%"
+            "value": "封包遺失 %.0f%%"
           }
         }
       }
@@ -98,7 +98,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ :埠 (SOCKS5) → 伺服器 → 任意目標"
+            "value": "%@ :連接埠 (SOCKS5) → 伺服器 → 任意目標"
           }
         }
       }
@@ -132,7 +132,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ :埠 → 伺服器 → 目標"
+            "value": "%@ :連接埠 → 伺服器 → 目標"
           }
         }
       }
@@ -206,7 +206,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 未接受通過 UU 遠端連線到埠 %@（%@）。請在該裝置上開啟 SSH（Mac 上：系統設定 › 通用 › 分享 › 遠端登入）。"
+            "value": "%@ 未接受透過 UU 遠端連線到連接埠 %@（%@）。請在該裝置上開啟 SSH（在 Mac 上：「系統設定」›「一般」›「共享」›「遠端登入」）。"
           }
         }
       }
@@ -280,7 +280,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此版本中不可用 %@。"
+            "value": "%@ 在此版本中無法使用。"
           }
         }
       }
@@ -314,7 +314,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 受 Cloudflare Access 保護，要求登入。請為伺服器新增服務令牌（編輯伺服器 › Cloudflare Access）：目前尚不支援通過瀏覽器登入。"
+            "value": "%@ 受 Cloudflare Access 保護，要求登入。請為伺服器加入服務權杖（「編輯伺服器」› Cloudflare Access）：目前尚不支援透過瀏覽器登入。"
           }
         }
       }
@@ -348,7 +348,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 出示的主機金鑰與已儲存的不同，可能有人正在攔截連線。只有在你確定伺服器已重灌或其金鑰已更換時，才替換已儲存的金鑰。"
+            "value": "%@ 出示的主機金鑰與已儲存的不同，可能有人正在攔截連線。只有在你確定伺服器已重新安裝或其金鑰已更換時，才取代已儲存的金鑰。"
           }
         }
       }
@@ -516,7 +516,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 臺桌面裝置"
+            "value": "%lld 部桌面裝置"
           }
         }
       }
@@ -928,7 +928,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 臺伺服器、%lld 個身份、%lld 個程式碼片段和 %lld 個埠轉發。"
+            "value": "%lld 部伺服器、%lld 個身分、%lld 個程式碼片段和 %lld 個連接埠轉送。"
           }
         }
       }
@@ -1272,7 +1272,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 臺伺服器、%lld 個身份、%lld 個程式碼片段和 %lld 個埠轉發；%lld 項無法儲存。"
+            "value": "%lld 部伺服器、%lld 個身分、%lld 個程式碼片段和 %lld 個連接埠轉送；%lld 項無法儲存。"
           }
         }
       }
@@ -1448,7 +1448,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "終端上方"
+            "value": "終端機上方"
           }
         }
       }
@@ -1482,7 +1482,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "訪問令牌"
+            "value": "存取權杖"
           }
         }
       }
@@ -1516,7 +1516,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新增虛擬顯示器"
+            "value": "加入虛擬顯示器"
           }
         }
       }
@@ -1652,7 +1652,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這臺機器已有另一個檔案傳輸正在進行"
+            "value": "這部機器已有另一個檔案傳輸正在進行"
           }
         }
       }
@@ -1720,7 +1720,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請求主機完整重新整理畫面"
+            "value": "要求主機完整重新整理畫面"
           }
         }
       }
@@ -1924,7 +1924,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請選取跳板伺服器。"
+            "value": "請選擇跳板伺服器。"
           }
         }
       }
@@ -2026,7 +2026,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "關閉此會話"
+            "value": "關閉此工作階段"
           }
         }
       }
@@ -2094,7 +2094,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare Access 未接受 %@ 的服務令牌。請檢查其 Client ID 和 Secret，並確認應用的策略允許它（Service Auth）。"
+            "value": "Cloudflare Access 未接受 %@ 的服務權杖。請檢查其用戶端 ID 和用戶端密鑰，並確認應用程式的原則允許它（Service Auth）。"
           }
         }
       }
@@ -2468,7 +2468,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在通過 UU 遠端連線"
+            "value": "正在透過 UU 遠端連線"
           }
         }
       }
@@ -2652,7 +2652,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已從遠端剪貼簿複製 %lld 個字元"
+            "value": "已從遠端剪貼簿拷貝 %lld 個字元"
           }
         }
       }
@@ -2754,7 +2754,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法查詢螢幕共享主機（%@）。"
+            "value": "無法尋找螢幕共享主機（%@）。"
           }
         }
       }
@@ -2794,7 +2794,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法開啟到 %@ 的 Cloudflare 隧道（HTTP %lld）。"
+            "value": "無法開啟到 %@ 的 Cloudflare 通道（HTTP %lld）。"
           }
         }
       }
@@ -2834,7 +2834,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法開啟到 %@ 的 Cloudflare 隧道：%@"
+            "value": "無法開啟到 %@ 的 Cloudflare 通道：%@"
           }
         }
       }
@@ -2874,7 +2874,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法通過 UU 遠端訪問 %@：%@"
+            "value": "無法透過 UU 遠端連線到 %@：%@"
           }
         }
       }
@@ -3084,7 +3084,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "國家/地區代碼"
+            "value": "國碼"
           }
         }
       }
@@ -3356,7 +3356,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "刪除並退出登入"
+            "value": "刪除並登出"
           }
         }
       }
@@ -3540,7 +3540,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已從 Rayon 刪除 %lld 臺裝置，它們仍在帳號中。"
+            "value": "已從 Rayon 刪除 %lld 部裝置，它們仍在帳號中。"
           }
         }
       }
@@ -3710,7 +3710,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "斷開連線"
+            "value": "中斷連線"
           }
         }
       }
@@ -3812,7 +3812,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下箭頭"
+            "value": "向下鍵"
           }
         }
       }
@@ -3948,7 +3948,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "拖移以移動指標 · 輕點以點按 · 雙指滾動或右鍵點按 · 三指調出鍵盤"
+            "value": "拖移以移動指標 · 點一下以選按 · 雙指捲動或按右鍵 · 三指叫出鍵盤"
           }
         }
       }
@@ -3982,7 +3982,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "拖移以移動指標，輕點以點按，按住後拖移以拖動"
+            "value": "拖移以移動指標，點一下以選按，按住後拖移以拖曳"
           }
         }
       }
@@ -4118,7 +4118,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "退出鍵"
+            "value": "Esc 鍵"
           }
         }
       }
@@ -4220,7 +4220,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已退出，狀態碼 %d"
+            "value": "已結束，狀態碼 %d"
           }
         }
       }
@@ -4424,7 +4424,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法設定檔案傳輸協議"
+            "value": "無法設定檔案傳輸通訊協定"
           }
         }
       }
@@ -4458,7 +4458,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法啟動本地 Shell（%@）。"
+            "value": "無法啟動本機 shell（%@）。"
           }
         }
       }
@@ -4526,7 +4526,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "適用於已有訪問令牌的情況；大多數人使用QR 碼登入。"
+            "value": "適用於已有存取權杖的情況；大多數人使用 QR 碼登入。"
           }
         }
       }
@@ -4560,7 +4560,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向前刪除"
+            "value": "往前刪除"
           }
         }
       }
@@ -4594,7 +4594,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "轉發已結束"
+            "value": "轉送已結束"
           }
         }
       }
@@ -4628,7 +4628,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "幀率"
+            "value": "影格率"
           }
         }
       }
@@ -4662,7 +4662,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "幀率與畫質"
+            "value": "影格率與畫質"
           }
         }
       }
@@ -4934,7 +4934,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住到下一個鍵；連按兩下保持按住"
+            "value": "按住到下一個鍵；點兩下保持按住"
           }
         }
       }
@@ -5036,7 +5036,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "空閒"
+            "value": "閒置"
           }
         }
       }
@@ -5070,7 +5070,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "如果伺服器已被編輯，請改為開啟新終端。"
+            "value": "如果伺服器已被編輯，請改為開啟新終端機。"
           }
         }
       }
@@ -5206,7 +5206,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已在此伺服器上安裝 Ghostty 的 terminfo（~/.terminfo），以便那裡的程式識別此終端。"
+            "value": "已在此伺服器上安裝 Ghostty 的 terminfo（~/.terminfo），以便那裡的程式識別此終端機。"
           }
         }
       }
@@ -5240,7 +5240,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無效的轉發"
+            "value": "無效的轉送"
           }
         }
       }
@@ -5620,7 +5620,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "左箭頭"
+            "value": "向左鍵"
           }
         }
       }
@@ -5688,7 +5688,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本地監聽"
+            "value": "本機監聽"
           }
         }
       }
@@ -5824,7 +5824,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本地 Shell · %@"
+            "value": "本機 Shell · %@"
           }
         }
       }
@@ -5858,7 +5858,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本地終端"
+            "value": "本機終端機"
           }
         }
       }
@@ -5892,7 +5892,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本地 Shell 僅支援 macOS。"
+            "value": "本機 shell 僅支援 macOS。"
           }
         }
       }
@@ -5926,7 +5926,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在生成QR 碼…"
+            "value": "正在產生 QR 碼…"
           }
         }
       }
@@ -6028,7 +6028,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導航"
+            "value": "導覽"
           }
         }
       }
@@ -6096,7 +6096,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新建資料夾"
+            "value": "新增資料夾"
           }
         }
       }
@@ -6164,7 +6164,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無標識資訊"
+            "value": "無橫幅"
           }
         }
       }
@@ -6198,7 +6198,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此會話沒有正在執行的 SSH 代理（未設定 SSH_AUTH_SOCK）。"
+            "value": "此工作階段沒有正在執行的 SSH 代理程式（未設定 SSH_AUTH_SOCK）。"
           }
         }
       }
@@ -6300,7 +6300,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有可用於登入的身份。請為伺服器選擇一個，或讓身份自動認證。"
+            "value": "沒有可用於登入的身分。請為伺服器選擇一個，或讓身分自動認證。"
           }
         }
       }
@@ -6606,7 +6606,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 UU 遠端 App 中開啟（畫中畫）"
+            "value": "在 UU 遠端 App 中開啟（子母畫面）"
           }
         }
       }
@@ -6640,7 +6640,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟遠端終端（uuyc-cli）"
+            "value": "開啟遠端終端機（uuyc-cli）"
           }
         }
       }
@@ -6782,7 +6782,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "原畫 · 20 Mbps"
+            "value": "原始畫質 · 20 Mbps"
           }
         }
       }
@@ -7156,7 +7156,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "埠已被佔用"
+            "value": "連接埠已被佔用"
           }
         }
       }
@@ -7326,7 +7326,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "推送本地剪貼簿"
+            "value": "推送本機剪貼簿"
           }
         }
       }
@@ -7428,7 +7428,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rayon 目前無法開啟資料庫，因此不顯示你的伺服器。沒有任何更改：資料庫開啟後它們就會出現。"
+            "value": "Rayon 目前無法開啟資料庫，因此不顯示你的伺服器。沒有任何更動：資料庫開啟後它們就會出現。"
           }
         }
       }
@@ -7462,7 +7462,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rayon 之前沒有連線過 %@。信任之前，請將金鑰指紋與伺服器自身的指紋（ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub）進行比對。"
+            "value": "Rayon 之前沒有連線到 %@ 過。信任之前，請將金鑰指紋與伺服器自身的指紋（ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub）進行比對。"
           }
         }
       }
@@ -7496,7 +7496,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rayon 無權訪問本地網路。請在「系統設定」 › 「隱私與安全性」 › 「本地網路」中允許。"
+            "value": "Rayon 無權取用區域網路。請在「系統設定」›「隱私權與安全性」›「區域網路」中允許。"
           }
         }
       }
@@ -7536,7 +7536,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rayon 儲存的是 %2$@ 的 %1$@ 金鑰；伺服器現在出示的是 Rayon 未見過的 %3$@ 金鑰。伺服器的每種型別各有一個金鑰，此版本的 Rayon 會優先請求 Ed25519。信任之前，請將金鑰指紋與伺服器自身的指紋（ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub）進行比對。"
+            "value": "Rayon 儲存的是 %2$@ 的 %1$@ 金鑰；伺服器現在出示的是 Rayon 未見過的 %3$@ 金鑰。伺服器的每種類型各有一個金鑰，此版本的 Rayon 會優先要求 Ed25519。信任之前，請將金鑰指紋與伺服器自身的指紋（ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub）進行比對。"
           }
         }
       }
@@ -7570,7 +7570,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rayon 將退出 UU 遠端登入；裝置仍保留在帳號中。"
+            "value": "Rayon 將登出 UU 遠端；裝置仍保留在帳號中。"
           }
         }
       }
@@ -7740,7 +7740,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在使用此會話開始時的資訊重新連線。"
+            "value": "正在使用此工作階段開始時的資訊重新連線。"
           }
         }
       }
@@ -7808,7 +7808,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新整理QR 碼"
+            "value": "重新整理 QR 碼"
           }
         }
       }
@@ -8080,7 +8080,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "替換已儲存的金鑰"
+            "value": "取代已儲存的金鑰"
           }
         }
       }
@@ -8114,7 +8114,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已在 %@ 上恢復會話"
+            "value": "已在 %@ 上繼續工作階段"
           }
         }
       }
@@ -8182,7 +8182,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "右箭頭"
+            "value": "向右鍵"
           }
         }
       }
@@ -8284,7 +8284,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SOCKS5 代理"
+            "value": "SOCKS5 代理伺服器"
           }
         }
       }
@@ -8318,7 +8318,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理"
+            "value": "SSH 代理程式"
           }
         }
       }
@@ -8494,7 +8494,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "傳送本地鍵盤無法輸入的特殊按鍵"
+            "value": "傳送本機鍵盤無法輸入的特殊按鍵"
           }
         }
       }
@@ -8644,7 +8644,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器 :埠 → %@ → 目標"
+            "value": "伺服器 :連接埠 → %@ → 目標"
           }
         }
       }
@@ -8678,7 +8678,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你手動新增到其中的伺服器將移至「預設」。"
+            "value": "你手動加入其中的伺服器將移至「預設」。"
           }
         }
       }
@@ -8712,7 +8712,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "會話已關閉"
+            "value": "工作階段已關閉"
           }
         }
       }
@@ -8746,7 +8746,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定變更"
+            "value": "設定更動"
           }
         }
       }
@@ -8814,7 +8814,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shell 已結束（退出碼 %lld）"
+            "value": "Shell 已結束（結束代碼 %lld）"
           }
         }
       }
@@ -8916,7 +8916,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "全部顯示"
+            "value": "顯示全部"
           }
         }
       }
@@ -9052,7 +9052,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "退出登入"
+            "value": "登出"
           }
         }
       }
@@ -9228,7 +9228,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在以 %@ 身份使用%@登入"
+            "value": "正在以 %@ 身分使用%@登入"
           }
         }
       }
@@ -9296,7 +9296,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單一檢視（取消分組）"
+            "value": "單一檢視（取消群組）"
           }
         }
       }
@@ -9330,7 +9330,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "軟鍵盤"
+            "value": "螢幕鍵盤"
           }
         }
       }
@@ -9364,7 +9364,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前無法從鑰匙串讀取部分密碼和金鑰。請解鎖裝置後再試。"
+            "value": "目前無法從鑰匙圈讀取部分密碼和金鑰。請解鎖裝置後再試。"
           }
         }
       }
@@ -9398,7 +9398,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向下拆分"
+            "value": "向下分割"
           }
         }
       }
@@ -9432,7 +9432,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向左拆分"
+            "value": "向左分割"
           }
         }
       }
@@ -9466,7 +9466,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向右拆分"
+            "value": "向右分割"
           }
         }
       }
@@ -9500,7 +9500,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向上拆分"
+            "value": "向上分割"
           }
         }
       }
@@ -9806,7 +9806,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "輕點「掃一掃」，然後對準此QR 碼。"
+            "value": "點一下「掃一掃」，然後對準此 QR 碼。"
           }
         }
       }
@@ -9840,7 +9840,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "輕點以點按該處 · 按住以右鍵點按 · 雙指滾動 · 三指調出鍵盤"
+            "value": "點一下以選按該處 · 按住以按右鍵 · 雙指捲動 · 三指叫出鍵盤"
           }
         }
       }
@@ -9874,7 +9874,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "輕點以點按該處，拖移以拖動，按住以右鍵點按"
+            "value": "點一下以選按該處，拖移以拖曳，按住以按右鍵"
           }
         }
       }
@@ -9908,7 +9908,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "終端"
+            "value": "終端機"
           }
         }
       }
@@ -9976,7 +9976,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這臺 Mac 要求提供使用者名稱和密碼。請在伺服器上設定 VNC 使用者名稱，或為其指定身份。"
+            "value": "這部 Mac 要求提供使用者名稱和密碼。請在伺服器上設定 VNC 使用者名稱，或為其指定身分。"
           }
         }
       }
@@ -10010,7 +10010,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這臺 Mac 要求在密碼之外提供使用者名稱。請在伺服器上設定 VNC 使用者名稱，或為其指定身份。"
+            "value": "這部 Mac 要求在密碼之外提供使用者名稱。請在伺服器上設定 VNC 使用者名稱，或為其指定身分。"
           }
         }
       }
@@ -10044,7 +10044,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這臺 Mac 要求提供 %@ 的密碼。請在伺服器或其身份上設定密碼。"
+            "value": "這部 Mac 要求提供 %@ 的密碼。請在伺服器或其身分上設定密碼。"
           }
         }
       }
@@ -10118,7 +10118,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 伺服器拒絕轉發到 VNC 埠 %@（%@）。"
+            "value": "SSH 伺服器拒絕轉送到 VNC 連接埠 %@（%@）。"
           }
         }
       }
@@ -10152,7 +10152,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "UU 遠端連線已斷開，正在重新連線"
+            "value": "UU 遠端連線已中斷，正在重新連線"
           }
         }
       }
@@ -10186,7 +10186,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "UU 遠端連線已斷開。"
+            "value": "UU 遠端連線已中斷。"
           }
         }
       }
@@ -10220,7 +10220,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "VNC 埠須為 1 到 65535 之間的數字。"
+            "value": "VNC 連接埠須為 1 到 65535 之間的數字。"
           }
         }
       }
@@ -10254,7 +10254,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "VNC 伺服器要求提供密碼。請在伺服器或其備用身份上設定密碼。"
+            "value": "VNC 伺服器要求提供密碼。請在伺服器或其備用身分上設定密碼。"
           }
         }
       }
@@ -10458,7 +10458,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "配置的跳板伺服器已不存在。"
+            "value": "設定的跳板伺服器已不存在。"
           }
         }
       }
@@ -10492,7 +10492,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "與 %@ 的連線已丟失。"
+            "value": "與 %@ 的連線已中斷。"
           }
         }
       }
@@ -10600,7 +10600,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "裝置拒絕了終端：%@（%lld）"
+            "value": "裝置拒絕了終端機：%@（%lld）"
           }
         }
       }
@@ -10668,7 +10668,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此身份既沒有密碼也沒有私鑰。"
+            "value": "此身分既沒有密碼也沒有私鑰。"
           }
         }
       }
@@ -10702,7 +10702,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此伺服器用於登入的身份已不存在。"
+            "value": "此伺服器用於登入的身分已不存在。"
           }
         }
       }
@@ -10736,7 +10736,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "鑰匙串拒絕了請求：%@"
+            "value": "鑰匙圈拒絕了要求：%@"
           }
         }
       }
@@ -10804,7 +10804,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "埠須為 1 到 65535 之間的數字。"
+            "value": "連接埠須為 1 到 65535 之間的數字。"
           }
         }
       }
@@ -11014,7 +11014,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 上沒有 SSH 代理。請改為給身份提供私鑰。"
+            "value": "iOS 上沒有 SSH 代理程式。請改為給身分提供私鑰。"
           }
         }
       }
@@ -11366,7 +11366,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此伺服器未配置遠端桌面。"
+            "value": "此伺服器未設定遠端桌面。"
           }
         }
       }
@@ -11400,7 +11400,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "三指：輕點調出鍵盤"
+            "value": "三指：點一下叫出鍵盤"
           }
         }
       }
@@ -11434,7 +11434,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "顯示或隱藏軟鍵盤"
+            "value": "顯示或隱藏螢幕鍵盤"
           }
         }
       }
@@ -11468,7 +11468,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "令牌"
+            "value": "權杖"
           }
         }
       }
@@ -11570,7 +11570,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "真彩色 (4:4:4)"
+            "value": "全彩（4:4:4）"
           }
         }
       }
@@ -11672,7 +11672,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "雙指：輕點以右鍵點按，拖移以滾動，捏合以縮放"
+            "value": "雙指：點一下以按右鍵，拖移以捲動，捏合以縮放"
           }
         }
       }
@@ -11910,7 +11910,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "UU 遠端協助會話"
+            "value": "UU 遠端協助工作階段"
           }
         }
       }
@@ -12012,7 +12012,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "超清 · 8 Mbps"
+            "value": "超高畫質 · 8 Mbps"
           }
         }
       }
@@ -12216,7 +12216,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "上箭頭"
+            "value": "向上鍵"
           }
         }
       }
@@ -12528,7 +12528,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "僅檢視：輸入不會發送到遠端。點按以取得控制"
+            "value": "僅檢視：輸入不會傳送到遠端。按一下以取得控制"
           }
         }
       }
@@ -12732,7 +12732,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的伺服器上次由更新版本的 Rayon 儲存，此版本無法開啟。請更新 Rayon 以檢視它們；在此之前所做的任何更改都不會保留。"
+            "value": "你的伺服器上次由更新版本的 Rayon 儲存，此版本無法開啟。請更新 Rayon 以檢視它們；在此之前所做的任何更動都不會保留。"
           }
         }
       }
@@ -12936,7 +12936,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "其中的終端設定無法讀取"
+            "value": "其中的終端機設定無法讀取"
           }
         }
       }
@@ -12970,7 +12970,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "金鑰派生失敗"
+            "value": "金鑰衍生失敗"
           }
         }
       }
@@ -13112,7 +13112,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "未知的金鑰派生方式"
+            "value": "未知的金鑰衍生方式"
           }
         }
       }
@@ -13146,7 +13146,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "uuyc-cli 已退出（%d）"
+            "value": "uuyc-cli 已結束（%d）"
           }
         }
       }

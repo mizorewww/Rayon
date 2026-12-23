@@ -1122,7 +1122,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暫無資料"
+            "value" : "沒有資料"
           }
         }
       }
@@ -1340,7 +1340,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "處理器 · %lld 核"
+            "value" : "處理器 · %lld 核心"
           }
         }
       }
@@ -1510,7 +1510,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "狀態不可用"
+            "value" : "無法取得狀態"
           }
         }
       }
@@ -1816,7 +1816,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取此伺服器的資訊。"
+            "value" : "無法讀取此伺服器的詳細資訊。"
           }
         }
       }
@@ -1952,7 +1952,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "執行時間"
+            "value" : "運作時間"
           }
         }
       }

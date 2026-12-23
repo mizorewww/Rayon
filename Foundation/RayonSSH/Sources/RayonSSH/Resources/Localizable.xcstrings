@@ -64,7 +64,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "「%@」不是 SSH 代理套接字。"
+            "value": "「%@」不是 SSH 代理程式的 socket。"
           }
         }
       }
@@ -254,7 +254,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法監聽埠 %@（%@）。"
+            "value": "無法監聽連接埠 %@（%@）。"
           }
         }
       }
@@ -294,7 +294,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法訪問位於 %@ 的 SSH 代理（%@）。"
+            "value": "無法連線到位於 %@ 的 SSH 代理程式（%@）。"
           }
         }
       }
@@ -498,7 +498,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有可用於連線 %@ 的 WebSocket 的事件迴圈。"
+            "value": "沒有可用於連線到 %@ 的 WebSocket 的事件迴圈。"
           }
         }
       }
@@ -532,7 +532,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "不是 SOCKS5 CONNECT 請求。"
+            "value": "不是 SOCKS5 CONNECT 要求。"
           }
         }
       }
@@ -600,7 +600,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此裝置上的埠 %@ 已被佔用。"
+            "value": "此裝置上的連接埠 %@ 已被佔用。"
           }
         }
       }
@@ -736,7 +736,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理未列出其金鑰。"
+            "value": "SSH 代理程式未列出其金鑰。"
           }
         }
       }
@@ -770,7 +770,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理未使用該金鑰簽名。"
+            "value": "SSH 代理程式未使用該金鑰簽名。"
           }
         }
       }
@@ -804,7 +804,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理中沒有金鑰。"
+            "value": "SSH 代理程式中沒有金鑰。"
           }
         }
       }
@@ -838,7 +838,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理拒絕了請求。"
+            "value": "SSH 代理程式拒絕了要求。"
           }
         }
       }
@@ -872,7 +872,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理傳送了格式錯誤的回覆。"
+            "value": "SSH 代理程式傳送了格式錯誤的回應。"
           }
         }
       }
@@ -906,7 +906,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理使用了 %@ 以外的演算法簽名。"
+            "value": "SSH 代理程式使用了 %@ 以外的演算法簽名。"
           }
         }
       }
@@ -940,7 +940,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理已停止回應。"
+            "value": "SSH 代理程式已停止回應。"
           }
         }
       }
@@ -974,7 +974,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 代理的金鑰列表格式錯誤。"
+            "value": "SSH 代理程式的金鑰列表格式錯誤。"
           }
         }
       }
@@ -1008,7 +1008,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "指令已結束，但沒有退出狀態。"
+            "value": "指令已結束，但沒有結束狀態。"
           }
         }
       }
@@ -1042,7 +1042,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "指令超時。"
+            "value": "指令逾時。"
           }
         }
       }
@@ -1224,7 +1224,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "金鑰使用了未知的金鑰派生方式加密（%@）。"
+            "value": "金鑰使用了未知的金鑰衍生方式加密（%@）。"
           }
         }
       }
@@ -1264,7 +1264,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "金鑰的密碼短語經過 %u 輪 bcrypt 派生；最多支援 %u 輪。"
+            "value": "金鑰的密語經過 %u 輪 bcrypt 衍生；最多支援 %u 輪。"
           }
         }
       }
@@ -1332,7 +1332,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法解密私鑰。請檢查身份的密碼，即金鑰的密碼短語。"
+            "value": "無法解密私鑰。請檢查身分的密碼，即金鑰的密語。"
           }
         }
       }
@@ -1400,7 +1400,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "私鑰受密碼短語保護。請將其輸入為身份的密碼。"
+            "value": "私鑰受密語保護。請將其輸入為身分的密碼。"
           }
         }
       }
@@ -1468,7 +1468,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器未及時開啟通道。"
+            "value": "伺服器未及時開啟頻道。"
           }
         }
       }
@@ -1536,7 +1536,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器拒絕了偽終端或 Shell。"
+            "value": "伺服器拒絕了虛擬終端機或 shell。"
           }
         }
       }
@@ -1570,7 +1570,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器拒絕開啟通道（%@）。"
+            "value": "伺服器拒絕開啟頻道（%@）。"
           }
         }
       }
@@ -1638,7 +1638,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器拒絕啟動 Shell（%@）。"
+            "value": "伺服器拒絕啟動 shell（%@）。"
           }
         }
       }
@@ -1678,7 +1678,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "伺服器的主機金鑰已更改。已儲存：%@ %@。出示：%@ %@。如果伺服器已重灌或其金鑰已更換，請忘記其主機金鑰後重新連線。否則，可能有東西正在攔截連線。"
+            "value": "伺服器的主機金鑰已更改。已儲存：%@ %@。出示：%@ %@。如果伺服器已重新安裝或其金鑰已更換，請忘記其主機金鑰後重新連線。否則，可能有東西正在攔截連線。"
           }
         }
       }
@@ -1758,7 +1758,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法使用到 %@:%@ 的隧道（%@）。"
+            "value": "無法使用到 %@:%@ 的通道（%@）。"
           }
         }
       }
@@ -1792,7 +1792,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這看起來不是私鑰。"
+            "value": "這看起來不像私鑰。"
           }
         }
       }
@@ -1826,7 +1826,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "登入 %@ 超時。"
+            "value": "登入 %@ 逾時。"
           }
         }
       }
@@ -1906,7 +1906,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法訪問 %@（%@）。"
+            "value": "無法連線到 %@（%@）。"
           }
         }
       }
@@ -1940,7 +1940,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連線被拒絕；該埠上沒有程式在監聽"
+            "value": "連線被拒絕；該連接埠上沒有程式在監聽"
           }
         }
       }
@@ -1974,7 +1974,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "它可能不允許在一個連線上再開啟會話"
+            "value": "它可能不允許在一個連線上再開啟工作階段"
           }
         }
       }
@@ -2008,7 +2008,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH 會話中斷（%@）"
+            "value": "SSH 工作階段中斷（%@）"
           }
         }
       }
@@ -2110,7 +2110,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法訪問主機"
+            "value": "無法連線到主機"
           }
         }
       }
@@ -2212,7 +2212,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "網路已斷開"
+            "value": "網路已中斷"
           }
         }
       }
@@ -2246,7 +2246,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "埠已被佔用"
+            "value": "連接埠已被佔用"
           }
         }
       }
