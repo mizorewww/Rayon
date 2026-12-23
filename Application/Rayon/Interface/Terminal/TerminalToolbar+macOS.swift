@@ -67,14 +67,27 @@
         var body: some View {
             if session.status.hasData {
                 HStack(spacing: RX.Space.s3) {
-                    Text("CPU \(RXFormat.percent(Double(session.status.processor.summary.sumUsed)))%")
-                    Text("Mem \(RXFormat.percent(session.status.memoryUsedPercent))%")
-                    Text(verbatim: "↓ " + RXFormat.rateString(Double(session.status.totalReceivePerSecond)))
+                    figure(processor(Double(session.status.processor.summary.sumUsed)), widest: [processor(100)])
+                    figure(memory(session.status.memoryUsedPercent), widest: [memory(100)])
+                    figure(received(session.status.totalReceivePerSecond), widest: [received(888), received(888_800_000)])
                 }
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.rxInkSecondary)
                 .lineLimit(1)
                 .fixedSize()
+            }
+        }
+
+        private func processor(_ percent: Double) -> Text { Text("CPU \(RXFormat.percent(percent))%") }
+        private func memory(_ percent: Double) -> Text { Text("Mem \(RXFormat.percent(percent))%") }
+        private func received(_ bytesPerSecond: Int) -> Text { Text(verbatim: "↓ " + RXFormat.rateString(Double(bytesPerSecond))) }
+
+        /// Takes the room of the widest it can be: the toolbar is laid out
+        /// again a moment after a figure grows, and cut until then.
+        private func figure(_ text: Text, widest: [Text]) -> some View {
+            ZStack(alignment: .leading) {
+                ForEach(widest.indices, id: \.self) { widest[$0].hidden() }
+                text
             }
         }
     }
