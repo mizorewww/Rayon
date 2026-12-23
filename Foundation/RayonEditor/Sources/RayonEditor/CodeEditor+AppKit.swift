@@ -126,6 +126,9 @@ public struct CodeEditor: View {
                 wrapLines: wrapsLines
             ),
             behavior: .init(indentOption: indentOption),
+            // Of our own: the scroll view's automatic ones take back the room
+            // the find bar makes for itself above the text.
+            layout: .init(contentInsets: NSEdgeInsetsZero),
             peripherals: .init(showMinimap: false, showFoldingRibbon: false)
         )
     }

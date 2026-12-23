@@ -1,5 +1,5 @@
 #if os(macOS)
-import CodeEditSourceEditor
+@testable import CodeEditSourceEditor
 import CodeEditTextView
 @testable import RayonEditor
 import XCTest
@@ -71,6 +71,25 @@ final class EditorViewTests: XCTestCase {
         let widths = controller.textView.subviews.compactMap { ($0 as? LineFragmentView)?.frame.width }
         XCTAssertGreaterThan(widths.count, 3)
         XCTAssertLessThanOrEqual(widths.max() ?? 0, 400)
+    }
+
+    /// The find bar covers no line of a text that is shorter than the page.
+    func testTheFindBarMakesRoomForItselfAboveTheText() {
+        let controller = TextViewController(
+            string: "one\n",
+            language: EditorLanguage.plain.codeLanguage,
+            configuration: CodeEditor.configuration(for: "", wrapsLines: false, fontSize: 13, dark: false),
+            cursorPositions: []
+        )
+        let window = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
+        window.contentViewController = controller
+        window.setContentSize(NSSize(width: 600, height: 400))
+        controller.findViewController?.showFindPanel(animated: false)
+        // The room was taken back when the text got another size.
+        controller.setText("one\ntwo\n")
+        controller.view.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(controller.scrollView.contentInsets.top, 20)
+        XCTAssertEqual(controller.scrollView.contentView.bounds.minY, -controller.scrollView.contentInsets.top)
     }
 }
 #endif
