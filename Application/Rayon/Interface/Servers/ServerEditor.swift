@@ -107,6 +107,10 @@ struct ServerEditor: View {
                             Spacer()
                             if connecting { ProgressView().controlSize(.small) }
                         }
+                        #if os(iOS)
+                        // A form's button looks the same when it is off.
+                        .foregroundStyle(draft.isValid && !connecting ? Color.rxAccent : Color.rxInkTertiary)
+                        #endif
                     }
                     .disabled(!draft.isValid || connecting)
                     .help("Check the connection, then save the server")
@@ -122,6 +126,7 @@ struct ServerEditor: View {
                     Button("Delete Server", systemImage: "trash", role: .destructive) {
                         ServerActions.delete([machine]) { dismiss() }
                     }
+                    .destructiveIcon()
                 }
             }
         }

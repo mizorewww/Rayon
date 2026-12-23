@@ -116,6 +116,7 @@ struct IdentityEditor: View {
                     Button("Delete Identity", systemImage: "trash", role: .destructive) {
                         IdentityActions.delete([identity]) { dismiss() }
                     }
+                    .destructiveIcon()
                 }
             }
         }
@@ -159,6 +160,7 @@ struct IdentityEditor: View {
                 }
             }
             Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.privateKey = "" }
+                .destructiveIcon()
                 .disabled(draft.privateKey.isEmpty)
         } header: {
             Text("Private Key")
@@ -191,6 +193,7 @@ struct IdentityEditor: View {
             Button("Import from File…", systemImage: "square.and.arrow.down") { importing = .publicKey }
             Button("Import from Pasteboard", systemImage: "doc.on.clipboard") { load(Pasteboard.string, as: .publicKey) }
             Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.publicKey = "" }
+                .destructiveIcon()
                 .disabled(draft.publicKey.isEmpty)
         } header: {
             Text("Public Key")

@@ -110,6 +110,7 @@ struct SnippetEditor: View {
                     Button("Delete Snippet", systemImage: "trash", role: .destructive) {
                         SnippetActions.delete(snippet) { dismiss() }
                     }
+                    .destructiveIcon()
                 }
             }
         }

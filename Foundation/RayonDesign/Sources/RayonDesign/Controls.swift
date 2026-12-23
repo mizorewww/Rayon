@@ -2,7 +2,7 @@
 //  Controls.swift
 //  RayonDesign
 //
-//  The primary action of a view, and segmented controls.
+//  The primary action of a view, destructive buttons and segmented controls.
 //
 
 import SwiftUI
@@ -19,6 +19,16 @@ public extension View {
         } else {
             buttonStyle(.borderedProminent).tint(.rxAccent)
         }
+    }
+
+    /// A destructive button's icon is red like its title. iOS gives it the app's
+    /// color: in a menu by the tint, in a list by the row's.
+    func destructiveIcon() -> some View {
+        #if os(iOS)
+            tint(.rxDanger).listItemTint(Color.rxDanger)
+        #else
+            self
+        #endif
     }
 
     /// A segmented picker. The chosen segment is a selection, not an action:
