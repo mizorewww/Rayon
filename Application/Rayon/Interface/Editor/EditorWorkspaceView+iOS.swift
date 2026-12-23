@@ -25,7 +25,6 @@
 
         @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines
         @State private var openPrompt = false
-        @State private var saveError: String?
         @State private var draggedDocumentID: EditorDocument.ID?
 
         init(workspace: EditorWorkspace) {
@@ -64,11 +63,6 @@
                 OpenRemoteFileSheet(folder: context.currentDir) { path in
                     workspace.open(path: path)
                 }
-            }
-            .alert("Couldn't Save", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(saveError ?? "")
             }
         }
 
@@ -185,7 +179,7 @@
         // MARK: Actions
 
         private func save() {
-            current?.save { saveError = $0 }
+            current?.save()
         }
 
         private func close(_ document: EditorDocument) {
