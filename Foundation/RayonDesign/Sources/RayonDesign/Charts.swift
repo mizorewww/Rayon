@@ -109,12 +109,13 @@ private struct StackedBar: View {
     init(parts: [(value: Double, color: Color)], domain: Double, cornerRadius: CGFloat) {
         var start = 0.0
         var laid: [Part] = []
-        // Part of the domain left as a gap between parts; tiny parts drop.
+        // Part of the domain left as a gap between parts. A part of less
+        // is not drawn, and a small one is at least as wide as the gap.
         let gap = domain * 0.006
         for (index, part) in parts.enumerated() {
             let end = start + part.value
-            if end - start > gap * 2 {
-                laid.append(Part(id: index, start: start, end: end - gap, color: part.color))
+            if part.value >= gap {
+                laid.append(Part(id: index, start: start, end: max(end - gap, start + gap), color: part.color))
             }
             start = end
         }
