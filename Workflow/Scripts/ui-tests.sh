@@ -23,7 +23,10 @@ xcrun simctl bootstatus "$SIMULATOR" >/dev/null
 xcrun simctl install "$SIMULATOR" "$DERIVED_DATA_PATH/Build/Products/Debug-iphonesimulator/Rayon.app"
 xcodegen generate --quiet --spec "$ROOT_DIR/Application/RayonUITests/project.yml" --project "$WORK"
 rm -rf "$RESULT"
+# A test that hangs fails by its name, instead of using up the job's time.
 xcodebuild test -quiet \
+    -test-timeouts-enabled YES \
+    -default-test-execution-time-allowance 180 \
     -project "$WORK/RayonUITests.xcodeproj" \
     -scheme RayonUITests \
     -destination "id=$SIMULATOR" \
