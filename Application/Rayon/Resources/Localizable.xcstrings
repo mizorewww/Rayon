@@ -19616,7 +19616,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir todas las terminales (%lld)"
+            "value" : "Abrir todos los terminales (%lld)"
           }
         },
         "fr" : {
