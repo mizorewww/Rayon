@@ -1103,7 +1103,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "跟隨其下方單元格的值"
+            "value": "跟隨其下方儲存格的值"
           }
         }
       }
@@ -1545,7 +1545,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "讓自帶背景顏色的單元格也變得半透明。"
+            "value": "讓自帶背景顏色的儲存格也變得半透明。"
           }
         }
       }
@@ -1681,7 +1681,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "始終擴充套件邊緣單元格"
+            "value": "一律延伸邊緣儲存格"
           }
         }
       }
@@ -1885,7 +1885,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "對彩色單元格應用不透明度"
+            "value": "對彩色儲存格套用不透明度"
           }
         }
       }
@@ -3245,7 +3245,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格尺寸"
+            "value": "儲存格尺寸"
           }
         }
       }
@@ -3279,7 +3279,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格背景"
+            "value": "儲存格背景"
           }
         }
       }
@@ -3313,7 +3313,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格高度"
+            "value": "儲存格高度"
           }
         }
       }
@@ -3347,7 +3347,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格文字"
+            "value": "儲存格文字"
           }
         }
       }
@@ -3381,7 +3381,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格寬度"
+            "value": "儲存格寬度"
           }
         }
       }
@@ -6033,7 +6033,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "擴充套件所選內容"
+            "value": "擴展所選內容"
           }
         }
       }
@@ -6067,7 +6067,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "擴充套件邊緣單元格"
+            "value": "延伸邊緣儲存格"
           }
         }
       }
@@ -6213,13 +6213,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar"
+            "value": "Búsqueda"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher"
+            "value": "Recherche"
           }
         },
         "ja": {
@@ -7127,7 +7127,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "表情符號和組合字元佔用幾個單元格；「舊式」適合較舊的程式。"
+            "value": "表情符號和組合字元佔用幾個儲存格；「舊式」適合較舊的程式。"
           }
         }
       }
@@ -11581,7 +11581,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在單元格內上移或下移文字。"
+            "value": "在儲存格內上移或下移文字。"
           }
         }
       }
@@ -17001,7 +17001,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "加寬或收窄每個字元單元格，以點或百分比為單位。"
+            "value": "加寬或收窄每個字元儲存格，以點或百分比為單位。"
           }
         }
       }
