@@ -181,6 +181,7 @@ struct TerminalFindBar: View {
                 Image(systemName: "xmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.65))
+                    .contentShape(.rect.inset(by: -6))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close Find")
@@ -277,6 +278,7 @@ struct TerminalSnippetPanel: View {
                         Image(systemName: "xmark")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.rxInkSecondary)
+                            .contentShape(.rect.inset(by: -8))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close Snippets")
@@ -302,6 +304,7 @@ struct TerminalSnippetPanel: View {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .contentShape(.rect.inset(by: -6))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Clear")
