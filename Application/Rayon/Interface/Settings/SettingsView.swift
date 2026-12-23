@@ -199,7 +199,7 @@ struct SettingsView: View {
                             Section(section.title) {
                                 ForEach(section.pages, id: \.self) { page in
                                     NavigationLink(value: page) {
-                                        Label(page.title, systemImage: page.icon)
+                                        Label { Text(page.title) } icon: { SettingsPageIcon(name: page.icon) }
                                     }
                                 }
                             }
@@ -266,6 +266,17 @@ private struct SettingsEnvironmentHooks: View {
     }
 }
 
+/// A page's symbol, the same in every language: Text's turns into a word of
+/// two characters in Chinese.
+private struct SettingsPageIcon: View {
+    let name: String
+
+    var body: some View {
+        Image(systemName: name)
+            .environment(\.locale, Locale(identifier: "en"))
+    }
+}
+
 #if os(macOS)
     /// Unconditional `Label` row so AppKit's native `NSTableCellView` never
     /// switches view branches or re-renders sidebar symbols across subpages.
@@ -278,14 +289,11 @@ private struct SettingsEnvironmentHooks: View {
             Label {
                 Text(title)
             } icon: {
-                Image(systemName: icon)
+                SettingsPageIcon(name: icon)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white)
                     .frame(width: 20, height: 20)
                     .background(tint.gradient, in: RoundedRectangle(cornerRadius: RX.Radius.sm, style: .continuous))
-                    // Text's symbol turns into two characters in Chinese,
-                    // which do not fit.
-                    .environment(\.locale, Locale(identifier: "en"))
             }
         }
     }
@@ -493,7 +501,9 @@ private struct SettingsSearchResults: View {
                         Section {
                             RXFlowLayout {
                                 ForEach(found.pages, id: \.id) { page in
-                                    Button("Show \(page.title)", systemImage: page.icon) { show(page.id) }
+                                    Button { show(page.id) } label: {
+                                        Label { Text("Show \(page.title)") } icon: { SettingsPageIcon(name: page.icon) }
+                                    }
                                 }
                             }
                             .rxFormButtons()
