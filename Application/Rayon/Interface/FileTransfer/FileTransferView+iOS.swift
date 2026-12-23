@@ -159,7 +159,7 @@
         var selectionBar: some View {
             let chosen = browser.selectedFiles
             let allChosen = !browser.files.isEmpty && chosen.count == browser.files.count
-            return HStack {
+            let bar = HStack {
                 Button(allChosen ? "Deselect All" : "Select All") {
                     browser.selection = allChosen ? [] : Set(browser.files.map(\.id))
                 }
@@ -175,6 +175,12 @@
                 .tint(.rxDanger)
                 .disabled(chosen.isEmpty)
             }
+            // Where the words do not fit on one line, the icons say it.
+            return ViewThatFits(in: .horizontal) {
+                bar.labelStyle(.titleAndIcon)
+                bar.labelStyle(.iconOnly)
+            }
+            .lineLimit(1)
             .buttonStyle(.bordered)
             .controlSize(.small)
             .frame(maxWidth: .infinity)
