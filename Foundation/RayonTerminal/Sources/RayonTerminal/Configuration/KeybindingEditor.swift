@@ -179,8 +179,8 @@ struct KeybindingList: View {
     /// The dialogs, on one view only: on a group of sections each would get its own.
     private func presenting(_ content: some View) -> some View {
         content
-            .confirmationDialog(Text("Restore the default shortcuts?", bundle: .module), isPresented: $confirmReset) {
-                Button(.init("Restore", bundle: .module), role: .destructive) { settings.reset("keybind") }
+            .confirmationDialog(Text("Restore the default shortcuts?", bundle: .module), isPresented: $confirmReset, titleVisibility: .visible) {
+                Button(.init("Restore Defaults", bundle: .module), role: .destructive) { settings.reset("keybind") }
             }
             .sheet(item: $editing) { item in
                 KeybindingBuilder(raw: item.raw) { raw in

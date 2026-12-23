@@ -146,7 +146,7 @@ private struct RestoreDefaults: View {
     }
 
     private func askingForAll(_ content: some View) -> some View {
-        content.confirmationDialog(Text("Reset every terminal setting to its default?", bundle: .module), isPresented: $confirmingAll) {
+        content.confirmationDialog(Text("Reset every terminal setting to its default?", bundle: .module), isPresented: $confirmingAll, titleVisibility: .visible) {
             Button(.init("Reset", bundle: .module), role: .destructive) { settings.resetAll() }
         } message: {
             Text("Only the terminal's settings are reset; Rayon's own are kept.", bundle: .module)
@@ -154,7 +154,7 @@ private struct RestoreDefaults: View {
     }
 
     private func askingForPage(_ content: some View) -> some View {
-        content.confirmationDialog(Text("Restore the default settings on this page?", bundle: .module), isPresented: $confirmingPage) {
+        content.confirmationDialog(Text("Restore the default settings on this page?", bundle: .module), isPresented: $confirmingPage, titleVisibility: .visible) {
             Button(.init("Restore Defaults", bundle: .module), role: .destructive) { settings.reset(keys) }
         }
     }
