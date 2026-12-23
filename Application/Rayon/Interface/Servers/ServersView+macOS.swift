@@ -732,9 +732,13 @@
             UUDeviceReader(machine: machine) { device, _ in
                 HStack(spacing: RX.Space.s2) {
                     StatusDot(device?.isOnline == true ? .success : .off, size: .small)
-                    Text(target(device))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    ViewThatFits(in: .horizontal) {
+                        Text(target(device))
+                        // Whether it can be reached counts most.
+                        if let device { Text(device.isOnline ? "Online" : "Offline") }
+                    }
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 }
             }
         }
