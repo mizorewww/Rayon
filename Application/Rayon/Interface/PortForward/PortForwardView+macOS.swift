@@ -121,7 +121,7 @@
                 TableColumn("Orientation", value: \.forwardOrientation.label, comparator: .localizedStandard) { forward in
                     RXTag("\(forward.forwardOrientation.label)")
                 }
-                .width(min: 72, ideal: 86, max: 120)
+                .width(min: 72, ideal: 108, max: 130)
                 TableColumn("Bind", value: \.bindPort) { forward in
                     Text(verbatim: ":\(forward.bindPort)")
                         .font(.rxCode)
