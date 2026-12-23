@@ -15125,7 +15125,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "终端设置未保存：%@"
+            "value": "终端设置未存储：%@"
           }
         },
         "zh-Hant": {

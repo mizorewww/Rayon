@@ -9947,7 +9947,7 @@
         }
       }
     },
-    "The Mac asks for a user name and password. Set the VNC user name on the server, or give it an identity.": {
+    "The Mac asks for a username and password. Set the VNC username on the server, or give it an identity.": {
       "localizations": {
         "es": {
           "stringUnit": {
@@ -9981,7 +9981,7 @@
         }
       }
     },
-    "The Mac asks for a user name with the password. Set the VNC user name on the server, or give it an identity.": {
+    "The Mac asks for a username with the password. Set the VNC username on the server, or give it an identity.": {
       "localizations": {
         "es": {
           "stringUnit": {
@@ -10049,7 +10049,7 @@
         }
       }
     },
-    "The Mac rejected the user name or password.": {
+    "The Mac rejected the username or password.": {
       "localizations": {
         "es": {
           "stringUnit": {
@@ -12114,7 +12114,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "未知命令"
+            "value": "未知指令"
           }
         }
       }

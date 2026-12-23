@@ -227,7 +227,7 @@ struct ServerEditor: View {
                 FormField("VNC port", text: $draft.vncPort, prompt: Text("5900"), code: true)
                     .numberPad()
                 FormField("VNC password", text: $draft.vncPassword, prompt: Text("Use identity password"), secure: true)
-                FormField("Mac user name", text: $draft.vncUsername, prompt: Text("Use identity user name"), code: true)
+                FormField("Mac username", text: $draft.vncUsername, prompt: Text("Use identity username"), code: true)
                 Toggle("Tunnel over SSH", isOn: $draft.vncOverSSH)
                 Toggle("Shared session", isOn: $draft.vncShared)
             } else if draft.remoteDesktopProtocol == .uuRemote {
@@ -238,7 +238,7 @@ struct ServerEditor: View {
         } footer: {
             if draft.remoteDesktopProtocol == .vnc {
                 if draft.vncPortIsValid {
-                    Text("macOS Screen Sharing signs in with a Mac user name and password. Leave the VNC password empty to use the identity's; a VNC password alone uses VNC authentication.")
+                    Text("macOS Screen Sharing signs in with a Mac username and password. Leave the VNC password empty to use the identity's; a VNC password alone uses VNC authentication.")
                 } else {
                     Text(ServerDraft.Problem.invalidVNCPort.localizedDescription)
                         .foregroundStyle(.rxDanger)
@@ -299,9 +299,9 @@ struct ServerEditor: View {
             Text("Identity")
         } footer: {
             if let identity = draft.identity.flatMap({ store.identity($0) }) {
-                Text("\(identity.shortDescription())\nA user name here overrides the identity's for this server.")
+                Text("\(identity.shortDescription())\nA username here overrides the identity's for this server.")
             } else {
-                Text("Tries each identity that authenticates automatically. A user name here overrides the identity's for this server.")
+                Text("Tries each identity that authenticates automatically. A username here overrides the identity's for this server.")
             }
         }
     }
@@ -319,7 +319,7 @@ struct ServerEditor: View {
     /// The identity's user name, which applies while the field is empty.
     private var sshUsernamePlaceholder: String {
         let username = draft.identity.flatMap { store.identity($0) }?.username ?? ""
-        return username.isEmpty ? String(localized: "Use identity user name") : String(localized: "\(username) (from identity)")
+        return username.isEmpty ? String(localized: "Use identity username") : String(localized: "\(username) (from identity)")
     }
 
     // MARK: - Saving

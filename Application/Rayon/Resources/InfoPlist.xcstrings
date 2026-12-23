@@ -54,7 +54,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon 在显示已保存的密码或导出私钥前，会使用面容 ID 确认你的身份。"
+            "value" : "Rayon 在显示已存储的密码或导出私钥前，会使用面容 ID 确认你的身份。"
           }
         },
         "zh-Hant" : {

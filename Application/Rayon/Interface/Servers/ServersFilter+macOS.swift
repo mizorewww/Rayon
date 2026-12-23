@@ -99,7 +99,7 @@
                 } else {
                     // A Mac asks for an account: the editor is where it goes.
                     Button("Add…") { ServerActions.create(from: server.host.makeMachine()) }
-                        .help("Save as a VNC server and enter the Mac's user name and password")
+                        .help("Save as a VNC server and enter the Mac's username and password")
                 }
             }
             .buttonStyle(.bordered)

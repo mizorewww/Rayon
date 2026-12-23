@@ -4,7 +4,7 @@
     "%@" : {
       "shouldTranslate" : false
     },
-    "%@\nA user name here overrides the identity's for this server." : {
+    "%@\nA username here overrides the identity's for this server." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -1417,7 +1417,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "首次连接时会保存服务器的密钥；之后出示其他密钥的服务器会被拒绝。已保存 %lld 个。"
+            "value" : "首次连接时会存储服务器的密钥；之后出示其他密钥的服务器会被拒绝。已存储 %lld 个。"
           }
         },
         "zh-Hant" : {
@@ -2511,7 +2511,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同時記住在主頁輸入的 user@host 命令。"
+            "value" : "同時記住在主頁輸入的 user@host 指令。"
           }
         }
       }
@@ -2613,7 +2613,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此命令的另一個終端已在執行"
+            "value" : "此指令的另一個終端已在執行"
           }
         }
       }
@@ -3933,7 +3933,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "检查连接，然后保存服务器"
+            "value" : "检查连接，然后存储服务器"
           }
         },
         "zh-Hant" : {
@@ -4069,7 +4069,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "检查连接并找到可以登录的身份，然后保存服务器并打开终端。"
+            "value" : "检查连接并找到可以登录的身份，然后存储服务器并打开终端。"
           }
         },
         "zh-Hant" : {
@@ -4423,7 +4423,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择 %lld 个项目的保存位置"
+            "value" : "选择 %lld 个项目的存储位置"
           }
         },
         "zh-Hant" : {
@@ -5273,7 +5273,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭此终端面板"
+            "value" : "关闭此终端窗格"
           }
         },
         "zh-Hant" : {
@@ -5551,7 +5551,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "命令"
+            "value" : "指令"
           }
         }
       }
@@ -5749,7 +5749,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可以保存并在服务器上运行的命令。"
+            "value" : "可以存储并在服务器上运行的命令。"
           }
         },
         "zh-Hant" : {
@@ -6061,7 +6061,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用此最近命令連線"
+            "value" : "使用此最近指令連線"
           }
         }
       }
@@ -6686,7 +6686,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製命令"
+            "value" : "複製指令"
           }
         }
       }
@@ -6924,7 +6924,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "複製 SSH 命令"
+            "value" : "複製 SSH 指令"
           }
         }
       }
@@ -10822,7 +10822,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等效命令"
+            "value" : "等效指令"
           }
         }
       }
@@ -11478,7 +11478,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Archivos y Editor"
+            "value" : "Archivos y editor"
           }
         },
         "fr" : {
@@ -14410,7 +14410,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包括快速連線命令"
+            "value" : "包括快速連線指令"
           }
         }
       }
@@ -14920,7 +14920,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將在此處輸入的命令保留在「最近使用」中"
+            "value" : "將在此處輸入的指令保留在「最近使用」中"
           }
         }
       }
@@ -16161,7 +16161,7 @@
         }
       }
     },
-    "Mac user name" : {
+    "Mac username" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -17278,7 +17278,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從不傳送：伺服器位址、使用者名稱、金鑰、命令、檔案或終端內容。"
+            "value" : "從不傳送：伺服器位址、使用者名稱、金鑰、指令、檔案或終端內容。"
           }
         }
       }
@@ -18749,6 +18749,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未找到。在 Mac 上，請在「系統設定」 › 「通用」 › 「分享」中開啟「螢幕共享」。"
+          }
+        }
+      }
+    },
+    "Not run" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ejecutado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non exécuté"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未実行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未執行"
           }
         }
       }
@@ -22685,7 +22719,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "記錄命令"
+            "value" : "記錄指令"
           }
         }
       }
@@ -24492,7 +24526,7 @@
         }
       }
     },
-    "Save as a VNC server and enter the Mac's user name and password" : {
+    "Save as a VNC server and enter the Mac's username and password" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -28163,7 +28197,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sincronización y Copias"
+            "value" : "Sincronización y copias"
           }
         },
         "fr" : {
@@ -30295,7 +30329,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此程式碼片段沒有可執行的命令。"
+            "value" : "此程式碼片段沒有可執行的指令。"
           }
         }
       }
@@ -30620,7 +30654,7 @@
         }
       }
     },
-    "Tries each identity that authenticates automatically. A user name here overrides the identity's for this server." : {
+    "Tries each identity that authenticates automatically. A username here overrides the identity's for this server." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -30865,7 +30899,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在設定中開啟「記住最近使用的伺服器」以保留命令"
+            "value" : "在設定中開啟「記住最近使用的伺服器」以保留指令"
           }
         }
       }
@@ -30933,7 +30967,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輸入 user@host、user@host:port、已儲存伺服器的名稱或完整的 ssh 命令。"
+            "value" : "輸入 user@host、user@host:port、已儲存伺服器的名稱或完整的 ssh 指令。"
           }
         }
       }
@@ -31856,7 +31890,7 @@
         }
       }
     },
-    "Use identity user name" : {
+    "Use identity username" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -33046,7 +33080,7 @@
         }
       }
     },
-    "macOS Screen Sharing signs in with a Mac user name and password. Leave the VNC password empty to use the identity's; a VNC password alone uses VNC authentication." : {
+    "macOS Screen Sharing signs in with a Mac username and password. Leave the VNC password empty to use the identity's; a VNC password alone uses VNC authentication." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {

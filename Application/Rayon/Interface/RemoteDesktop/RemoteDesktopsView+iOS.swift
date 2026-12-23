@@ -215,7 +215,7 @@
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .accessibilityHint("Save as a VNC server and enter the Mac's user name and password")
+                    .accessibilityHint("Save as a VNC server and enter the Mac's username and password")
                 }
             }
         }
