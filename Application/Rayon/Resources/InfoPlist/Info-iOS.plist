@@ -54,7 +54,7 @@
 			<string>Rayon terminal</string>
 			<key>UTTypeConformsTo</key>
 			<array>
-				<string>public.data</string>
+				<string>public.item</string>
 			</array>
 		</dict>
 		<dict>

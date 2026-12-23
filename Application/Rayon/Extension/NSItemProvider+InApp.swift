@@ -11,7 +11,9 @@ import Foundation
 import UniformTypeIdentifiers
 
 extension UTType {
-    /// A terminal, by its id.
+    /// A terminal, by its id. An item and not data: Ghostty's view takes data
+    /// dropped on it for a file, and typed the path of a copy into the shell
+    /// instead of leaving the drop to the split.
     static let rayonTerminal = UTType(exportedAs: "me.mizorewww.rayon.terminal")
     /// A file open in the editor, by its id.
     static let rayonDocument = UTType(exportedAs: "me.mizorewww.rayon.document")
