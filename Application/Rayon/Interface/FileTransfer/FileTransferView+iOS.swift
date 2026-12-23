@@ -159,12 +159,11 @@
         var selectionBar: some View {
             let chosen = browser.selectedFiles
             let allChosen = !browser.files.isEmpty && chosen.count == browser.files.count
-            let bar = HStack {
-                Button(allChosen ? "Deselect All" : "Select All") {
-                    browser.selection = allChosen ? [] : Set(browser.files.map(\.id))
-                }
-                .disabled(browser.files.isEmpty)
-                Spacer()
+            let choice = Button { browser.selection = allChosen ? [] : Set(browser.files.map(\.id)) } label: {
+                Label(allChosen ? "Deselect All" : "Select All", systemImage: allChosen ? "checklist.unchecked" : "checklist.checked")
+            }
+            .disabled(browser.files.isEmpty)
+            let actions = Group {
                 Button { browser.download(chosen) } label: {
                     Label("Download", systemImage: "arrow.down.doc")
                 }
@@ -177,8 +176,22 @@
             }
             // Where the words do not fit on one line, the icons say it.
             return ViewThatFits(in: .horizontal) {
-                bar.labelStyle(.titleAndIcon)
-                bar.labelStyle(.iconOnly)
+                HStack {
+                    choice.labelStyle(.titleOnly)
+                    Spacer()
+                    actions.labelStyle(.titleAndIcon)
+                }
+                HStack {
+                    choice.labelStyle(.titleOnly)
+                    Spacer()
+                    actions.labelStyle(.iconOnly)
+                }
+                HStack {
+                    choice
+                    Spacer()
+                    actions
+                }
+                .labelStyle(.iconOnly)
             }
             .lineLimit(1)
             .buttonStyle(.bordered)
