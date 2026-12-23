@@ -236,8 +236,34 @@
     struct ToolbarSearchField: View {
         @Binding var text: String
         let prompt: LocalizedStringResource
+        @FocusState private var isFocused: Bool
 
         var body: some View {
+            // As wide as its prompt needs, whatever the language.
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                Text(prompt)
+            }
+            .font(.callout)
+            .padding(.leading, 10)
+            .padding(.trailing, 18)
+            .hidden()
+            .frame(minWidth: 168, minHeight: 28, maxHeight: 28)
+            .fixedSize(horizontal: true, vertical: false)
+            .overlay { field }
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color.rxSurface)
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .strokeBorder(Color.rxHairline, lineWidth: 0.75)
+            )
+            // A click here is one outside of the panel.
+            .onChange(of: isFocused) { if isFocused { AppRouter.shared.leaveLauncher() } }
+        }
+
+        private var field: some View {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
                     .font(.callout)
@@ -246,6 +272,8 @@
                 TextField(String(localized: prompt), text: $text, prompt: Text(prompt))
                     .textFieldStyle(.plain)
                     .font(.callout)
+                    .foregroundStyle(.rxInk)
+                    .focused($isFocused)
                     .onExitCommand { text = "" }
                 if !text.isEmpty {
                     Button {
@@ -260,15 +288,6 @@
                 }
             }
             .padding(.horizontal, 10)
-            .frame(width: 168, height: 28)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(Color.rxSurface)
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .strokeBorder(Color.rxHairline, lineWidth: 0.75)
-            )
         }
     }
 
