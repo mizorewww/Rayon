@@ -26,11 +26,12 @@ enum ServerActions {
         let message: LocalizedStringResource = machines.count == 1
             ? (store.machine(machines[0]).map { "Delete \($0.nameInSentences)?" } ?? "Delete this server?")
             : "Delete \(machines.count) servers?"
-        let informative: LocalizedStringResource
-        if machines.contains(where: { store.machine($0)?.isUURemoteDevice == true }) {
-            informative = "Port forwards through it stop working. A UU Remote device stays on your UU Remote account, which Rayon cannot remove it from; Rayon stops listing it."
-        } else {
-            informative = "Port forwards through it stop working."
+        let hasUURemoteDevice = machines.contains { store.machine($0)?.isUURemoteDevice == true }
+        let informative: LocalizedStringResource = switch (machines.count == 1, hasUURemoteDevice) {
+        case (true, false): "Port forwards through it stop working."
+        case (false, false): "Port forwards through them stop working."
+        case (true, true): "Port forwards through it stop working. A UU Remote device stays on your UU Remote account, which Rayon cannot remove it from; Rayon stops listing it."
+        case (false, true): "Port forwards through them stop working. A UU Remote device stays on your UU Remote account, which Rayon cannot remove it from; Rayon stops listing it."
         }
         Indicator.confirm(
             message: message,
