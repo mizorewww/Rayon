@@ -7,6 +7,27 @@
 
 import SwiftUI
 
+// MARK: - Small symbols
+
+/// A bare symbol, such as the x in a search field, that takes a click a
+/// little beside it too. A button takes none outside its own bounds, so
+/// they grow, and the layout does not see it.
+public struct SmallSymbolButtonStyle: PrimitiveButtonStyle {
+    public func makeBody(configuration: Configuration) -> some View {
+        Button(action: configuration.trigger) {
+            configuration.label
+                .padding(7)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(-7)
+    }
+}
+
+public extension PrimitiveButtonStyle where Self == SmallSymbolButtonStyle {
+    static var smallSymbol: Self { Self() }
+}
+
 // MARK: - Liquid Glass actions
 
 public extension View {

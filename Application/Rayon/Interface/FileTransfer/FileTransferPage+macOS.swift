@@ -159,9 +159,8 @@
                                     Image(systemName: "xmark.circle.fill")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
-                                        .contentShape(.rect.inset(by: -6))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.smallSymbol)
                                 .accessibilityLabel("Clear")
                             }
                         }
