@@ -31679,13 +31679,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于解锁私钥（如果私钥有密码）。"
+            "value" : "用于解锁私钥（如果私钥有密码短语）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用於解鎖私鑰（如果私鑰有密碼）。"
+            "value" : "用於解鎖私鑰（如果私鑰有密語）。"
           }
         }
       }
