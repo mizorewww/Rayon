@@ -15,8 +15,16 @@ enum ServerActions {
     static func duplicate(_ machine: RDMachine.ID) {
         guard var copy = RayonStore.shared.machine(machine) else { return }
         copy.id = UUID()
-        copy.name = String(localized: "\(copy.name) copy")
+        copy.name = nameOfCopy(copy.name, among: RayonStore.shared.machines.map(\.name))
+        copy.lastConnection = Date(timeIntervalSince1970: 0)
         RayonStore.shared.save(copy)
+    }
+
+    /// "web copy", and "web copy 2" and so on while that is taken.
+    static func nameOfCopy(_ name: String, among taken: [String]) -> String {
+        let first = String(localized: "\(name) copy")
+        guard taken.contains(first) else { return first }
+        return (2...).lazy.map { "\(first) \($0)" }.first { !taken.contains($0) } ?? first
     }
 
     /// Asks, then deletes the servers and ends their monitors.
