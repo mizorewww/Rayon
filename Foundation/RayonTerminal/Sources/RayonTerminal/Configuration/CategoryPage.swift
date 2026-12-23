@@ -83,9 +83,7 @@ private struct SubpageTitle: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(title)
-            ModifiedMark()
-                .opacity(modified ? 1 : 0)
-                .accessibilityHidden(!modified)
+            if modified { ModifiedMark() }
         }
     }
 }

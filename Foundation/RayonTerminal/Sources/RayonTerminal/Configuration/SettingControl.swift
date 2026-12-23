@@ -178,15 +178,16 @@ private struct SettingRowContextMenu: View {
 }
 
 /// Fixed-footprint modified indicator so toggling between default and custom
-/// values flips opacity without invalidating the enclosing row's HStack layout.
+/// values does not invalidate the enclosing row's HStack layout. The mark is
+/// only there when it applies: VoiceOver read a hidden one in a switch's name.
 private struct ModifiedIndicator: View {
     let key: String
 
     var body: some View {
-        let isSet = TerminalSettings.shared.isSet(key)
-        ModifiedMark()
-            .opacity(isSet ? 1 : 0)
-            .accessibilityHidden(!isSet)
+        ZStack {
+            if TerminalSettings.shared.isSet(key) { ModifiedMark() }
+        }
+        .frame(width: 6, height: 6)
     }
 }
 
