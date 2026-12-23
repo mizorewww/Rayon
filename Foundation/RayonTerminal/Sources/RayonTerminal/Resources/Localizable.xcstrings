@@ -117,7 +117,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ no es una fuente variable."
+            "value": "%@ no es un tipo de letra variable."
           }
         },
         "fr": {
@@ -2031,7 +2031,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta antes de pegar texto que podría ejecutar órdenes, como uno con saltos de línea."
+            "value": "Pregunta antes de pegar texto que podría ejecutar comandos, como uno con saltos de línea."
           }
         },
         "fr": {
@@ -2881,7 +2881,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ambas teclas Option"
+            "value": "Ambas teclas Opción"
           }
         },
         "fr": {
@@ -2949,7 +2949,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dibujo de recuadros y bloques"
+            "value": "Dibujo de cuadros y bloques"
           }
         },
         "fr": {
@@ -3289,7 +3289,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alto de celda"
+            "value": "Altura de celda"
           }
         },
         "fr": {
@@ -3357,7 +3357,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancho de celda"
+            "value": "Anchura de celda"
           }
         },
         "fr": {
@@ -3391,7 +3391,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambiado respecto al valor predeterminado"
+            "value": "Cambiado respecto al valor por omisión"
           }
         },
         "fr": {
@@ -3527,7 +3527,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancho de caracteres"
+            "value": "Anchura de caracteres"
           }
         },
         "fr": {
@@ -3731,7 +3731,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una fuente variable en Tipo de letra para ajustar sus ejes."
+            "value": "Elige un tipo de letra variable en “Tipo de letra” para ajustar sus ejes."
           }
         },
         "fr": {
@@ -4207,7 +4207,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Color de la negrita; «Colores vivos» usa los de la paleta."
+            "value": "Color de la negrita; “Colores vivos” usa los de la paleta."
           }
         },
         "fr": {
@@ -4547,7 +4547,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Command"
+            "value": "Comando"
           }
         },
         "fr": {
@@ -5499,7 +5499,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descartar"
+            "value": "Cerrar"
           }
         },
         "fr": {
@@ -5941,7 +5941,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fin de secuencia de teclas"
+            "value": "Finalizar secuencia de teclas"
           }
         },
         "fr": {
@@ -6111,7 +6111,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacidad del texto tenue"
+            "value": "Opacidad del texto atenuado"
           }
         },
         "fr": {
@@ -7137,7 +7137,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Celdas que ocupan emojis y caracteres combinados; «Antiguo» va mejor con programas viejos."
+            "value": "Celdas que ocupan emojis y caracteres combinados; “Antiguo” va mejor con programas viejos."
           }
         },
         "fr": {
@@ -7511,7 +7511,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En puntos. Texto más grande y Texto más pequeño cambian el terminal abierto, y también los nuevos mientras no se defina aquí un tamaño."
+            "value": "En puntos. “Texto más grande” y “Texto más pequeño” cambian el terminal abierto, y también los nuevos mientras no se defina aquí un tamaño."
           }
         },
         "fr": {
@@ -7579,7 +7579,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dentro del Terminal"
+            "value": "Dentro del terminal"
           }
         },
         "fr": {
@@ -7919,7 +7919,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saltar al siguiente prompt"
+            "value": "Saltar al prompt siguiente"
           }
         },
         "fr": {
@@ -8395,7 +8395,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tecla Option izquierda"
+            "value": "Tecla Opción izquierda"
           }
         },
         "fr": {
@@ -8871,7 +8871,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aumentar texto"
+            "value": "Texto más grande"
           }
         },
         "fr": {
@@ -8905,7 +8905,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reducir texto"
+            "value": "Texto más pequeño"
           }
         },
         "fr": {
@@ -9415,7 +9415,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta '=' entre el disparador y la acción"
+            "value": "Falta “=” entre el disparador y la acción"
           }
         },
         "fr": {
@@ -10605,7 +10605,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Option"
+            "value": "Opción"
           }
         },
         "fr": {
@@ -10639,7 +10639,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tecla Option"
+            "value": "Tecla Opción"
           }
         },
         "fr": {
@@ -10673,7 +10673,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Option envía secuencias Alt a los programas en lugar de escribir caracteres especiales. Por omisión sigue la distribución del teclado."
+            "value": "Opción envía secuencias Alt a los programas en lugar de escribir caracteres especiales. Por omisión sigue la distribución del teclado."
           }
         },
         "fr": {
@@ -10707,7 +10707,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic con Option en un prompt para mover el cursor ahí."
+            "value": "Haz clic con Opción en un prompt para mover el cursor ahí."
           }
         },
         "fr": {
@@ -10741,7 +10741,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clic con Option mueve el cursor"
+            "value": "Clic con Opción mueve el cursor"
           }
         },
         "fr": {
@@ -11761,7 +11761,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quitar atajo predeterminado"
+            "value": "Quitar atajo por omisión"
           }
         },
         "fr": {
@@ -12101,7 +12101,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Restablecer todos los ajustes del terminal a sus valores predeterminados?"
+            "value": "¿Restablecer todos los ajustes del terminal a sus valores por omisión?"
           }
         },
         "fr": {
@@ -12135,7 +12135,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer valor predeterminado"
+            "value": "Restablecer valor por omisión"
           }
         },
         "fr": {
@@ -12203,7 +12203,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar Valor Predeterminado"
+            "value": "Restaurar valor por omisión"
           }
         },
         "fr": {
@@ -12237,7 +12237,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar valores predeterminados"
+            "value": "Restaurar valores por omisión"
           }
         },
         "fr": {
@@ -12271,7 +12271,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar valores predeterminados…"
+            "value": "Restaurar valores por omisión…"
           }
         },
         "fr": {
@@ -12305,7 +12305,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar el valor predeterminado"
+            "value": "Restaurar el valor por omisión"
           }
         },
         "fr": {
@@ -12339,7 +12339,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Restaurar los ajustes predeterminados de esta página?"
+            "value": "¿Restaurar los ajustes por omisión de esta página?"
           }
         },
         "fr": {
@@ -12373,7 +12373,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Restaurar los atajos predeterminados?"
+            "value": "¿Restaurar los atajos por omisión?"
           }
         },
         "fr": {
@@ -12475,7 +12475,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tecla Option derecha"
+            "value": "Tecla Opción derecha"
           }
         },
         "fr": {
@@ -13543,7 +13543,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temas distintos para la apariencia clara y oscura"
+            "value": "Temas distintos para el aspecto claro y el oscuro"
           }
         },
         "fr": {
@@ -13815,7 +13815,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift"
+            "value": "Mayúsculas"
           }
         },
         "fr": {
@@ -13849,7 +13849,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mayús-clic a los programas"
+            "value": "Clic con Mayúsculas a los programas"
           }
         },
         "fr": {
@@ -15379,7 +15379,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estas son las funciones del tipo de letra integrado; elige un tipo de letra en Tipo de letra para ver las suyas."
+            "value": "Estas son las funciones del tipo de letra integrado; elige otro en “Tipo de letra” para ver las suyas."
           }
         },
         "fr": {
@@ -16195,7 +16195,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar Option como Alt"
+            "value": "Usar Opción como Alt"
           }
         },
         "fr": {
@@ -16399,7 +16399,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejes de la fuente variable para la negrita cursiva."
+            "value": "Ejes del tipo de letra variable para la negrita cursiva."
           }
         },
         "fr": {
@@ -16433,7 +16433,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejes de la fuente variable para la negrita."
+            "value": "Ejes del tipo de letra variable para la negrita."
           }
         },
         "fr": {
@@ -16467,7 +16467,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejes de la fuente variable para la cursiva."
+            "value": "Ejes del tipo de letra variable para la cursiva."
           }
         },
         "fr": {
@@ -16569,7 +16569,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peso, anchura o inclinación de una fuente variable."
+            "value": "Peso, anchura o inclinación de un tipo de letra variable."
           }
         },
         "fr": {
@@ -16807,7 +16807,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si Mayús-clic llega a los programas que usan el ratón en vez de ampliar la selección."
+            "value": "Si el clic con Mayúsculas llega a los programas que usan el ratón en vez de ampliar la selección."
           }
         },
         "fr": {
@@ -17181,7 +17181,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "font-feature \"%@\" no es una función OpenType; usa una etiqueta de cuatro letras como liga, -liga, ss07 o cv01=2"
+            "value": "font-feature “%@” no es una función OpenType; usa una etiqueta de cuatro letras como liga, -liga, ss07 o cv01=2"
           }
         },
         "fr": {

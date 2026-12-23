@@ -6,7 +6,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%@\" no es un nombre de host que Cloudflare pueda servir."
+            "value": "“%@” no es un nombre de host que Cloudflare pueda servir."
           }
         },
         "fr": {
@@ -1424,7 +1424,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sobre el Terminal"
+            "value": "Encima del terminal"
           }
         },
         "fr": {
@@ -2240,7 +2240,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Command o Windows"
+            "value": "Comando o Windows"
           }
         },
         "fr": {
@@ -2662,7 +2662,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido enlazar un puerto local de bucle invertido para el túnel SSH."
+            "value": "No se ha podido escuchar en un puerto local de bucle invertido para el túnel SSH."
           }
         },
         "fr": {
@@ -2730,7 +2730,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se han podido buscar hosts de pantalla compartida (%@)."
+            "value": "No se han podido buscar hosts con Compartir pantalla (%@)."
           }
         },
         "fr": {
@@ -3162,7 +3162,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ctrl+Alt+Del"
+            "value": "Ctrl+Alt+Supr"
           }
         },
         "fr": {
@@ -3196,7 +3196,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ctrl+Shift+Esc"
+            "value": "Ctrl+Mayús+Esc"
           }
         },
         "fr": {
@@ -3400,7 +3400,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Eliminar la carpeta \"%@\"?"
+            "value": "¿Eliminar la carpeta “%@”?"
           }
         },
         "fr": {
@@ -6446,7 +6446,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desconectado"
+            "value": "Sin conexión"
           }
         },
         "fr": {
@@ -6480,7 +6480,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectado"
+            "value": "En línea"
           }
         },
         "fr": {
@@ -6724,7 +6724,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Option o Alt"
+            "value": "Opción o Alt"
           }
         },
         "fr": {
@@ -7682,7 +7682,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reconectado a las %@. Es un shell nuevo: lo que se ejecutaba en el anterior terminó con él."
+            "value": "Reconectado a las %@. Es una shell nueva: lo que se ejecutaba en la anterior terminó con ella."
           }
         },
         "fr": {
@@ -8192,7 +8192,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En ejecución"
+            "value": "En curso"
           }
         },
         "fr": {
@@ -8654,7 +8654,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los servidores que añadiste a mano pasan a Predeterminado."
+            "value": "Los servidores que añadiste a mano pasan a “Por omisión”."
           }
         },
         "fr": {
@@ -8824,7 +8824,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift"
+            "value": "Mayúsculas"
           }
         },
         "fr": {
@@ -11024,7 +11024,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son servidores de la carpeta \"%@\", actualizados con la cuenta."
+            "value": "Son servidores de la carpeta “%@”, actualizados con la cuenta."
           }
         },
         "fr": {
@@ -13014,7 +13014,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "relé"
+            "value": "retransmisión"
           }
         },
         "fr": {

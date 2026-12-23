@@ -6,7 +6,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%@\" no es una clave privada que Rayon pueda leer."
+            "value": "“%@” no es una clave privada que Rayon pueda leer."
           }
         },
         "fr": {
@@ -40,7 +40,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%@\" no es un socket de agente SSH."
+            "value": "“%@” no es un socket de agente SSH."
           }
         },
         "fr": {
@@ -2290,7 +2290,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "el servidor ha restablecido la conexión"
+            "value": "el servidor ha cortado la conexión"
           }
         },
         "fr": {
