@@ -147,7 +147,7 @@
                                     RemoteFileRow(file: file, browser: browser)
                                 }
                             } header: {
-                                Text("\(browser.files.count) items")
+                                if !browser.files.isEmpty { Text("\(browser.files.count) items") }
                             }
                         }
                         .listStyle(.insetGrouped)
@@ -215,42 +215,51 @@
         /// Where the list is, and the way up or elsewhere. What can be done to
         /// the folder is in the bar's Actions menu, by name.
         var bottomToolbar: some View {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    Button { context.goBack() } label: {
-                        Label("Back", systemImage: "chevron.left")
-                            .labelStyle(.iconOnly)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!context.connected || !context.canGoBack)
-                    Button { context.goForward() } label: {
-                        Label("Forward", systemImage: "chevron.right")
-                            .labelStyle(.iconOnly)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!context.connected || !context.canGoForward)
-                    Button { browser.goUp() } label: {
-                        Label("Up", systemImage: "arrow.up")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!context.connected || !browser.canGoUp)
-                    Button { browser.ask(.goTo) } label: {
-                        Label("Go to…", systemImage: "arrow.right")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!context.connected)
-                    Divider().frame(height: 20)
+            HStack {
+                ViewThatFits(in: .horizontal) {
+                    HStack { folderButtons }
+                    HStack { folderButtons }
+                        .labelStyle(.iconOnly)
+                }
+                .layoutPriority(1)
+                Divider().frame(height: 20)
+                // At its end, where the folder shown is.
+                ScrollView(.horizontal, showsIndicators: false) {
                     FolderBreadcrumb(url: context.currentUrl) { path in
                         context.navigate(path: path)
                     }
                     .disabled(!context.connected)
                 }
+                .defaultScrollAnchor(.trailing, for: .initialOffset)
+                .defaultScrollAnchor(.trailing, for: .sizeChanges)
+                .frame(minWidth: 100)
             }
-            .frame(maxWidth: .infinity)
+        }
+
+        @ViewBuilder private var folderButtons: some View {
+            Group {
+                Button { context.goBack() } label: {
+                    Label("Back", systemImage: "chevron.left")
+                        .labelStyle(.iconOnly)
+                }
+                .disabled(!context.canGoBack)
+                Button { context.goForward() } label: {
+                    Label("Forward", systemImage: "chevron.right")
+                        .labelStyle(.iconOnly)
+                }
+                .disabled(!context.canGoForward)
+                Button { browser.goUp() } label: {
+                    Label("Up", systemImage: "arrow.up")
+                }
+                .disabled(!browser.canGoUp)
+                Button { browser.ask(.goTo) } label: {
+                    Label("Go to…", systemImage: "arrow.right")
+                }
+            }
+            .lineLimit(1)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(!context.connected)
         }
 
         /// The folder's actions, each by name; the one people reach for most,
