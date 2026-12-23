@@ -41,8 +41,8 @@ struct PortForwardEditor: View {
         )
     }
 
-    private var bindPortInvalid: Bool { !bindPort.isEmpty && UInt16(bindPort) == nil }
-    private var targetPortInvalid: Bool { orientation != .dynamicSOCKS && !targetPort.isEmpty && UInt16(targetPort) == nil }
+    private var bindPortInvalid: Bool { !bindPort.isEmpty && !ServerDraft.isPort(bindPort) }
+    private var targetPortInvalid: Bool { orientation != .dynamicSOCKS && !targetPort.isEmpty && !ServerDraft.isPort(targetPort) }
 
     private var deviceName: String {
         #if os(macOS)
