@@ -17,6 +17,7 @@ enum ServerActions {
         copy.id = UUID()
         copy.name = nameOfCopy(copy.name, among: RayonStore.shared.machines.map(\.name))
         copy.lastConnection = Date(timeIntervalSince1970: 0)
+        copy.lastBanner = ""
         RayonStore.shared.save(copy)
     }
 
