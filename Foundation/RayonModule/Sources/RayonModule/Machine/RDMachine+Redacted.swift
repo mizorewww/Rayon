@@ -28,11 +28,15 @@ public extension RDMachine {
         name(shownBy: AppSettings.serverRedaction.value)
     }
 
-    /// A message about it, without its address while addresses are hidden.
+    /// A message about it, without what is hidden of it and of the server
+    /// it is reached through.
     func message(_ message: String, shownBy level: RedactedLevel) -> String {
-        level == .none || remoteAddress.isEmpty
-            ? message
-            : message.replacingOccurrences(of: remoteAddress, with: Self.hiddenName)
+        guard level != .none else { return message }
+        let jump = transport == .proxyJump ? proxyJumpMachineID.flatMap(RayonStore.workerMachine) : nil
+        return [self, jump].compactMap(\.self)
+            .flatMap { level == .all ? [$0.remoteAddress, $0.name] : [$0.remoteAddress] }
+            .filter { !$0.isEmpty }
+            .reduce(message) { $0.replacingOccurrences(of: $1, with: Self.hiddenName) }
     }
 }
 
