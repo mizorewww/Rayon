@@ -307,12 +307,17 @@ struct SettingControl: View {
             }
         }
         .labelsHidden()
-        if options.count <= 3, options.allSatisfy({ $0.name.count <= 10 }), options.contains(where: { $0.value == value }) {
+        if options.count <= 3, options.allSatisfy({ $0.name.columns <= 10 }), options.contains(where: { $0.value == value }) {
             picker.rxSegmentedPicker().fixedSize()
         } else {
             picker.pickerStyle(.menu).fixedSize()
         }
     }
+}
+
+private extension String {
+    /// A Chinese or Japanese character is as wide as two letters.
+    var columns: Int { unicodeScalars.reduce(0) { $0 + ($1.value >= 0x2E80 ? 2 : 1) } }
 }
 
 // MARK: - Compound values
