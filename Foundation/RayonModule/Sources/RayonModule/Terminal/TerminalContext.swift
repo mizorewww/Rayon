@@ -22,7 +22,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     public var navigationTitle: String {
         switch remoteType {
         case .machine: return machine.shortDescription(withComment: false)
-        case .command: return command?.command ?? String(localized: "Unknown Command", bundle: .module)
+        case .command: return command?.title ?? String(localized: "Unknown Command", bundle: .module)
         case .local: return String(localized: "Local Terminal", bundle: .module)
         }
     }

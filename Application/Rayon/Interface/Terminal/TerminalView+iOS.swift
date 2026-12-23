@@ -453,8 +453,8 @@
         }
     }
 
-    /// Above each pane of a split: which pane, Reconnect, the orientation
-    /// switch (on the last pane), Detach and Close.
+    /// Above each pane of a split: which pane, the orientation switch (on the
+    /// last pane), Detach and Close.
     private struct TerminalPaneHeader: View {
         @ObservedObject var pane: TerminalContext
         let index: Int
