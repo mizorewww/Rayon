@@ -59,7 +59,7 @@
                     "Download",
                     systemImage: "arrow.down.doc",
                     primary: true,
-                    isEnabled: !browser.selection.isEmpty && browser.ready
+                    isEnabled: !browser.selectedFiles.isEmpty && browser.ready
                 ) {
                     browser.download(browser.selectedFiles)
                 }
@@ -77,7 +77,7 @@
                 .allowsHitTesting(false)
                 .focusedSceneValue(\.fileBrowserCommands, browser.commands)
                 // Edit › Delete… (⌘⌫) deletes the chosen files.
-                .focusedSceneValue(\.deleteSelection, browser.selection.isEmpty || !browser.ready ? nil : { browser.delete(browser.selectedFiles) })
+                .focusedSceneValue(\.deleteSelection, browser.selectedFiles.isEmpty || !browser.ready ? nil : { browser.delete(browser.selectedFiles) })
                 .sheet(item: $browser.prompt) { prompt in
                     FilePromptSheet(prompt: prompt, browser: browser) { browser.prompt = nil }
                 }
