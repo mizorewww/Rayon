@@ -314,7 +314,11 @@ struct SettingControl: View {
         if options.count <= 3, options.allSatisfy({ $0.name.columns <= 10 }), options.contains(where: { $0.value == value }) {
             picker.rxSegmentedPicker().fixedSize()
         } else {
-            picker.pickerStyle(.menu).fixedSize()
+            // A long name is shortened where the row has no room for it.
+            ViewThatFits(in: .horizontal) {
+                picker.pickerStyle(.menu).fixedSize()
+                picker.pickerStyle(.menu)
+            }
         }
     }
 }
