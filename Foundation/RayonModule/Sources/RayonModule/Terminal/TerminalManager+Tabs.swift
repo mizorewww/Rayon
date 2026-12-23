@@ -199,8 +199,7 @@ public extension TerminalContext {
         switch remoteType {
         case .machine: return machine.name
         case .command:
-            if let command { return "\(command.username)@\(command.remoteAddress)" }
-            return navigationTitle
+            return command?.title ?? navigationTitle
         case .local: return String(localized: "Local Terminal", bundle: .module)
         }
     }
@@ -209,7 +208,7 @@ public extension TerminalContext {
     /// command, or the UU Remote device.
     var endpointDescription: String {
         if remoteType == .local { return String(localized: "Local Shell · \(ProcessInfo.processInfo.localHostName)", bundle: .module) }
-        if let command { return command.command }
+        if let command { return command.title }
         if machine.isUURemoteDevice { return "UU Remote · " + machine.name }
         return machine.getCommand(insertLeadingSSH: false)
     }

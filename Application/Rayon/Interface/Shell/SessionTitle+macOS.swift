@@ -19,7 +19,7 @@
             let title = context.tabTitle
             switch context.remoteType {
             case .machine: SessionTitle(title: title, machine: context.machine)
-            case .command: SessionTitle(title: title, address: context.command?.command)
+            case .command: SessionTitle(title: title, address: context.command?.title)
             case .local: SessionTitle(title: title, detail: "This Mac")
             }
         }
