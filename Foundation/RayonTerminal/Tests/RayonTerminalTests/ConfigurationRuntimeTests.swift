@@ -173,6 +173,21 @@ final class ConfigurationRuntimeTests: XCTestCase {
         XCTAssertEqual(saved3, [:])
     }
 
+    /// The app keeps the size new terminals open with: it hears of one that
+    /// is taken back, too.
+    @MainActor func testTheDefaultFontSizeIsAnnouncedWhenTheOneSetGoes() throws {
+        let settings = try scratchSettings()
+        var sizes: [Double] = []
+        settings.onFontSizeChange = { sizes.append($0) }
+        settings.set("font-size", "28")
+        XCTAssertTrue(settings.applyNow())
+        settings.undoManager.undo()
+        XCTAssertTrue(settings.applyNow())
+        settings.set("background", "#123456")
+        XCTAssertTrue(settings.applyNow())
+        XCTAssertEqual(sizes, [28, try XCTUnwrap(TerminalSettings.defaultValues("font-size").last.flatMap(Double.init))])
+    }
+
     /// A change still waiting out its pause is saved when the app quits,
     /// and one that cannot be saved is neither applied nor announced.
     @MainActor func testFlushSavesAndAFailedSaveAppliesNothing() throws {

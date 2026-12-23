@@ -90,7 +90,8 @@ public final class TerminalSettings {
         windowUndoManager = manager
     }
 
-    /// Told the new size when an applied change sets another font size.
+    /// Told the size when an applied change sets another font size, or takes
+    /// the one set back to the default.
     @ObservationIgnored public var onFontSizeChange: ((Double) -> Void)?
     @ObservationIgnored private var pendingApply: Task<Void, Never>?
 
@@ -321,7 +322,8 @@ public final class TerminalSettings {
         modified = date
         issue = nil
         NotificationCenter.default.post(name: Self.didChange, object: self)
-        if let size = next["font-size"]?.last, size != oldSize, let points = Double(size) {
+        let size = next["font-size"]?.last
+        if size != oldSize, let points = (size ?? Self.defaultValues("font-size").last).flatMap(Double.init) {
             onFontSizeChange?(points)
         }
     }
