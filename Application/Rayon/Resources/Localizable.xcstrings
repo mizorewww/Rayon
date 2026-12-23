@@ -169,7 +169,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”已有一個開啟的終端"
+            "value" : "「%@」已有一個開啟的終端"
           }
         }
       }
@@ -271,7 +271,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”受密碼保護。"
+            "value" : "「%@」受密碼保護。"
           }
         }
       }
@@ -541,7 +541,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@，位於“伺服器”中的“%@”資料夾"
+            "value" : "%@，位於「伺服器」中的「%@」資料夾"
           }
         }
       }
@@ -1309,7 +1309,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”のコマンドが失敗しました。"
+            "value" : "「%@」のコマンドが失敗しました。"
           }
         },
         "zh-Hans" : {
@@ -1343,7 +1343,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”のコマンドが終了しました。"
+            "value" : "「%@」のコマンドが終了しました。"
           }
         },
         "zh-Hans" : {
@@ -1899,7 +1899,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”的操作"
+            "value" : "「%@」的操作"
           }
         }
       }
@@ -2227,19 +2227,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "契約…"
+            "value" : "使用許諾契約…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "协议…"
+            "value" : "用户协议…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "協議…"
+            "value" : "使用者協議…"
           }
         }
       }
@@ -3701,7 +3701,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法開啟“%@”"
+            "value" : "無法開啟「%@」"
           }
         }
       }
@@ -4177,7 +4177,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編輯伺服器時，在“遠端桌面”下選取 VNC 或 UU 遠端。"
+            "value" : "編輯伺服器時，在「遠端桌面」下選取 VNC 或 UU 遠端。"
           }
         }
       }
@@ -4347,7 +4347,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取“%@”的儲存位置"
+            "value" : "選取「%@」的儲存位置"
           }
         }
       }
@@ -4701,7 +4701,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉“%@”"
+            "value" : "關閉「%@」"
           }
         }
       }
@@ -4735,7 +4735,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不儲存就關閉“%@”？"
+            "value" : "不儲存就關閉「%@」？"
           }
         }
       }
@@ -5177,7 +5177,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉“%@”上開啟的所有內容？"
+            "value" : "關閉「%@」上開啟的所有內容？"
           }
         }
       }
@@ -5211,7 +5211,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉“%@”上的編輯器？"
+            "value" : "關閉「%@」上的編輯器？"
           }
         }
       }
@@ -5245,7 +5245,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉“%@”上的檔案傳輸？"
+            "value" : "關閉「%@」上的檔案傳輸？"
           }
         }
       }
@@ -5261,7 +5261,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fermer cette sous-fenêtre de terminal"
+            "value" : "Fermer ce volet de terminal"
           }
         },
         "ja" : {
@@ -5335,7 +5335,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”を閉じました"
+            "value" : "「%@」を閉じました"
           }
         },
         "zh-Hans" : {
@@ -6475,7 +6475,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "連線到已儲存的伺服器“%@”"
+            "value" : "連線到已儲存的伺服器「%@」"
           }
         }
       }
@@ -7338,7 +7338,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法將“%@”讀取為 UTF-8 文字。"
+            "value" : "無法將「%@」讀取為 UTF-8 文字。"
           }
         }
       }
@@ -7644,7 +7644,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除“%@”？"
+            "value" : "刪除「%@」？"
           }
         }
       }
@@ -8374,7 +8374,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除身份“%@”？"
+            "value" : "刪除身份「%@」？"
           }
         }
       }
@@ -9224,7 +9224,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你是不是要找“%@”？"
+            "value" : "你是不是要找「%@」？"
           }
         }
       }
@@ -9870,7 +9870,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“檔案”中雙擊文字檔案，或按路徑開啟檔案。"
+            "value" : "在「檔案」中雙擊文字檔案，或按路徑開啟檔案。"
           }
         }
       }
@@ -10618,7 +10618,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束“%@”？"
+            "value" : "結束「%@」？"
           }
         }
       }
@@ -10912,7 +10912,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべてのコマンドとターミナルのショートカット、および“Option を Alt として使用”が最初の設定に戻ります。"
+            "value" : "すべてのコマンドとターミナルのショートカット、および「Option を Alt として使用」が最初の設定に戻ります。"
           }
         },
         "zh-Hans" : {
@@ -11570,7 +11570,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 儲存在“檔案”App 中的檔案。"
+            "value" : "App 儲存在「檔案」App 中的檔案。"
           }
         }
       }
@@ -11604,7 +11604,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“檔案”、“監控”和編輯器會通過 UU 遠端訪問裝置自身的 SSH 伺服器，並使用下方的身份登入；在 Mac 上，請開啟“系統設定” › “通用” › “分享” › “遠端登入”。終端使用 UU 遠端自帶的終端，兩者都不需要。"
+            "value" : "「檔案」、「監控」和編輯器會通過 UU 遠端訪問裝置自身的 SSH 伺服器，並使用下方的身份登入；在 Mac 上，請開啟「系統設定」 › 「通用」 › 「分享」 › 「遠端登入」。終端使用 UU 遠端自帶的終端，兩者都不需要。"
           }
         }
       }
@@ -12284,7 +12284,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "忘記“%@”的主機金鑰？"
+            "value" : "忘記「%@」的主機金鑰？"
           }
         }
       }
@@ -12346,13 +12346,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "转发方式"
+            "value" : "经由"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轉發方式"
+            "value" : "經由"
           }
         }
       }
@@ -14704,7 +14704,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”で実行中で、次のテキストを受け取ります："
+            "value" : "「%@」で実行中で、次のテキストを受け取ります："
           }
         },
         "zh-Hans" : {
@@ -14738,7 +14738,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”で実行中で、次のテキストを入れます："
+            "value" : "「%@」で実行中で、次のテキストを入れます："
           }
         },
         "zh-Hans" : {
@@ -14784,7 +14784,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它在“%@”上的會話將結束。"
+            "value" : "它在「%@」上的會話將結束。"
           }
         }
       }
@@ -14818,7 +14818,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它在“%@”上的 shell 及其中執行的所有內容都將停止。"
+            "value" : "它在「%@」上的 shell 及其中執行的所有內容都將停止。"
           }
         }
       }
@@ -14920,7 +14920,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將在此處輸入的命令保留在“最近使用”中"
+            "value" : "將在此處輸入的命令保留在「最近使用」中"
           }
         }
       }
@@ -15662,19 +15662,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用許諾契約"
+            "value" : "ライセンス"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许可协议"
+            "value" : "许可证"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可協議"
+            "value" : "授權條款"
           }
         }
       }
@@ -15696,19 +15696,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用許諾契約…"
+            "value" : "ライセンス…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "许可协议…"
+            "value" : "许可证…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可協議…"
+            "value" : "授權條款…"
           }
         }
       }
@@ -15832,7 +15832,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“ホーム”と“新規セッション”に表示されます。"
+            "value" : "「ホーム」と「新規セッション」に表示されます。"
           }
         },
         "zh-Hans" : {
@@ -15878,7 +15878,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "列在主頁的“快速連線”下。"
+            "value" : "列在主頁的「快速連線」下。"
           }
         }
       }
@@ -17592,7 +17592,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“%@”中新增伺服器"
+            "value" : "在「%@」中新增伺服器"
           }
         }
       }
@@ -17626,7 +17626,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“%@”中新增伺服器…"
+            "value" : "在「%@」中新增伺服器…"
           }
         }
       }
@@ -18748,7 +18748,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未找到。在 Mac 上，請在“系統設定” › “通用” › “分享”中開啟“螢幕共享”。"
+            "value" : "未找到。在 Mac 上，請在「系統設定」 › 「通用」 › 「分享」中開啟「螢幕共享」。"
           }
         }
       }
@@ -18804,7 +18804,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”に一致するものはありません"
+            "value" : "「%@」に一致するものはありません"
           }
         },
         "zh-Hans" : {
@@ -20265,7 +20265,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從“檔案”App 或按路徑開啟文字檔案。"
+            "value" : "從「檔案」App 或按路徑開啟文字檔案。"
           }
         }
       }
@@ -20333,7 +20333,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打開資料夾“%@”"
+            "value" : "打開資料夾「%@」"
           }
         }
       }
@@ -20571,7 +20571,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在開啟“%@”…"
+            "value" : "正在開啟「%@」…"
           }
         }
       }
@@ -20831,7 +20831,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sous-fenêtre %1$lld · %2$@"
+            "value" : "Volet %1$lld · %2$@"
           }
         },
         "ja" : {
@@ -21353,7 +21353,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "经由它的端口转发将停止工作。UU 远程设备仍会留在你的 UU 远程账号中，Rayon 无法将其从账号移除，只会不再列出它。"
+            "value" : "经由它的端口转发将停止工作。UU 远程设备仍会留在你的 UU 远程账户中，Rayon 无法将其从账户移除，只会不再列出它。"
           }
         },
         "zh-Hant" : {
@@ -21869,7 +21869,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快速連線使用設為“自動認證”的身份登入。你還沒有這樣的身份。"
+            "value" : "快速連線使用設為「自動認證」的身份登入。你還沒有這樣的身份。"
           }
         }
       }
@@ -22141,7 +22141,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon 需要重新啟動才能使用“%@”。"
+            "value" : "Rayon 需要重新啟動才能使用「%@」。"
           }
         }
       }
@@ -22923,7 +22923,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要從伺服器重新載入“%@”嗎？"
+            "value" : "要從伺服器重新載入「%@」嗎？"
           }
         }
       }
@@ -24011,7 +24011,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "執行“%@”"
+            "value" : "執行「%@」"
           }
         }
       }
@@ -24589,7 +24589,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已儲存為“%@”"
+            "value" : "已儲存為「%@」"
           }
         }
       }
@@ -24691,7 +24691,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已儲存到“檔案”"
+            "value" : "已儲存到「檔案」"
           }
         }
       }
@@ -26017,7 +26017,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示“%@”"
+            "value" : "顯示「%@」"
           }
         }
       }
@@ -26051,7 +26051,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“檔案”中顯示下載項"
+            "value" : "在「檔案」中顯示下載項"
           }
         }
       }
@@ -26407,7 +26407,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher un autre terminal à côté de celui-ci, depuis n’importe quel serveur. À partir de trois sous-fenêtres, elles sont disposées en grille."
+            "value" : "Afficher un autre terminal à côté de celui-ci, depuis n’importe quel serveur. À partir de trois volets, ils sont disposés en grille."
           }
         },
         "ja" : {
@@ -26821,7 +26821,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この機器に接続するにはUU Remoteにサインインしてください"
+            "value" : "このデバイスに接続するにはUU Remoteにサインインしてください"
           }
         },
         "zh-Hans" : {
@@ -26889,13 +26889,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サインインすると、アカウントの機器がここに表示されます。"
+            "value" : "サインインすると、アカウントのデバイスがここに表示されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登录后，账号中的设备会显示在此处。"
+            "value" : "登录后，账户中的设备会显示在此处。"
           }
         },
         "zh-Hant" : {
@@ -26923,13 +26923,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サインインすると、アカウントの機器がここのフォルダに表示されます。"
+            "value" : "サインインすると、アカウントのデバイスがここのフォルダに表示されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登录后，账号中的设备会显示在此处的一个文件夹中。"
+            "value" : "登录后，账户中的设备会显示在此处的一个文件夹中。"
           }
         },
         "zh-Hant" : {
@@ -26969,7 +26969,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登入後，帳號中的裝置會顯示在“伺服器”中的一個資料夾裡。"
+            "value" : "登入後，帳號中的裝置會顯示在「伺服器」中的一個資料夾裡。"
           }
         }
       }
@@ -28085,7 +28085,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要停止執行“%@”嗎？"
+            "value" : "要停止執行「%@」嗎？"
           }
         }
       }
@@ -28833,7 +28833,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終端顏色在“顏色”中設定。"
+            "value" : "終端顏色在「顏色」中設定。"
           }
         }
       }
@@ -29173,7 +29173,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未安裝“檔案”App。"
+            "value" : "未安裝「檔案」App。"
           }
         }
       }
@@ -29343,7 +29343,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "構建此副本所用的 git 提交；原始碼有未提交的更改時顯示“-dirty”。"
+            "value" : "構建此副本所用的 git 提交；原始碼有未提交的更改時顯示「-dirty」。"
           }
         }
       }
@@ -29365,7 +29365,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サインインに使う認証情報は削除されました。“編集”で別のものを選んでください。"
+            "value" : "サインインに使う認証情報は削除されました。「編集」で別のものを選んでください。"
           }
         },
         "zh-Hans" : {
@@ -29887,7 +29887,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已存在名為“%@”的資料夾。"
+            "value" : "已存在名為「%@」的資料夾。"
           }
         }
       }
@@ -30865,7 +30865,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在設定中開啟“記住最近使用的伺服器”以保留命令"
+            "value" : "在設定中開啟「記住最近使用的伺服器」以保留命令"
           }
         }
       }
@@ -31749,7 +31749,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上傳到“%@”"
+            "value" : "上傳到「%@」"
           }
         }
       }
@@ -33520,7 +33520,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此資料夾中已存在“%@”。"
+            "value" : "此資料夾中已存在「%@」。"
           }
         }
       }
@@ -33542,7 +33542,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”の接続が切れました。"
+            "value" : "「%@」の接続が切れました。"
           }
         },
         "zh-Hans" : {
@@ -33576,7 +33576,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”のベルが鳴りました。"
+            "value" : "「%@」のベルが鳴りました。"
           }
         },
         "zh-Hans" : {

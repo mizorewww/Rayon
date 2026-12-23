@@ -30,7 +30,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@”不是 Rayon 能讀取的私鑰。"
+            "value": "「%@」不是 Rayon 能讀取的私鑰。"
           }
         }
       }
@@ -64,7 +64,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@”不是 SSH 代理套接字。"
+            "value": "「%@」不是 SSH 代理套接字。"
           }
         }
       }
@@ -1974,7 +1974,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "它可能不允許在一個連線上再開啟工作階段"
+            "value": "它可能不允許在一個連線上再開啟會話"
           }
         }
       }

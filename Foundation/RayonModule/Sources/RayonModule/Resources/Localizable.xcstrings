@@ -30,7 +30,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@”不是 Cloudflare 能提供服務的主機名稱。"
+            "value": "「%@」不是 Cloudflare 能提供服務的主機名稱。"
           }
         }
       }
@@ -3424,7 +3424,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "刪除資料夾“%@”？"
+            "value": "刪除資料夾「%@」？"
           }
         }
       }
@@ -3534,7 +3534,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已从 Rayon 删除 %lld 台设备，它们仍在账号中。"
+            "value": "已从 Rayon 删除 %lld 台设备，它们仍在账户中。"
           }
         },
         "zh-Hant": {
@@ -7496,7 +7496,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rayon 無權訪問本地網路。請在“系統設定” › “隱私與安全性” › “本地網路”中允許。"
+            "value": "Rayon 無權訪問本地網路。請在「系統設定」 › 「隱私與安全性」 › 「本地網路」中允許。"
           }
         }
       }
@@ -8678,7 +8678,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你手動新增到其中的伺服器將移至“預設”。"
+            "value": "你手動新增到其中的伺服器將移至「預設」。"
           }
         }
       }
@@ -9806,7 +9806,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "輕點“掃一掃”，然後對準此QR 碼。"
+            "value": "輕點「掃一掃」，然後對準此QR 碼。"
           }
         }
       }
@@ -11048,7 +11048,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "它們是“%@”資料夾中的伺服器，會與帳號保持同步更新。"
+            "value": "它們是「%@」資料夾中的伺服器，會與帳號保持同步更新。"
           }
         }
       }

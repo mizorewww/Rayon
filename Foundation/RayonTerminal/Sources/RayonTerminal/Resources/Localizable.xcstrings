@@ -1817,7 +1817,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "回應請求工作階段標題的程式；標題可能包含隱私內容。"
+            "value": "回應請求會話標題的程式；標題可能包含隱私內容。"
           }
         }
       }
@@ -3755,7 +3755,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在“字型”中選取一款可變字型以調整其軸。"
+            "value": "在「字型」中選取一款可變字型以調整其軸。"
           }
         }
       }
@@ -5693,7 +5693,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用更粗的筆畫繪製文字，就像 macOS 上的“終端”一樣。"
+            "value": "用更粗的筆畫繪製文字，就像 macOS 上的「終端」一樣。"
           }
         }
       }
@@ -7455,7 +7455,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ポイント単位です。“文字を大きく”と“文字を小さく”は開いているターミナルを変え、ここでサイズを設定していない間は新しいターミナルにも反映されます。"
+            "value": "ポイント単位です。「文字を大きく」と「文字を小さく」は開いているターミナルを変え、ここでサイズを設定していない間は新しいターミナルにも反映されます。"
           }
         },
         "zh-Hans": {
@@ -9371,7 +9371,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "觸發鍵與操作之間缺少“=”"
+            "value": "觸發鍵與操作之間缺少「=」"
           }
         }
       }
@@ -15335,7 +15335,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這些是內建字型的特性；在“字型”中選取一款字型以檢視其自身的特性。"
+            "value": "這些是內建字型的特性；在「字型」中選取一款字型以檢視其自身的特性。"
           }
         }
       }
@@ -17103,7 +17103,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "font-feature “%@” 不是 OpenType 特性；請使用四字母標籤，例如 liga、-liga、ss07 或 cv01=2"
+            "value": "font-feature 「%@」 不是 OpenType 特性；請使用四字母標籤，例如 liga、-liga、ss07 或 cv01=2"
           }
         }
       }
@@ -17239,7 +17239,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@”不是 Rayon 中的主題，因此未應用。"
+            "value": "「%@」不是 Rayon 中的主題，因此未應用。"
           }
         }
       }
