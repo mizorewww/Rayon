@@ -246,7 +246,7 @@
             case .reconnecting:
                 StatusSpinner("Reconnecting")
             case .ended:
-                DisconnectedMark(isLost: context.isDisconnected)
+                DisconnectedMark(isLost: context.phase != .ended(.closed))
             case .running:
                 if context.silentSince != nil {
                     StatusSpinner("Checking the connection…")
