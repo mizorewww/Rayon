@@ -42,9 +42,16 @@ enum SettingsLayout {
         }
     }
 
+    /// Ghostty thickens strokes only on the Mac.
+    #if os(macOS)
+        private static let fontKeys = ["font-family", "font-style", "font-size", "font-thicken", "font-thicken-strength"]
+    #else
+        private static let fontKeys = ["font-family", "font-style", "font-size"]
+    #endif
+
     static let categories: [Category] = [
         Category(id: "text", title: String(localized: "Text", bundle: .module), icon: "textformat", groups: [
-            Group("font", String(localized: "Font", bundle: .module), keys: ["font-family", "font-style", "font-size", "font-thicken", "font-thicken-strength"]),
+            Group("font", String(localized: "Font", bundle: .module), keys: fontKeys),
             Group("styles", String(localized: "Bold and Italic", bundle: .module), keys: [
                 "font-family-bold", "font-style-bold", "font-family-italic", "font-style-italic",
                 "font-family-bold-italic", "font-style-bold-italic", "font-synthetic-style",
