@@ -294,7 +294,7 @@ struct ServerEditor: View {
                         .tag(RDIdentity.ID?.some(item.id))
                 }
             }
-            FormField("User name", text: $draft.sshUsername, prompt: Text(sshUsernamePlaceholder), code: true)
+            FormField("Username", text: $draft.sshUsername, prompt: Text(sshUsernamePlaceholder), code: true)
         } header: {
             Text("Identity")
         } footer: {
