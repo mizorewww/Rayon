@@ -278,7 +278,7 @@ struct TelemetryNoticeCard: View {
                     Image(systemName: "xmark")
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.smallSymbol)
                 .accessibilityLabel("Dismiss")
             }
             Text("Rayon sends anonymous crash reports and feature counts to help fix bugs. It never sends your servers, usernames or terminal content.")
