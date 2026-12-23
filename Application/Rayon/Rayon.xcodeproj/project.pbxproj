@@ -72,6 +72,7 @@
 		6CFC9192EEB229EF6AA4EA6C /* MonitorPage+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA464F99BA28F5390418B68 /* MonitorPage+macOS.swift */; };
 		72E5D2C0EF09868BB5B19040 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 39E0490988A2256F97D6CE80 /* Assets.xcassets */; };
 		73E547B0A6700070402BB0D5 /* BatchRunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D6226316E084E1DE3990D9 /* BatchRunView.swift */; };
+		7457F757C8144DCDC71DA7A4 /* NSItemProvider+InApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79CF9177B8616A2327F3D2FE /* NSItemProvider+InApp.swift */; };
 		78F916BC7F13C8527782E0C1 /* ToolbarOverflowMenu+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = C373069797F3269A59602E7C /* ToolbarOverflowMenu+macOS.swift */; };
 		7B8F6A7CE04470862D424EA2 /* FolderBreadcrumb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D0E89532034A9DB432850DE /* FolderBreadcrumb.swift */; };
 		7C9989948AD70810D5DEAF79 /* MainView+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68EF0B11EAAADAA8A5712883 /* MainView+macOS.swift */; };
@@ -232,6 +233,7 @@
 		789C0A14AD613CA687C88D63 /* UIWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIWindow.swift; sourceTree = "<group>"; };
 		78F2E26BAD5E3F7A3031797B /* AboutSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettings.swift; sourceTree = "<group>"; };
 		7959B28D199CD97714A95617 /* TerminalView+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TerminalView+iOS.swift"; sourceTree = "<group>"; };
+		79CF9177B8616A2327F3D2FE /* NSItemProvider+InApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSItemProvider+InApp.swift"; sourceTree = "<group>"; };
 		7B70DE2B27D7FBDD3024C202 /* AppCommand+Action.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppCommand+Action.swift"; sourceTree = "<group>"; };
 		7C7A6B0EDF662CB882892932 /* ShortcutsPage+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShortcutsPage+macOS.swift"; sourceTree = "<group>"; };
 		7CC3B38FE816FEF56DE56FC4 /* SnippetEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetEditor.swift; sourceTree = "<group>"; };
@@ -694,6 +696,7 @@
 				49909667418741184D8DFDB7 /* FilesApp+iOS.swift */,
 				A4726EDF7CBD1F9EDF8BC5D5 /* Indicator.swift */,
 				375217688AC62A885D98F59C /* MoreMenu+macOS.swift */,
+				79CF9177B8616A2327F3D2FE /* NSItemProvider+InApp.swift */,
 				72D3BA0EADD0295E7594B69A /* OpenPanel+macOS.swift */,
 				46910F2B6D3EE880A8F2A142 /* Pasteboard.swift */,
 				942DABEC7925BEBD536CD478 /* RayonUtil+iOS.swift */,
@@ -890,6 +893,7 @@
 				6CFC9192EEB229EF6AA4EA6C /* MonitorPage+macOS.swift in Sources */,
 				E445D0B019737F40848FF568 /* MonitorView+iOS.swift in Sources */,
 				12467DB3007A3F069A0695BF /* MoreMenu+macOS.swift in Sources */,
+				7457F757C8144DCDC71DA7A4 /* NSItemProvider+InApp.swift in Sources */,
 				4C4DC1B026FF0419936E628A /* OpenPanel+macOS.swift in Sources */,
 				F1F9247D4AC81E428C168D8B /* PageScaffold+macOS.swift in Sources */,
 				EBFD30BF7EC88F60BA18B87A /* Pasteboard.swift in Sources */,

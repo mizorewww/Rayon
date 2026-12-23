@@ -231,9 +231,9 @@
             .contextMenu { TerminalMenu(context: context, front: front, page: page) }
             .onDrag {
                 page.draggedTabID = context.id
-                return NSItemProvider(object: context.id.uuidString as NSString)
+                return NSItemProvider(dragging: context.id, as: .rayonTerminal)
             }
-            .onDrop(of: [.text], delegate: TerminalTabDropDelegate(targetID: context.id, draggedID: $page.draggedTabID))
+            .onDrop(of: [.rayonTerminal], delegate: TerminalTabDropDelegate(targetID: context.id, draggedID: $page.draggedTabID))
         }
     }
 

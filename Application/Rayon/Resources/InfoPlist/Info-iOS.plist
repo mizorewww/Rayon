@@ -45,5 +45,28 @@
 		<string>_rfb._tcp</string>
 		<string>_ssh._tcp</string>
 	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>me.mizorewww.rayon.terminal</string>
+			<key>UTTypeDescription</key>
+			<string>Rayon terminal</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>me.mizorewww.rayon.document</string>
+			<key>UTTypeDescription</key>
+			<string>File open in Rayon</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

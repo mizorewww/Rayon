@@ -164,7 +164,7 @@
                 .onAppear { canvasSize = geo.size }
                 .onChange(of: geo.size) { canvasSize = $0 }
                 .onDrop(
-                    of: [UTType.text],
+                    of: [.rayonTerminal],
                     delegate: TerminalSnapDropDelegate(
                         containerSize: canvasSize,
                         enabled: canSplit,

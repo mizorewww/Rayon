@@ -132,10 +132,10 @@
             .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
             .onDrag {
                 draggedTabID = context.id
-                return NSItemProvider(object: context.id.uuidString as NSString)
+                return NSItemProvider(dragging: context.id, as: .rayonTerminal)
             }
             .onDrop(
-                of: [UTType.text],
+                of: [.rayonTerminal],
                 delegate: TerminalTabDropDelegate(targetID: context.id, draggedID: $draggedTabID)
             )
         }

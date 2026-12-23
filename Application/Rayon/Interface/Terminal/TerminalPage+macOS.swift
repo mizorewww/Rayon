@@ -137,7 +137,7 @@
                         .onAppear { surfaceGeoSize = geo.size }
                         .onChange(of: geo.size) { surfaceGeoSize = $0 }
                         .onDrop(
-                            of: [UTType.text],
+                            of: [.rayonTerminal],
                             delegate: TerminalSnapDropDelegate(
                                 containerSize: surfaceGeoSize,
                                 draggedTabID: $model.draggedTabID,

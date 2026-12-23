@@ -200,10 +200,10 @@
                             .id(document.id)
                             .onDrag {
                                 draggedDocumentID = document.id
-                                return NSItemProvider(object: document.id.uuidString as NSString)
+                                return NSItemProvider(dragging: document.id, as: .rayonDocument)
                             }
                             .onDrop(
-                                of: [UTType.text],
+                                of: [.rayonDocument],
                                 delegate: EditorTabDropDelegate(
                                     targetID: document.id,
                                     draggedID: $draggedDocumentID,
