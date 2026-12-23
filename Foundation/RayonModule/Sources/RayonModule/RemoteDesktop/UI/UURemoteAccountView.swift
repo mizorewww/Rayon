@@ -153,10 +153,8 @@ public struct UURemoteAccountView: View {
 
     private var assistSection: some View {
         Section {
-            TextField(String(localized: "Connect ID", bundle: .module), text: $assistID)
-                .font(.rxCode)
-            SecureField(String(localized: "Code", bundle: .module), text: $assistCode)
-                .font(.rxCode)
+            FormField(.init("Connect ID", bundle: .module), text: $assistID, code: true)
+            FormField(.init("Code", bundle: .module), text: $assistCode, secure: true, code: true)
             HStack {
                 Spacer()
                 Button(.init("Join", bundle: .module)) { connectAssist() }
@@ -263,15 +261,12 @@ public struct UURemoteAccountView: View {
     }
 
     @ViewBuilder private var smsFields: some View {
-        TextField(String(localized: "Country code", bundle: .module), text: $phoneCountry, prompt: Text(verbatim: "+86"))
-            .font(.rxCode)
-        TextField(String(localized: "Phone number", bundle: .module), text: $phoneNumber)
-            .font(.rxCode)
+        FormField(.init("Country code", bundle: .module), text: $phoneCountry, prompt: Text(verbatim: "+86"), code: true)
+        FormField(.init("Phone number", bundle: .module), text: $phoneNumber, code: true)
             #if os(iOS)
             .keyboardType(.phonePad)
             #endif
-        TextField(String(localized: "Code from the SMS", bundle: .module), text: $smsCode)
-            .font(.rxCode)
+        FormField(.init("Code from the SMS", bundle: .module), text: $smsCode, code: true)
             #if os(iOS)
             .keyboardType(.numberPad)
             #endif
@@ -296,8 +291,7 @@ public struct UURemoteAccountView: View {
     }
 
     @ViewBuilder private var tokenFields: some View {
-        SecureField(String(localized: "Access token", bundle: .module), text: $tokenDraft)
-            .font(.rxCode)
+        FormField(.init("Access token", bundle: .module), text: $tokenDraft, secure: true, code: true)
         HStack {
             Text("For an access token you already have; most people sign in with the QR code.", bundle: .module)
                 .font(.rxHelp)
