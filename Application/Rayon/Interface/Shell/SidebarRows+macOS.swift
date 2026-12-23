@@ -301,9 +301,7 @@
                         .font(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                    ProgressView(value: Double(percent), total: 100)
-                        .progressViewStyle(.circular)
-                        .tint(tint)
+                    ring(Double(percent) / 100)
                 } else if progress.state == .failed {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
@@ -313,6 +311,22 @@
                 }
             }
             .controlSize(.mini)
+        }
+
+        /// The system's own ring takes no tint on the Mac, and its state is in
+        /// the color.
+        private func ring(_ done: Double) -> some View {
+            Circle()
+                .stroke(.quaternary, lineWidth: 2)
+                .overlay {
+                    Circle()
+                        .trim(from: 0, to: done)
+                        .stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 11, height: 11)
+                .padding(1)
+                .accessibilityHidden(true)
         }
 
         private var tint: Color {
