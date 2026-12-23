@@ -1249,6 +1249,88 @@
         }
       }
     },
+    "%lld servers use them and will try automatic identities instead." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld server uses them and will try automatic identities instead."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld servers use them and will try automatic identities instead."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld servidor las usa y probará identidades automáticas en su lugar."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld servidores las usan y probarán identidades automáticas en su lugar."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld serveur les utilise et essaiera plutôt les identités automatiques."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld serveurs les utilisent et essaieront plutôt les identités automatiques."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 台のサーバがこれらを使用しています。代わりに自動の認証情報を試します。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 台服务器正在使用它们，之后会改为尝试自动身份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 部伺服器正在使用它們，之後會改為嘗試自動身分。"
+          }
+        }
+      }
+    },
     "%lld terminals disconnected" : {
       "localizations" : {
         "en" : {
@@ -14823,6 +14905,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它在「%@」中執行，將把以下文字放入剪貼簿："
+          }
+        }
+      }
+    },
+    "Its password and keys are removed from Rayon." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su contraseña y sus claves se eliminan de Rayon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son mot de passe et ses clés sont supprimés de Rayon."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードと鍵が Rayon から削除されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其密码和密钥将从 Rayon 中移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其密碼和金鑰將從 Rayon 中移除。"
           }
         }
       }
@@ -30035,6 +30151,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法載入文字。"
+          }
+        }
+      }
+    },
+    "Their passwords and keys are removed from Rayon." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus contraseñas y claves se eliminan de Rayon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leurs mots de passe et leurs clés sont supprimés de Rayon."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらのパスワードと鍵が Rayon から削除されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们的密码和密钥将从 Rayon 中移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們的密碼和金鑰將從 Rayon 中移除。"
           }
         }
       }
