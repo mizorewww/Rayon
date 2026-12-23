@@ -259,13 +259,6 @@
 
         @ToolbarContentBuilder private var toolbar: some ToolbarContent {
             ToolbarItemGroup(placement: .primaryAction) {
-                if focused.closed {
-                    Button {
-                        focused.reconnect()
-                    } label: {
-                        Label("Reconnect", systemImage: "arrow.clockwise")
-                    }
-                }
                 Button {
                     withAnimation(.rxQuick) { showSearch.toggle() }
                 } label: {
