@@ -277,6 +277,7 @@
                     Button(role: .destructive) { RemoteDesktopManager.shared.end(session.id) } label: {
                         Label("Close Desktop", systemImage: "xmark")
                     }
+                    .destructiveIcon()
                 }
             }
         }

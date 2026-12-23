@@ -304,6 +304,7 @@
                         Button(role: .destructive) { close(focused) } label: {
                             Label("Close Tab", systemImage: "xmark")
                         }
+                        .destructiveIcon()
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")

@@ -308,6 +308,7 @@
                         Button(role: .destructive) { closeOrDisconnect() } label: {
                             Label(context.connected ? "Disconnect" : "Close Files", systemImage: "xmark")
                         }
+                        .destructiveIcon()
                     }
                 } label: {
                     Label("Actions", systemImage: "ellipsis.circle")

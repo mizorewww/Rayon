@@ -521,6 +521,7 @@ public struct RemoteDesktopStageView: View {
                     } label: {
                         Label(.init("Remove \(display.name)", bundle: .module), systemImage: "minus.rectangle")
                     }
+                    .destructiveIcon()
                     .disabled(session.displays.count < 2)
                 }
             }

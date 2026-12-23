@@ -221,6 +221,7 @@ struct UURemoteSessionPickerSheet: View {
                             .contextMenu {
                                 Button("Resume", systemImage: "play") { finish(.resume(session.id)) }
                                 Button("End Session…", systemImage: "xmark.octagon", role: .destructive) { ending = session }
+                                    .destructiveIcon()
                             }
                         }
                     } footer: {

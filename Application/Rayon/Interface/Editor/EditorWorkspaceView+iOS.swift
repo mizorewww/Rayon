@@ -174,6 +174,7 @@
                         Button(role: .destructive) { closeEditor() } label: {
                             Label("Close Editor", systemImage: "xmark.circle")
                         }
+                        .destructiveIcon()
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
@@ -262,6 +263,7 @@
                 Button(role: .destructive, action: close) {
                     Label("Close", systemImage: "xmark")
                 }
+                .destructiveIcon()
             }
         }
     }

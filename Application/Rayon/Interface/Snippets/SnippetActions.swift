@@ -77,6 +77,7 @@ struct SnippetMenuItems: View {
         Button("Copy Command", systemImage: "doc.on.doc") { Pasteboard.copy(snippet.code) }
         Section {
             Button("Delete…", systemImage: "trash", role: .destructive) { SnippetActions.delete(snippet.id) }
+                .destructiveIcon()
         }
     }
 }

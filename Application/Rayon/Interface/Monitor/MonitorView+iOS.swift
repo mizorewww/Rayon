@@ -77,6 +77,7 @@
                         } label: {
                             Label("Close Monitor", systemImage: "xmark")
                         }
+                        .destructiveIcon()
                     } label: {
                         Label("More", systemImage: "ellipsis.circle")
                     }

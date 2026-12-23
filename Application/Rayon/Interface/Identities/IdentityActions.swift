@@ -100,6 +100,7 @@ struct IdentityContextMenu: View {
         Button("Duplicate", systemImage: "plus.square.on.square") { IdentityActions.duplicate(identity) }
         Section {
             Button("Delete…", systemImage: "trash", role: .destructive) { IdentityActions.delete([identity]) }
+                .destructiveIcon()
         }
     }
 }

@@ -46,6 +46,7 @@ struct FileActionsMenu: View {
             Button(role: .destructive) { browser.delete(files) } label: {
                 Label("Delete…", systemImage: "trash")
             }
+            .destructiveIcon()
         }
     }
 

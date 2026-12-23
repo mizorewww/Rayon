@@ -127,6 +127,7 @@ struct BatchRunView: View {
                     } label: {
                         Label("Stop", systemImage: "stop.circle")
                     }
+                    .destructiveIcon()
                 }
             }
         }

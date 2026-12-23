@@ -400,6 +400,7 @@ struct FolderMenuItems: View {
             ) {
                 FolderActions.delete(name)
             }
+            .destructiveIcon()
         }
     }
 }

@@ -155,6 +155,7 @@ struct ServerContextMenu: View {
             }
             Section {
                 Button("Delete…", systemImage: "trash", role: .destructive) { ServerActions.delete([machine]) }
+                    .destructiveIcon()
             }
         }
     }
@@ -180,6 +181,7 @@ struct ServerSelectionContextMenu: View {
                 Button("Delete \(machines.count) Servers…", systemImage: "trash", role: .destructive) {
                     ServerActions.delete(machines)
                 }
+                .destructiveIcon()
             }
         }
     }
