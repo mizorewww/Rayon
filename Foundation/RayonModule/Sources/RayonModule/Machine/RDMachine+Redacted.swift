@@ -28,14 +28,16 @@ public extension RDMachine {
         name(shownBy: AppSettings.serverRedaction.value)
     }
 
-    /// A message about it, without what is hidden of it and of the server
+    /// A message about it, without what is hidden of it and of the servers
     /// it is reached through.
     func message(_ message: String, shownBy level: RedactedLevel) -> String {
         guard level != .none else { return message }
-        let jump = transport == .proxyJump ? proxyJumpMachineID.flatMap(RayonStore.workerMachine) : nil
-        return [self, jump].compactMap(\.self)
-            .flatMap { level == .all ? [$0.remoteAddress, $0.name] : [$0.remoteAddress] }
+        let jumps = (try? proxyJumpChain(lookup: RayonStore.workerMachine)) ?? []
+        return ([self] + jumps)
+            .flatMap { [$0.remoteAddress, Self.cloudflareHostname($0.remoteAddress)] + (level == .all ? [$0.name] : []) }
             .filter { !$0.isEmpty }
+            // The longest first: a name may have the address in it.
+            .sorted { $0.count > $1.count }
             .reduce(message) { $0.replacingOccurrences(of: $1, with: Self.hiddenName) }
     }
 }

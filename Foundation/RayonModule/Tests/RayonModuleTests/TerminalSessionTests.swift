@@ -36,6 +36,15 @@ struct TerminalSessionTests {
         #expect(output.droppedByteCount[id] == 11)
     }
 
+    @Test
+    func aMessageHidesANameWithTheAddressInIt() {
+        let machine = RDMachine(remoteAddress: "10.0.0.8", remotePort: "22", name: "billing 10.0.0.8")
+        let message = "Could not sign in to billing 10.0.0.8 (10.0.0.8)."
+        #expect(machine.message(message, shownBy: .all) == "Could not sign in to •••• (••••).")
+        #expect(machine.message(message, shownBy: .sensitive) == "Could not sign in to billing •••• (••••).")
+        #expect(machine.message(message, shownBy: .none) == message)
+    }
+
     @Test @MainActor
     func shutdownDiscardsBufferedInputAndPreservesSavedCursorInModeReset() {
         let context = TerminalContext(
