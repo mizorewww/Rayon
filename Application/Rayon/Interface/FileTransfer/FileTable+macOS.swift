@@ -42,7 +42,7 @@
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
                 }
-                .width(min: 160, ideal: 164, max: 190)
+                .width(min: 146, ideal: 164, max: 190)
                 TableColumn("Kind", sortUsing: RemoteFileComparator(.kind)) { file in
                     Text(file.kind)
                         .lineLimit(1)
