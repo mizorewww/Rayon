@@ -85,6 +85,7 @@ struct SettingRow: View {
     let setting: Setting
     var query = ""
     private var settings: TerminalSettings { .shared }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var kind: SettingControlKind { SettingControlKind(setting) }
 
@@ -117,14 +118,16 @@ struct SettingRow: View {
             }
         } else if case .theme = kind {
             ThemeSettingRows(label: label)
-        } else if kind.isWide {
-            VStack(alignment: .leading, spacing: 8) {
-                LabeledContent {} label: { label }
-                SettingControl(setting: setting, kind: kind)
-            }
         } else if case .toggle = kind {
             Toggle(isOn: Binding(get: { settings.value(setting.key) == "true" }, set: { settings.set(setting.key, String($0)) })) {
                 label
+            }
+        } else if kind.isWide || typeSize.isAccessibilitySize {
+            // Beside a control the largest text sizes leave little room, and
+            // the system's row cuts an explanation that wraps there.
+            VStack(alignment: .leading, spacing: 8) {
+                LabeledContent {} label: { label }
+                SettingControl(setting: setting, kind: kind)
             }
         } else {
             LabeledContent {
