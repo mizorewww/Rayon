@@ -174,6 +174,10 @@
                     searchFieldFocused = true
                 }
             }
+            // The snippets' filter may have had the keyboard.
+            .onChange(of: model.showSnippetDrawer) { _, isShown in
+                if !isShown { syncActivePanes() }
+            }
             // With two parameters, the actions run with what this body has:
             // the page can have become visible in the same change.
             .onChange(of: context) { previous, _ in
