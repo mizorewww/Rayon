@@ -247,10 +247,20 @@ private struct ModalSheetModifier: ViewModifier {
             .frame(width: width, height: height)
         #else
             NavigationStack {
-                content
-                    .background(RXBackdrop().ignoresSafeArea())
-                    .navigationTitle(Text(title))
-                    .navigationBarTitleDisplayMode(.inline)
+                VStack(spacing: 0) {
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, RX.Space.s4)
+                            .padding(.top, RX.Space.s2)
+                    }
+                    content
+                }
+                .background(RXBackdrop().ignoresSafeArea())
+                .navigationTitle(Text(title))
+                .navigationBarTitleDisplayMode(.inline)
             }
         #endif
     }

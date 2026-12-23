@@ -95,7 +95,7 @@ struct TelemetryReportsSheet: View {
             .padding(RX.Space.s4)
         #endif
         .toolbar {
-            ToolbarItemGroup(placement: .automatic) {
+            ToolbarItemGroup(placement: actionsPlacement) {
                 ShareLink(item: json, preview: SharePreview("Rayon telemetry reports"))
                 Button("Delete Pending Reports", role: .destructive) {
                     Task {
@@ -113,8 +113,17 @@ struct TelemetryReportsSheet: View {
                 Button("Done") { dismiss() }
             }
         }
-        .modalSheet("What's Sent", subtitle: lead, width: 640, height: 460)
+        .modalSheet("What's Sent", subtitle: lead, width: 720, height: 460)
         .task { await load() }
+    }
+
+    /// On iOS a menu: as buttons they push out the title and Done.
+    private var actionsPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+            .automatic
+        #else
+            .secondaryAction
+        #endif
     }
 
     private func load() async {
