@@ -368,6 +368,7 @@
             let file: FileTransferContext.RemoteFile
             @ObservedObject var browser: FileBrowser
             @Environment(\.editMode) private var editMode
+            @ScaledMetric private var iconWidth = 24
 
             var body: some View {
                 Group {
@@ -401,7 +402,7 @@
                 HStack(spacing: RX.Space.s3) {
                     Image(systemName: file.symbol)
                         .foregroundStyle(file.isFolder ? Color.rxAccent : Color.rxInkSecondary)
-                        .frame(width: 24)
+                        .frame(width: iconWidth)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(file.name)
                             .foregroundStyle(.rxInk)
