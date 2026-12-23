@@ -127,7 +127,7 @@
                     Label("Dashboard", systemImage: "square.grid.2x2").tag(Route.dashboard)
                     Section("Manage") {
                         row("Servers", "server.rack", .servers, badge: store.machineCount)
-                        row("Identities", "person", .identities, badge: store.identityCount)
+                        row("Identities", "person.badge.key", .identities, badge: store.identityCount)
                         row("Snippets", "chevron.left.forwardslash.chevron.right", .snippets, badge: store.snippetCount)
                         row("Remote Desktop", "display", .desktops, badge: store.remoteDesktopCount)
                     }
@@ -242,6 +242,8 @@
     struct MoreView: View {
         private var store: RayonStore { .shared }
         @State private var openUUAccount = false
+        /// As wide as the widest icon, in every text size.
+        @ScaledMetric private var iconWidth: CGFloat = 26
         #if DEBUG
             @State private var previewSettings = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS"] != nil
         #endif
@@ -250,7 +252,7 @@
             List {
                 Section {
                     NavigationLink { IdentitiesView() } label: {
-                        moreRow("Identities", "person", count: store.identityCount)
+                        moreRow("Identities", "person.badge.key", count: store.identityCount)
                     }
                     .rxListRow()
                     NavigationLink { SnippetsView() } label: {
@@ -294,7 +296,7 @@
             HStack(spacing: RX.Space.s3) {
                 Image(systemName: icon)
                     .foregroundStyle(.rxAccent)
-                    .frame(width: 22)
+                    .frame(width: iconWidth)
                 Text(title).foregroundStyle(.rxInk)
                 Spacer()
                 if let count {
