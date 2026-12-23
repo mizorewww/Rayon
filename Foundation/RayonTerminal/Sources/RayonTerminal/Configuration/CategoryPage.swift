@@ -103,39 +103,62 @@ private struct RestoreDefaults: View {
     }
 
     var body: some View {
-        Section {} footer: {
-            // In a row while they fit, else stacked: longer languages
-            // would truncate them.
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Spacer()
-                    buttons
-                }
-                VStack(alignment: .trailing) {
-                    buttons
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+        #if os(macOS)
+            Section {} footer: {
+                // In a row while they fit, else stacked: longer languages
+                // would truncate them.
+                askingForPage(askingForAll(
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Spacer()
+                            buttons
+                        }
+                        VStack(alignment: .trailing) {
+                            buttons
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                ))
             }
-            .confirmationDialog(Text("Reset every terminal setting to its default?", bundle: .module), isPresented: $confirmingAll) {
-                Button(.init("Reset", bundle: .module), role: .destructive) { settings.resetAll() }
-            } message: {
-                Text("Only the terminal's settings are reset; Rayon's own are kept.", bundle: .module)
+        #else
+            Section {
+                if resetsAll { askingForAll(resetAllButton) }
+                askingForPage(restorePageButton)
             }
-            .confirmationDialog(Text("Restore the default settings on this page?", bundle: .module), isPresented: $confirmingPage) {
-                Button(.init("Restore Defaults", bundle: .module), role: .destructive) { settings.reset(keys) }
+        #endif
+    }
+
+    #if os(macOS)
+        @ViewBuilder private var buttons: some View {
+            if resetsAll {
+                Button(.init("Import from Ghostty…", bundle: .module)) { settings.importFromGhostty() }
+                    .help(.init("Take the settings Rayon's terminal uses from Ghostty's configuration", bundle: .module))
+                resetAllButton
             }
+            restorePageButton
+        }
+    #endif
+
+    private var resetAllButton: some View {
+        Button(.init("Reset All Terminal Settings…", bundle: .module)) { confirmingAll = true }
+    }
+
+    private var restorePageButton: some View {
+        RestorePageButton(groupIDs: groupIDs) { confirmingPage = true }
+    }
+
+    private func askingForAll(_ content: some View) -> some View {
+        content.confirmationDialog(Text("Reset every terminal setting to its default?", bundle: .module), isPresented: $confirmingAll) {
+            Button(.init("Reset", bundle: .module), role: .destructive) { settings.resetAll() }
+        } message: {
+            Text("Only the terminal's settings are reset; Rayon's own are kept.", bundle: .module)
         }
     }
 
-    @ViewBuilder private var buttons: some View {
-        if resetsAll {
-            #if os(macOS)
-                Button(.init("Import from Ghostty…", bundle: .module)) { settings.importFromGhostty() }
-                    .help(.init("Take the settings Rayon's terminal uses from Ghostty's configuration", bundle: .module))
-            #endif
-            Button(.init("Reset All Terminal Settings…", bundle: .module)) { confirmingAll = true }
+    private func askingForPage(_ content: some View) -> some View {
+        content.confirmationDialog(Text("Restore the default settings on this page?", bundle: .module), isPresented: $confirmingPage) {
+            Button(.init("Restore Defaults", bundle: .module), role: .destructive) { settings.reset(keys) }
         }
-        RestorePageButton(groupIDs: groupIDs) { confirmingPage = true }
     }
 }
 
