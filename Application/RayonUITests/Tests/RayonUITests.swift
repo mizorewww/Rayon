@@ -109,6 +109,27 @@ final class RayonUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Reconnect"].firstMatch.waitForExistence(timeout: 15), "The closed session offers Reconnect")
     }
 
+    /// A tab dragged over another takes its place.
+    func testATerminalTabIsDraggedToAnotherPlace() {
+        let field = app.textFields["ssh user@host -p 22"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("ssh test@127.0.0.1 -p 1\n")
+        assertTerminalShows()
+        // The page behind has a tab of the same name.
+        app.navigationBars.buttons["More"].firstMatch.tap()
+        app.buttons["New Terminal Tab"].firstMatch.tap()
+        let tabs = app.buttons.matching(NSPredicate(format: "NOT label BEGINSWITH 'Close'"))
+        let first = tabs.matching(NSPredicate(format: "label ENDSWITH 'Terminal 1'")).firstMatch
+        let second = tabs.matching(NSPredicate(format: "label ENDSWITH 'Terminal 2'")).firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 15), "The new terminal has a tab")
+        XCTAssertLessThan(first.frame.minX, second.frame.minX)
+        screenshot("Two terminals")
+        first.press(forDuration: 1, thenDragTo: second, withVelocity: .slow, thenHoldForDuration: 1)
+        screenshot("Dragged")
+        XCTAssertLessThan(second.frame.minX, first.frame.minX, "The dragged tab is behind the other")
+    }
+
     /// Creates the test server through the New Server sheet of whichever
     /// screen is showing, unless it is already stored.
     private func ensureServer(named name: String) {
