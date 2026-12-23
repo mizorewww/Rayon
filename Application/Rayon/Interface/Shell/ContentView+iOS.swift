@@ -131,13 +131,13 @@
                         row("Snippets", "chevron.left.forwardslash.chevron.right", .snippets, badge: store.snippetCount)
                         row("Remote Desktop", "display", .desktops, badge: store.remoteDesktopCount)
                     }
-                    let owners = SessionDirectory.owners
-                    if !owners.isEmpty {
+                    let sessions = SessionDirectory.entries
+                    if !sessions.isEmpty {
                         Section("Sessions") {
-                            ForEach(owners, id: \.self) { owner in
-                                SessionOwnerRow(owner: owner)
-                                    .tag(Route.session(owner))
-                                    .swipeActions { SessionOwnerCloseButton(owner: owner) }
+                            ForEach(sessions) { entry in
+                                SessionOwnerRow(owner: entry.id, count: entry.count)
+                                    .tag(Route.session(entry.id))
+                                    .swipeActions { SessionOwnerCloseButton(owner: entry.id) }
                             }
                         }
                     }
@@ -209,13 +209,13 @@
                 } else {
                     List {
                         Section {
-                            ForEach(SessionDirectory.owners, id: \.self) { owner in
+                            ForEach(SessionDirectory.entries) { entry in
                                 NavigationLink {
-                                    ServerWorkspaceView(owner: owner)
+                                    ServerWorkspaceView(owner: entry.id)
                                 } label: {
-                                    SessionOwnerRow(owner: owner)
+                                    SessionOwnerRow(owner: entry.id, count: entry.count)
                                 }
-                                .swipeActions { SessionOwnerCloseButton(owner: owner) }
+                                .swipeActions { SessionOwnerCloseButton(owner: entry.id) }
                                 .rxListRow()
                             }
                         }

@@ -142,6 +142,18 @@
             ActiveSessionDirectory.hasSession(machine, tool)
         }
 
+        /// An owner with the number of its sessions. A list needs both: with the
+        /// owners alone it does not draw a row again when only the number
+        /// changes.
+        struct Entry: Identifiable {
+            let id: SessionOwner
+            let count: Int
+        }
+
+        static var entries: [Entry] {
+            owners.map { Entry(id: $0, count: count(of: $0)) }
+        }
+
         /// Servers and Quick Connect commands with something open, in the order
         /// their first session opened.
         static var owners: [SessionOwner] {
@@ -175,7 +187,7 @@
         }
 
         /// Sessions open for the owner, for a row's count.
-        static func count(of owner: SessionOwner) -> Int {
+        private static func count(of owner: SessionOwner) -> Int {
             switch owner {
             case let .server(machine): ServerTool.allCases.filter { hasSession(machine, $0) }.count
             case let .command(key): TerminalManager.shared.sessionContexts.filter { $0.tabGroupKey == key }.count
@@ -343,10 +355,10 @@
     /// of its sessions when more than one.
     struct SessionOwnerRow: View {
         let owner: SessionOwner
+        let count: Int
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
-            let count = SessionDirectory.count(of: owner)
             Label {
                 RedactableText(SessionDirectory.title(of: owner), redacted: owner.isNameHidden(by: redaction))
                     .lineLimit(1)
