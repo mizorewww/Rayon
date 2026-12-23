@@ -87,7 +87,7 @@
         var facts: some View {
             let system = session.status.system
             return LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], spacing: RX.Space.s3) {
-                fact("Hostname", system.hostname.isEmpty ? "—" : system.hostname, redacted: redaction == .all)
+                fact("Hostname", system.hostname.isEmpty ? "—" : system.hostname, redacted: redaction == .all && !system.hostname.isEmpty)
                 fact("System", system.releaseName.isEmpty ? "—" : system.releaseName)
                 fact("Uptime", RXFormat.duration(system.uptimeSec))
                 fact("Address", session.machine.remoteAddress, redacted: redaction != .none)

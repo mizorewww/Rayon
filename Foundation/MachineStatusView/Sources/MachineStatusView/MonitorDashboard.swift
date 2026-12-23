@@ -75,7 +75,7 @@ public struct MonitorFacts: View {
     public var body: some View {
         let system = session.status.system
         FactsRow([
-            .init(.init("Hostname", bundle: .module), value: system.hostname.isEmpty ? "—" : system.hostname, redacted: redaction == .all),
+            .init(.init("Hostname", bundle: .module), value: system.hostname.isEmpty ? "—" : system.hostname, redacted: redaction == .all && !system.hostname.isEmpty),
             .init(.init("OS", bundle: .module), value: system.releaseName.isEmpty ? "—" : system.releaseName),
             .init(.init("Uptime", bundle: .module), value: RXFormat.duration(system.uptimeSec)),
             .init(.init("Address", bundle: .module), value: session.machine.remoteAddress, redacted: redaction != .none),
