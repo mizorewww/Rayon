@@ -254,7 +254,7 @@ final class FileBrowser: ObservableObject {
         switch prompt {
         case .goTo:
             // Typed after the "/" that is there already, a path starts with two.
-            context.navigate(path: text.replacing(/\/{2,}/, with: "/"))
+            context.navigate(path: "/" + text.split(separator: "/").joined(separator: "/"))
         case .newFolder:
             context.createFolder(with: text)
             choose(text)
