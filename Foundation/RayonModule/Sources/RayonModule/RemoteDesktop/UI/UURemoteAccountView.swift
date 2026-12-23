@@ -28,6 +28,7 @@ public struct UURemoteAccountView: View {
     /// Called with the machine id to open a terminal on; nil hides Terminal.
     public var onOpenTerminal: ((RDMachine.ID) -> Void)?
 
+    @AppSetting(AppSettings.serverRedaction) private var redaction
     @State private var loginMode: LoginMode = .qr
     @State private var phoneCountry = "+86"
     @State private var phoneNumber = ""
@@ -142,7 +143,7 @@ public struct UURemoteAccountView: View {
         } label: {
             HStack(spacing: RX.Space.s2) {
                 StatusDot(device.isOnline ? .success : .off, size: .small)
-                Text(device.alias.isEmpty ? device.deviceID : device.alias)
+                RedactableText(device.alias.isEmpty ? device.deviceID : device.alias, redacted: redaction == .all)
                     .lineLimit(1)
             }
             Text("\(UUDeviceInfo.platformName(device.platform)) · \(device.isOnline ? String(localized: "Online", bundle: .module) : String(localized: "Offline", bundle: .module))", bundle: .module)
