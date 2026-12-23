@@ -136,6 +136,7 @@ private struct LazyColorPickerPopover: View {
         .padding(12)
         .multilineTextAlignment(.leading)
         .background(.regularMaterial)
+        .presentationCompactAdaptation(.popover)
     }
 
     private func commitColor(_ color: Color) {

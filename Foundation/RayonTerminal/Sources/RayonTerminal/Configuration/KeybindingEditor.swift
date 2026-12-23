@@ -681,7 +681,9 @@ private struct ActionPickerPopover: View {
         // Always shown, as some Macs have it, it has a black track here.
         .scrollIndicators(.never)
         .multilineTextAlignment(.leading)
-        .frame(minWidth: 260, idealWidth: 280, minHeight: 280, idealHeight: 340)
+        .settingChooser(String(localized: "Action", bundle: .module)) {
+            $0.frame(minWidth: 260, idealWidth: 280, minHeight: 280, idealHeight: 340)
+        }
     }
 
     private func actionRow(title: String, isSelected: Bool, choose: @escaping () -> Void) -> some View {

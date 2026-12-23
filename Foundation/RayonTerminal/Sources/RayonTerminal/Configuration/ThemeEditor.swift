@@ -212,8 +212,10 @@ private struct ThemeGallery: View {
         }
         .padding(12)
         .multilineTextAlignment(.leading)
-        .frame(minWidth: 280, idealWidth: 300, maxWidth: 320, minHeight: 185, idealHeight: 205)
-        .background(.regularMaterial)
+        .settingChooser(String(localized: "Theme", bundle: .module)) {
+            $0.frame(minWidth: 280, idealWidth: 300, maxWidth: 320, minHeight: 185, idealHeight: 205)
+                .background(.regularMaterial)
+        }
     }
 }
 
