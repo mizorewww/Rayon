@@ -282,7 +282,12 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .terminalAccess: ["Replace the clipboard", "Read the clipboard", "Open links to other apps"]
         case .terminalClipboard: ["Copy on select"]
         case .about: ["Version", "Build", "Source code", "Report a problem", "Legal", "License", "Agreement…"]
-        case .diagnostics: ["Privacy", "Privacy Policy…", "View What's Sent…", "App container", "App log"]
+        case .diagnostics:
+            #if os(macOS)
+                ["Privacy", "Privacy Policy…", "View What's Sent…"]
+            #else
+                ["Privacy", "Privacy Policy…", "View What's Sent…", "App container", "Logs"]
+            #endif
         case .acknowledgements: ["Maintained by", "Originally created by", "Terminal", "Libraries"]
         }
     }

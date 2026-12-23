@@ -213,7 +213,7 @@
                 LabeledContent {
                     EmptyView()
                 } label: {
-                    Text("App log")
+                    Text("Logs")
                     Text("Diagnostics for reporting a problem.")
                 }
             }
