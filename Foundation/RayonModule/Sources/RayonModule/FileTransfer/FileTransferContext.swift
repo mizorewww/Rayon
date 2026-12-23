@@ -195,7 +195,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     private func connect() async {
         // Closed before its turn came.
         guard !destroyedSession else { return }
-        putInformation(String(localized: "Connecting...", bundle: .module))
+        putInformation(String(localized: "Connecting…", bundle: .module))
         processConnection = true
         failure = nil
         defer { processConnection = false }
@@ -255,7 +255,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         disconnect()
         putInformation(String(localized: "Connection Closed", bundle: .module))
         guard AppSettings.reconnects.value else { return }
-        putInformation(String(localized: "Connecting...", bundle: .module))
+        putInformation(String(localized: "Connecting…", bundle: .module))
         processConnection = true
         isReconnecting = true
         enqueue(needsSession: false) { _ in await self.connectAgain() }
@@ -383,7 +383,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         let currentDir = currentDir
         let currentUrl = currentUrl
         enqueue { [self] sftp in
-            putInformation(String(localized: "Loading... \(currentDir)", bundle: .module))
+            putInformation(String(localized: "Loading… \(currentDir)", bundle: .module))
             self.isProgressRunning = true
             var entries: [SFTPEntry] = []
             var failure: String?
@@ -425,7 +425,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         guard connectionAvailableCheckPassed() else { return }
         let url = currentUrl.appendingPathComponent(name)
         enqueue { [self] sftp in
-            putInformation(String(localized: "Creating Folder \(url.path)...", bundle: .module))
+            putInformation(String(localized: "Creating Folder \(url.path)…", bundle: .module))
             self.isProgressRunning = true
             do {
                 try await sftp?.createDirectory(at: url.path)
@@ -477,7 +477,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         enqueue(cleanup: { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }) { [self] sftp in
             self.isProgressRunning = true
             self.transfer.isCancelable = true
-            putInformation(String(localized: "Uploading...", bundle: .module))
+            putInformation(String(localized: "Uploading…", bundle: .module))
             do {
                 for (index, url) in urls.enumerated() {
                     try Task.checkCancellation()
@@ -495,7 +495,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     public func rename(from: URL, to: URL) {
         guard connectionAvailableCheckPassed() else { return }
         enqueue { [self] sftp in
-            putInformation(String(localized: "Renaming...", bundle: .module))
+            putInformation(String(localized: "Renaming…", bundle: .module))
             self.isProgressRunning = true
             do {
                 try await sftp?.rename(from.path, to: to.path)
@@ -515,7 +515,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         enqueue { [self] sftp in
             self.isProgressRunning = true
             self.transfer.isCancelable = true
-            putInformation(String(localized: "Deleting...", bundle: .module))
+            putInformation(String(localized: "Deleting…", bundle: .module))
             do {
                 let lastReported = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
                 for (index, item) in items.enumerated() {
@@ -550,7 +550,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         enqueue { [self] sftp in
             self.isProgressRunning = true
             self.transfer.isCancelable = true
-            putInformation(String(localized: "Downloading...", bundle: .module))
+            putInformation(String(localized: "Downloading…", bundle: .module))
             do {
                 for (index, item) in items.enumerated() {
                     try Task.checkCancellation()
