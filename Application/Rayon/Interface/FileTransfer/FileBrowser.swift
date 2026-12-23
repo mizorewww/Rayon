@@ -167,9 +167,12 @@ final class FileBrowser: ObservableObject {
         guard let first = files.first else { return }
         let items = files.map(\.url)
         let message: LocalizedStringResource = files.count == 1 ? "Delete \(first.name)?" : "Delete \(files.count) items?"
-        let informative: LocalizedStringResource = if files.count > 1 {
+        let hasFolders = files.contains(where: \.fstat.isDirectory)
+        let informative: LocalizedStringResource = if files.count > 1, !hasFolders {
+            "The files are deleted from the server. This cannot be undone."
+        } else if files.count > 1 {
             "The items, and everything in the folders among them, are deleted from the server. This cannot be undone."
-        } else if first.fstat.isDirectory {
+        } else if hasFolders {
             "The folder and everything in it is deleted from the server. This cannot be undone."
         } else {
             "The file is deleted from the server. This cannot be undone."
