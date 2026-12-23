@@ -228,6 +228,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         connected = false
         isProgressRunning = false
         disconnect()
+        putInformation(String(localized: "Connection Closed", bundle: .module))
         guard AppSettings.reconnects.value else { return }
         putInformation(String(localized: "Connecting...", bundle: .module))
         processConnection = true
@@ -239,6 +240,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         defer {
             processConnection = false
             isReconnecting = false
+            if !connected { putInformation(String(localized: "Connection Closed", bundle: .module)) }
         }
         let outage = Outage()
         while let delay = outage.nextDelay() {
