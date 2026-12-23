@@ -394,7 +394,7 @@ struct FolderMenuItems: View {
             }
             // A linked folder goes with its account: deleting it signs out.
             Button(
-                resolvedFolder?.isLinked == true ? "Remove Folder and Sign Out…" : "Delete Folder…",
+                resolvedFolder?.isLinked == true ? "Delete Folder and Sign Out…" : "Delete Folder…",
                 systemImage: "trash",
                 role: .destructive
             ) {

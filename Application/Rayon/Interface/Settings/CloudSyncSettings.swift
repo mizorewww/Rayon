@@ -66,7 +66,7 @@ struct CloudSyncSettings: View {
                     .disabled(deleting)
             } label: {
                 Text("Data in iCloud")
-                Text("Remove it and stop syncing on this device.")
+                Text("Delete it and stop syncing on this device.")
             }
             .alert("Delete what Rayon keeps in iCloud?", isPresented: $confirmingDelete) {
                 Button("Delete", role: .destructive) {

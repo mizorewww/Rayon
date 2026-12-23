@@ -8315,6 +8315,40 @@
         }
       }
     },
+    "Delete Folder and Sign Out…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar carpeta y cerrar sesión…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le dossier et se déconnecter…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダを削除してサインアウト…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除文件夹并退出登录…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除資料夾並登出…"
+          }
+        }
+      }
+    },
     "Delete Folder…" : {
       "localizations" : {
         "es" : {
@@ -8549,6 +8583,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除身分「%@」？"
+          }
+        }
+      }
+    },
+    "Delete it and stop syncing on this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminarlos y dejar de sincronizar en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les supprimer et arrêter la synchronisation sur cet appareil."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これを削除し、このデバイスでの同期を停止します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除它并停止在这台设备上同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除它並停止在這部裝置上同步。"
           }
         }
       }
@@ -23238,40 +23306,6 @@
         }
       }
     },
-    "Remove Folder and Sign Out…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar carpeta y cerrar sesión…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer le dossier et se déconnecter…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォルダを削除してサインアウト…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除文件夹并退出登录…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除資料夾並登出…"
-          }
-        }
-      }
-    },
     "Remove from Menu Bar" : {
       "localizations" : {
         "es" : {
@@ -23370,40 +23404,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從分割群組中移除"
-          }
-        }
-      }
-    },
-    "Remove it and stop syncing on this device." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminarlos y dejar de sincronizar en este dispositivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les supprimer et arrêter la synchronisation sur cet appareil."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これを削除し、このデバイスでの同期を停止します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除它并停止在这台设备上同步。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除它並停止在這部裝置上同步。"
           }
         }
       }
