@@ -406,7 +406,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · Automatique"
+            "value" : "%@ · Auto"
           }
         },
         "ja" : {
@@ -750,24 +750,24 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@done@ sur %2$lld"
+            "value" : "%1$lld sur %#@done@"
           },
           "substitutions" : {
             "done" : {
-              "argNum" : 1,
+              "argNum" : 2,
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg serveur terminé"
+                      "value" : "%arg terminé"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg serveurs terminés"
+                      "value" : "%arg terminés"
                     }
                   }
                 }
@@ -806,7 +806,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld actives"
+            "value" : "%lld en cours"
           }
         },
         "ja" : {
@@ -1681,7 +1681,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un terminal est déjà ouvert sur %@"
+            "value" : "Un terminal est déjà ouvert sur « %@ »"
           }
         },
         "ja" : {
@@ -2191,7 +2191,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter et se connecter"
+            "value" : "Ajouter et connecter"
           }
         },
         "ja" : {
@@ -3177,7 +3177,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attaché"
+            "value" : "Attachée"
           }
         },
         "ja" : {
@@ -3279,7 +3279,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatique"
+            "value" : "Auto"
           }
         },
         "ja" : {
@@ -3517,7 +3517,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lier"
+            "value" : "Écoute"
           }
         },
         "ja" : {
@@ -3551,7 +3551,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Port local"
+            "value" : "Port d’écoute"
           }
         },
         "ja" : {
@@ -4721,7 +4721,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cliquez pour revenir, ou déposez des serveurs ici pour les déplacer vers Par défaut"
+            "value" : "Cliquez pour revenir, ou déposez des serveurs ici pour les déplacer vers « Par défaut »"
           }
         },
         "ja" : {
@@ -5809,7 +5809,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commande échouée"
+            "value" : "Échec de la commande"
           }
         },
         "ja" : {
@@ -6081,7 +6081,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se connecter"
+            "value" : "Connecter"
           }
         },
         "ja" : {
@@ -6115,7 +6115,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se connecter (↩)"
+            "value" : "Connecter (↩)"
           }
         },
         "ja" : {
@@ -9550,7 +9550,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se déconnecter"
+            "value" : "Déconnecter"
           }
         },
         "ja" : {
@@ -15456,7 +15456,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disposer en %@"
+            "value" : "Disposition : %@"
           }
         },
         "ja" : {
@@ -15490,7 +15490,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disposer en %@"
+            "value" : "Disposition : %@"
           }
         },
         "ja" : {
@@ -16652,7 +16652,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Placer dans le Dock"
+            "value" : "Minimiser"
           }
         },
         "ja" : {
@@ -16856,7 +16856,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirer de la vue partagée"
+            "value" : "Retirer de la vue divisée"
           }
         },
         "ja" : {
@@ -21107,7 +21107,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coller le presse-papiers sur le distant"
+            "value" : "Coller le presse-papiers à distance"
           }
         },
         "ja" : {
@@ -22637,7 +22637,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se reconnecter"
+            "value" : "Reconnecter"
           }
         },
         "ja" : {
@@ -22841,7 +22841,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrer la commande"
+            "value" : "Mémoriser la commande"
           }
         },
         "ja" : {
@@ -24371,7 +24371,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dossier de départ SFTP"
+            "value" : "Dossier SFTP"
           }
         },
         "ja" : {
@@ -24949,7 +24949,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechercher"
+            "value" : "Recherche"
           }
         },
         "ja" : {
@@ -25561,7 +25561,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les serveurs en Automatique requièrent une identité à authentification automatique."
+            "value" : "Les serveurs en « Auto » requièrent une identité à authentification automatique."
           }
         },
         "ja" : {
@@ -27193,7 +27193,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déconnecté"
+            "value" : "Non connecté"
           }
         },
         "ja" : {
@@ -27872,13 +27872,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Groupe divisé (%lld volet) · Cliquer pour disposer en %@"
+                  "value" : "Groupe divisé (%lld volet) · Cliquer pour la disposition « %@ »"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Groupe divisé (%lld volets) · Cliquer pour disposer en %@"
+                  "value" : "Groupe divisé (%lld volets) · Cliquer pour la disposition « %@ »"
                 }
               }
             }
@@ -27954,13 +27954,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Groupe divisé (%lld volet) · Toucher pour disposer en %@"
+                  "value" : "Groupe divisé (%lld volet) · Toucher pour la disposition « %@ »"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Groupe divisé (%lld volets) · Toucher pour disposer en %@"
+                  "value" : "Groupe divisé (%lld volets) · Toucher pour la disposition « %@ »"
                 }
               }
             }

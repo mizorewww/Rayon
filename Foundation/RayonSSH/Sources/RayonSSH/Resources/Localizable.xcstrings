@@ -1808,7 +1808,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Délai dépassé lors de la connexion à %@."
+            "value": "Délai dépassé lors de l’authentification auprès de %@."
           }
         },
         "ja": {

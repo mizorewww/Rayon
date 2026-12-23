@@ -2314,7 +2314,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se connecter"
+            "value": "Connecter"
           }
         },
         "ja": {
@@ -2668,7 +2668,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’associer un port de bouclage local pour le tunnel SSH."
+            "value": "Impossible d’écouter sur un port de bouclage local pour le tunnel SSH."
           }
         },
         "ja": {
@@ -2890,7 +2890,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connexion impossible"
+            "value": "Accès refusé"
           }
         },
         "ja": {
@@ -2924,7 +2924,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de se connecter à %@."
+            "value": "Impossible de s’authentifier auprès de %@."
           }
         },
         "ja": {
@@ -3692,7 +3692,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se déconnecter"
+            "value": "Déconnecter"
           }
         },
         "ja": {
@@ -7070,7 +7070,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paire de clés simple"
+            "value": "Paire de clés non chiffrée"
           }
         },
         "ja": {
@@ -7104,7 +7104,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clé privée simple"
+            "value": "Clé privée non chiffrée"
           }
         },
         "ja": {
@@ -7654,7 +7654,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se reconnecter"
+            "value": "Reconnecter"
           }
         },
         "ja": {
@@ -8660,7 +8660,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les serveurs que vous y avez ajoutés à la main passent dans Par défaut."
+            "value": "Les serveurs que vous y avez ajoutés à la main passent dans « Par défaut »."
           }
         },
         "ja": {
@@ -8830,7 +8830,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift"
+            "value": "Maj"
           }
         },
         "ja": {
@@ -11620,7 +11620,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faire confiance et se connecter"
+            "value": "Faire confiance et connecter"
           }
         },
         "ja": {

@@ -2955,7 +2955,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dessin de boîtes et blocs"
+            "value": "Dessin de cadres et blocs"
           }
         },
         "ja": {
@@ -3941,7 +3941,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquer pour enregistrer un nouveau raccourci"
+            "value": "Cliquer pour saisir un nouveau raccourci"
           }
         },
         "ja": {
@@ -5505,7 +5505,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ignorer"
+            "value": "Fermer"
           }
         },
         "ja": {
@@ -7517,7 +7517,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En points. Agrandir le texte et Réduire le texte modifient le terminal ouvert, et les nouveaux aussi tant qu’aucune taille n’est définie ici."
+            "value": "En points. « Agrandir le texte » et « Réduire le texte » modifient le terminal ouvert, et les nouveaux aussi tant qu’aucune taille n’est définie ici."
           }
         },
         "ja": {
@@ -9013,7 +9013,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Épaissit ou affine le surlignement."
+            "value": "Épaissit ou affine la ligne supérieure."
           }
         },
         "ja": {
@@ -9693,7 +9693,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descend ou monte le surlignement."
+            "value": "Descend ou monte la ligne supérieure."
           }
         },
         "ja": {
@@ -10849,7 +10849,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position du surlignement"
+            "value": "Position de la ligne supérieure"
           }
         },
         "ja": {
@@ -10883,7 +10883,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Épaisseur du surlignement"
+            "value": "Épaisseur de la ligne supérieure"
           }
         },
         "ja": {
@@ -12107,7 +12107,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser tous les réglages du terminal par défaut ?"
+            "value": "Rétablir tous les réglages par défaut du terminal ?"
           }
         },
         "ja": {
@@ -13821,7 +13821,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift"
+            "value": "Maj"
           }
         },
         "ja": {
@@ -16609,7 +16609,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effet d’un clic du milieu dans le terminal."
+            "value": "Effet d’un clic central dans le terminal."
           }
         },
         "ja": {

@@ -832,7 +832,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attente E/S"
+            "value" : "Att. E/S"
           }
         },
         "ja" : {
@@ -2002,7 +2002,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilisateur"
+            "value" : "Utilis."
           }
         },
         "ja" : {
