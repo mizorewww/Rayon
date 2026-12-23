@@ -1357,7 +1357,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajuste le texte peu lisible sur son fond ; 1 désactive."
+            "value": "Ajuste le texte peu lisible sur son fond ; 1 désactive."
           }
         },
         "ja": {
@@ -4111,7 +4111,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur derrière la sélection ; par défaut, texte et fond s’inversent."
+            "value": "Couleur derrière la sélection ; par défaut, texte et fond s’inversent."
           }
         },
         "ja": {
@@ -4179,7 +4179,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur derrière le texte ; prime sur le thème."
+            "value": "Couleur derrière le texte ; prime sur le thème."
           }
         },
         "ja": {
@@ -4213,7 +4213,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur du texte gras ; « Couleurs vives » prend celles de la palette."
+            "value": "Couleur du texte gras ; « Couleurs vives » prend celles de la palette."
           }
         },
         "ja": {
@@ -4247,7 +4247,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur du texte normal ; prime sur le thème."
+            "value": "Couleur du texte normal ; prime sur le thème."
           }
         },
         "ja": {
@@ -4281,7 +4281,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur du texte sélectionné ; par défaut, texte et fond s’inversent."
+            "value": "Couleur du texte sélectionné ; par défaut, texte et fond s’inversent."
           }
         },
         "ja": {
@@ -6843,7 +6843,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "16進数のコードポイントまたは範囲をカンマ区切りで指定: U+E000-U+F8FF,U+1F600"
+            "value": "16 進数のコードポイントまたは範囲をカンマ区切りで指定: U+E000-U+F8FF,U+1F600"
           }
         },
         "zh-Hans": {
@@ -7075,7 +7075,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cellules occupées par les emoji et caractères combinés ; « Ancien » convient aux vieux programmes."
+            "value": "Cellules occupées par les emoji et caractères combinés ; « Ancien » convient aux vieux programmes."
           }
         },
         "ja": {
@@ -7115,7 +7115,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "太字化がオンのとき、線をどの程度太く描画するか。"
+            "value": "「線を太くする」がオンのとき、線をどの程度太く描画するか。"
           }
         },
         "zh-Hans": {
@@ -8401,7 +8401,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laisse les programmes bloquer le clavier (mode KAM) ; rarement utile."
+            "value": "Laisse les programmes bloquer le clavier (mode KAM) ; rarement utile."
           }
         },
         "ja": {
@@ -9529,7 +9529,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1単語戻る"
+            "value": "1 単語戻る"
           }
         },
         "zh-Hans": {
@@ -9563,7 +9563,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1単語進む"
+            "value": "1 単語進む"
           }
         },
         "zh-Hans": {
@@ -10991,7 +10991,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1ページ下へ"
+            "value": "1 ページ下へ"
           }
         },
         "zh-Hans": {
@@ -11025,7 +11025,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1ページ上へ"
+            "value": "1 ページ上へ"
           }
         },
         "zh-Hans": {
@@ -11563,7 +11563,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrer"
+            "value": "Saisir"
           }
         },
         "ja": {
@@ -12555,7 +12555,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1ページ下へスクロール"
+            "value": "1 ページ下へスクロール"
           }
         },
         "zh-Hans": {
@@ -12589,7 +12589,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1ページ上へスクロール"
+            "value": "1 ページ上へスクロール"
           }
         },
         "zh-Hans": {
@@ -13113,7 +13113,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "2番目"
+            "value": "2 番目"
           }
         },
         "zh-Hans": {
@@ -13719,7 +13719,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forme du curseur ; les programmes peuvent en demander une autre."
+            "value": "Forme du curseur ; les programmes peuvent en demander une autre."
           }
         },
         "ja": {
@@ -15011,7 +15011,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les 256 couleurs que les programmes choisissent par numéro ; les 16 premières sont les couleurs de base."
+            "value": "Les 256 couleurs que les programmes choisissent par numéro ; les 16 premières sont les couleurs de base."
           }
         },
         "ja": {
@@ -15147,7 +15147,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Police du texte gras italique ; vide, la police principale."
+            "value": "Police du texte gras italique ; vide, la police principale."
           }
         },
         "ja": {
@@ -15181,7 +15181,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Police du texte gras ; vide, la police principale."
+            "value": "Police du texte gras ; vide, la police principale."
           }
         },
         "ja": {
@@ -15215,7 +15215,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Police du texte italique ; vide, la police principale."
+            "value": "Police du texte italique ; vide, la police principale."
           }
         },
         "ja": {
@@ -17091,7 +17091,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "font-feature「%@」は OpenType 機能ではありません。liga、-liga、ss07、cv01=2 などの4文字のタグを使用してください"
+            "value": "font-feature「%@」は OpenType 機能ではありません。liga、-liga、ss07、cv01=2 などの 4 文字のタグを使用してください"
           }
         },
         "zh-Hans": {

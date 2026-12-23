@@ -52,7 +52,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "監視しているサーバーの OS の種類（Linux や BSD など）も送信します。"
+            "value" : "監視しているサーバの OS の種類（Linux や BSD など）も送信します。"
           }
         },
         "zh-Hans" : {
@@ -65,6 +65,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另外還會傳送你監控的伺服器所用的作業系統類別，例如 Linux 或 BSD。"
+          }
+        }
+      }
+    },
+    "Crash and hang reports, without your hosts, names or terminal content." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informes de fallos y bloqueos, sin tus hosts, nombres ni contenido del terminal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapports de plantage et de blocage, sans vos hôtes, noms ni contenu du terminal."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホスト、名前、ターミナルの内容を含まないクラッシュおよびハングのレポート。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "崩溃和卡顿报告，不含你的主机、名称或终端内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "崩潰和卡頓報告，不含你的主機、名稱或終端內容。"
           }
         }
       }
@@ -133,40 +167,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "崩潰報告和使用情況"
-          }
-        }
-      }
-    },
-    "Crash and hang reports, without your hosts, names or terminal content." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informes de fallos y bloqueos, sin tus hosts, nombres ni contenido del terminal."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rapports de plantage et de blocage, sans vos hôtes, noms ni contenu du terminal."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ホスト、名前、ターミナルの内容を含まないクラッシュおよびハングのレポート。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩溃和卡顿报告，不含你的主机、名称或终端内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩潰和卡頓報告，不含你的主機、名稱或終端內容。"
           }
         }
       }

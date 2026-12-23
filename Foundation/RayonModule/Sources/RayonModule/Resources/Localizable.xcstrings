@@ -1114,7 +1114,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%#@servers@, %#@identities@, %#@snippets@ et %#@forwards@ ; %5$lld non enregistré(s)."
+            "value": "%#@servers@, %#@identities@, %#@snippets@ et %#@forwards@ ; échecs d’enregistrement : %5$lld."
           },
           "substitutions": {
             "forwards": {
@@ -1294,7 +1294,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1分"
+            "value": "1 分"
           }
         },
         "zh-Hans": {
@@ -1328,7 +1328,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "5分"
+            "value": "5 分"
           }
         },
         "zh-Hans": {
@@ -2674,7 +2674,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSHトンネル用のローカルループバックポートをバインドできませんでした。"
+            "value": "SSH トンネル用のローカルループバックポートをバインドできませんでした。"
           }
         },
         "zh-Hans": {
@@ -3936,7 +3936,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ドラッグでポインタを移動 · タップでクリック · 2本指でスクロールまたは右クリック · 3本指でキーボード"
+            "value": "ドラッグでポインタを移動 · タップでクリック · 2 本指でスクロールまたは右クリック · 3 本指でキーボード"
           }
         },
         "zh-Hans": {
@@ -4922,7 +4922,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "次のキーまで押したままにします。2回タップで固定します"
+            "value": "次のキーまで押したままにします。2 回タップで固定します"
           }
         },
         "zh-Hans": {
@@ -6668,7 +6668,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@:%2$@ へのSSHトンネルを開いています"
+            "value": "%1$@:%2$@ への SSH トンネルを開いています"
           }
         },
         "zh-Hans": {
@@ -7688,7 +7688,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reconnecté à %@. C’est un nouveau shell : ce qui s’exécutait dans l’ancien s’est arrêté avec lui."
+            "value": "Reconnecté à %@. C’est un nouveau shell : ce qui s’exécutait dans l’ancien s’est arrêté avec lui."
           }
         },
         "ja": {
@@ -9828,7 +9828,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "タップでその場所をクリック · 長押しで右クリック · 2本指でスクロール · 3本指でキーボード"
+            "value": "タップでその場所をクリック · 長押しで右クリック · 2 本指でスクロール · 3 本指でキーボード"
           }
         },
         "zh-Hans": {
@@ -10066,7 +10066,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Macがユーザー名またはパスワードを拒否しました。"
+            "value": "Mac がユーザ名またはパスワードを拒否しました。"
           }
         },
         "zh-Hans": {
@@ -10276,7 +10276,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VNCサーバーが認証情報を求めています。"
+            "value": "VNC サーバが認証情報を求めています。"
           }
         },
         "zh-Hans": {
@@ -11314,7 +11314,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce serveur n’a pas pu recevoir le terminfo de Ghostty (pas de tic, ou ~/.terminfo non accessible en écriture) : exécution en tant que %@."
+            "value": "Ce serveur n’a pas pu recevoir le terminfo de Ghostty (pas de tic, ou ~/.terminfo non accessible en écriture) : exécution en tant que %@."
           }
         },
         "ja": {
@@ -11388,7 +11388,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "3本指: タップでキーボード"
+            "value": "3 本指: タップでキーボード"
           }
         },
         "zh-Hans": {
@@ -11660,7 +11660,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "2本指: タップで右クリック、ドラッグでスクロール、ピンチでズーム"
+            "value": "2 本指: タップで右クリック、ドラッグでスクロール、ピンチでズーム"
           }
         },
         "zh-Hans": {

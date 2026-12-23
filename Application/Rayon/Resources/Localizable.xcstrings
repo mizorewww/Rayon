@@ -123,7 +123,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ この設定はこのデバイスにのみ適用されます。"
+            "value" : "%@この設定はこのデバイスにのみ適用されます。"
           }
         },
         "zh-Hans" : {
@@ -563,7 +563,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ : %2$@"
+            "value" : "%1$@ : %2$@"
           }
         },
         "ja" : {
@@ -986,15 +986,39 @@
     "%lld selected" : {
       "localizations" : {
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld seleccionados"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seleccionado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seleccionados"
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sélectionné(s)"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sélectionné"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sélectionnés"
+                }
+              }
+            }
           }
         },
         "ja" : {
@@ -1303,7 +1327,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une commande dans « %@ » a échoué."
+            "value" : "Une commande dans « %@ » a échoué."
           }
         },
         "ja" : {
@@ -1337,7 +1361,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une commande dans « %@ » s’est terminée."
+            "value" : "Une commande dans « %@ » s’est terminée."
           }
         },
         "ja" : {
@@ -1397,15 +1421,39 @@
     "A server's key is saved the first time you connect; a server that later presents another key is refused. %lld saved." : {
       "localizations" : {
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La clave de un servidor se guarda la primera vez que te conectas; se rechaza un servidor que después presente otra clave. %lld guardadas."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La clave de un servidor se guarda la primera vez que te conectas; se rechaza un servidor que después presente otra clave. %lld guardada."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La clave de un servidor se guarda la primera vez que te conectas; se rechaza un servidor que después presente otra clave. %lld guardadas."
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La clé d’un serveur est enregistrée à la première connexion ; un serveur qui présente ensuite une autre clé est refusé. %lld enregistrée(s)."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La clé d’un serveur est enregistrée à la première connexion ; un serveur qui présente ensuite une autre clé est refusé. %lld enregistrée."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La clé d’un serveur est enregistrée à la première connexion ; un serveur qui présente ensuite une autre clé est refusé. %lld enregistrées."
+                }
+              }
+            }
           }
         },
         "ja" : {
@@ -2533,7 +2581,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "user@hostのコマンドも記憶します。"
+            "value" : "user@host のコマンドも記憶します。"
           }
         },
         "zh-Hans" : {
@@ -5329,7 +5377,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » fermé"
+            "value" : "« %@ » fermé"
           }
         },
         "ja" : {
@@ -9620,7 +9668,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dockのバッジ"
+            "value" : "Dock のバッジ"
           }
         },
         "zh-Hans" : {
@@ -10906,7 +10954,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toutes les commandes et le terminal retrouvent leurs raccourcis d’origine, ainsi que « Utiliser Option comme Alt »."
+            "value" : "Toutes les commandes et le terminal retrouvent leurs raccourcis d’origine, ainsi que « Utiliser Option comme Alt »."
           }
         },
         "ja" : {
@@ -12986,7 +13034,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayonを隠す"
+            "value" : "Rayon を隠す"
           }
         },
         "zh-Hans" : {
@@ -14670,7 +14718,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "パスワードが含まれていることがあります。Rayonはプログラムが受け取る内容を表示します。"
+            "value" : "パスワードが含まれていることがあります。Rayon はプログラムが受け取る内容を表示します。"
           }
         },
         "zh-Hans" : {
@@ -14698,7 +14746,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il s’exécute dans « %@ » et obtiendrait ce texte :"
+            "value" : "Il s’exécute dans « %@ » et obtiendrait ce texte :"
           }
         },
         "ja" : {
@@ -14732,7 +14780,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il s’exécute dans « %@ » et y placerait ce texte :"
+            "value" : "Il s’exécute dans « %@ » et y placerait ce texte :"
           }
         },
         "ja" : {
@@ -15520,7 +15568,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser un programme sur %@ à lire le presse-papiers ?"
+            "value" : "Autoriser un programme sur %@ à lire le presse-papiers ?"
           }
         },
         "ja" : {
@@ -15554,7 +15602,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser un programme sur %@ à remplacer le presse-papiers ?"
+            "value" : "Autoriser un programme sur %@ à remplacer le presse-papiers ?"
           }
         },
         "ja" : {
@@ -18056,7 +18104,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SSHサーバはありません"
+            "value" : "SSH サーバはありません"
           }
         },
         "zh-Hans" : {
@@ -18832,7 +18880,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun résultat pour « %@ »"
+            "value" : "Aucun résultat pour « %@ »"
           }
         },
         "ja" : {
@@ -18974,7 +19022,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayonからの通知"
+            "value" : "Rayon からの通知"
           }
         },
         "zh-Hans" : {
@@ -19246,7 +19294,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "10秒以上実行されたコマンド。"
+            "value" : "10 秒以上実行されたコマンド。"
           }
         },
         "zh-Hans" : {
@@ -20519,7 +20567,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir ce lien dans une autre app ?"
+            "value" : "Ouvrir ce lien dans une autre app ?"
           }
         },
         "ja" : {
@@ -21103,7 +21151,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coller un texte qui pourrait exécuter des commandes ?"
+            "value" : "Coller un texte qui pourrait exécuter des commandes ?"
           }
         },
         "ja" : {
@@ -22095,7 +22143,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayonは再接続を中止しました。"
+            "value" : "Rayon は再接続を中止しました。"
           }
         },
         "zh-Hans" : {
@@ -22265,7 +22313,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayonの設定"
+            "value" : "Rayon の設定"
           }
         },
         "zh-Hans" : {
@@ -22367,7 +22415,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバの先にあるサービスにこのMacから接続したり、その逆を行ったりできます。"
+            "value" : "サーバの先にあるサービスにこの Mac から接続したり、その逆を行ったりできます。"
           }
         },
         "zh-Hans" : {
@@ -23925,7 +23973,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restaurer les raccourcis par défaut ?"
+            "value" : "Restaurer les raccourcis par défaut ?"
           }
         },
         "ja" : {
@@ -24849,7 +24897,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "名前またはキー（⌘Dなど）で検索"
+            "value" : "名前またはキー（⌘D など）で検索"
           }
         },
         "zh-Hans" : {
@@ -25087,7 +25135,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバを検索、またはuser@hostを入力"
+            "value" : "サーバを検索、または user@host を入力"
           }
         },
         "zh-Hans" : {
@@ -25325,7 +25373,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OSC 9またはOSC 777で送信されます。"
+            "value" : "OSC 9 または OSC 777 で送信されます。"
           }
         },
         "zh-Hans" : {
@@ -26373,7 +26421,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "N’afficher que ce panneau"
+            "value" : "N’afficher que ce volet"
           }
         },
         "ja" : {
@@ -26855,7 +26903,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスに接続するにはUU Remoteにサインインしてください"
+            "value" : "このデバイスに接続するには UU Remote にサインインしてください"
           }
         },
         "zh-Hans" : {
@@ -26917,7 +26965,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connectez-vous : les appareils du compte apparaîtront ici."
+            "value" : "Connectez-vous : les appareils du compte apparaîtront ici."
           }
         },
         "ja" : {
@@ -26951,7 +26999,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connectez-vous : les appareils du compte apparaîtront ici dans un dossier."
+            "value" : "Connectez-vous : les appareils du compte apparaîtront ici dans un dossier."
           }
         },
         "ja" : {
@@ -27297,7 +27345,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバのvimやtmuxでのコピーがここに届くようにします (OSC 52)。"
+            "value" : "サーバの vim や tmux でのコピーがここに届くようにします (OSC 52)。"
           }
         },
         "zh-Hans" : {
@@ -27732,13 +27780,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Groupe divisé (%lld sous-fenêtre) · Cliquer pour disposer en %@"
+                  "value" : "Groupe divisé (%lld volet) · Cliquer pour disposer en %@"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Groupe divisé (%lld sous-fenêtres) · Cliquer pour disposer en %@"
+                  "value" : "Groupe divisé (%lld volets) · Cliquer pour disposer en %@"
                 }
               }
             }
@@ -27814,13 +27862,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Groupe divisé (%lld sous-fenêtre) · Toucher pour disposer en %@"
+                  "value" : "Groupe divisé (%lld volet) · Toucher pour disposer en %@"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Groupe divisé (%lld sous-fenêtres) · Toucher pour disposer en %@"
+                  "value" : "Groupe divisé (%lld volets) · Toucher pour disposer en %@"
                 }
               }
             }
@@ -29093,7 +29141,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開いたターミナル、ファイル、モニタ、デスクトップがサーバごとに1行でここに表示されます。"
+            "value" : "開いたターミナル、ファイル、モニタ、デスクトップがサーバごとに 1 行でここに表示されます。"
           }
         },
         "zh-Hans" : {
@@ -29773,7 +29821,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイドバーには常にターミナルの印が付きます。コマンドの終了や失敗は、シェルでGhosttyの統合が有効な場合にだけ分かります。"
+            "value" : "サイドバーには常にターミナルの印が付きます。コマンドの終了や失敗は、シェルで Ghostty の統合が有効な場合にだけ分かります。"
           }
         },
         "zh-Hans" : {
@@ -30467,7 +30515,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "別のMacに移すためのものです。同期、診断、メニューバーに関する選択はこのMacに残ります。"
+            "value" : "別の Mac に移すためのものです。同期、診断、メニューバーに関する選択はこの Mac に残ります。"
           }
         },
         "zh-Hans" : {
@@ -32485,7 +32533,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "mailto:やvscode:など、Webページ以外のリンクを開くとき。"
+            "value" : "mailto: や vscode: など、Web ページ以外のリンクを開くとき。"
           }
         },
         "zh-Hans" : {
@@ -32519,7 +32567,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "セッションを開いている間、⌘1〜⌘9でサイドバーの順にセッションへ移動します。"
+            "value" : "セッションを開いている間、⌘1〜⌘9 でサイドバーの順にセッションへ移動します。"
           }
         },
         "zh-Hans" : {
@@ -32995,7 +33043,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloudの確認が必要です"
+            "value" : "iCloud の確認が必要です"
           }
         },
         "zh-Hans" : {
@@ -33029,7 +33077,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloud同期はオフです"
+            "value" : "iCloud 同期はオフです"
           }
         },
         "zh-Hans" : {
@@ -33063,7 +33111,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iCloudは最新です"
+            "value" : "iCloud は最新です"
           }
         },
         "zh-Hans" : {
@@ -33131,7 +33179,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可するかどうかをmacOSが一度だけ確認します。"
+            "value" : "許可するかどうかを macOS が一度だけ確認します。"
           }
         },
         "zh-Hans" : {
@@ -33403,7 +33451,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このMac"
+            "value" : "この Mac"
           }
         },
         "zh-Hans" : {
@@ -33570,7 +33618,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » a perdu sa connexion."
+            "value" : "« %@ » a perdu sa connexion."
           }
         },
         "ja" : {
@@ -33604,7 +33652,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » a fait sonner sa cloche."
+            "value" : "« %@ » a fait sonner sa cloche."
           }
         },
         "ja" : {

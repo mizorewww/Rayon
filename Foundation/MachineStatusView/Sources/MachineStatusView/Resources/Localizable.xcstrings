@@ -1430,7 +1430,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayonは自動的に再試行を続けます。"
+            "value" : "Rayon は自動的に再試行を続けます。"
           }
         },
         "zh-Hans" : {

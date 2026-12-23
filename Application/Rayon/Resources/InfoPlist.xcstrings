@@ -31,7 +31,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon n’utilise pas l’appareil photo. Un composant de bureau à distance qu’il contient peut y accéder, d’où ce texte exigé par iOS ; Rayon ne demande jamais l’accès à l’appareil photo."
+            "value" : "Rayon n’utilise pas l’appareil photo. Un composant de bureau à distance qu’il contient peut y accéder, d’où ce texte exigé par iOS ; Rayon ne demande jamais l’accès à l’appareil photo."
           }
         },
         "es" : {
@@ -154,7 +154,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rayon n’utilise pas le microphone. Un composant de bureau à distance qu’il contient peut y accéder, d’où ce texte exigé par iOS ; Rayon ne demande jamais l’accès au microphone."
+            "value" : "Rayon n’utilise pas le microphone. Un composant de bureau à distance qu’il contient peut y accéder, d’où ce texte exigé par iOS ; Rayon ne demande jamais l’accès au microphone."
           }
         },
         "es" : {
