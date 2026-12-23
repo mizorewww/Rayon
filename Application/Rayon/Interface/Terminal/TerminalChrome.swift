@@ -358,7 +358,7 @@ struct TerminalSnippetPanel: View {
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
-                                .disabled(context.closed)
+                                .disabled(context.closed || context.isReconnecting)
                                 Button("Run") {
                                     let code = snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n"
                                     context.insertBuffer(code)
@@ -366,7 +366,7 @@ struct TerminalSnippetPanel: View {
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .controlSize(.small)
-                                .disabled(context.closed)
+                                .disabled(context.closed || context.isReconnecting)
                             }
                             Text(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines))
                                 .font(.rxCode)
