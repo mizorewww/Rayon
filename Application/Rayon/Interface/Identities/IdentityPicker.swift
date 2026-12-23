@@ -74,9 +74,10 @@ struct IdentityPicker: View {
                     Text(identity.authDescription).foregroundStyle(.secondary)
                 }
                 TableColumn("Group", value: \.group, comparator: .localizedStandard) { identity in
-                    Text(identity.group).foregroundStyle(.secondary)
+                    Text(identity.group.isEmpty ? "Default" : "\(identity.group)").foregroundStyle(.secondary)
                 }
             }
+            .alternatingRowBackgrounds(.disabled)
             .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
