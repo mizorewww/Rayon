@@ -125,7 +125,8 @@ final class RayonUITests: XCTestCase {
         XCTAssertTrue(second.waitForExistence(timeout: 15), "The new terminal has a tab")
         XCTAssertLessThan(first.frame.minX, second.frame.minX)
         screenshot("Two terminals")
-        first.press(forDuration: 1, thenDragTo: second, withVelocity: .slow, thenHoldForDuration: 1)
+        // On a busy machine the tab follows the finger seconds later.
+        first.press(forDuration: 2, thenDragTo: second, withVelocity: .slow, thenHoldForDuration: 5)
         screenshot("Dragged")
         XCTAssertLessThan(second.frame.minX, first.frame.minX, "The dragged tab is behind the other")
     }
