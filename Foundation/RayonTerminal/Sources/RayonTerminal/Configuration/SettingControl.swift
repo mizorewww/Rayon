@@ -93,6 +93,8 @@ struct SettingRow: View {
         switch setting.key {
         case "font-thicken-strength":
             settings.value("font-thicken") != "true"
+        case "palette-harmonious":
+            settings.value("palette-generate") != "true"
         default:
             false
         }

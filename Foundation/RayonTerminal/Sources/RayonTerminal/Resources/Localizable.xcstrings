@@ -4542,6 +4542,40 @@
         }
       }
     },
+    "Colors you did not set are generated in the terminal and look different from those shown here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los colores que no has definido se generan en el terminal y son distintos de los que se muestran aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les couleurs que vous n’avez pas définies sont générées dans le terminal et diffèrent de celles affichées ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定していない色はターミナルで生成され、ここに表示される色とは異なります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置的颜色会在终端中生成，与此处显示的不同。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定的顏色會在終端機中產生，與此處顯示的不同。"
+          }
+        }
+      }
+    },
     "Command": {
       "localizations": {
         "es": {

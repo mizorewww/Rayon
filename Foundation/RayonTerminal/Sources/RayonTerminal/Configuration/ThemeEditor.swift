@@ -56,6 +56,14 @@ extension TerminalSettings {
         return defaults.indices.contains(index) ? defaults[index] : "#000000"
     }
 
+    /// Whether Ghostty makes the colors 16 to 255 that nothing sets. It does
+    /// so in the terminal only, and leaves its own default palette as it is.
+    func generatesPalette(dark: Bool) -> Bool {
+        guard value("palette-generate") == "true" else { return false }
+        let theme = TerminalThemes.theme(for: value("theme"), dark: dark)
+        return !paletteOverrides.isEmpty || (0 ... 255).contains { theme?.paletteColor($0) != nil }
+    }
+
     /// Sets (or, nil, resets) one palette entry.
     func setPalette(_ index: Int, _ color: String?) {
         var slots = paletteOverrides
@@ -337,6 +345,11 @@ struct PaletteEditor: View {
                     }
                 }
             } else {
+                if settings.generatesPalette(dark: isDark) {
+                    Text("Colors you did not set are generated in the terminal and look different from those shown here.", bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 LazyVGrid(columns: columns(minimum: extendedWidth), alignment: .leading, spacing: 6) {
                     ForEach(paletteGroup.indices, id: \.self) { index in
                         extendedPaletteCell(index: index, override: overrides[index], isDark: isDark)
