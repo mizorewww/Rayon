@@ -135,6 +135,7 @@
                     }
                     .font(.rxHelp)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 560)
                 }
 
                 if remembersRecent, !snapshot.recentCommands.isEmpty {
