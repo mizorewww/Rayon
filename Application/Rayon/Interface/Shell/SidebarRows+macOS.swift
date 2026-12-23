@@ -108,7 +108,9 @@
         /// The worst its sessions say of the connection to it.
         private var currentTrouble: LocalizedStringResource? {
             if contexts.contains(where: \.isReconnecting) || files.contains(where: \.isReconnecting) { return "Reconnecting" }
-            if contexts.contains(where: \.isDisconnected) || files.contains(where: \.isDisconnected) || monitors.contains(where: \.isDisconnected) {
+            // One that runs shows that the server is there.
+            if !contexts.contains(where: { $0.phase == .running }),
+               contexts.contains(where: \.isDisconnected) || files.contains(where: \.isDisconnected) || monitors.contains(where: \.isDisconnected) {
                 return "Disconnected"
             }
             if contexts.contains(where: { $0.silentSince != nil }) || monitors.contains(where: \.isChecking) { return "Checking…" }
@@ -621,9 +623,12 @@
     }
 
     extension TerminalContext {
-        /// Its connection was lost, and not made again.
+        /// Its connection was lost and not made again, or could not be made.
         var isDisconnected: Bool {
-            if case .ended(.lost) = phase { true } else { false }
+            switch phase {
+            case .ended(.lost), .ended(.failed): true
+            default: false
+            }
         }
     }
 
