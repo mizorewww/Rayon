@@ -27,7 +27,9 @@ struct ServerPicker: View {
     @State private var sortOrder = [KeyPathComparator(\RDMachine.name, comparator: .localizedStandard)]
 
     private var machines: [RDMachine] {
-        let matching = searchText.isEmpty ? store.machines : store.machines.filter { $0.isQualifiedForSearch(text: searchText) }
+        let matching = searchText.isEmpty ? store.machines : store.machines.filter {
+            $0.isQualifiedForSearch(text: searchText) || (store.folder($0.folderId)?.name ?? "").localizedStandardContains(searchText)
+        }
         return matching.sorted(using: sortOrder)
     }
 

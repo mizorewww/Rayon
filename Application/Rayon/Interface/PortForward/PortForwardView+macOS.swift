@@ -87,8 +87,7 @@
                 let all = store.portForwards.sorted(using: sortOrder)
                 let key = model.searchText
                 let filtered = key.isEmpty ? all : all.filter {
-                    $0.targetHost.localizedStandardContains(key)
-                        || String($0.targetPort).contains(key)
+                    $0.targetLabel.localizedStandardContains(key)
                         || String($0.bindPort).contains(key)
                         || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").localizedStandardContains(key)
                 }

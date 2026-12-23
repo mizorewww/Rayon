@@ -161,7 +161,7 @@ public struct RDMachine: StoredRecord {
     }
 
     public func isQualifiedForSearch(text: String) -> Bool {
-        text.isEmpty || [remoteAddress, remotePort, name, uuDeviceAlias, lastBanner, comment]
+        text.isEmpty || ["\(remoteAddress):\(remotePort)", name, uuDeviceAlias, lastBanner, comment]
             .contains { $0.localizedStandardContains(text) }
     }
 
