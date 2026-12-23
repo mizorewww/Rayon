@@ -102,6 +102,7 @@ public struct MonitorPlaceholder: View {
                     Label(.init("Can't connect", bundle: .module), systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(session.machine.message(message, shownBy: redaction))
+                    Text("Rayon keeps trying on its own.", bundle: .module)
                 } actions: {
                     if let retry {
                         Button(String(localized: "Try Again", bundle: .module), action: retry)

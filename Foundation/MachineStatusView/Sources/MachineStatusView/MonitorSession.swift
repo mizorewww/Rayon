@@ -265,7 +265,9 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
             if lease.map({ !$0.connection.isActive }) ?? true {
                 lease?.release()
                 lease = nil
-                if phase != .connected { setPhase(.connecting) }
+                // While it tries again by itself, the page goes on saying
+                // what is wrong.
+                if phase != .connected, failures == 0 { setPhase(.connecting) }
                 // Statics and counters belong to the connection; a reconnect may land
                 // on a reimaged or different host.
                 sampler.resetConnection()
