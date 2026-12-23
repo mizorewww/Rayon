@@ -391,13 +391,15 @@ struct TerminalStatusBar: View {
                 .font(.rxCode)
                 .lineLimit(1)
                 .truncationMode(.middle)
-            Spacer(minLength: RX.Space.s2)
-            if let session = monitors.session(for: context.machine.id) {
+                .frame(minWidth: 100, alignment: .leading)
+            Spacer(minLength: 0)
+            if !context.closed, let session = monitors.session(for: context.machine.id) {
                 LiveFigures(session: session)
+                    .layoutPriority(1)
             }
         }
         .font(.caption2.monospacedDigit())
-        .frame(height: 28)
+        .frame(minHeight: 28)
         .foregroundStyle(.rxInkSecondary)
         .padding(.horizontal, RX.Space.s1)
     }
@@ -405,12 +407,24 @@ struct TerminalStatusBar: View {
     private struct LiveFigures: View {
         @ObservedObject var session: MonitorSession
 
+        /// What does not fit beside the address is left out.
         var body: some View {
-            if session.status.hasData {
-                Text("CPU \(RXFormat.percent(Double(session.status.processor.summary.sumUsed)))%")
-                Text("Mem \(RXFormat.percent(session.status.memoryUsedPercent))%")
-                Text("↓ \(RXFormat.rateString(Double(session.status.totalReceivePerSecond))) ↑ \(RXFormat.rateString(Double(session.status.totalTransmitPerSecond)))")
+            if session.hasFigures {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: RX.Space.s3) {
+                        load
+                        Text("↓ \(RXFormat.rateString(Double(session.status.totalReceivePerSecond))) ↑ \(RXFormat.rateString(Double(session.status.totalTransmitPerSecond)))")
+                    }
+                    HStack(spacing: RX.Space.s3) { load }
+                    EmptyView()
+                }
+                .lineLimit(1)
             }
+        }
+
+        @ViewBuilder private var load: some View {
+            Text("CPU \(RXFormat.percent(Double(session.status.processor.summary.sumUsed)))%")
+            Text("Mem \(RXFormat.percent(session.status.memoryUsedPercent))%")
         }
     }
 }
