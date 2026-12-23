@@ -106,6 +106,9 @@
 
         @State private var dropTargeted = false
         @State private var pointerHistory = FolderHistoryPointer()
+        @FocusState private var isTableFocused: Bool
+        /// The folder whose files last got the keyboard.
+        @State private var focusedFolder: String?
 
         var busy: Bool { browser.busy }
 
@@ -221,6 +224,12 @@
                 }
             }
             .animation(.rxQuick, value: dropTargeted)
+            // Another folder is another table, and the arrow keys go on in it.
+            .onChange(of: busy, initial: true) {
+                guard isPageVisible, !busy, focusedFolder != context.currentDir else { return }
+                focusedFolder = context.currentDir
+                isTableFocused = true
+            }
             // The mouse's back and forward buttons, and a swipe, step through
             // the folders while this page is on screen.
             .onAppear { pointerHistory.update(active: isPageVisible, context: context) }
@@ -249,6 +258,7 @@
                         .rxCard()
                 } else {
                     FileTable(browser: browser)
+                        .focused($isTableFocused)
                         .rxTableCard()
                         // The Table's NSTableView takes drags over its rows before
                         // the page's drop area sees them.
