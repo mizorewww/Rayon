@@ -174,9 +174,7 @@
                     FilesRow(context: context, shortcut: shortcut)
                 }
             case let .editor(id):
-                if let workspace = EditorCenter.shared.workspaces.first(where: { $0.id == id }) {
-                    EditorRow(workspace: workspace, shortcut: shortcut)
-                }
+                EditorRow(id: id, shortcut: shortcut)
             case let .monitor(id):
                 if let session = MonitorCenter.shared.session(withID: id) {
                     MonitorRow(session: session, shortcut: shortcut)
@@ -364,7 +362,21 @@
         }
     }
 
+    /// An editor closed and opened again is another one with the same id, its
+    /// Files session's.
     private struct EditorRow: View {
+        let id: EditorWorkspace.ID
+        let shortcut: String?
+        @ObservedObject private var editors = EditorCenter.shared
+
+        var body: some View {
+            if let workspace = editors.workspaces.first(where: { $0.id == id }) {
+                OpenEditorRow(workspace: workspace, shortcut: shortcut)
+            }
+        }
+    }
+
+    private struct OpenEditorRow: View {
         @ObservedObject var workspace: EditorWorkspace
         let shortcut: String?
 
