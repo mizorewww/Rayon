@@ -302,22 +302,38 @@ struct SettingControl: View {
     }
 
     @ViewBuilder private func choice(_ options: [Setting.Option]) -> some View {
+        let other = value.isEmpty ? String(localized: "Default", bundle: .module) : value
         let picker = Picker(SettingsLayout.title(setting), selection: Binding(get: { value }, set: { set($0) })) {
             ForEach(options) { option in
                 Text(option.name).tag(option.value)
             }
             if !options.contains(where: { $0.value == value }) {
-                Text(value.isEmpty ? String(localized: "Default", bundle: .module) : value).tag(value)
+                Text(other).tag(value)
             }
         }
         .labelsHidden()
         if options.count <= 3, options.allSatisfy({ $0.name.columns <= 10 }), options.contains(where: { $0.value == value }) {
             picker.rxSegmentedPicker().fixedSize()
         } else {
-            // A long name is shortened where the row has no room for it.
             ViewThatFits(in: .horizontal) {
                 picker.pickerStyle(.menu).fixedSize()
-                picker.pickerStyle(.menu)
+                // A long name is shortened where the row has no room for it.
+                // On iOS it wraps, and the system's menu counts one line only.
+                #if os(iOS)
+                    Menu {
+                        picker.pickerStyle(.inline)
+                    } label: {
+                        HStack {
+                            Text(options.first { $0.value == value }?.name ?? other)
+                                .multilineTextAlignment(.leading)
+                            Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                        }
+                    }
+                    .accessibilityLabel(SettingsLayout.title(setting))
+                    .accessibilityValue(options.first { $0.value == value }?.name ?? other)
+                #else
+                    picker.pickerStyle(.menu)
+                #endif
             }
         }
     }
