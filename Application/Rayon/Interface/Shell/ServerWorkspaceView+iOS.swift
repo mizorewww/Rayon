@@ -182,15 +182,21 @@
             }
         }
 
-        /// Ends every session of the owner.
+        /// Ends every session of the owner, once the person says so.
         static func closeAll(_ owner: SessionOwner) {
-            switch owner {
-            case let .command(key):
-                for terminal in TerminalManager.shared.sessionContexts where terminal.tabGroupKey == key {
-                    TerminalManager.shared.closeSession(withContextID: terminal.id)
+            let losesChanges = EditorCenter.shared.workspaces.contains {
+                .server($0.context.machine.id) == owner && $0.hasUnsavedChanges
+            }
+            let name = owner.isNameHidden(by: AppSettings.serverRedaction.value) ? RDMachine.hiddenName : title(of: owner)
+            ActiveSessionDirectory.confirmClosing(everythingOn: name, losingChanges: losesChanges) {
+                switch owner {
+                case let .command(key):
+                    for terminal in TerminalManager.shared.sessionContexts where terminal.tabGroupKey == key {
+                        TerminalManager.shared.closeSession(withContextID: terminal.id)
+                    }
+                case let .server(machine):
+                    ActiveSessionDirectory.closeServerSessions(machine)
                 }
-            case let .server(machine):
-                ActiveSessionDirectory.closeServerSessions(machine)
             }
         }
     }
@@ -348,6 +354,17 @@
                 Image(systemName: { if case .server = owner { "server.rack" } else { "terminal" } }())
             }
             .badge(count > 1 ? count : 0)
+        }
+    }
+
+    /// The swipe of such a row. Without the destructive role, which takes the
+    /// row out of its list before the question is answered.
+    struct SessionOwnerCloseButton: View {
+        let owner: SessionOwner
+
+        var body: some View {
+            Button("Close", systemImage: "xmark") { SessionDirectory.closeAll(owner) }
+                .tint(.rxDanger)
         }
     }
 

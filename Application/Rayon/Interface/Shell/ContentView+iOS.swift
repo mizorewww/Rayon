@@ -137,7 +137,7 @@
                             ForEach(owners, id: \.self) { owner in
                                 SessionOwnerRow(owner: owner)
                                     .tag(Route.session(owner))
-                                    .swipeActions { closeButton { SessionDirectory.closeAll(owner) } }
+                                    .swipeActions { SessionOwnerCloseButton(owner: owner) }
                             }
                         }
                     }
@@ -159,12 +159,6 @@
             Label(title, systemImage: icon)
                 .badge(badge)
                 .tag(route)
-        }
-
-        func closeButton(_ action: @escaping () -> Void) -> some View {
-            Button(role: .destructive, action: action) {
-                Label("Close", systemImage: "xmark")
-            }
         }
 
         @ViewBuilder var detail: some View {
@@ -221,9 +215,7 @@
                                 } label: {
                                     SessionOwnerRow(owner: owner)
                                 }
-                                .swipeActions {
-                                    Button("Close", role: .destructive) { SessionDirectory.closeAll(owner) }
-                                }
+                                .swipeActions { SessionOwnerCloseButton(owner: owner) }
                                 .rxListRow()
                             }
                         }
