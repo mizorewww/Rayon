@@ -158,10 +158,9 @@ struct IdentityEditor: View {
                 Button("Save Private Key…", systemImage: "square.and.arrow.up") {
                     afterOwnerConfirms { exportingPrivateKey = Data(privateKeyFile.utf8) }
                 }
+                Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.privateKey = "" }
+                    .destructiveIcon()
             }
-            Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.privateKey = "" }
-                .destructiveIcon()
-                .disabled(draft.privateKey.isEmpty)
         } header: {
             Text("Private Key")
         } footer: {
@@ -192,9 +191,10 @@ struct IdentityEditor: View {
             }
             Button("Import from File…", systemImage: "square.and.arrow.down") { importing = .publicKey }
             Button("Import from Pasteboard", systemImage: "doc.on.clipboard") { load(Pasteboard.string, as: .publicKey) }
-            Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.publicKey = "" }
-                .destructiveIcon()
-                .disabled(draft.publicKey.isEmpty)
+            if !draft.publicKey.isEmpty {
+                Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.publicKey = "" }
+                    .destructiveIcon()
+            }
         } header: {
             Text("Public Key")
         } footer: {
