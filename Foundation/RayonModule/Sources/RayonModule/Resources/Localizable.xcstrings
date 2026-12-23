@@ -200,7 +200,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 未接受通过 UU 远程连接到端口 %@（%@）。请在该设备上开启 SSH（Mac 上：系统设置 › 通用 › 共享 › 远程登录）。"
+            "value": "%@ 未接受通过 UU 远程连接到端口 %@（%@）。请在该设备上开启 SSH（在 Mac 上：“系统设置” › “通用” › “共享” › “远程登录”）。"
           }
         },
         "zh-Hant": {
@@ -274,7 +274,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此版本中不可用 %@。"
+            "value": "%@ 在此版本中不可用。"
           }
         },
         "zh-Hant": {
@@ -308,7 +308,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 受 Cloudflare Access 保护，要求登录。请为服务器添加服务令牌（编辑服务器 › Cloudflare Access）：目前尚不支持通过浏览器登录。"
+            "value": "%@ 受 Cloudflare Access 保护，要求登录。请为服务器添加服务令牌（“编辑服务器” › Cloudflare Access）：目前尚不支持通过浏览器登录。"
           }
         },
         "zh-Hant": {
@@ -2088,7 +2088,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cloudflare Access 未接受 %@ 的服务令牌。请检查其 Client ID 和 Secret，并确认应用的策略允许它（Service Auth）。"
+            "value": "Cloudflare Access 未接受 %@ 的服务令牌。请检查其客户端 ID 和客户端密钥，并确认应用的策略允许它（Service Auth）。"
           }
         },
         "zh-Hant": {
@@ -4452,7 +4452,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法启动本地 Shell（%@）。"
+            "value": "无法启动本地 shell（%@）。"
           }
         },
         "zh-Hant": {
@@ -5886,7 +5886,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本地 Shell 仅支持 macOS。"
+            "value": "本地 shell 仅支持 macOS。"
           }
         },
         "zh-Hant": {
@@ -6158,7 +6158,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无标识信息"
+            "value": "无横幅"
           }
         },
         "zh-Hant": {
@@ -6294,7 +6294,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有可用于登录的身份。请为服务器选择一个，或让身份自动认证。"
+            "value": "没有可用于登录的身份。请为服务器选取一个，或让身份自动认证。"
           }
         },
         "zh-Hant": {
@@ -7490,7 +7490,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rayon 无权访问本地网络。请在“系统设置” › “隐私与安全性” › “本地网络”中允许。"
+            "value": "Rayon 无权访问本地网络。请在“系统设置” › “隐私与安全” › “本地网络”中允许。"
           }
         },
         "zh-Hant": {
@@ -7564,7 +7564,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rayon 将退出 UU 远程登录；设备仍保留在账户中。"
+            "value": "Rayon 将退出登录 UU 远程；设备仍保留在账户中。"
           }
         },
         "zh-Hant": {
@@ -8108,7 +8108,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已在 %@ 上恢复会话"
+            "value": "已在 %@ 上继续会话"
           }
         },
         "zh-Hant": {
@@ -8910,7 +8910,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "全部显示"
+            "value": "显示全部"
           }
         },
         "zh-Hant": {
@@ -9392,7 +9392,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "向下拆分"
+            "value": "向下分屏"
           }
         },
         "zh-Hant": {
@@ -9426,7 +9426,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "向左拆分"
+            "value": "向左分屏"
           }
         },
         "zh-Hant": {
@@ -9460,7 +9460,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "向右拆分"
+            "value": "向右分屏"
           }
         },
         "zh-Hant": {
@@ -9494,7 +9494,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "向上拆分"
+            "value": "向上分屏"
           }
         },
         "zh-Hant": {
@@ -10486,7 +10486,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "与 %@ 的连接已丢失。"
+            "value": "与 %@ 的连接已断开。"
           }
         },
         "zh-Hant": {
@@ -11564,7 +11564,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "真彩色 (4:4:4)"
+            "value": "真彩色（4:4:4）"
           }
         },
         "zh-Hant": {

@@ -24,7 +24,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另外还会发送每日的功能使用计数、连接结果和应用性能。不保留任何标识符或 IP 地址。"
+            "value" : "另外还会发送每日的功能使用计数、连接结果和 App 性能。不保留任何标识符或 IP 地址。"
           }
         },
         "zh-Hant" : {
@@ -160,7 +160,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "崩溃报告和使用情况"
+            "value" : "崩溃报告与用量"
           }
         },
         "zh-Hant" : {

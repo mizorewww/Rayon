@@ -1530,7 +1530,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器拒绝了伪终端或 Shell。"
+            "value": "服务器拒绝了伪终端或 shell。"
           }
         },
         "zh-Hant": {
@@ -1632,7 +1632,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "服务器拒绝启动 Shell（%@）。"
+            "value": "服务器拒绝启动 shell（%@）。"
           }
         },
         "zh-Hant": {
@@ -1786,7 +1786,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这看起来不是私钥。"
+            "value": "这看起来不像私钥。"
           }
         },
         "zh-Hant": {

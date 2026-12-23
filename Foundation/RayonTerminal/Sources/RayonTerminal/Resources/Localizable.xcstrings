@@ -3885,7 +3885,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一开始键入就清除所选内容。"
+            "value": "一开始输入就清除所选内容。"
           }
         },
         "zh-Hant": {
@@ -4803,7 +4803,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拷贝和粘贴"
+            "value": "拷贝与粘贴"
           }
         },
         "zh-Hant": {
@@ -4905,7 +4905,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前匹配项文字"
+            "value": "当前匹配项文本"
           }
         },
         "zh-Hant": {
@@ -5381,7 +5381,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "键入时取消选择"
+            "value": "输入时取消选择"
           }
         },
         "zh-Hant": {
@@ -6951,7 +6951,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "键入时隐藏指针"
+            "value": "输入时隐藏指针"
           }
         },
         "zh-Hant": {
@@ -7325,7 +7325,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "半透明颜色和文字边缘的混合方式。"
+            "value": "半透明颜色和文本边缘的混合方式。"
           }
         },
         "zh-Hant": {
@@ -8787,7 +8787,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "线性（校正文字）"
+            "value": "线性（为文本校正）"
           }
         },
         "zh-Hant": {
@@ -9161,7 +9161,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "匹配项文字"
+            "value": "匹配项文本"
           }
         },
         "zh-Hant": {
@@ -12357,7 +12357,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将此页的设置恢复为默认值？"
+            "value": "要将此页的设置恢复为默认值吗？"
           }
         },
         "zh-Hant": {
@@ -12969,7 +12969,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "回滚"
+            "value": "滚动缓冲区"
           }
         },
         "zh-Hant": {
@@ -13629,7 +13629,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设定文字大小"
+            "value": "设置文字大小"
           }
         },
         "zh-Hant": {
@@ -14853,7 +14853,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "查找时每个匹配项的文字颜色，也可使用单元格颜色。"
+            "value": "查找时每个匹配项的文本颜色，也可使用单元格颜色。"
           }
         },
         "zh-Hant": {
@@ -14887,7 +14887,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前所在匹配项的文字颜色。"
+            "value": "当前所在匹配项的文本颜色。"
           }
         },
         "zh-Hant": {
@@ -15703,7 +15703,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "程序会标记粘贴内容时（现代 shell 都会），视其为安全。"
+            "value": "若程序会标记粘贴的内容（现代 shell 都会），则将其视为安全。"
           }
         },
         "zh-Hant": {
@@ -15839,7 +15839,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "键入快捷键"
+            "value": "输入快捷键"
           }
         },
         "zh-Hant": {
@@ -16315,7 +16315,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用此标题代替远程 Shell 设置的标题。"
+            "value": "使用此标题代替远程 shell 设置的标题。"
           }
         },
         "zh-Hant": {
@@ -17199,7 +17199,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "font-feature “%@” 不是 OpenType 特性；请使用四字母标签，例如 liga、-liga、ss07 或 cv01=2"
+            "value": "font-feature“%@”不是 OpenType 特性；请使用四字母标签，例如 liga、-liga、ss07 或 cv01=2"
           }
         },
         "zh-Hant": {

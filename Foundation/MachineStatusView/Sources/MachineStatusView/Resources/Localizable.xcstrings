@@ -1810,7 +1810,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法读取此服务器的信息。"
+            "value" : "无法读取此服务器的详细信息。"
           }
         },
         "zh-Hant" : {

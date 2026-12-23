@@ -1533,7 +1533,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有程序响了终端的铃声。"
+            "value" : "有程序让终端响铃。"
           }
         },
         "zh-Hant" : {
@@ -1625,7 +1625,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭标签页后，会话仍会在设备上运行，直到你在此处结束它。你可以恢复一个会话，或开始新会话。"
+            "value" : "关闭标签页后，会话仍会在设备上运行，直到你在此处结束它。你可以继续某个会话，或开始新会话。"
           }
         },
         "zh-Hant" : {
@@ -1693,7 +1693,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@上已打开一个终端"
+            "value" : "“%@”上已打开一个终端"
           }
         },
         "zh-Hant" : {
@@ -2407,7 +2407,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用户协议…"
+            "value" : "许可协议…"
           }
         },
         "zh-Hant" : {
@@ -4597,7 +4597,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择 %lld 个项目的存储位置"
+            "value" : "选取 %lld 个项目的存储位置"
           }
         },
         "zh-Hant" : {
@@ -10038,7 +10038,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“文件”中双击文本文件，或按路径打开文件。"
+            "value" : "在“文件”中连按文本文件，或按路径打开文件。"
           }
         },
         "zh-Hant" : {
@@ -15502,7 +15502,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "布局为%@"
+            "value" : "布局改为%@"
           }
         },
         "zh-Hant" : {
@@ -18338,7 +18338,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有可自动认证的身份能够登录。请选择一个身份。"
+            "value" : "没有可自动认证的身份能够登录。请选取一个身份。"
           }
         },
         "zh-Hant" : {
@@ -19120,7 +19120,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关"
+            "value" : "关闭"
           }
         },
         "zh-Hant" : {
@@ -19188,7 +19188,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开"
+            "value" : "打开"
           }
         },
         "zh-Hant" : {
@@ -20331,7 +20331,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从“文件”App 或按路径打开文本文件。"
+            "value" : "从“文件”中打开文本文件，或按路径打开。"
           }
         },
         "zh-Hant" : {
@@ -20433,7 +20433,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开指向其他应用的链接"
+            "value" : "打开指向其他 App 的链接"
           }
         },
         "zh-Hant" : {
@@ -20569,7 +20569,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在其他应用中打开此链接？"
+            "value" : "在其他 App 中打开此链接？"
           }
         },
         "zh-Hant" : {
@@ -21051,7 +21051,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅在设定密码时才会包含密码和密钥；没有密码，文件将无法打开。"
+            "value" : "仅在设置密码时才会包含密码和密钥；没有密码，文件将无法打开。"
           }
         },
         "zh-Hant" : {
@@ -21255,7 +21255,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择多台服务器并在每台上打开终端"
+            "value" : "选取多台服务器并在每台上打开终端"
           }
         },
         "zh-Hant" : {
@@ -22615,7 +22615,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近"
+            "value" : "最近使用"
           }
         },
         "zh-Hant" : {
@@ -23329,7 +23329,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从最近使用中移除"
+            "value" : "从“最近使用”中移除"
           }
         },
         "zh-Hant" : {
@@ -24043,7 +24043,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢复默认设置"
+            "value" : "恢复默认"
           }
         },
         "zh-Hant" : {
@@ -24077,7 +24077,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "恢复默认快捷键？"
+            "value" : "要恢复默认快捷键吗？"
           }
         },
         "zh-Hant" : {
@@ -24519,7 +24519,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SSH 会话将被关闭；UU 远程会话会在其设备上继续运行，以便下次恢复。"
+            "value" : "SSH 会话将被关闭；UU 远程会话会在其设备上继续运行，下次可以接着使用。"
           }
         },
         "zh-Hant" : {
@@ -24859,7 +24859,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已存储到“文件”"
+            "value" : "已存储到“文件”App"
           }
         },
         "zh-Hant" : {
@@ -26219,7 +26219,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“文件”中显示下载项"
+            "value" : "在“文件”App 中显示下载项"
           }
         },
         "zh-Hant" : {
@@ -27307,7 +27307,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过二维码、短信或导入的令牌登录内置的 UU 远程客户端。"
+            "value" : "通过二维码、短信或导入的令牌登录内建的 UU 远程客户端。"
           }
         },
         "zh-Hant" : {
@@ -27443,7 +27443,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这样在服务器的 vim 或 tmux 中拷贝的内容会来到这里 (OSC 52)。"
+            "value" : "这样在服务器的 vim 或 tmux 中拷贝的内容会来到这里（OSC 52）。"
           }
         },
         "zh-Hant" : {
@@ -27899,7 +27899,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分屏组（%lld 个窗格）· 点按以排列为%@"
+            "value" : "分屏组（%lld 个窗格）· 点按以将布局改为%@"
           }
         },
         "zh-Hant" : {
@@ -27981,7 +27981,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分屏组（%lld 个窗格）· 轻点以排列为%@"
+            "value" : "分屏组（%lld 个窗格）· 轻点以将布局改为%@"
           }
         },
         "zh-Hant" : {
@@ -29069,7 +29069,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 上的终端"
+            "value" : "“%@”上的终端"
           }
         },
         "zh-Hant" : {
@@ -30817,7 +30817,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依次尝试每个可自动认证的身份。此处的用户名会覆盖身份中针对此服务器的用户名。"
+            "value" : "依次尝试每个可自动认证的身份。对于此服务器，此处的用户名会覆盖身份的用户名。"
           }
         },
         "zh-Hant" : {
@@ -31033,7 +31033,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在设置中打开“记住最近使用的服务器”以保留命令"
+            "value" : "在“设置”中打开“记住最近使用的服务器”以保留命令"
           }
         },
         "zh-Hant" : {
@@ -31373,7 +31373,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "UU 远程会话会在其设备上继续运行，以便下次恢复。"
+            "value" : "UU 远程会话会在其设备上继续运行，下次可以接着使用。"
           }
         },
         "zh-Hant" : {
