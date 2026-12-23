@@ -317,6 +317,11 @@ struct TerminalSnippetPanel: View {
         }
     }
 
+    /// To the terminal: what comes next is typed there, not into the filter.
+    private func goBack() {
+        if inSheet { onClose() } else { context.setShown(true, focus: true) }
+    }
+
     @ViewBuilder private var list: some View {
         if snippets.isEmpty {
             VStack(spacing: RX.Space.s2) {
@@ -343,9 +348,7 @@ struct TerminalSnippetPanel: View {
                                     .lineLimit(1)
                                 Spacer()
                                 Button("Insert") {
-                                    context.termInterface.insert(snippet.commands) {
-                                        if inSheet { onClose() }
-                                    }
+                                    context.termInterface.insert(snippet.commands, inserted: goBack)
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
@@ -353,7 +356,7 @@ struct TerminalSnippetPanel: View {
                                 Button("Run") {
                                     let code = snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n"
                                     context.insertBuffer(code)
-                                    if inSheet { onClose() }
+                                    goBack()
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .controlSize(.small)
