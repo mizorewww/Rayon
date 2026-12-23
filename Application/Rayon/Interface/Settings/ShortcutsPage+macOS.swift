@@ -92,8 +92,12 @@
                 ForEach(AppCommand.Group.allCases) { group in
                     let commands = group.commands.filter(found.contains)
                     if !commands.isEmpty {
-                        Section(group.title) {
+                        Section {
                             ForEach(commands) { row($0) }
+                        } header: {
+                            Text(group.title)
+                        } footer: {
+                            if group == .app { Text("While sessions are open, ⌘1 to ⌘9 go to them, in the order of the sidebar.") }
                         }
                     }
                 }
