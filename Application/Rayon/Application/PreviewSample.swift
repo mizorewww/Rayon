@@ -22,8 +22,8 @@
         static func seed() {
             guard isActive else { return }
             VNCDiscovery.shared.previewHosts = [
-                VNCDiscoveredHost(name: "Living Room Mac", hostName: "living-room-mac.local", port: 5900),
-                VNCDiscoveredHost(name: "Studio Mac", hostName: "studio-mac.local", port: 5900),
+                VNCDiscoveredHost(name: "Living Room Mac", hostName: "living-room-mac.example", port: 5900),
+                VNCDiscoveredHost(name: "Studio Mac", hostName: "studio-mac.example", port: 5900),
             ]
             if ProcessInfo.processInfo.environment["RAYON_PREVIEW_UU"] != nil { signInToUURemote() }
             let store = RayonStore.shared
@@ -39,7 +39,7 @@
                 RDMachine(remoteAddress: "192.0.2.20", remotePort: "2222", name: "db-primary", lastConnection: Date(timeIntervalSinceNow: -3 * day), comment: "Postgres 18, nightly dump at 03:00", associatedIdentity: dba.id),
             ]
             servers.forEach { store.save($0) }
-            var desktop = RDMachine(remoteAddress: "studio-mac.local", remotePort: "", name: "studio-mac", lastConnection: Date(timeIntervalSinceNow: -7 * day))
+            var desktop = RDMachine(remoteAddress: "studio-mac.example", remotePort: "", name: "studio-mac", lastConnection: Date(timeIntervalSinceNow: -7 * day))
             desktop.remoteDesktopProtocol = .vnc
             store.save(desktop)
             store.save(RDSnippet(name: "Restart nginx", code: "sudo systemctl restart nginx"))
