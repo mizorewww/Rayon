@@ -206,7 +206,7 @@
                     RedactableText(machine.displayAddress, redacted: redaction != .none)
                         .font(.rxCode)
                         .foregroundStyle(.rxInkSecondary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                         .truncationMode(.middle)
                 }
             }
