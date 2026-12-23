@@ -249,6 +249,7 @@ struct TerminalSnippetPanel: View {
 
     private var store: RayonStore { .shared }
     @State private var filter = ""
+    @FocusState private var isFiltering: Bool
 
     private var snippets: [RDSnippet] {
         store.snippets(matching: filter)
@@ -291,6 +292,7 @@ struct TerminalSnippetPanel: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     TextField("Filter snippets", text: $filter)
+                        .focused($isFiltering)
                         .textFieldStyle(.plain)
                         .font(.callout)
                         .autocorrectionDisabled()
@@ -322,7 +324,11 @@ struct TerminalSnippetPanel: View {
 
     /// To the terminal: what comes next is typed there, not into the filter.
     private func goBack() {
-        if inSheet { onClose() } else { context.setShown(true, focus: true) }
+        #if os(macOS)
+            context.setShown(true, focus: true)
+        #else
+            if inSheet { onClose() } else if isFiltering { context.termInterface.takeKeyboard() }
+        #endif
     }
 
     @ViewBuilder private var list: some View {

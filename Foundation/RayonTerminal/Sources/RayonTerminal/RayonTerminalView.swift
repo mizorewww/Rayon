@@ -106,6 +106,8 @@ public struct RayonTerminalView: Sendable {
         /// Gives the terminal the keyboard without a tap, for who types on a
         /// hardware keyboard: without one this raises the one on screen.
         @MainActor public func takeKeyboard() { session.takeKeyboard() }
+
+        @MainActor public var hasKeyboard: Bool { session.platformView().isFirstResponder }
     #endif
 
     @discardableResult

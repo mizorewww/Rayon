@@ -45,6 +45,9 @@
         @State private var showSnippets = false
         /// A shortcut changes the tab in front, which is typed into next.
         @State private var takesKeyboard = false
+        /// The terminal had the keyboard before the find bar or the snippets
+        /// took it, and has it again when they close.
+        @State private var returnsKeyboard = false
 
         /// Below this width only the tab in front shows, and splits are not offered.
         private static let splitMinimumWidth: CGFloat = 600
@@ -149,6 +152,8 @@
                 claimPanes()
                 moveSearch(from: focusedID)
             }
+            .onChange(of: showSearch) { passKeyboard(opened: $0, besideAnother: showSnippets) }
+            .onChange(of: showSnippets) { passKeyboard(opened: $0, besideAnother: showSearch) }
             .onChange(of: terminals.splitGroups) { _ in claimPanes() }
             .onChange(of: canSplit) { _ in claimPanes() }
             .onChange(of: terminals.sessionContexts.map(\.id)) { ids in
@@ -319,6 +324,14 @@
 
         private func focus(_ id: TerminalContext.ID) {
             focusedID = id
+        }
+
+        private func passKeyboard(opened: Bool, besideAnother: Bool) {
+            if opened {
+                returnsKeyboard = focused.termInterface.hasKeyboard || (besideAnother && returnsKeyboard)
+            } else if returnsKeyboard {
+                focused.termInterface.takeKeyboard()
+            }
         }
 
         /// Takes the panes on screen for this view, and tells the terminals that
