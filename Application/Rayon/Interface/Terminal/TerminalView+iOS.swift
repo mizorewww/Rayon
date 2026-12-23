@@ -43,6 +43,8 @@
         @FocusState private var isSearchFocused: Bool
         @State private var searchQuery = ""
         @State private var showSnippets = false
+        /// A shortcut changes the tab in front, which is typed into next.
+        @State private var takesKeyboard = false
 
         /// Below this width only the tab in front shows, and splits are not offered.
         private static let splitMinimumWidth: CGFloat = 600
@@ -119,9 +121,9 @@
                 }
             }
             .animation(.rxMove, value: siblings.count > 1)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle(title)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .focusedSceneValue(\.terminalCommands, commands)
@@ -331,6 +333,11 @@
                 pane.interfaceToken = interfaceToken
                 pane.setShown(true, focus: pane.id == focused.id)
             }
+            // Not before the neighbour of a closed tab is in front.
+            if takesKeyboard, focusedID == focused.id {
+                takesKeyboard = false
+                focused.termInterface.takeKeyboard()
+            }
             TerminalFocus.shared.show(focused.id, on: interfaceToken)
             SessionNavigation.shared.terminalFront[focused.tabGroupKey] = focused.id
         }
@@ -357,16 +364,18 @@
         private var commands: TerminalCommandActions {
             TerminalCommandActions(
                 find: { withAnimation(.rxQuick) { showSearch.toggle() } },
-                splitRight: canSplit ? { split(.horizontal) } : nil,
-                splitDown: canSplit ? { split(.vertical) } : nil,
+                splitRight: canSplit ? { takesKeyboard = true; split(.horizontal) } : nil,
+                splitDown: canSplit ? { takesKeyboard = true; split(.vertical) } : nil,
                 tabCount: siblings.count,
                 selectTab: { index in
                     let list = siblings
-                    if list.indices.contains(index) { focus(list[index].id) }
+                    guard list.indices.contains(index), list[index].id != focused.id else { return }
+                    takesKeyboard = true
+                    focus(list[index].id)
                 },
-                cycleTab: { cycleTab($0) },
-                newTab: { openAnotherTab() },
-                closeTab: { close(focused) },
+                cycleTab: { takesKeyboard = true; cycleTab($0) },
+                newTab: { takesKeyboard = true; openAnotherTab() },
+                closeTab: { takesKeyboard = true; close(focused) },
                 adjustFontSize: { adjustFontSize($0) }
             )
         }

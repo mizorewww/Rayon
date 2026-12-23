@@ -102,6 +102,12 @@ public struct RayonTerminalView: Sendable {
         session.setActive(active, focus: focus)
     }
 
+    #if os(iOS)
+        /// Gives the terminal the keyboard without a tap, for who types on a
+        /// hardware keyboard: without one this raises the one on screen.
+        @MainActor public func takeKeyboard() { session.takeKeyboard() }
+    #endif
+
     @discardableResult
     nonisolated public func setupBufferChain(callback: (@MainActor (String) -> Void)?) -> Self {
         session.callbacks.setInput(callback)
@@ -192,6 +198,8 @@ final class RayonTerminalSession: Sendable {
     @MainActor func platformView() -> PlatformTerminalView {
         ensurePresentation().view
     }
+
+    @MainActor func takeKeyboard() { ensurePresentation().takeFocus() }
 
     @MainActor func applyFontSize(preferConfigured: Bool) { presentation?.applyFontSize(preferConfigured: preferConfigured) }
 
@@ -324,17 +332,17 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         desiredFocus = focused
     }
 
-    #if os(macOS)
-        /// On the next turn of the run loop, once the view is where the
-        /// update puts it, unless the terminal has lost its turn by then.
-        func takeFocus(onlyIfFree: Bool = false) {
-            DispatchQueue.main.async { [weak self] in
-                guard let self, desiredFocus, let window = view.window,
-                      !onlyIfFree || window.firstResponder === window else { return }
-                view.acquireProgrammaticFocus()
-            }
+    /// On the next turn of the run loop, once the view is where the update
+    /// puts it, unless the terminal has lost its turn by then.
+    func takeFocus(onlyIfFree: Bool = false) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, desiredFocus else { return }
+            #if os(macOS)
+                if onlyIfFree, view.window?.firstResponder !== view.window { return }
+            #endif
+            view.acquireProgrammaticFocus()
         }
-    #endif
+    }
 
     func terminalDidAttachSurface(_ surface: TerminalSurface) {
         backlog.setHasSurface(true)
