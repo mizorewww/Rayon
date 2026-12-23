@@ -40,7 +40,7 @@ enum OpenSSHKeyCipher {
                 let box = try AES.GCM.SealedBox(nonce: AES.GCM.Nonce(data: iv), ciphertext: section, tag: tag.prefix(16))
                 return try Array(AES.GCM.open(box, using: SymmetricKey(data: key)))
             } catch {
-                throw SSHError.unsupportedKey(String(localized: "The private key could not be decrypted. Check the identity's password, which is the key's passphrase.", bundle: .module))
+                throw SSHError.unsupportedKey(String(localized: "The private key could not be decrypted. Check the identity's passphrase.", bundle: .module))
             }
         case .ctr, .cbc:
             return try commonCrypto(section, key: key, iv: iv, mode: mode == .ctr ? CCMode(kCCModeCTR) : CCMode(kCCModeCBC))

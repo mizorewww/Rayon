@@ -1303,36 +1303,36 @@
         }
       }
     },
-    "The private key could not be decrypted. Check the identity's password, which is the key's passphrase.": {
+    "The private key could not be decrypted. Check the identity's passphrase.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido descifrar la clave privada. Comprueba la contraseña de la identidad, que es la frase de contraseña de la clave."
+            "value": "No se ha podido descifrar la clave privada. Comprueba la frase de contraseña de la identidad."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de déchiffrer la clé privée. Vérifiez le mot de passe de l’identité, qui est la phrase secrète de la clé."
+            "value": "Impossible de déchiffrer la clé privée. Vérifiez la phrase secrète de l’identité."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "秘密鍵を復号できませんでした。認証情報のパスワード（鍵のパスフレーズ）を確認してください。"
+            "value": "秘密鍵を復号できませんでした。認証情報のパスフレーズを確認してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法解密私钥。请检查身份的密码，即密钥的密码短语。"
+            "value": "无法解密私钥。请检查身份的密码短语。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法解密私鑰。請檢查身分的密碼，即金鑰的密語。"
+            "value": "無法解密私鑰。請檢查身分的密語。"
           }
         }
       }
@@ -1371,36 +1371,36 @@
         }
       }
     },
-    "The private key is protected by a passphrase. Enter it as the identity's password.": {
+    "The private key is protected by a passphrase. Enter it in the identity's Passphrase field.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La clave privada está protegida con una frase de contraseña. Introdúcela como contraseña de la identidad."
+            "value": "La clave privada está protegida con una frase de contraseña. Introdúcela en el campo “Frase de contraseña” de la identidad."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La clé privée est protégée par une phrase secrète. Saisissez-la comme mot de passe de l’identité."
+            "value": "La clé privée est protégée par une phrase secrète. Saisissez-la dans le champ « Phrase secrète » de l’identité."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "秘密鍵はパスフレーズで保護されています。認証情報のパスワードとして入力してください。"
+            "value": "秘密鍵はパスフレーズで保護されています。認証情報の「パスフレーズ」欄に入力してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "私钥受密码短语保护。请将其输入为身份的密码。"
+            "value": "私钥受密码短语保护。请在身份的“密码短语”栏中输入。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "私鑰受密語保護。請將其輸入為身分的密碼。"
+            "value": "私鑰受密語保護。請在身分的「密語」欄位中輸入。"
           }
         }
       }
