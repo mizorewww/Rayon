@@ -15,10 +15,6 @@ struct TransferCard: View {
     var body: some View {
         let transfer = context.transfer
         let total = transfer.total
-        let current = transfer.current
-        let fraction: Double? = total.totalUnitCount > 0
-            ? total.fractionCompleted
-            : (current.totalUnitCount > 0 ? current.fractionCompleted : nil)
         var detail: [String] = []
         if total.totalUnitCount > 1 {
             detail.append(String(localized: "\(total.completedUnitCount) of \(total.totalUnitCount)"))
@@ -34,7 +30,7 @@ struct TransferCard: View {
             ProgressRowView(
                 title: name,
                 detail: detail.joined(separator: " · "),
-                fraction: fraction,
+                fraction: transfer.fraction,
                 cancel: transfer.isCancelable && context.continueCurrentProgress
                     ? { context.continueCurrentProgress = false }
                     : nil

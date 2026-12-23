@@ -79,6 +79,31 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         public fileprivate(set) var bytesPerSecond = 0
         public fileprivate(set) var isCancelable = false
 
+        /// How much of it all is done, the current file's part included; nil
+        /// while that cannot be told.
+        public var fraction: Double? {
+            let file = current.totalUnitCount > 0 ? current.fractionCompleted : nil
+            guard total.totalUnitCount > 1 else { return file }
+            return (Double(total.completedUnitCount) + (file ?? 0)) / Double(total.totalUnitCount)
+        }
+
+        func begin(_ index: Int, of count: Int) {
+            total = Self.progress(Int64(index), of: Int64(count))
+            current = Progress()
+        }
+
+        func report(_ progress: SFTPProgress) {
+            file = progress.file
+            current = Self.progress(progress.completed, of: max(progress.total, 1))
+            bytesPerSecond = progress.bytesPerSecond
+        }
+
+        private static func progress(_ completed: Int64, of total: Int64) -> Progress {
+            let progress = Progress(totalUnitCount: total)
+            progress.completedUnitCount = completed
+            return progress
+        }
+
         fileprivate func reset() {
             total = Progress()
             file = ""
@@ -350,13 +375,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
 
     /// SFTP reports progress from its own threads, already throttled to 20 Hz.
     private nonisolated func reportProgress(_ progress: SFTPProgress) {
-        Task { @MainActor in
-            let current = Progress(totalUnitCount: max(progress.total, 1))
-            current.completedUnitCount = progress.completed
-            self.transfer.file = progress.file
-            self.transfer.current = current
-            self.transfer.bytesPerSecond = progress.bytesPerSecond
-        }
+        Task { @MainActor in self.transfer.report(progress) }
     }
 
     public func loadCurrentFileList() {
@@ -462,7 +481,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             do {
                 for (index, url) in urls.enumerated() {
                     try Task.checkCancellation()
-                    transfer.total = Self.progress(index, of: urls.count)
+                    transfer.begin(index, of: urls.count)
                     try await sftp?.upload(url, toDirectory: base.path) { [weak self] in self?.reportProgress($0) }
                 }
                 putInformation(String(localized: "Upload Completed", bundle: .module))
@@ -501,7 +520,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
                 let lastReported = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
                 for (index, item) in items.enumerated() {
                     try Task.checkCancellation()
-                    transfer.total = Self.progress(index, of: items.count)
+                    transfer.begin(index, of: items.count)
                     transfer.file = item.path
                     try await sftp?.removeItem(at: item.path) { [weak self] file in
                         let shouldReport = lastReported.withLock { last -> Bool in
@@ -535,7 +554,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             do {
                 for (index, item) in items.enumerated() {
                     try Task.checkCancellation()
-                    transfer.total = Self.progress(index, of: items.count)
+                    transfer.begin(index, of: items.count)
                     let destination = Self.freeDestination(for: item, in: toDir)
                     try await sftp?.download(item.path, to: destination) { [weak self] in self?.reportProgress($0) }
                 }
@@ -546,12 +565,6 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             }
             self.loadCurrentFileList()
         }
-    }
-
-    private nonisolated static func progress(_ completed: Int, of total: Int) -> Progress {
-        let progress = Progress(totalUnitCount: Int64(total))
-        progress.completedUnitCount = Int64(completed)
-        return progress
     }
 
     /// `item`'s name in `folder`, or "name.2.ext", "name.3.ext"… when taken.
