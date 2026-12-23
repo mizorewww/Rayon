@@ -57,6 +57,7 @@
         @AppSetting(AppSettings.shortcuts) private var shortcuts
         @State private var command = ""
         @State private var suggestion: String?
+        @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var snapshotBox = PageSnapshotBox<Snapshot>()
         @FocusState private var focused: Bool
 
@@ -207,7 +208,7 @@
                 connect()
             } label: {
                 HStack(spacing: 6) {
-                    Text("Did you mean “\(suggestion)”?")
+                    Text("Did you mean “\(redaction == .none ? suggestion : command + RDMachine.hiddenName)”?")
                         .lineLimit(1)
                         .truncationMode(.middle)
                     KeyHint("⌘↩")

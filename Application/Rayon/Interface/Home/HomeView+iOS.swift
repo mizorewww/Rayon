@@ -135,7 +135,7 @@
                                 command = suggestion
                                 connect()
                             } label: {
-                                Text("Did you mean “\(suggestion)”?")
+                                Text("Did you mean “\(redaction == .none ? suggestion : command + RDMachine.hiddenName)”?")
                                     .font(.system(.footnote, design: .rounded))
                                     .foregroundStyle(.rxInkSecondary)
                                     .lineLimit(1)
