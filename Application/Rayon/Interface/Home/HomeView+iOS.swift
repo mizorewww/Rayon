@@ -32,6 +32,7 @@
                                 }
                                 .padding(.horizontal, RX.Space.s4)
                             }
+                            .defaultScrollAnchor(.center, for: .alignment)
                             .padding(.horizontal, -RX.Space.s4)
                             .padding(.top, RX.Space.s5)
                         }
@@ -99,7 +100,8 @@
                             .font(.title3.monospaced())
                             .textInputAutocapitalization(.never)
                             .disableAutocorrection(true)
-                            .keyboardType(.URL)
+                            // The one for addresses has no space bar.
+                            .keyboardType(.emailAddress)
                             .submitLabel(.go)
                             .onSubmit(connect)
                             .onChange(of: command) { newValue in
