@@ -178,9 +178,16 @@
         private func handleShortcut(_ event: NSEvent) -> Bool {
             guard NSApp.modalWindow == nil, let menu = NSApp.mainMenu,
                   let window = event.window ?? NSApp.keyWindow, MainWindow.ordinaryWindows.contains(window.sheetParent ?? window),
-                  let keys = KeyCombination(event)
+                  var keys = KeyCombination(event)
             else { return false }
             let shortcuts = AppSettings.shortcuts.value
+            var event = event
+            // + shares its key with =, and ⌘+ is pressed without Shift; a menu
+            // item with + does not take that press.
+            if keys == "super+=", shortcuts.commands(using: keys, on: .every, includingDefaults: true).isEmpty, let plus = event.typing("+") {
+                event = plus
+                keys = "super++"
+            }
             if keys == shortcuts[.newTerminal] || keys == shortcuts[.closeTab] {
                 // A sheet keeps them from the page behind it, and holding
                 // the keys down is still one press.
@@ -268,6 +275,17 @@
                 }
             }
             return .terminateCancel
+        }
+    }
+
+    private extension NSEvent {
+        /// The same press, were `character` on its key.
+        func typing(_ character: String) -> NSEvent? {
+            NSEvent.keyEvent(
+                with: type, location: locationInWindow, modifierFlags: modifierFlags, timestamp: timestamp,
+                windowNumber: windowNumber, context: nil, characters: character, charactersIgnoringModifiers: character,
+                isARepeat: isARepeat, keyCode: keyCode
+            )
         }
     }
 
