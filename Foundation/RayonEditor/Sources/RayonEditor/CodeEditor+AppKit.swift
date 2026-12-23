@@ -44,9 +44,11 @@ public struct CodeEditor: View {
     let indentation: EditorIndentation?
     let wrapsLines: Bool
     let fontSize: CGFloat
+    private var takesFocus = false
     let onCaretChange: (EditorCaret) -> Void
     @State private var state = SourceEditorState()
     @State private var textSync = EditorTextSync()
+    @State private var focus = EditorFocus()
     @State private var rows = EditorRows()
     @State private var initialIndentation: EditorIndentation
     @Environment(\.colorScheme) private var colorScheme
@@ -66,6 +68,13 @@ public struct CodeEditor: View {
         self.fontSize = fontSize
         self.onCaretChange = onCaretChange
         _initialIndentation = State(initialValue: indentation ?? EditorIndentation.detect(in: text.wrappedValue))
+    }
+
+    /// Whether the text gets the keyboard when the editor appears.
+    public func takesFocus(_ takesFocus: Bool) -> Self {
+        var editor = self
+        editor.takesFocus = takesFocus
+        return editor
     }
 
     private var editorBinding: Binding<String> {
@@ -89,7 +98,7 @@ public struct CodeEditor: View {
                 dark: colorScheme == .dark
             ),
             state: $state,
-            coordinators: [textSync, rows]
+            coordinators: takesFocus ? [textSync, rows, focus] : [textSync, rows]
         )
             .onChange(of: text) { textSync.show($0) }
             .onChange(of: state.cursorPositions) { positions in
@@ -150,6 +159,18 @@ final class EditorTextSync: @preconcurrency TextViewCoordinator {
         lastKnownText = text
         guard controller.text != text else { return }
         controller.setText(text)
+    }
+}
+
+/// Gives the text the keyboard when the editor appears, with the caret at its
+/// start: SourceEditor shows none until it is clicked.
+@MainActor
+final class EditorFocus: @preconcurrency TextViewCoordinator {
+    func prepareCoordinator(controller _: TextViewController) {}
+
+    func controllerDidAppear(controller: TextViewController) {
+        if controller.cursorPositions.isEmpty { controller.setCursorPositions([CursorPosition(line: 1, column: 1)]) }
+        controller.view.window?.makeFirstResponder(controller.textView)
     }
 }
 

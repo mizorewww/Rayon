@@ -37,6 +37,9 @@ struct EditorTabDropDelegate: DropDelegate {
 struct EditorSurface: View {
     @ObservedObject var document: EditorDocument
     let wrapsLines: Bool
+    #if os(macOS)
+        @Environment(\.isPageVisible) private var isPageVisible
+    #endif
 
     var body: some View {
         ZStack {
@@ -70,6 +73,9 @@ struct EditorSurface: View {
                 ) { [caret = document.caret] in
                     caret.value = $0
                 }
+                #if os(macOS)
+                    .takesFocus(isPageVisible)
+                #endif
                 // The line numbers' background reaches past it.
                 .clipped()
                 .transition(.opacity)
