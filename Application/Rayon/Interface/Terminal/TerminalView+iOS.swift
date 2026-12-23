@@ -38,7 +38,7 @@
         @State private var lastSiblingIDs: [TerminalContext.ID] = []
         @State private var draggedTabID: TerminalContext.ID?
         @State private var activeSnapZone: TerminalSnapZone?
-        @State private var canvasSize: CGSize = .init(width: 400, height: 400)
+        @State private var pageWidth: CGFloat = 400
         @State private var showSearch = false
         @FocusState private var isSearchFocused: Bool
         @State private var searchQuery = ""
@@ -62,7 +62,9 @@
 
         private var siblings: [TerminalContext] { focused.tabSiblings }
 
-        private var canSplit: Bool { canvasSize.width >= Self.splitMinimumWidth }
+        /// By the whole page: the snippets beside the terminal, which show only
+        /// here, make the terminal itself narrower.
+        private var canSplit: Bool { pageWidth >= Self.splitMinimumWidth }
 
         private var panes: [TerminalContext] {
             canSplit ? terminals.visiblePanes(for: focused) : [focused]
@@ -119,6 +121,7 @@
             .animation(.rxMove, value: siblings.count > 1)
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle(title)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .focusedSceneValue(\.terminalCommands, commands)
@@ -167,12 +170,10 @@
                             .allowsHitTesting(false)
                     }
                 }
-                .onAppear { canvasSize = geo.size }
-                .onChange(of: geo.size) { canvasSize = $0 }
                 .onDrop(
                     of: [.rayonTerminal],
                     delegate: TerminalSnapDropDelegate(
-                        containerSize: canvasSize,
+                        containerSize: geo.size,
                         enabled: canSplit,
                         draggedTabID: $draggedTabID,
                         activeSnapZone: $activeSnapZone
