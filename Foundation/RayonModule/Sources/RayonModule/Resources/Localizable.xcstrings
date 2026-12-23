@@ -1623,36 +1623,36 @@
         }
       }
     },
-    "Another file transfer for this machine is already running": {
+    "Another file transfer for this server is already running": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya hay otra transferencia de archivos en curso para esta máquina"
+            "value": "Ya hay otra transferencia de archivos en curso para este servidor"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un autre transfert de fichiers pour cette machine est déjà en cours"
+            "value": "Un autre transfert de fichiers pour ce serveur est déjà en cours"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このマシンの別のファイル転送がすでに実行中です"
+            "value": "このサーバの別のファイル転送がすでに実行中です"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台机器已有另一个文件传输正在进行"
+            "value": "这台服务器已有另一个文件传输正在进行"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這部機器已有另一個檔案傳輸正在進行"
+            "value": "這部伺服器已有另一個檔案傳輸正在進行"
           }
         }
       }

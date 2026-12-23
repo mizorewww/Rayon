@@ -2792,36 +2792,36 @@
         }
       }
     },
-    "Another terminal for this machine is already running" : {
+    "Another terminal for this server is already running" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ya se está ejecutando otro terminal para esta máquina"
+            "value" : "Ya se está ejecutando otro terminal para este servidor"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un autre terminal pour cette machine est déjà en cours"
+            "value" : "Un autre terminal pour ce serveur est déjà en cours"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このマシンの別のターミナルがすでに実行中です"
+            "value" : "このサーバの別のターミナルがすでに実行中です"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这台机器的另一个终端已在运行"
+            "value" : "这台服务器的另一个终端已在运行"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這部機器的另一個終端機已在執行"
+            "value" : "這部伺服器的另一個終端機已在執行"
           }
         }
       }

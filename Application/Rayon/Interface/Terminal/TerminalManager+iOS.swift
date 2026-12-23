@@ -12,7 +12,7 @@
             if !force {
                 for terminal in sessionContexts where terminal.machine.id == machineId {
                     Indicator.confirm(
-                        message: "Another terminal for this machine is already running",
+                        message: "Another terminal for this server is already running",
                         skippable: true
                     ) { confirmed in
                         guard confirmed else { return }
