@@ -7234,19 +7234,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha seleccionado el servidor de ProxyJump."
+            "value": "No se ha seleccionado el servidor de salto."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun serveur ProxyJump sélectionné."
+            "value": "Aucun serveur de rebond sélectionné."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ProxyJump サーバが選択されていません。"
+            "value": "踏み台サーバが選択されていません。"
           }
         },
         "zh-Hans": {
@@ -10434,19 +10434,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor de ProxyJump configurado ya no existe."
+            "value": "El servidor de salto configurado ya no existe."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le serveur ProxyJump configuré n’existe plus."
+            "value": "Le serveur de rebond configuré n’existe plus."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定された ProxyJump サーバは存在しません。"
+            "value": "設定された踏み台サーバは存在しません。"
           }
         },
         "zh-Hans": {
