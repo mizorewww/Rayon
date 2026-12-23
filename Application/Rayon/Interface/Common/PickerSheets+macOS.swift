@@ -119,13 +119,13 @@
                 ? uuAccount.devices.first { $0.deviceID == machine.uuDeviceID }?.isOnline ?? false
                 : nil
             let detail = online.map { $0 ? String(localized: "UU Remote · Online") : String(localized: "UU Remote · Offline") }
-                ?? machine.displayAddress
+                ?? machine.addressLabel
             let label = rowLabel(
                 title: machine.name,
                 detail: detail,
                 redactTitle: redaction == .all,
                 redactDetail: online == nil && redaction != .none,
-                systemImage: "server.rack"
+                systemImage: machine.isUURemoteDevice ? "display" : "server.rack"
             )
             if online == false {
                 label
@@ -156,7 +156,9 @@
                     }
                 }
             } icon: {
+                // Without a color of its own, the list takes a shade of the accent.
                 Image(systemName: systemImage)
+                    .foregroundStyle(Color.secondary)
             }
         }
     }
