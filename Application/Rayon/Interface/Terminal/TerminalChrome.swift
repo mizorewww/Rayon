@@ -150,42 +150,45 @@ struct TerminalFindBar: View {
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.65))
             field
-            if !query.isEmpty {
-                Button {
-                    context.termInterface.showNextMatch(backwards: true)
-                } label: {
-                    Image(systemName: "chevron.up")
-                        .font(.caption.weight(.semibold))
-                        .frame(height: 14)
-                }
-                .buttonStyle(.smallSymbol)
-                .foregroundStyle(.white.opacity(0.85))
-                .keyboardShortcut("g", modifiers: [.command, .shift])
-                .help("Previous Match")
-                .accessibilityLabel("Previous Match")
+            // Apart enough that the space around one is not another's.
+            HStack(spacing: 14) {
+                if !query.isEmpty {
+                    Button {
+                        context.termInterface.showNextMatch(backwards: true)
+                    } label: {
+                        Image(systemName: "chevron.up")
+                            .font(.caption.weight(.semibold))
+                            .frame(height: 14)
+                    }
+                    .buttonStyle(.smallSymbol)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .help("Previous Match")
+                    .accessibilityLabel("Previous Match")
 
+                    Button {
+                        context.termInterface.showNextMatch()
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .frame(height: 14)
+                    }
+                    .buttonStyle(.smallSymbol)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .keyboardShortcut("g", modifiers: .command)
+                    .help("Next Match")
+                    .accessibilityLabel("Next Match")
+                }
                 Button {
-                    context.termInterface.showNextMatch()
+                    withAnimation(.rxQuick) { isPresented = false }
                 } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .frame(height: 14)
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.65))
                 }
                 .buttonStyle(.smallSymbol)
-                .foregroundStyle(.white.opacity(0.85))
-                .keyboardShortcut("g", modifiers: .command)
-                .help("Next Match")
-                .accessibilityLabel("Next Match")
+                .accessibilityLabel("Close Find")
             }
-            Button {
-                withAnimation(.rxQuick) { isPresented = false }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.65))
-            }
-            .buttonStyle(.smallSymbol)
-            .accessibilityLabel("Close Find")
         }
         .padding(.horizontal, RX.Space.s3)
         .frame(height: 36)
