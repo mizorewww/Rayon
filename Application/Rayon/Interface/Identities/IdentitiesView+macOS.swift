@@ -82,7 +82,7 @@
             } content: {
                 if snapshot.isEmpty {
                     ContentUnavailableView {
-                        Label("No identities yet", systemImage: "person")
+                        Label("No identities yet", systemImage: "person.badge.key")
                     } description: {
                         Text("A username with a password or key.")
                     } actions: {

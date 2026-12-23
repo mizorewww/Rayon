@@ -24,7 +24,7 @@ struct IdentityPicker: View {
             .overlay {
                 if store.identities.isEmpty {
                     ContentUnavailableView {
-                        Label("No identities yet", systemImage: "person")
+                        Label("No identities yet", systemImage: "person.badge.key")
                     } actions: {
                         Button("New Identity") { creating = true }
                     }
