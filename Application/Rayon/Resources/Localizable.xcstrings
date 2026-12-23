@@ -5107,13 +5107,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭文件"
+            "value" : "关闭“文件”"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉檔案"
+            "value" : "關閉「檔案」"
           }
         }
       }
@@ -19821,13 +19821,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开文件"
+            "value" : "打开“文件”"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟檔案"
+            "value" : "開啟「檔案」"
           }
         }
       }
