@@ -164,7 +164,7 @@ private struct EditorSheetModifier<ExtraActions: View>: ViewModifier {
                                     .keyboardShortcut(actions.confirmShortcut)
                                     // As a default button has it: one with
                                     // another shortcut stays colored.
-                                    .tint(actions.canConfirm ? nil : .gray)
+                                    .tint(actions.canConfirm ? nil : .gray.opacity(0.35))
                                     .disabled(!actions.canConfirm)
                             }
                             .padding(.horizontal, 20)
