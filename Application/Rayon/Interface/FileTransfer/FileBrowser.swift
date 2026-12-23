@@ -101,7 +101,7 @@ final class FileBrowser: ObservableObject {
 
     /// Filtering keeps the order, so typing in the filter never sorts.
     private func applyFilter() {
-        files = filter.isEmpty ? sorted : sorted.filter { $0.name.localizedCaseInsensitiveContains(filter) }
+        files = filter.isEmpty ? sorted : sorted.filter { $0.name.localizedStandardContains(filter) }
     }
 
     // MARK: Actions

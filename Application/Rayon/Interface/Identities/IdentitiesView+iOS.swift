@@ -14,9 +14,9 @@
         @State private var searchText = ""
 
         private var groups: [(name: String, identities: [RDIdentity])] {
-            let key = searchText.lowercased()
+            let key = searchText
             let matching = store.identities.filter {
-                key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.lowercased().contains(key) }
+                key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.localizedStandardContains(key) }
             }
             // Default last.
             let names = Set(matching.map(\.group)).sorted { lhs, rhs in

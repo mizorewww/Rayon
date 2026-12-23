@@ -53,7 +53,7 @@
         }
 
         private func matches(_ texts: String...) -> Bool {
-            typed.isEmpty || texts.contains { $0.localizedCaseInsensitiveContains(typed) }
+            typed.isEmpty || texts.contains { $0.localizedStandardContains(typed) }
         }
 
         private var open: [LauncherItem] {

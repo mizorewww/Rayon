@@ -54,7 +54,7 @@
                 // Not what a row does not show and nobody wrote, such as the
                 // SSH banner: every server has an "s" in it.
                 let others = [machine.addressLabel, machine.uuDeviceAlias, machine.comment]
-                return others.contains { $0.localizedCaseInsensitiveContains(text) } ? (2, machine) : nil
+                return others.contains { $0.localizedStandardContains(text) } ? (2, machine) : nil
             }
             return found.sorted {
                 $0.rank == $1.rank ? $0.machine.name.localizedStandardCompare($1.machine.name) == .orderedAscending : $0.rank < $1.rank
@@ -304,7 +304,7 @@
                 items += store.servers(launching: typed).map(server)
             }
             let local = String(localized: "New Local Terminal")
-            if typed.isEmpty || local.localizedCaseInsensitiveContains(typed) {
+            if typed.isEmpty || local.localizedStandardContains(typed) {
                 items.append(LauncherItem(id: "local", group: "This Mac", title: local, detail: shortcuts[.newLocalTerminal]?.text ?? "", systemImage: "laptopcomputer") {
                     AppRouter.shared.openLocalTerminal(another: true)
                 })

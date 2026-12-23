@@ -253,9 +253,9 @@ struct SearchResults: View {
     }
 
     /// The groups with a match, under their categories, using pre-indexed
-    /// lowercase search blobs instead of per-keystroke regexes.
+    /// folded search blobs instead of per-keystroke regexes.
     static func results(for query: String, in categories: [SettingsLayout.Category]) -> [Match] {
-        let tokens = query.lowercased().split(whereSeparator: \.isWhitespace)
+        let tokens = SettingsLayout.folded(query).split(whereSeparator: \.isWhitespace)
         guard !tokens.isEmpty else { return [] }
         let shortcutsMatch = categories.contains { $0.keys.contains("keybind") } && Self.shortcutsMatch(query)
         func settingMatches(_ key: String) -> Bool {

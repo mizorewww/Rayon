@@ -226,12 +226,11 @@ public extension RayonStore {
     /// The snippets whose name, code or group contain `filter`, any case, by
     /// name as on the Snippets page.
     func snippets(matching filter: String) -> [RDSnippet] {
-        let key = filter.lowercased()
-        return snippets.filter {
-            key.isEmpty
-                || $0.name.lowercased().contains(key)
-                || $0.code.lowercased().contains(key)
-                || $0.group.lowercased().contains(key)
+        snippets.filter {
+            filter.isEmpty
+                || $0.name.localizedStandardContains(filter)
+                || $0.code.localizedStandardContains(filter)
+                || $0.group.localizedStandardContains(filter)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }

@@ -313,7 +313,12 @@ enum SettingsLayout {
         options.map { Setting.Option(value: $0.value, name: optionName(key, value: $0.value, fallback: $0.name)) }
     }
 
-    /// Pre-indexed lowercase search text for every catalog setting so search
+    /// Without case and accents, as the system's searches compare.
+    static func folded(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+
+    /// Pre-indexed folded search text for every catalog setting so search
     /// queries perform fast substring checks without per-keystroke allocations.
     static let searchBlobByKey: [String: String] = {
         var blobs: [String: String] = [:]
@@ -322,7 +327,7 @@ enum SettingsLayout {
                 for key in group.keys {
                     guard let setting = SettingCatalog.shared.setting(key) else { continue }
                     let options = (setting.widget?.options ?? []).map { optionName(key, value: $0.value, fallback: $0.name) }
-                    blobs[key] = ([
+                    blobs[key] = folded(([
                         setting.key,
                         setting.name,
                         setting.plainDescription,
@@ -330,7 +335,7 @@ enum SettingsLayout {
                         summary(setting),
                         category.title,
                         group.title,
-                    ] + options).joined(separator: " ").lowercased()
+                    ] + options).joined(separator: " "))
                 }
             }
         }

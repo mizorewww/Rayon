@@ -64,6 +64,7 @@ final class ShortcutTests: XCTestCase {
         XCTAssertTrue(found("⌘+", "Larger Text", "super++"))
         XCTAssertTrue(found("cmd++", "Larger Text", "super++"))
         XCTAssertFalse(found("⌘+", "Smaller Text", "super+-"))
+        XCTAssertTrue(found("reinitialiser", "Réinitialiser la taille du texte", nil))
         XCTAssertTrue(found("f5", "Reload", "f5"))
         XCTAssertFalse(found("cmd", "Rename", nil))
         XCTAssertTrue(found("rename", "Rename", nil))

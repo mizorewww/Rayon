@@ -37,10 +37,10 @@ struct LibrariesView: View {
     }
 
     private var libraries: [LibraryNotice] {
-        let words = search.lowercased().split(whereSeparator: \.isWhitespace)
+        let words = search.split(whereSeparator: \.isWhitespace)
         return LibraryNotice.bundled.filter { library in
-            let text = "\(library.name) \(library.repository ?? "") \(library.license ?? "")".lowercased()
-            return words.allSatisfy { text.contains($0) }
+            let text = "\(library.name) \(library.repository ?? "") \(library.license ?? "")"
+            return words.allSatisfy { text.localizedStandardContains($0) }
         }
     }
 

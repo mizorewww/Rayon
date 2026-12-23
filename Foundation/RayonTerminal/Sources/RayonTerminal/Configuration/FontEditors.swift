@@ -51,7 +51,7 @@ private struct FontFamilyList: View {
 
     private var families: [FontLibrary.Family] {
         FontLibrary.families.filter { family in
-            (!monospacedOnly || family.monospaced) && (search.isEmpty || family.name.localizedCaseInsensitiveContains(search))
+            (!monospacedOnly || family.monospaced) && (search.isEmpty || family.name.localizedStandardContains(search))
         }
     }
 

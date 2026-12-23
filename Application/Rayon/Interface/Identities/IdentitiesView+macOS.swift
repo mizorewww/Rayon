@@ -68,10 +68,10 @@
         var body: some View {
             let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
                 let all = store.identities
-                let key = model.searchText.lowercased()
+                let key = model.searchText
                 let filtered = all
                     .filter {
-                        key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.lowercased().contains(key) }
+                        key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.localizedStandardContains(key) }
                     }
                     .sorted(using: sortOrder)
                 var counts: [RDIdentity.ID: Int] = [:]

@@ -155,7 +155,7 @@ public struct ShortcutQuery: Sendable {
     /// finds ⇧⌘D too.
     func matches(_ text: String, steps: [String]) -> Bool {
         terms.allSatisfy { term in
-            if text.localizedCaseInsensitiveContains(term.text) { return true }
+            if text.localizedStandardContains(term.text) { return true }
             guard !term.modifiers.isEmpty else { return false }
             return steps.contains { step in
                 let (modifiers, key) = Keybinding.splitStep(step)

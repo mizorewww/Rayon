@@ -74,7 +74,6 @@ public struct RDSnippet: StoredRecord {
     }
 
     public func isQualifiedForSearch(text: String) -> Bool {
-        let searchText = text.lowercased()
-        return [name, group, code, comment].contains { $0.lowercased().contains(searchText) }
+        text.isEmpty || [name, group, code, comment].contains { $0.localizedStandardContains(text) }
     }
 }

@@ -15,7 +15,7 @@
 
         private var filteredLines: [String] {
             guard !searchText.isEmpty else { return lines }
-            return lines.filter { $0.localizedCaseInsensitiveContains(searchText) }
+            return lines.filter { $0.localizedStandardContains(searchText) }
         }
 
         var body: some View {

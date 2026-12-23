@@ -34,9 +34,8 @@
         private var openTabs: [TerminalContext] {
             let all = terminals.splitCandidates(for: current)
             guard !searchText.isEmpty else { return all }
-            let key = searchText.lowercased()
             return all.filter {
-                $0.displayName.lowercased().contains(key) || $0.tabTitle.lowercased().contains(key)
+                $0.displayName.localizedStandardContains(searchText) || $0.tabTitle.localizedStandardContains(searchText)
             }
         }
 
@@ -47,7 +46,7 @@
         }
 
         private var showsLocal: Bool {
-            searchText.isEmpty || String(localized: "Local Terminal").localizedCaseInsensitiveContains(searchText)
+            searchText.isEmpty || String(localized: "Local Terminal").localizedStandardContains(searchText)
         }
 
         private var isEmpty: Bool { openTabs.isEmpty && machines.isEmpty && !showsLocal }

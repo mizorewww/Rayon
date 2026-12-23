@@ -182,7 +182,7 @@ private struct ThemeGallery: View {
     @State private var search = ""
 
     private var themes: [GhosttyThemeDefinition] {
-        search.isEmpty ? TerminalThemes.all : TerminalThemes.all.filter { $0.name.localizedCaseInsensitiveContains(search) }
+        search.isEmpty ? TerminalThemes.all : TerminalThemes.all.filter { $0.name.localizedStandardContains(search) }
     }
 
     var body: some View {

@@ -63,11 +63,10 @@ extension RayonStore {
             .filter(\.hasRemoteDesktop)
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         guard !search.isEmpty else { return sorted }
-        let key = search.lowercased()
         return sorted.filter {
-            $0.name.lowercased().contains(key)
-                || $0.remoteAddress.lowercased().contains(key)
-                || $0.uuDeviceAlias.lowercased().contains(key)
+            $0.name.localizedStandardContains(search)
+                || $0.remoteAddress.localizedStandardContains(search)
+                || $0.uuDeviceAlias.localizedStandardContains(search)
         }
     }
 }

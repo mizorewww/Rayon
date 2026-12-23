@@ -138,7 +138,7 @@ struct SettingRow: View {
     private var title: AttributedString {
         var text = AttributedString(SettingsLayout.title(setting))
         for token in query.split(whereSeparator: \.isWhitespace) {
-            if let range = text.range(of: String(token), options: .caseInsensitive) {
+            if let range = text.range(of: String(token), options: [.caseInsensitive, .diacriticInsensitive]) {
                 text[range].foregroundColor = .accentColor
                 text[range].font = .body.bold()
             }
