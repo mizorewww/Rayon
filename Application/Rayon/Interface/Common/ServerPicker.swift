@@ -95,8 +95,13 @@ struct ServerPicker: View {
 
     @ViewBuilder private func address(_ machine: RDMachine) -> some View {
         if let online = uuOnline(machine) {
-            Text(online ? "UU Remote · Online" : "UU Remote · Offline")
-                .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                Text(online ? "UU Remote · Online" : "UU Remote · Offline")
+                // Whether it can be reached counts most.
+                Text(online ? "Online" : "Offline")
+            }
+            .lineLimit(1)
+            .foregroundStyle(.secondary)
         } else {
             RedactableText(machine.displayAddress, redacted: redaction != .none)
                 .font(.rxCode)
