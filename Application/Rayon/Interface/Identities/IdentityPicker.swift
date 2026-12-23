@@ -44,7 +44,7 @@ struct IdentityPicker: View {
                     }
                     .disabled(selection == nil)
                 }
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: newIdentityPlacement) {
                     Button("New Identity", systemImage: "plus") { creating = true }
                 }
             }
@@ -52,6 +52,16 @@ struct IdentityPicker: View {
             .sheet(isPresented: $creating) {
                 IdentityEditor(identity: nil) { created in selection = created }
             }
+    }
+
+    /// A Mac's sheet has no toolbar: its buttons stand in the row below, which
+    /// leaves out a primary action.
+    private var newIdentityPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+            .automatic
+        #else
+            .primaryAction
+        #endif
     }
 
     #if os(macOS)
