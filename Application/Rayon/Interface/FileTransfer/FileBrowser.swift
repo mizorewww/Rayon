@@ -247,12 +247,22 @@ final class FileBrowser: ObservableObject {
             context.navigate(path: text)
         case .newFolder:
             context.createFolder(with: text)
+            choose(text)
         case let .rename(original):
             if original != text {
                 let base = context.currentUrl
                 context.rename(from: base.appendingPathComponent(original), to: base.appendingPathComponent(text))
+                choose(text)
             }
         }
+    }
+
+    /// Chooses a file that the next listing will have, as Finder does with a
+    /// new or renamed one; without it, the listing takes the choice back.
+    private func choose(_ name: String) {
+        #if os(macOS)
+            selection = [context.currentUrl.appendingPathComponent(name)]
+        #endif
     }
 }
 
