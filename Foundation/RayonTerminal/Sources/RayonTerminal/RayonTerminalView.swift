@@ -40,6 +40,22 @@ public struct RayonTerminalView: Sendable {
         session.receive(Data(string.utf8))
     }
 
+    /// Puts `text` at the prompt as a paste, which a shell that knows pastes
+    /// holds there. One that does not runs each line, and Ghostty does not
+    /// say which it is: several lines are asked about first.
+    /// - Parameter inserted: called once the text is there.
+    @MainActor public func insert(_ text: String, inserted: @escaping () -> Void = {}) {
+        let session = session
+        let paste = {
+            _ = session.platformView().paste(text: text)
+            inserted()
+        }
+        guard text.contains(where: \.isNewline), TerminalSettings.shared.value("clipboard-paste-protection") != "false" else {
+            return paste()
+        }
+        session.callbacks.receiveClipboard(TerminalClipboardQuestion(pasting: text) { if $0 { paste() } })
+    }
+
     /// Searches the terminal's screen and scrollback with Ghostty's own
     /// search: every match is highlighted and the viewport moves to the
     /// selected one. An empty query ends the search.

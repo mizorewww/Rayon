@@ -116,6 +116,40 @@ final class NativeTerminalTests: XCTestCase {
         XCTAssertEqual(TestPasteboard.string, "a password")
     }
 
+    /// One line stands at the prompt at once; several, which a shell may run
+    /// as they come, only on a yes.
+    @MainActor
+    func testSeveralLinesAreInsertedOnlyOnAYes() async throws {
+        let terminal = RayonTerminalView()
+        let window = TestHost(terminal.session.platformView())
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(100))
+        var typed = ""
+        terminal.setupBufferChain { typed += $0 }
+        var asked = 0
+        var allows = false
+        terminal.setupClipboardChain { question in
+            XCTAssertEqual(question.kind, .paste)
+            XCTAssertEqual(question.text, "cd /srv\nmake")
+            asked += 1
+            question.answer(allows)
+        }
+        var inserted = 0
+        terminal.insert("uptime") { inserted += 1 }
+        terminal.insert("cd /srv\nmake") { inserted += 1 }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(typed, "uptime")
+        XCTAssertEqual([asked, inserted], [1, 1])
+        allows = true
+        // A shell that knows pastes gets them framed as one.
+        terminal.write("\u{1B}[?2004h")
+        XCTAssertTrue(terminal.session.backend.waitForPendingOutput())
+        terminal.insert("cd /srv\nmake") { inserted += 1 }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(typed, "uptime\u{1B}[200~cd /srv\nmake\u{1B}[201~")
+        XCTAssertEqual([asked, inserted], [2, 2])
+    }
+
     @MainActor
     func testUserClipboardActionsWorkButRemoteClipboardWriteIsDenied() async throws {
         let saved = TestPasteboard.save()

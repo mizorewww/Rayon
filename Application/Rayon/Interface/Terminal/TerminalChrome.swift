@@ -343,8 +343,9 @@ struct TerminalSnippetPanel: View {
                                     .lineLimit(1)
                                 Spacer()
                                 Button("Insert") {
-                                    context.insertBuffer(snippet.code)
-                                    if inSheet { onClose() }
+                                    context.termInterface.insert(snippet.commands) {
+                                        if inSheet { onClose() }
+                                    }
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)

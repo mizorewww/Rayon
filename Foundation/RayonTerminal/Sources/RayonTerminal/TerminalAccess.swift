@@ -32,10 +32,10 @@ public final class TerminalClipboardQuestion {
     public let kind: Kind
     /// The text that would be pasted, read or written.
     public let text: String
-    private let request: TerminalClipboardConfirmationRequest
+    private let respond: (Bool) -> Void
 
     init(_ request: TerminalClipboardConfirmationRequest) {
-        self.request = request
+        respond = { request.respond(allow: $0) }
         text = request.contents
         kind = switch request.kind {
         case .paste: .paste
@@ -44,7 +44,14 @@ public final class TerminalClipboardQuestion {
         }
     }
 
+    /// Pasting `text` from somewhere other than the clipboard.
+    init(pasting text: String, respond: @escaping (Bool) -> Void) {
+        kind = .paste
+        self.text = text
+        self.respond = respond
+    }
+
     public func answer(_ allow: Bool) {
-        request.respond(allow: allow)
+        respond(allow)
     }
 }
