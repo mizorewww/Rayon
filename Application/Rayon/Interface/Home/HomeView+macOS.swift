@@ -173,7 +173,8 @@
                         refreshSuggestion()
                     }
                     .accessibilityLabel("Quick Connect")
-                    .frame(minWidth: 120)
+                    // A whole command stays in sight beside the suggestion.
+                    .frame(minWidth: 270)
                 if let suggestion {
                     suggestionButton(suggestion)
                         .layoutPriority(1)
