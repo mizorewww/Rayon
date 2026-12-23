@@ -188,6 +188,12 @@
                 event = plus
                 keys = "super++"
             }
+            // ⌘⌫ in a text field is for its text, not for what is chosen on
+            // the page.
+            if keys == shortcuts[.deleteSelection], let text = window.firstResponder as? NSTextView, text.isEditable {
+                text.keyDown(with: event)
+                return true
+            }
             if keys == shortcuts[.newTerminal] || keys == shortcuts[.closeTab] {
                 // A sheet keeps them from the page behind it, and holding
                 // the keys down is still one press.
