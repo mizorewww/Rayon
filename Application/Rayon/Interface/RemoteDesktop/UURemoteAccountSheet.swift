@@ -26,7 +26,7 @@ struct UURemoteAccountSheet: View {
                 Button("Done") { finish() }
             }
         }
-        .editorSheet("UU Remote", width: 520)
+        .editorSheet("UU Remote", width: 520, maxHeight: 520)
     }
 
     private func finish() {
