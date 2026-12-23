@@ -266,8 +266,15 @@
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Dims it from above: the header of a table with an opacity of
+            // its own shows the rows that scroll under it.
+            .overlay {
+                if busy {
+                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                        .fill(Color.rxSurface.opacity(0.4))
+                }
+            }
             .disabled(busy)
-            .opacity(busy ? 0.6 : 1)
         }
     }
 
