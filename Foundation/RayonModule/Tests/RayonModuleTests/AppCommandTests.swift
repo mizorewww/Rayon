@@ -15,7 +15,7 @@ struct AppCommandTests {
     func defaultsAreTheKeysTheMenusHad() {
         let shown = AppCommand.allCases.compactMap { command in command.defaultShortcut.map { "\(command.id) \($0.text)" } }
         #expect(shown == [
-            "commandPalette ⇧⌘P", "newSession ⌘N", "newWindow ⌃⌘N", "newServer ⇧⌘N",
+            "commandPalette ⇧⌘P", "newSession ⌘N", "newWindow ⌃⌘N", "closeWindow ⇧⌘W", "newServer ⇧⌘N",
             "showHome ⌘1", "showServers ⌘2", "showIdentities ⌘3", "showSnippets ⌘4", "showPortForward ⌘5",
             "deleteSelection ⌘⌫", "toggleSidebar ⌃⌘S", "settings ⌘,",
             "newTerminal ⌘T", "newLocalTerminal ⌥⌘T", "openTerminals ⇧⌘T", "closeTab ⌘W",

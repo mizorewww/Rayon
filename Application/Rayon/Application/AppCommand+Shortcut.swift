@@ -16,6 +16,7 @@ extension AppCommand {
         case .commandPalette: String(localized: "Command Palette")
         case .newSession: String(localized: "New Session")
         case .newWindow: String(localized: "New Window")
+        case .closeWindow: String(localized: "Close Window")
         case .newServer: String(localized: "New Server")
         case .showHome: String(localized: "Show Home")
         case .showServers: String(localized: "Show Servers")

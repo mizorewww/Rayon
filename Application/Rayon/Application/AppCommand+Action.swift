@@ -52,6 +52,7 @@
             case .commandPalette: { router.show(.commands) }
             case .newSession: { router.show(.newSession) }
             case .newWindow: when(router.openWindow != nil) { router.openWindow?(id: RayonApp.mainWindow) }
+            case .closeWindow: { NSApp.keyWindow?.performClose(nil) }
             case .newServer: { ServerActions.create() }
             case .showHome, .showServers, .showIdentities, .showSnippets, .showPortForward: place.map { place in { router.route = place } }
             case .deleteSelection: target.deleteSelection

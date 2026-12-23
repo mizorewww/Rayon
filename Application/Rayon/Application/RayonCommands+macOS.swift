@@ -50,6 +50,9 @@
                     CommandGroup(before: .saveItem) { closeTab }
                 }
             }
+            CommandGroup(after: .saveItem) {
+                CommandItem("Close Window", .closeWindow)
+            }
             if let desktop = router.desktopInFront {
                 CommandMenu("Desktop") {
                     DesktopCommands(session: desktop)

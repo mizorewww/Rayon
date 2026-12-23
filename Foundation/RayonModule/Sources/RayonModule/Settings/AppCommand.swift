@@ -14,6 +14,7 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
     case commandPalette
     case newSession
     case newWindow
+    case closeWindow
     case newServer
     case showHome
     case showServers
@@ -82,8 +83,8 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
 
     public var group: Group {
         switch self {
-        case .commandPalette, .newSession, .newWindow, .newServer, .showHome, .showServers, .showIdentities, .showSnippets, .showPortForward,
-             .deleteSelection, .toggleSidebar, .settings: .app
+        case .commandPalette, .newSession, .newWindow, .closeWindow, .newServer, .showHome, .showServers, .showIdentities, .showSnippets,
+             .showPortForward, .deleteSelection, .toggleSidebar, .settings: .app
         case .newTerminal, .newLocalTerminal, .openTerminals, .closeTab, .renameTerminal, .muteTerminal, .reconnectTerminal,
              .previousTab, .nextTab, .findInTerminal, .smallerText, .largerText, .actualSize: .terminals
         case .splitRight, .splitDown, .splitWithServer: .panes
@@ -98,6 +99,7 @@ public enum AppCommand: String, CaseIterable, Identifiable, Sendable {
         case .commandPalette: "super+shift+p"
         case .newSession: "super+n"
         case .newWindow: "super+ctrl+n"
+        case .closeWindow: "super+shift+w"
         case .newServer: "super+shift+n"
         case .showHome: "super+1"
         case .showServers: "super+2"

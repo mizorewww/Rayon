@@ -120,6 +120,7 @@
             case .commandPalette: "command"
             case .newSession: "plus"
             case .newWindow: "macwindow.badge.plus"
+            case .closeWindow: "xmark.rectangle"
             case .newServer: "server.rack"
             case .showHome: "house"
             case .showServers: "server.rack"
