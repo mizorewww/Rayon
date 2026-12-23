@@ -309,6 +309,8 @@
             for folder in store.folders where seen.insert(folder.name).inserted {
                 guard folder.name.localizedStandardContains(searchText) else { continue }
                 let ids = store.machines.filter { store.folderName(of: $0) == folder.name && listing.filter.includes($0) }.map(\.id)
+                // None of its servers are of the kind looked for.
+                if ids.isEmpty, listing.filter != .all { continue }
                 result.append(FinderFolderItem(folder: folder, machines: ids))
             }
             return result
@@ -320,7 +322,9 @@
                 return rootMachines.map { FinderServerItem(machine: $0, folderBadge: nil) }
             }
             return groups.flatMap { group in
-                group.machines.map { FinderServerItem(machine: $0, folderBadge: group.folder) }
+                // The others of a folder found by its name are in its tile.
+                group.machines.filter { $0.isQualifiedForSearch(text: searchText) }
+                    .map { FinderServerItem(machine: $0, folderBadge: group.folder) }
             }
         }
 
