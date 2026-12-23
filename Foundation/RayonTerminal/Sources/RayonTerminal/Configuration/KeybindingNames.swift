@@ -114,6 +114,12 @@ enum KeybindingNames {
             "page_down": String(localized: "Page down", bundle: .module),
             "beginning_of_line": String(localized: "Start of line", bundle: .module),
             "end_of_line": String(localized: "End of line", bundle: .module),
+            "left": String(localized: "Left", bundle: .module),
+            "right": String(localized: "Right", bundle: .module),
+            "up": String(localized: "Up", bundle: .module),
+            "down": String(localized: "Down", bundle: .module),
+            "home": String(localized: "Home", bundle: .module),
+            "end": String(localized: "End", bundle: .module),
         ][value] ?? value.replacingOccurrences(of: "_", with: " ").capitalized
     }
 
