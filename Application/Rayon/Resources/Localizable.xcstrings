@@ -29475,6 +29475,40 @@
         }
       }
     },
+    "The device is offline in UU Remote" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El dispositivo está desconectado en UU Remote"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’appareil est hors ligne dans UU Remote"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスは UU Remote でオフラインです"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该设备在 UU 远程中处于离线状态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該裝置在 UU 遠端中處於離線狀態"
+          }
+        }
+      }
+    },
     "The file could not be read as text." : {
       "localizations" : {
         "es" : {

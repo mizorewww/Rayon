@@ -27,9 +27,13 @@
         var body: some View {
             if machine.isUURemoteDevice {
                 UUDeviceReader(machine: machine) { device, isSignedIn in
-                    buttons(unavailable: !isSignedIn
-                        ? "Sign in to UU Remote to reach the device"
-                        : device?.isOnline == false ? "The device is offline in UU Remote" : nil)
+                    if !isSignedIn {
+                        buttons(unavailable: "Sign in to UU Remote to reach the device")
+                    } else if device?.isOnline == false {
+                        buttons(unavailable: "The device is offline in UU Remote")
+                    } else {
+                        buttons(unavailable: nil)
+                    }
                 }
             } else {
                 buttons(unavailable: nil)
