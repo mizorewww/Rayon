@@ -23,6 +23,7 @@
         @State private var dropTargeted = false
         /// Select chooses several files for Download or Delete.
         @State private var editMode: EditMode = .inactive
+        @State private var pathPosition = ScrollPosition()
 
         init(context: FileTransferContext) {
             self.context = context
@@ -230,8 +231,10 @@
                     }
                     .disabled(!context.connected)
                 }
-                .defaultScrollAnchor(.trailing, for: .initialOffset)
-                .defaultScrollAnchor(.trailing, for: .sizeChanges)
+                .scrollPosition($pathPosition)
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.width - $0.containerSize.width } action: { _, overflow in
+                    if overflow > 0 { pathPosition.scrollTo(edge: .trailing) }
+                }
                 .frame(minWidth: 100)
             }
         }
