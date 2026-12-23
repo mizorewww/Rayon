@@ -381,7 +381,7 @@
                 Menu {
                     SSHConfigImportMenuItems(source: $source)
                 } label: {
-                    Text("Import")
+                    Text("Import…")
                 }
                 .fixedSize()
             } label: {
