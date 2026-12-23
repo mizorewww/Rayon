@@ -12,6 +12,7 @@ import RayonSSH
 public enum RemoteTextFileError: LocalizedError, Equatable {
     case notConnected
     case tooLarge(bytes: Int64, limit: Int64)
+    case isFolder
     case notText
     case transfer(String)
 
@@ -22,6 +23,8 @@ public enum RemoteTextFileError: LocalizedError, Equatable {
         case let .tooLarge(bytes, limit):
             let style = ByteCountFormatStyle(style: .file)
             return String(localized: "This file is \(style.format(bytes)); files up to \(style.format(limit)) open in the editor. Download it instead.", bundle: .module)
+        case .isFolder:
+            return String(localized: "This is a folder. Enter the path of a file in it.", bundle: .module)
         case .notText:
             return String(localized: "This file isn't UTF-8 text, so it can't be edited here. Download it instead.", bundle: .module)
         case let .transfer(message):
@@ -46,6 +49,8 @@ public extension FileTransferContext {
         let data = try await perform { sftp in
             do {
                 return try await sftp.readBytes(at: remotePath, maxBytes: Self.editableSizeLimit)
+            } catch is SFTPIsDirectory {
+                throw RemoteTextFileError.isFolder
             } catch let error as SFTPByteLimitExceeded {
                 throw RemoteTextFileError.tooLarge(bytes: error.bytes, limit: Self.editableSizeLimit)
             } catch {

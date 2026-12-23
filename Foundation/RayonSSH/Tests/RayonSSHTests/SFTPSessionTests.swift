@@ -99,6 +99,11 @@ final class SFTPSessionTests: XCTestCase {
             } catch let error as SFTPByteLimitExceeded {
                 XCTAssertEqual(error.bytes, Int64(payload.utf8.count))
             }
+
+            do {
+                _ = try await sftp.readBytes(at: "/etc", maxBytes: 1024)
+                XCTFail("read a folder")
+            } catch is SFTPIsDirectory {}
             XCTAssertEqual(tree.openFileHandles, 0, "in-memory reads and writes must close every handle")
         }
     }

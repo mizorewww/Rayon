@@ -11297,6 +11297,40 @@
         }
       }
     },
+    "This is a folder. Enter the path of a file in it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es una carpeta. Escribe la ruta de un archivo que esté dentro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est un dossier. Saisissez le chemin d’un fichier qu’il contient."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これはフォルダです。中のファイルのパスを入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是一个文件夹。请输入其中某个文件的路径。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是一個資料夾。請輸入其中某個檔案的路徑。"
+          }
+        }
+      }
+    },
     "This server could not take Ghostty's terminfo (no tic, or ~/.terminfo not writable); running as %@.": {
       "localizations": {
         "en": {

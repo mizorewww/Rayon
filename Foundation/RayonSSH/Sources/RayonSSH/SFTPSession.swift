@@ -71,6 +71,9 @@ public struct SFTPByteLimitExceeded: Error, Equatable, Sendable {
     }
 }
 
+/// Thrown by `SFTPSession.readBytes` for a folder.
+public struct SFTPIsDirectory: Error {}
+
 public struct SFTPSession: Sendable {
     /// What one request carries: Citadel cuts writes into 32,000-byte
     /// messages, so a chunk is one message.
@@ -103,6 +106,7 @@ public struct SFTPSession: Sendable {
         if let status = error as? SFTPMessage.Status { return status.message }
         if case let SFTPError.errorStatus(status) = error { return status.message }
         if let error = error as? SSHError { return error.localizedDescription }
+        if let error = error as? CocoaError { return error.localizedDescription }
         return SSHTransport.describe(error)
     }
 
@@ -175,7 +179,7 @@ public struct SFTPSession: Sendable {
     public func readBytes(at remote: String, maxBytes: Int64) async throws -> Data {
         let attributes = try await client.getAttributes(at: remote)
         if SFTPEntry(name: "", attributes: attributes).isDirectory {
-            throw CocoaError(.fileReadUnknown, userInfo: [NSFilePathErrorKey: remote])
+            throw SFTPIsDirectory()
         }
         if let size = attributes.size.map({ Int64(clamping: $0) }), size > maxBytes {
             throw SFTPByteLimitExceeded(bytes: size)
