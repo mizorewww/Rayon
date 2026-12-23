@@ -23137,13 +23137,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimínala y deja de sincronizar en este dispositivo."
+            "value" : "Eliminarlos y dejar de sincronizar en este dispositivo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le supprimer et arrêter la synchronisation sur cet appareil."
+            "value" : "Les supprimer et arrêter la synchronisation sur cet appareil."
           }
         },
         "ja" : {
