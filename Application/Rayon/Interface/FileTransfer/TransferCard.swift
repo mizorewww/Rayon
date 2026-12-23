@@ -26,7 +26,9 @@ struct TransferCard: View {
             ? (context.currentHint.isEmpty ? String(localized: "Working…") : context.currentHint)
             : URL(fileURLWithPath: transfer.file).lastPathComponent
         return VStack(alignment: .leading, spacing: RX.Space.s2) {
-            CardHead("Transfer")
+            // Once a file is named below, what is done to it: "Deleting...".
+            CapsLabel(verbatim: transfer.file.isEmpty || context.currentHint.isEmpty ? String(localized: "Transfer") : context.currentHint)
+                .frame(minHeight: RX.controlHeight)
             ProgressRowView(
                 title: name,
                 detail: detail.joined(separator: " · "),
