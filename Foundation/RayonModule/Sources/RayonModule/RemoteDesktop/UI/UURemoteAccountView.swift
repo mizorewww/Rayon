@@ -72,6 +72,7 @@ public struct UURemoteAccountView: View {
             }
         }
         .formStyle(.grouped)
+        .rxFormButtons()
         .task(id: account.isLoggedIn) {
             if account.isLoggedIn, account.devices.isEmpty {
                 try? await account.refreshDevices()
@@ -137,9 +138,6 @@ public struct UURemoteAccountView: View {
                 }
                 Button(.init("Desktop", bundle: .module)) { connect(to: device) }
             }
-            // Each its own button on the iPhone too, where a tap on a row
-            // would press both.
-            .buttonStyle(.bordered)
             .disabled(!device.isOnline)
         } label: {
             HStack(spacing: RX.Space.s2) {
