@@ -155,12 +155,15 @@ struct ConnectionCard<Symbol: View, Actions: View>: View {
         .padding(.horizontal, RX.Space.s3)
         .padding(.vertical, RX.Space.s2)
         .frame(maxWidth: 560)
-        .background(.background, in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous))
+        .background {
+            RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                .fill(.background)
+                .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+        }
         .overlay {
             RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
                 .strokeBorder(Color.rxHairline)
         }
-        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
         .padding(RX.Space.s3)
         .transition(.move(edge: .top).combined(with: .opacity))
         .accessibilityElement(children: .contain)
