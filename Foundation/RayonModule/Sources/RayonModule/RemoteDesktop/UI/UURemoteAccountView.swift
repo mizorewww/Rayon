@@ -38,6 +38,8 @@ public struct UURemoteAccountView: View {
     @State private var assistCode = ""
     @State private var busyAction = ""
     @State private var infoLine = ""
+    @ScaledMetric private var stepSize: CGFloat = 18
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(onConnectDesktop: ((RDMachine.ID) -> Void)? = nil, onOpenTerminal: ((RDMachine.ID) -> Void)? = nil) {
         self.onConnectDesktop = onConnectDesktop
@@ -192,7 +194,11 @@ public struct UURemoteAccountView: View {
 
     /// The code is made as soon as it is shown, and made again when it expires.
     private var qrFields: some View {
-        HStack(alignment: .top, spacing: RX.Space.s5) {
+        // Large text gets no room beside the code.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: RX.Space.s4))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: RX.Space.s5))
+        return layout {
             ZStack {
                 RoundedRectangle(cornerRadius: 10).fill(Color.white)
                 if let data = account.qrImageData, let image = RemoteDesktopImage(data: data) {
@@ -247,7 +253,7 @@ public struct UURemoteAccountView: View {
             Text(verbatim: "\(number)")
                 .font(.rxHelp.weight(.semibold))
                 .foregroundStyle(Color.rxOnAccent)
-                .frame(width: 18, height: 18)
+                .frame(width: stepSize, height: stepSize)
                 .background(Circle().fill(Color.rxAccent))
             Text(text)
                 .font(.rxBody)

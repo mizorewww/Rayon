@@ -22,6 +22,7 @@ struct SnippetEditor: View {
     @State private var code = "#!/bin/bash\n"
     @State private var comment = ""
     @State private var symbol = "terminal"
+    @ScaledMetric private var symbolWidth: CGFloat = 32
     @State private var showsAllSymbols = false
     #if os(iOS)
         @State private var isTypingCommand = false
@@ -108,7 +109,7 @@ struct SnippetEditor: View {
                 FormField("Comment", text: $comment, prompt: Text("Optional"))
             }
             Section("Icon") {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 32), spacing: 4)], spacing: 4) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: symbolWidth), spacing: 4)], spacing: 4) {
                     ForEach(symbolChoices, id: \.self) { item in
                         Button {
                             symbol = item

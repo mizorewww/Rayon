@@ -109,6 +109,8 @@
                         Button(action: connect) {
                             Image(systemName: "arrow.right")
                                 .font(.callout.weight(.semibold))
+                                // Larger, it leaves the circle.
+                                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                                 .foregroundStyle(.rxOnAccent)
                                 .frame(width: 40, height: 40)
                                 .background(Circle().fill(Color.rxAccent))
@@ -270,7 +272,8 @@
                 .lineLimit(1)
                 .foregroundStyle(.rxInk)
                 .padding(.horizontal, 12)
-                .frame(height: 32)
+                .padding(.vertical, 6)
+                .frame(minHeight: 32)
                 .background(
                     Capsule()
                         .fill(.ultraThinMaterial)
