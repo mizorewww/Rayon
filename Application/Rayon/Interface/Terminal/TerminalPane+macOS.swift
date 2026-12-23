@@ -50,13 +50,17 @@
             )
         }
 
+        private var takesKeyboard: Bool {
+            isPageVisible && isFocused && AppRouter.shared.launcher == nil
+        }
+
         private var terminal: some View {
             // onAppear inside the id: it must run again for each terminal shown here.
             context.termInterface
-                .onTakeOver { context.setShown(isPageVisible, focus: isPageVisible && isFocused) }
+                .onTakeOver { context.setShown(isPageVisible, focus: takesKeyboard) }
                 .onAppear {
                     context.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
-                    context.setShown(isPageVisible, focus: isPageVisible && isFocused)
+                    context.setShown(isPageVisible, focus: takesKeyboard)
                 }
                 .id(context.id)
                 // Toward the terminal's own background, as Ghostty dims its

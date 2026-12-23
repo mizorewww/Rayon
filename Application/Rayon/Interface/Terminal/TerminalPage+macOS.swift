@@ -207,7 +207,7 @@
                 pane.setShown(true, focus: false)
             }
             // Activate the focused pane with keyboard firstResponder.
-            focused.setShown(true, focus: !model.showSearch || !searchFieldFocused)
+            focused.setShown(true, focus: !(model.showSearch && searchFieldFocused) && AppRouter.shared.launcher == nil)
         }
 
         /// Opens another terminal to the same host in a split with `context`.

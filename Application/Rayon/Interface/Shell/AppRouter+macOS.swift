@@ -407,6 +407,8 @@
                 // A field is typed into through the window's editor.
                 let editor = (window.firstResponder as? NSText).flatMap { $0.isFieldEditor ? $0.delegate as? NSView : nil }
                 behindLauncher = editor ?? window.firstResponder as? NSView
+                // One that connects now would take it back from the field.
+                terminalInFront?.setShown(true, focus: false)
             }
             launcher = (kind, window.windowNumber)
         }
