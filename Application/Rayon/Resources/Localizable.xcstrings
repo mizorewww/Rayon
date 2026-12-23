@@ -29543,6 +29543,40 @@
         }
       }
     },
+    "The file holds no passwords or keys, and opens without a password." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo no contiene contraseñas ni claves y se abre sin contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier ne contient ni mots de passe ni clés et s’ouvre sans mot de passe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルにはパスワードも鍵も含まれず、パスワードなしで開けます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件不含密码和密钥，打开时无需密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案不含密碼和金鑰，開啟時無需密碼。"
+          }
+        }
+      }
+    },
     "The file is deleted from the server. This cannot be undone." : {
       "localizations" : {
         "es" : {
