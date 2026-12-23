@@ -281,9 +281,9 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .monitor: ["Refresh"]
         case .terminalAccess: ["Replace the clipboard", "Read the clipboard", "Open links to other apps"]
         case .terminalClipboard: ["Copy on select"]
-        case .about: ["Version", "Build", "Source code", "Report a problem", "License"]
-        case .diagnostics: ["Privacy"]
-        case .acknowledgements: ["Maintained by", "Libraries"]
+        case .about: ["Version", "Build", "Source code", "Report a problem", "Legal", "License", "Agreement…"]
+        case .diagnostics: ["Privacy", "Privacy Policy…", "View What's Sent…", "App container", "App log"]
+        case .acknowledgements: ["Maintained by", "Originally created by", "Terminal", "Libraries"]
         }
     }
 
@@ -342,7 +342,9 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     }
 
     func matches(_ query: String) -> Bool {
-        let text = ([page.title, title, keywords] + names.map { String(localized: $0) }).joined(separator: " ")
+        // The diagnostics' first row is named by the level it is set to.
+        let levels = self == .diagnostics ? TelemetryLevel.allCases.map(\.title) : []
+        let text = ([page.title, title, keywords] + names.map { String(localized: $0) } + levels).joined(separator: " ")
         return query.split(whereSeparator: \.isWhitespace).allSatisfy { text.localizedStandardContains($0) }
     }
 
