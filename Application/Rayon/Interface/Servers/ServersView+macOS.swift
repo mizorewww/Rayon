@@ -220,8 +220,14 @@
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // What is no longer listed must not stay selected.
+            .onChange(of: displayMode) { model.selection.removeAll() }
+            .onChange(of: collapsedGroups) { _, collapsed in
+                for group in listing.groups where collapsed.contains(group.id) {
+                    model.selection.subtract(group.machines.map(\.id))
+                }
+            }
             .onChange(of: filter) {
-                // What is no longer listed must not stay selected.
                 model.selection.removeAll()
                 if let opened = model.openedFolderID, !listing.groups.contains(where: { $0.folder?.id == opened }) {
                     model.openedFolderID = nil
