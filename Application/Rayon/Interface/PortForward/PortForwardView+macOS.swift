@@ -88,7 +88,7 @@
                 let key = model.searchText
                 let filtered = key.isEmpty ? all : all.filter {
                     $0.targetLabel.localizedStandardContains(key)
-                        || String($0.bindPort).contains(key)
+                        || ":\($0.bindPort)".contains(key)
                         || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").localizedStandardContains(key)
                 }
                 let names = summaries.mapValues(\.name)
