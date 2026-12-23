@@ -55,8 +55,8 @@ extension AppCommand {
         case .copyRemoteClipboard: String(localized: "Copy Remote Clipboard")
         case .toggleViewOnly: String(localized: "View Only")
         case .refreshScreen: String(localized: "Refresh Screen")
-        case .reconnectDesktop: String(localized: "Reconnect")
-        case .disconnectDesktop: String(localized: "Disconnect")
+        case .reconnectDesktop: String(localized: "Reconnect Desktop")
+        case .disconnectDesktop: String(localized: "Disconnect Desktop")
         }
     }
 
