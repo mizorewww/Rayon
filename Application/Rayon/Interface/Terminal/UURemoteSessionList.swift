@@ -213,8 +213,10 @@ struct UURemoteSessionPickerSheet: View {
                             }
                             .buttonStyle(.plain)
                             .rxListRow()
+                            // Not a destructive role: that removes the row before it is confirmed.
                             .swipeActions {
-                                Button("End Session", role: .destructive) { ending = session }
+                                Button("End Session") { ending = session }
+                                    .tint(.rxDanger)
                             }
                             .contextMenu {
                                 Button("Resume", systemImage: "play") { finish(.resume(session.id)) }

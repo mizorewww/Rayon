@@ -264,6 +264,7 @@
             .swipeActions {
                 if let session {
                     Button("Close", role: .destructive) { RemoteDesktopManager.shared.end(session.id) }
+                        .tint(.rxDanger)
                 }
                 Button(action: edit) {
                     Label("Edit", systemImage: "pencil")

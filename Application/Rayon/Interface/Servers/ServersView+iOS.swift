@@ -178,12 +178,14 @@
             .buttonStyle(.plain)
             .draggable(machine.id.uuidString)
             .contextMenu { ServerContextMenu(machine: machine.id) }
+            // Not a destructive role: that removes the row before Delete is confirmed.
             .swipeActions {
-                Button(role: .destructive) {
+                Button {
                     ServerActions.delete([machine.id])
                 } label: {
                     Label("Delete", systemImage: "trash")
                 }
+                .tint(.rxDanger)
                 Button {
                     ServerActions.edit(machine.id)
                 } label: {

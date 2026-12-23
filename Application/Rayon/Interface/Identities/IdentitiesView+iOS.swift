@@ -55,10 +55,12 @@
                                     }
                                     .buttonStyle(.plain)
                                     .rxListRow()
+                                    // Not a destructive role: that removes the row before Delete is confirmed.
                                     .swipeActions {
-                                        Button("Delete", systemImage: "trash", role: .destructive) {
+                                        Button("Delete", systemImage: "trash") {
                                             IdentityActions.delete([identity.id])
                                         }
+                                        .tint(.rxDanger)
                                         Button("Duplicate", systemImage: "plus.square.on.square") {
                                             IdentityActions.duplicate(identity.id)
                                         }
