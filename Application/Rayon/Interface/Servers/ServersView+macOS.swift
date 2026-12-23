@@ -205,6 +205,10 @@
                             columns: $columns,
                             importSSHConfig: importSSHConfig
                         )
+                        // Nor does what is collapsed, or dropped on such a folder.
+                        .onChange(of: listedIDs(in: listing)) { _, listed in
+                            model.selection.formIntersection(listed)
+                        }
                         .overlay {
                             if listing.isEmpty { ContentUnavailableView.search(text: searchText) }
                         }
@@ -222,11 +226,6 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // What is no longer listed must not stay selected.
             .onChange(of: displayMode) { model.selection.removeAll() }
-            .onChange(of: collapsedGroups) { _, collapsed in
-                for group in listing.groups where collapsed.contains(group.id) {
-                    model.selection.subtract(group.machines.map(\.id))
-                }
-            }
             .onChange(of: filter) {
                 model.selection.removeAll()
                 if let opened = model.openedFolderID, !listing.groups.contains(where: { $0.folder?.id == opened }) {
@@ -242,6 +241,12 @@
                 #endif
                 if looksAround, UURemoteAccount.shared.isLoggedIn { try? await UURemoteAccount.shared.refreshDevices() }
             }
+        }
+
+        /// The servers whose rows the list has; a search opens every folder.
+        private func listedIDs(in listing: ServersListing) -> Set<RDMachine.ID> {
+            let open = listing.groups.filter { !listing.searchText.isEmpty || !collapsedGroups.contains($0.id) }
+            return Set(open.flatMap { $0.machines.map(\.id) })
         }
 
         /// Hosts nearby and the state of the account's devices are kept current

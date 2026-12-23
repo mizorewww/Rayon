@@ -67,6 +67,10 @@
             // A click takes the keyboard from the search field, as one in the
             // list does: ⌘⌫ is then for the cards.
             .simultaneousGesture(TapGesture().onEnded { NSApp.keyWindow?.makeFirstResponder(nil) })
+            // A card dropped on a folder is out of sight.
+            .onChange(of: openedFolder.map { machines(in: $0).map(\.id) } ?? rootVisibleServers.map(\.machine.id)) { _, shown in
+                selection.formIntersection(shown)
+            }
             .onChange(of: openedFolder == nil) { _, isMissing in
                 if isMissing, openedFolderID != nil {
                     openedFolderID = nil
