@@ -173,8 +173,9 @@
                         refreshSuggestion()
                     }
                     .accessibilityLabel("Quick Connect")
-                    // A whole command stays in sight beside the suggestion.
-                    .frame(minWidth: 270)
+                    // What is typed stays in sight beside the suggestion, a
+                    // whole command too: each letter is nine points wide.
+                    .frame(minWidth: min(270, CGFloat(command.count + 2) * 9))
                 if let suggestion {
                     suggestionButton(suggestion)
                         .layoutPriority(1)
