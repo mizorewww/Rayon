@@ -140,18 +140,29 @@
                 if context.currentFileList.isEmpty {
                     EmptyFolderView(context: context)
                 } else {
-                    List(selection: $browser.selection) {
-                        Section {
-                            ForEach(browser.files) { file in
-                                RemoteFileRow(file: file, browser: browser)
+                    ScrollViewReader { reader in
+                        List(selection: $browser.selection) {
+                            Section {
+                                ForEach(browser.files) { file in
+                                    RemoteFileRow(file: file, browser: browser)
+                                }
+                            } header: {
+                                Text("\(browser.files.count) items")
                             }
-                        } header: {
-                            Text("\(browser.files.count) items")
+                        }
+                        .listStyle(.insetGrouped)
+                        .scrollContentBackground(.hidden)
+                        .overlay {
+                            if browser.files.isEmpty { ContentUnavailableView.search(text: browser.filter) }
+                        }
+                        .searchable(text: $browser.filter)
+                        // At first too: the list comes back after the progress.
+                        .onChange(of: browser.revealed, initial: true) { _, file in
+                            guard let file else { return }
+                            reader.scrollTo(file, anchor: .center)
+                            browser.revealed = nil
                         }
                     }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
-                    .searchable(text: $browser.filter)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

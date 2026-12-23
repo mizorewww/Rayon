@@ -32,6 +32,10 @@ final class FileBrowser: ObservableObject {
     @Published private(set) var files: [File] = []
     /// The question the Mac asks in a sheet; iPhone and iPad ask in an alert.
     @Published var prompt: FilePrompt?
+    /// A new or renamed file, once the list has it: the list scrolls there
+    /// and forgets it.
+    @Published var revealed: File.ID?
+    private var awaited: File.ID?
 
     /// The whole folder in `sortOrder`. Sorted when the folder or the order
     /// changes, not on every redraw.
@@ -91,6 +95,8 @@ final class FileBrowser: ObservableObject {
         // A reload reads every file anew; one that is gone is no longer chosen.
         if !selection.isEmpty { selection.formIntersection(list.map(\.id)) }
         applyFilter()
+        if let awaited, files.contains(where: { $0.id == awaited }) { revealed = awaited }
+        awaited = nil
     }
 
     /// Filtering keeps the order, so typing in the filter never sorts.
@@ -257,12 +263,15 @@ final class FileBrowser: ObservableObject {
         }
     }
 
-    /// Chooses a file that the next listing will have, as Finder does with a
-    /// new or renamed one; without it, the listing takes the choice back.
+    /// Chooses and shows a file that the next listing will have, as Finder
+    /// does with a new or renamed one; without it, the listing takes the
+    /// choice back.
     private func choose(_ name: String) {
+        let file = context.currentUrl.appendingPathComponent(name)
         #if os(macOS)
-            selection = [context.currentUrl.appendingPathComponent(name)]
+            selection = [file]
         #endif
+        awaited = file
     }
 }
 
