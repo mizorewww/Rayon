@@ -82,7 +82,11 @@
         let snippets = SnippetsPageModel()
         let portForward = PortForwardPageModel()
         var terminal = TerminalPageModel()
-        var sidebarVisibility: NavigationSplitViewVisibility = .all
+        /// As it was left: without the sidebar the tabs are over the page.
+        var sidebarVisibility: NavigationSplitViewVisibility = UserDefaults.standard.bool(forKey: hidesSidebarKey) ? .detailOnly : .all {
+            didSet { UserDefaults.standard.set(sidebarVisibility == .detailOnly, forKey: Self.hidesSidebarKey) }
+        }
+        private static let hidesSidebarKey = "interface.hidesSidebar"
         /// The width of the page, next to the sidebar.
         var detailWidth: CGFloat = 800
         /// What the page's actions leave of its toolbar for a title; without
