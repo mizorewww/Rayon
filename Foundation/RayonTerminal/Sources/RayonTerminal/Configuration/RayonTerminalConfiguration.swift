@@ -58,8 +58,20 @@ enum RayonTerminalConfiguration {
     /// whose highlights were gone.
     nonisolated static let unboundTriggers = ["escape", "super+f", "super+shift+f", "super+e", "super+g", "super+shift+g"]
 
+    /// Ghostty's bindings for tabs and splits, which are Rayon's own. On the
+    /// Mac the menu bar has a key first; an iPad's menu gets only what the
+    /// view with the keyboard leaves.
+    #if os(iOS)
+        nonisolated private static let tabTriggers = [
+            "super+t", "super+w", "super+d", "super+shift+d",
+            "super+shift+bracket_left", "super+shift+bracket_right", "super+shift+[", "super+shift+]",
+        ] + (1 ... 9).flatMap { ["super+digit_\($0)", "super+\($0)"] }
+    #else
+        nonisolated private static let tabTriggers: [String] = []
+    #endif
+
     /// What every terminal starts from, ahead of the user's settings.
-    nonisolated static let base: TerminalConfiguration = unboundTriggers.reduce(defaults) {
+    nonisolated static let base: TerminalConfiguration = (unboundTriggers + tabTriggers).reduce(defaults) {
         $0.custom("keybind", "\($1)=unbind")
     }
 
