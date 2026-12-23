@@ -223,14 +223,16 @@ public extension TerminalContext {
 }
 
 public extension RayonStore {
-    /// The snippets whose name, code or group contain `filter`, any case.
+    /// The snippets whose name, code or group contain `filter`, any case, by
+    /// name as on the Snippets page.
     func snippets(matching filter: String) -> [RDSnippet] {
-        guard !filter.isEmpty else { return snippets }
         let key = filter.lowercased()
         return snippets.filter {
-            $0.name.lowercased().contains(key)
+            key.isEmpty
+                || $0.name.lowercased().contains(key)
                 || $0.code.lowercased().contains(key)
                 || $0.group.lowercased().contains(key)
         }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
