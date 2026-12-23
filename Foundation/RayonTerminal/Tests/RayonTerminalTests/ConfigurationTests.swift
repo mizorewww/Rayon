@@ -1,3 +1,4 @@
+import GhosttyKit
 import GhosttyTerminal
 import SwiftUI
 import XCTest
@@ -16,6 +17,34 @@ final class ConfigurationTests: XCTestCase {
         XCTAssertEqual(SettingsLayout.categories.map(\.id).count, Set(SettingsLayout.categories.map(\.id)).count)
         XCTAssertEqual(catalog.setting("title-report")?.defaultValue, .scalar("false"))
         XCTAssertEqual(RayonTerminalConfiguration.supportedKeys.union(["theme"]), Set(keys))
+    }
+
+    /// A switch whose default here is not Ghostty's shows the wrong state,
+    /// and does nothing: a value equal to the default is not written.
+    func testSwitchesHaveGhosttysDefaults() throws {
+        let checked = try XCTUnwrap(GhosttyConfigRuntime.withLoadedConfig("") { config in
+            var checked: Set<String> = []
+            // Its values are "false", "true" and "equal": not a Bool to Ghostty.
+            for setting in SettingCatalog.shared.settings where setting.key != "window-padding-balance" {
+                let kind = SettingControlKind(setting), length = UInt(setting.key.utf8.count)
+                if case .toggle = kind {
+                    var value = false
+                    guard ghostty_config_get(config, &value, setting.key, length) else { continue }
+                    XCTAssertEqual(setting.defaultValue, .scalar(String(value)), setting.key)
+                    checked.insert(setting.key)
+                } else if case let .flags(features) = kind {
+                    // A bit for each, in the order of Ghostty's documentation.
+                    var bits: UInt32 = 0
+                    guard ghostty_config_get(config, &bits, setting.key, length) else { continue }
+                    for (index, feature) in features.enumerated() {
+                        XCTAssertEqual(feature.defaultValue, bits & 1 << index != 0, "\(setting.key) \(feature.id)")
+                    }
+                    checked.insert(setting.key)
+                }
+            }
+            return checked
+        })
+        XCTAssertTrue(checked.isSuperset(of: ["palette-generate", "font-shaping-break"]), "\(checked)")
     }
 
     /// Each setting gets a control from its catalog entry.

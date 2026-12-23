@@ -289,7 +289,7 @@
    }
   },
   {
-   "default": "true",
+   "default": "false",
    "description": "Whether to automatically generate the extended 256 color palette (indices 16-255) from the base 16 ANSI colors. Colors explicitly set via `palette` are never overwritten.",
    "key": "palette-generate",
    "name": "Auto-generate missing palette colors",
@@ -844,7 +844,7 @@
      {
       "id": "cursor",
       "label": "Cursor",
-      "default": false
+      "default": true
      }
     ]
    }
