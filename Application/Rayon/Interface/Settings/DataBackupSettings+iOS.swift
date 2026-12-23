@@ -231,21 +231,12 @@
 
         var body: some View {
             LabeledContent {
-                Menu {
-                    Button {
-                        choosingExport = true
-                    } label: {
-                        Label("Export Backup…", systemImage: "square.and.arrow.up")
-                    }
-                    Button {
-                        importing = true
-                    } label: {
-                        Label("Import Backup…", systemImage: "square.and.arrow.down")
-                    }
-                } label: {
-                    Label("Backup", systemImage: "ellipsis.circle")
-                        .labelStyle(.iconOnly)
+                HStack(spacing: RX.Space.s4) {
+                    Button("Export…") { choosingExport = true }
+                    Button("Import…") { importing = true }
                 }
+                // A form row taps every plain button in it at once.
+                .buttonStyle(.borderless)
             } label: {
                 Text("Backup")
                 Text("Servers, identities, snippets, port forwards, folders and known host keys in one file. With passwords and keys, the file is protected by a password.")
@@ -343,25 +334,17 @@
 
         var body: some View {
             LabeledContent {
-                Menu {
-                    Button {
+                HStack(spacing: RX.Space.s4) {
+                    Button("Export…") {
                         do {
                             exportDocument = try BackupDocument { try PreferencesBackup.export(to: $0) }
                         } catch {
                             Indicator.error(String(localized: "Could not export settings: \(error.localizedDescription)"))
                         }
-                    } label: {
-                        Label("Export Settings…", systemImage: "square.and.arrow.up")
                     }
-                    Button {
-                        importing = true
-                    } label: {
-                        Label("Import Settings…", systemImage: "square.and.arrow.down")
-                    }
-                } label: {
-                    Label("Settings", systemImage: "ellipsis.circle")
-                        .labelStyle(.iconOnly)
+                    Button("Import…") { importing = true }
                 }
+                .buttonStyle(.borderless)
             } label: {
                 Text("Settings")
                 Text("Rayon's settings, apart from the data, to bring to another device.")
