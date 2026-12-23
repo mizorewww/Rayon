@@ -282,6 +282,7 @@
                         Image(systemName: "xmark.circle.fill")
                             .font(.caption)
                             .foregroundStyle(.rxInkSecondary)
+                            .contentShape(.rect.inset(by: -6))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Clear")
