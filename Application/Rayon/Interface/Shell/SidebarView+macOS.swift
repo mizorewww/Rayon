@@ -9,6 +9,7 @@
 //
 
 #if os(macOS)
+    import Combine
     import RayonDesign
     import RayonModule
     import SwiftUI
@@ -22,7 +23,7 @@
         /// While ⌘ is held, the rows say which key goes with it.
         @State private var showsShortcuts = false
         @State private var shortcutsDelay: Task<Void, Never>?
-        @FocusState private var isListFocused: Bool
+        @StateObject private var anchor = WindowAnchor()
 
         /// None while a name is typed: around a field with the keyboard, the
         /// list selects in the accent color.
@@ -81,17 +82,19 @@
                         .padding()
                 }
             }
-            .focused($isListFocused)
+            .background(WindowReader(anchor: anchor))
             // AppKit gives the list the focus after a click selects a row, so
             // a click on a terminal would leave the keyboard here, and any
             // other the selection in the accent color. Reached with the
-            // keyboard, the list keeps the focus.
-            .onChange(of: isListFocused) { _, isFocused in
-                guard isFocused, NSApp.currentEvent?.type != .keyDown, deckStore.terminal.renaming == nil else { return }
-                if let terminal = router.terminalInFront {
-                    terminal.setShown(true, focus: true)
-                } else {
-                    isListFocused = false
+            // keyboard, the list keeps the focus. Asked of the window, as
+            // SwiftUI does not always hear of it.
+            .onReceive(clicksIntoList) {
+                DispatchQueue.main.async {
+                    guard deckStore.terminal.renaming == nil else { return }
+                    // Free first: a terminal that joins the window only now
+                    // takes the keyboard when nothing has it.
+                    anchor.window?.makeFirstResponder(nil)
+                    router.terminalInFront?.setShown(true, focus: true)
                 }
             }
             .onModifierKeysChanged(mask: .command, initial: false) { _, keys in
@@ -111,6 +114,15 @@
                     ToolbarItem { openers }
                 }
             }
+        }
+
+        /// Each time a click makes the list the window's first responder.
+        private var clicksIntoList: AnyPublisher<Void, Never> {
+            guard let window = anchor.window else { return Empty().eraseToAnyPublisher() }
+            return window.publisher(for: \.firstResponder, options: .new)
+                .filter { ($0 as? NSTableView)?.effectiveStyle == .sourceList && NSApp.currentEvent?.type != .keyDown }
+                .map { _ in () }
+                .eraseToAnyPublisher()
         }
 
         private var bottom: some View {
