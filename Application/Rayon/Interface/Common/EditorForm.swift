@@ -190,6 +190,9 @@ private struct EditorSheetModifier<ExtraActions: View>: ViewModifier {
         #else
             NavigationStack {
                 content
+                    // A sheet does not take the page's, and its switches
+                    // were green.
+                    .tint(.rxAccent)
                     .scrollContentBackground(.hidden)
                     .background(RXBackdrop().ignoresSafeArea())
                     .navigationTitle(Text(title))
