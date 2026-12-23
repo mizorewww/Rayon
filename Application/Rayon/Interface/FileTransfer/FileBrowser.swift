@@ -253,7 +253,8 @@ final class FileBrowser: ObservableObject {
     func perform(_ prompt: FilePrompt, with text: String) {
         switch prompt {
         case .goTo:
-            context.navigate(path: text)
+            // Typed after the "/" that is there already, a path starts with two.
+            context.navigate(path: text.replacing(/\/{2,}/, with: "/"))
         case .newFolder:
             context.createFolder(with: text)
             choose(text)
