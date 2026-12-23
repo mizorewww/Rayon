@@ -9,6 +9,7 @@
 //  and connected before it is saved.
 //
 
+import RayonDesign
 import RayonModule
 import SwiftUI
 

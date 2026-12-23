@@ -6,6 +6,7 @@
 //  and the full picker); the command, highlighted as shell.
 //
 
+import RayonDesign
 import RayonEditor
 import RayonModule
 import SwiftUI

@@ -10,6 +10,7 @@
 //
 
 #if os(macOS)
+    import RayonDesign
     import RayonModule
     import SwiftUI
     import UniformTypeIdentifiers

@@ -40,3 +40,53 @@ public extension SectionTitle where Trailing == EmptyView {
         self.init(title, count: count) { EmptyView() }
     }
 }
+
+/// A text field with its label leading the row and its text left-aligned.
+/// On macOS, `.roundedBorder` gives editable values inside grouped forms clear
+/// field affordance; on iOS, the grouped row itself frames the field.
+public struct FormField: View {
+    private let title: LocalizedStringResource
+    @Binding private var text: String
+    private let prompt: Text?
+    private let secure: Bool
+    /// Commands, addresses and keys: monospaced, never corrected.
+    private let code: Bool
+
+    public init(_ title: LocalizedStringResource, text: Binding<String>, prompt: Text? = nil, secure: Bool = false, code: Bool = false) {
+        self.title = title
+        _text = text
+        self.prompt = prompt
+        self.secure = secure
+        self.code = code
+    }
+
+    public var body: some View {
+        LabeledContent {
+            field
+                .labelsHidden()
+                .multilineTextAlignment(.leading)
+            #if os(macOS)
+                .textFieldStyle(.roundedBorder)
+            #else
+                .textInputAutocapitalization(code ? .never : nil)
+            #endif
+        } label: {
+            Text(title)
+        }
+    }
+
+    @ViewBuilder private var field: some View {
+        Group {
+            if secure {
+                SecureField(text: $text, prompt: prompt) { Text(title) }
+            } else {
+                TextField(text: $text, prompt: prompt) { Text(title) }
+            }
+        }
+        .font(code ? .rxCode : nil)
+        .autocorrectionDisabled(code)
+        // The row's label is a text beside the field: VoiceOver would read the
+        // field by its prompt alone.
+        .accessibilityLabel(Text(title))
+    }
+}
