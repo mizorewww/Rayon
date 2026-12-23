@@ -177,7 +177,9 @@
         /// Keys pressed in a main window or its sheet, before any view has them.
         private func handleShortcut(_ event: NSEvent) -> Bool {
             guard NSApp.modalWindow == nil, let menu = NSApp.mainMenu,
-                  let window = event.window ?? NSApp.keyWindow, MainWindow.ordinaryWindows.contains(window.sheetParent ?? window),
+                  let window = event.window ?? NSApp.keyWindow,
+                  // A sheet can have one of its own.
+                  sequence(first: window, next: \.sheetParent).contains(where: MainWindow.ordinaryWindows.contains),
                   var keys = KeyCombination(event)
             else { return false }
             let shortcuts = AppSettings.shortcuts.value
