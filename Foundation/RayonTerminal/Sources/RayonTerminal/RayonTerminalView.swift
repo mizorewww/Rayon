@@ -142,8 +142,8 @@ public struct RayonTerminalView: Sendable {
     }
 #else
     extension RayonTerminalView: UIViewRepresentable {
-        public func makeUIView(context _: Context) -> UITerminalView { session.platformView() }
-        public func updateUIView(_: UITerminalView, context _: Context) {}
+        public func makeUIView(context _: Context) -> TerminalHostView { TerminalHostView(terminal: session.platformView()) }
+        public func updateUIView(_: TerminalHostView, context _: Context) {}
     }
 #endif
 

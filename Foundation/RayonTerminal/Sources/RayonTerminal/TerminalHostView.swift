@@ -84,4 +84,34 @@
             }
         }
     }
+#else
+    import GhosttyTerminal
+    import UIKit
+
+    /// Where a page shows a terminal. A session has one native view, and its
+    /// next place is made while the last is still there: the view goes to
+    /// the newest, and the one that leaves takes nothing along.
+    public final class TerminalHostView: UIView {
+        private let terminal: UITerminalView
+
+        init(terminal: UITerminalView) {
+            self.terminal = terminal
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { nil }
+
+        override public func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil, terminal.superview !== self else { return }
+            terminal.frame = bounds
+            addSubview(terminal)
+        }
+
+        override public func layoutSubviews() {
+            super.layoutSubviews()
+            if terminal.superview === self { terminal.frame = bounds }
+        }
+    }
 #endif
