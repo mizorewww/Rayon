@@ -97,6 +97,8 @@
         }
         var leadingToolbarSize = CGSize(width: 1, height: 1)
         var trailingToolbarSize = CGSize(width: 1, height: 1)
+        /// False once the window is closed, minimized or covered.
+        var isWindowVisible = true
 
         @ObservationIgnored private var fileBrowsers: [UUID: FileBrowser] = [:]
         @ObservationIgnored private var editorModels: [UUID: EditorPageModel] = [:]
@@ -204,6 +206,14 @@
             addSubview(entranceHostingView)
             transition(to: AppRouter.shared.route)
             bindRouterAndSessions()
+            NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)
+                .sink { [weak self] note in
+                    MainActor.assumeIsolated {
+                        guard let self, let window = self.window, note.object as? NSWindow === window else { return }
+                        self.deckStore.isWindowVisible = window.occlusionState.contains(.visible)
+                    }
+                }
+                .store(in: &cancellables)
         }
 
         @available(*, unavailable)
@@ -479,6 +489,7 @@
         var body: some View {
             slotContent
                 .environment(\.isPageVisible, state.isVisible)
+                .environment(\.isWindowVisible, deckStore.isWindowVisible)
                 .environment(RayonStore.shared)
                 .tint(.rxAccent)
         }
