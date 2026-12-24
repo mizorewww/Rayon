@@ -158,7 +158,7 @@ struct SnippetEditor: View {
         let store = RayonStore.shared
         var target = snippet.flatMap { store.snippet($0) } ?? RDSnippet(name: "", group: "", code: "", comment: "")
         target.name = name.trimmingCharacters(in: .whitespaces)
-        target.group = group
+        target.group = group.trimmingCharacters(in: .whitespaces)
         target.code = code
         target.comment = comment
         target.symbol = symbol
