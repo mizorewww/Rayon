@@ -117,11 +117,6 @@ public extension ShapeStyle where Self == Color {
     static var rxWarning: Color { RXPalette.warning }
     static var rxDanger: Color { RXPalette.danger }
     static var rxRowSelected: Color { RXPalette.rowSelected }
-    #if os(macOS)
-        /// The tint of a segmented control whose chosen segment is a selection,
-        /// not an action. It has to be opaque: the label turns black or white by it.
-        static var rxSegmentSelected: Color { RXPalette.segmentSelected }
-    #endif
     static var rxRowHover: Color { RXPalette.rowHover }
     /// Terminal surface in both themes; also code previews.
     static var rxTerminalBackground: Color { RXPalette.terminalBackground }
@@ -154,12 +149,7 @@ enum RXPalette {
     static let successHalo = Color(rxLight: 0x24A1_4826, dark: 0x34D1_5833)
     static let warning = Color(rxLight: 0xA864_00FF, dark: 0xFFB3_40FF)
     static let danger = Color(rxLight: 0xD930_25FF, dark: 0xFF69_61FF)
-    #if os(macOS)
-        static let rowSelected = Color(rxLight: 0x1216_261F, dark: 0xFFFF_FF24)
-        static let segmentSelected = Color(rxLight: 0xFFFF_FFFF, dark: 0x7272_72FF)
-    #else
-        static let rowSelected = Color(rxLight: 0x4B49_C824, dark: 0x8583_FF33)
-    #endif
+    static let rowSelected = Color(rxLight: 0x4B49_C824, dark: 0x8583_FF33)
     static let rowHover = Color(rxLight: 0x1216_260E, dark: 0xFFFF_FF12)
     static let terminalBackground = Color(rxLight: 0x1617_1AFF, dark: 0x1213_16FF)
     static let terminalForeground = Color(rxLight: 0xE6E7_EAFF, dark: 0xE6E7_EAFF)

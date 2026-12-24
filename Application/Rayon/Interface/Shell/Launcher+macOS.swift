@@ -220,7 +220,7 @@
             .padding(.horizontal, RX.Space.s2)
             .frame(height: 32)
             .background(
-                Color.primary.opacity(isSelected ? 0.1 : isHovered ? 0.05 : 0),
+                isSelected ? Color.rxRowSelected : isHovered ? .rxRowHover : .clear,
                 in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
             )
             .onHover { isHovered = $0 }

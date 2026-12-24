@@ -52,11 +52,11 @@ public extension View {
         #endif
     }
 
-    /// A segmented picker. The chosen segment is a selection, not an action:
-    /// on the Mac it is gray, as a chosen row is.
+    /// A segmented picker, on the Mac with the chosen segment in the accent
+    /// color, in a sheet too.
     func rxSegmentedPicker() -> some View {
         #if os(macOS)
-            pickerStyle(.segmented).tint(.rxSegmentSelected)
+            pickerStyle(.segmented).tint(.rxAccent)
         #else
             pickerStyle(.segmented)
         #endif

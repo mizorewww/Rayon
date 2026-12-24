@@ -229,8 +229,8 @@
         let close: () -> Void
         @State private var isHovered = false
 
-        private var fill: Double {
-            if isSelected { 0.14 } else if isShownBeside { 0.08 } else if isHovered { 0.06 } else { 0 }
+        private var fill: Color {
+            if isSelected { .rxRowSelected } else if isShownBeside { .primary.opacity(0.08) } else if isHovered { .rxRowHover } else { .clear }
         }
 
         var body: some View {
@@ -273,7 +273,7 @@
                 .accessibilityLabel("Close \(title)")
             }
             .frame(height: height)
-            .background(Color.primary.opacity(fill), in: Capsule())
+            .background(fill, in: Capsule())
             .animation(.rxQuick, value: fill)
             .onHover { isHovered = $0 }
         }

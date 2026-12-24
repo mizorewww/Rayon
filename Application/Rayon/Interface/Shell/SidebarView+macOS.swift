@@ -283,7 +283,7 @@
                 .fontWeight(isSelected ? .semibold : nil)
                 .contentShape(Rectangle())
                 .background(
-                    isSelected ? Color.primary.opacity(0.1) : isHovered || configuration.isPressed ? .rxRowHover : .clear,
+                    isSelected ? Color.rxRowSelected : isHovered || configuration.isPressed ? .rxRowHover : .clear,
                     in: RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
                 )
                 .onHover { isHovered = $0 }
