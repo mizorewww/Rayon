@@ -412,7 +412,9 @@ private struct CodepointRangePicker: View {
                 Text("Character Ranges", bundle: .module).font(.headline)
                 Text("Hexadecimal code points or ranges, separated by commas: U+E000-U+F8FF,U+1F600", bundle: .module)
                     .font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: 300, alignment: .leading)
+                    // Not a largest width: the popover is as high as its text
+                    // in the width it would like to have.
+                    .frame(width: 300, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                 CommitField("U+E000-U+F8FF", text: ranges, width: 300, monospaced: true) { text in
                     let cleaned = text.replacingOccurrences(of: " ", with: "")
