@@ -257,11 +257,13 @@ private struct ModalSheetModifier: ViewModifier {
                             .padding(.top, RX.Space.s2)
                     }
                     content
+                        .scrollContentBackground(.hidden)
                 }
                 .background(RXBackdrop().ignoresSafeArea())
                 .navigationTitle(Text(title))
                 .navigationBarTitleDisplayMode(.inline)
             }
+            .tint(.rxAccent)
         #endif
     }
 }
