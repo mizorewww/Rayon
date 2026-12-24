@@ -72,8 +72,8 @@ enum KeybindingNames {
         "paste_from_selection": String(localized: "Paste Selection", bundle: .module),
         "copy_url_to_clipboard": String(localized: "Copy Link", bundle: .module),
         "copy_title_to_clipboard": String(localized: "Copy Title", bundle: .module),
-        "increase_font_size": String(localized: "Make Text Bigger", bundle: .module),
-        "decrease_font_size": String(localized: "Make Text Smaller", bundle: .module),
+        "increase_font_size": String(localized: "Larger Text", bundle: .module),
+        "decrease_font_size": String(localized: "Smaller Text", bundle: .module),
         "reset_font_size": String(localized: "Reset Text Size", bundle: .module),
         "set_font_size": String(localized: "Set Text Size", bundle: .module),
         "scroll_page_up": String(localized: "Scroll Up a Page", bundle: .module),
@@ -146,7 +146,7 @@ enum KeybindingNames {
         ]
     )
 
-    /// "Make Text Bigger (2 pt)" for a binding with an argument.
+    /// "Larger Text (2 pt)" for a binding with an argument.
     static func summary(_ binding: Keybinding) -> String {
         if let known = knownSequences["\(binding.action):\(binding.argument ?? "")"] { return known }
         let title = action(binding.action)

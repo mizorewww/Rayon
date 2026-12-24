@@ -172,7 +172,7 @@ final class ConfigurationTests: XCTestCase {
         XCTAssertEqual(KeybindingNames.step("super+physical:four"), "⌘4")
         XCTAssertEqual(KeybindingNames.step("ctrl+alt+arrow_left"), "⌃⌥←")
         XCTAssertEqual(KeybindingNames.step("super+equal"), "⌘=")
-        XCTAssertEqual(KeybindingNames.summary(Keybinding("super+equal=increase_font_size:1")), "Make Text Bigger (1 pt)")
+        XCTAssertEqual(KeybindingNames.summary(Keybinding("super+equal=increase_font_size:1")), "Larger Text (1 pt)")
         XCTAssertEqual(KeybindingNames.summary(Keybinding("super+backspace=text:\\x15")), "Delete to Start of Line")
         XCTAssertEqual(KeybindingNames.summary(Keybinding("alt+arrow_left=esc:b")), "Move Back a Word")
         XCTAssertFalse(KeybindingNames.applies(Keybinding("super+t=new_tab")))
