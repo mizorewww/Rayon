@@ -26,6 +26,9 @@
         private let frames: [NSImage]
         private let idleFrame: NSImage?
         private var popover: NSPopover?
+        /// What the popover shows. A closed popover would go on drawing the
+        /// session's rounds, so they reach it only while it is open.
+        private let presented: MonitorSession
         private var outsideClickMonitor: Any?
 
         private var frameIndex = 0
@@ -37,6 +40,7 @@
         init(machine: RDMachine, session: MonitorSession) {
             self.machine = machine
             self.session = session
+            presented = .mirror(of: session)
             frames = Self.frameNames.compactMap { name in
                 guard let img = NSImage(named: name) else { return nil }
                 img.isTemplate = true
@@ -153,13 +157,17 @@
             stepTimer = nil
         }
 
+        func updatePopover() {
+            if popover?.isShown == true { presented.syncPresentation(from: session) }
+        }
+
         func togglePopover() {
             if let popover, popover.isShown {
                 closePopover()
                 return
             }
             if popover == nil {
-                let content = MenubarPopoverView(session: session) { [weak self] in
+                let content = MenubarPopoverView(session: presented) { [weak self] in
                     self?.closeThisItem()
                 } dismiss: { [weak self] in
                     self?.closePopover()
@@ -174,6 +182,7 @@
                 popover = pop
             }
             guard let popover, let button = statusItem.button else { return }
+            presented.syncPresentation(from: session)
             popover.appearance = NSApp.appearance
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
             outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
