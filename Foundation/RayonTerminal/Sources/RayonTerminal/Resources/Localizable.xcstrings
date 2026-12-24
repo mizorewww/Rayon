@@ -2423,13 +2423,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "混合色彩空间"
+            "value": "混合时的色彩空间"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "混合色彩空間"
+            "value": "混合時的色彩空間"
           }
         }
       }
