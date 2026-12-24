@@ -41,6 +41,7 @@
                 title = "↑ \(up)\n↓ \(down)"
             }
             updateDisplay(title: title, cpu: reachable ? Double(status.processor.summary.sumUsed) : nil)
+            updatePopover()
         }
     }
 
