@@ -367,8 +367,9 @@
                     }
                 }
                 .animation(.rxQuick, value: launcher)
-                // Another page was asked for with a shortcut.
-                .onChange(of: router.route) { if launcher != nil { router.closeLauncher() } }
+                // Another page was asked for with a shortcut. A view can hear
+                // of a page late, with a panel opened on it since.
+                .onChange(of: router.route) { if launcher != nil, router.launcherPage != router.route { router.closeLauncher() } }
         }
     }
 

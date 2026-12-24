@@ -53,6 +53,8 @@
         /// The panel over a main window that starts a session.
         /// Its window is nil while it waits for one to open.
         @Published private(set) var launcher: (kind: Launcher, window: Int?)?
+        /// The page it was opened on.
+        private(set) var launcherPage: Route?
         /// What on the page had the keyboard before the panel's field.
         private weak var behindLauncher: NSView?
         /// The page Settings shows, kept from one launch to the next.
@@ -393,6 +395,7 @@
         /// it goes away.
         func show(_ kind: Launcher) {
             guard !MainWindow.isShowingSheetOrModal else { return }
+            launcherPage = route
             let windows = MainWindow.ordinaryWindows
             let main = NSApp.mainWindow.flatMap { windows.contains($0) ? $0 : nil }
             guard let window = main ?? windows.first(where: \.isVisible) ?? windows.first(where: \.isMiniaturized) else {
