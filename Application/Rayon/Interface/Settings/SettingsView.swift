@@ -286,7 +286,12 @@ private struct SettingsPageIcon: View {
         let icon: String
 
         var body: some View {
-            Label { Text(title) } icon: { SettingsPageIcon(name: icon) }
+            Label {
+                Text(title)
+            } icon: {
+                SidebarIcon(icon)
+                    .environment(\.locale, Locale(identifier: "en"))
+            }
         }
     }
 

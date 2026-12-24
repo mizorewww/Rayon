@@ -64,6 +64,13 @@
                                 page: deckStore.terminal
                             )
                             .tag(route)
+                            // The list's own selection is gray while the
+                            // keyboard is elsewhere, as in a terminal.
+                            .listRowBackground(
+                                RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
+                                    .fill(route == selection.wrappedValue ? Color.rxRowSelected : .clear)
+                                    .padding(.horizontal, 10)
+                            )
                         }
                     } header: {
                         OpenHostHeader(host: host, isCollapsed: collapsed.contains(host.owner))

@@ -214,7 +214,7 @@
                             .foregroundStyle(context.closed ? .secondary : .primary)
                     }
                 } icon: {
-                    Image(systemName: split?.orientation.systemImage ?? ServerTool.terminal.systemImage)
+                    SidebarIcon(split?.orientation.systemImage ?? ServerTool.terminal.systemImage)
                 }
             } status: {
                 TerminalRowStatus(context: context)
@@ -436,7 +436,7 @@
                         .truncationMode(.head)
                         .foregroundStyle(isOver ? .secondary : .primary)
                 } icon: {
-                    Image(systemName: tool.systemImage)
+                    SidebarIcon(tool.systemImage)
                 }
             } status: {
                 status
@@ -479,6 +479,20 @@
             }
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
+        }
+    }
+
+    /// In the accent color, in a window behind too, where the list would draw
+    /// it gray; white on the fill of a row chosen with the keyboard.
+    struct SidebarIcon: View {
+        let name: String
+        @Environment(\.backgroundProminence) private var backgroundProminence
+
+        init(_ name: String) { self.name = name }
+
+        var body: some View {
+            Image(systemName: name)
+                .foregroundStyle(backgroundProminence == .increased ? .white : Color.rxAccent)
         }
     }
 
