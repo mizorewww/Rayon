@@ -131,9 +131,9 @@ struct FontFamilyEditor: View {
         #endif
         VStack(alignment: alignment, spacing: 6) {
             FontPicker(family: Binding(get: { families.first ?? "" }, set: { name in
-                var next = families
-                if next.isEmpty { next = [name] } else { next[0] = name }
-                settings.set(key, next.filter { !$0.isEmpty })
+                // The built-in font has no name to put before the fallbacks,
+                // and the first of them would take its place.
+                settings.set(key, name.isEmpty ? [] : [name] + families.dropFirst())
             }), placeholder: placeholder)
             ForEach(Array(families.enumerated().dropFirst()), id: \.offset) { index, family in
                 HStack {
