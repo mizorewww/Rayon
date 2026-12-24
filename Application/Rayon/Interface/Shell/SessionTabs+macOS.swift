@@ -191,6 +191,8 @@
     /// Observes its terminal, whose title changes.
     private struct TerminalTab: View {
         @ObservedObject var context: TerminalContext
+        /// Its name has a number while its host has another terminal.
+        @ObservedObject private var terminals = TerminalManager.shared
         let front: TerminalContext?
         let page: TerminalPageModel
         let isSelected: Bool

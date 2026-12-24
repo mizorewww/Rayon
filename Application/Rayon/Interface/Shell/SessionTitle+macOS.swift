@@ -14,6 +14,8 @@
 
     struct TerminalTitle: View {
         @ObservedObject var context: TerminalContext
+        /// Its name has a number while its host has another terminal.
+        @ObservedObject private var terminals = TerminalManager.shared
 
         var body: some View {
             let title = context.tabTitle
