@@ -67,7 +67,7 @@ struct PortForwardEditor: View {
                     if let missing = machine, store.machine(missing) == nil {
                         Text("Choose a server").tag(RDMachine.ID?.some(missing))
                     }
-                    ForEach(store.machines) { server in
+                    ForEach(store.machines.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { server in
                         Text(server.name).tag(RDMachine.ID?.some(server.id))
                     }
                 }
