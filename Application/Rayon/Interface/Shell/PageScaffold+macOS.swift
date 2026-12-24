@@ -14,6 +14,11 @@
         /// Hidden pages pause background animations, terminal display links, and store
         /// subscriptions while retaining their warm AppKit view hierarchies.
         @Entry var isPageVisible = true
+
+        /// Whether anything of the page's window is on screen. A window that is
+        /// closed keeps its pages, and Rayon goes on running for the menu bar:
+        /// what changes by itself is not drawn for nobody to see.
+        @Entry var isWindowVisible = true
     }
 
     /// Holds the last rendered data snapshot of a keep-alive page so hidden pages

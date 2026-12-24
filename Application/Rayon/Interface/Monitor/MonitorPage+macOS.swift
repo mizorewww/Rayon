@@ -30,6 +30,7 @@
         let session: MonitorSession
         @StateObject private var presented: MonitorSession
         @Environment(\.isPageVisible) private var isPageVisible
+        @Environment(\.isWindowVisible) private var isWindowVisible
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         init(session: MonitorSession) {
@@ -47,7 +48,7 @@
                 MonitorStage(presented: presented, retry: { session.reconnect() })
             }
             .background {
-                if isPageVisible {
+                if isPageVisible, isWindowVisible {
                     MonitorPresentationSync(source: session, target: presented)
                 }
             }
