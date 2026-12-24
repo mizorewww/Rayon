@@ -414,7 +414,7 @@
 
                 HStack(spacing: RX.Space.s2) {
                     Image(systemName: folder.isLinked ? "link" : "folder.fill")
-                        .foregroundStyle(.rxInkSecondary)
+                        .foregroundStyle(folder.isLinked ? Color.rxInkSecondary : .rxAccent)
                         .accessibilityHidden(true)
                     Text(verbatim: folder.name)
                         .font(.rxBodyStrong)
@@ -515,7 +515,7 @@
             HStack(spacing: RX.Space.s3) {
                 Image(systemName: folder.isLinked ? "link" : "folder.fill")
                     .font(.system(size: 20))
-                    .foregroundStyle(.rxInkSecondary)
+                    .foregroundStyle(folder.isLinked ? Color.rxInkSecondary : .rxAccent)
                     .frame(width: 26)
                     .accessibilityHidden(true)
 

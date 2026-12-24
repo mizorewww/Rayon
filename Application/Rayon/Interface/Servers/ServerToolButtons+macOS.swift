@@ -18,7 +18,7 @@
         static let width = size.width * CGFloat(tools.count)
 
         let machine: RDMachine
-        /// The one drawn in full ink: what a double-click opens.
+        /// The one in the accent color: what a double-click opens.
         var primary = ServerTool.terminal
         /// Leaves the place of a tool the server lacks empty, so the same tool
         /// is in the same place on every row of a list.
@@ -48,7 +48,7 @@
                         Button { tool.show(machine.id) } label: {
                             Label(tool.title, systemImage: tool.systemImage)
                                 .labelStyle(.iconOnly)
-                                .foregroundStyle(tool == primary ? .primary : .secondary)
+                                .foregroundStyle(tool == primary ? Color.rxAccent : .rxInkSecondary)
                                 .frame(width: Self.size.width, height: Self.size.height)
                                 .contentShape(Rectangle())
                         }

@@ -25,7 +25,7 @@
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         } icon: {
-                            FileRowIcon(symbol: file.symbol)
+                            FileRowIcon(symbol: file.symbol, isDirectory: file.isFolder)
                         }
                         .help(file.name)
                     }
@@ -92,10 +92,15 @@
 
     private struct FileRowIcon: View {
         let symbol: String
+        let isDirectory: Bool
+        @Environment(\.backgroundProminence) private var backgroundProminence
 
         var body: some View {
             Image(systemName: symbol)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(
+                    backgroundProminence == .increased ? AnyShapeStyle(.white)
+                        : isDirectory ? AnyShapeStyle(.rxAccent) : AnyShapeStyle(.secondary)
+                )
                 // A file's is narrower than a folder's.
                 .frame(width: 18)
         }

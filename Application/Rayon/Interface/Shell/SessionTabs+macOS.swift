@@ -239,7 +239,7 @@
                     HStack(spacing: 6) {
                         Image(systemName: systemImage)
                             .font(.system(size: 11))
-                            .foregroundStyle(.rxInkSecondary)
+                            .foregroundStyle(.rxAccent)
                         Text(title)
                             .font(.system(size: 12, weight: isSelected ? .semibold : (isShownBeside ? .medium : .regular)))
                             .foregroundStyle(isSelected || isShownBeside ? Color.rxInk : Color.rxInkSecondary)

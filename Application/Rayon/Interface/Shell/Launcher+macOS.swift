@@ -186,7 +186,7 @@
                 Button(action: run) {
                     HStack(spacing: RX.Space.s2) {
                         Image(systemName: item.systemImage)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.rxAccent)
                             .frame(width: 20)
                         RedactableText(item.title, redacted: item.isTitleRedacted)
                             .lineLimit(1)

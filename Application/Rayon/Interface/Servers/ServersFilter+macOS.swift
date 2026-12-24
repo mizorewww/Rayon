@@ -159,7 +159,7 @@
         var body: some View {
             HStack(spacing: RX.Space.s2) {
                 Image(systemName: systemImage)
-                    .foregroundStyle(.rxInkSecondary)
+                    .foregroundStyle(.rxAccent)
                     .accessibilityHidden(true)
                 Text(title)
                     .foregroundStyle(.rxInk)

@@ -59,9 +59,8 @@
                         .lineLimit(1)
                         .truncationMode(.middle)
                 } icon: {
-                    // The list would draw it in the accent.
                     Image(systemName: systemImage)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.rxAccent)
                 }
                 Spacer(minLength: 0)
                 if isHovered {
@@ -460,7 +459,6 @@
         var body: some View {
             HStack(spacing: RX.Space.s2) {
                 label
-                    .labelStyle(SidebarLabelStyle())
                 Spacer(minLength: 0)
                 if let shortcut {
                     Text(shortcut)
@@ -481,19 +479,6 @@
             }
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
-        }
-    }
-
-    /// Icons in the text's own gray, not the accent color, so that the
-    /// statuses are the only color. `listItemTint(.monochrome)` leaves them
-    /// in the accent color while the window is active.
-    private struct SidebarLabelStyle: LabelStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            Label {
-                configuration.title
-            } icon: {
-                configuration.icon.foregroundStyle(.secondary)
-            }
         }
     }
 

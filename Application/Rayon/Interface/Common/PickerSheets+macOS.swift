@@ -155,9 +155,7 @@
                     }
                 }
             } icon: {
-                // Without a color of its own, the list takes a shade of the accent.
                 Image(systemName: systemImage)
-                    .foregroundStyle(Color.secondary)
             }
         }
     }

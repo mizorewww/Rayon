@@ -25,7 +25,7 @@
         let redaction: RDMachine.RedactedLevel
         let isConnected: Bool
         let monitorSession: MonitorSession?
-        /// The tool drawn in full ink.
+        /// The tool drawn in the accent color.
         var primary = ServerTool.terminal
         /// The folder it is in, where cards of several folders are together.
         var folder: RDFolder?

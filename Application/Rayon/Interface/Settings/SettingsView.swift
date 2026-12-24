@@ -185,7 +185,7 @@ struct SettingsView: View {
 
         private func rows(_ section: SettingsSection) -> some View {
             ForEach(section.pages, id: \.self) { page in
-                SettingsSidebarRow(title: page.title, icon: page.icon, tint: page.tint)
+                SettingsSidebarRow(title: page.title, icon: page.icon)
                     .equatable()
                     .tag(page.id)
             }
@@ -284,18 +284,9 @@ private struct SettingsPageIcon: View {
     private struct SettingsSidebarRow: View, Equatable {
         let title: String
         let icon: String
-        let tint: Color
 
         var body: some View {
-            Label {
-                Text(title)
-            } icon: {
-                SettingsPageIcon(name: icon)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(width: 20, height: 20)
-                    .background(tint.gradient, in: RoundedRectangle(cornerRadius: RX.Radius.sm, style: .continuous))
-            }
+            Label { Text(title) } icon: { SettingsPageIcon(name: icon) }
         }
     }
 

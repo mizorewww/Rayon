@@ -194,11 +194,7 @@ struct FolderHeader: View {
     }
 
     private var iconColor: Color {
-        #if os(macOS)
-            .rxInkSecondary
-        #else
-            folder?.isLinked == true ? .rxInkSecondary : .rxAccent
-        #endif
+        folder?.isLinked == true ? .rxInkSecondary : .rxAccent
     }
 
     var body: some View {

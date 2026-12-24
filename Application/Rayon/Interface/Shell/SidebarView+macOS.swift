@@ -239,6 +239,7 @@
                         ForEach(places) { place in
                             Button { router.route = place.route } label: {
                                 Image(systemName: place.systemImage)
+                                    .foregroundStyle(.rxAccent)
                                     .frame(maxWidth: .infinity, minHeight: 28)
                             }
                             .buttonStyle(SidebarButtonStyle(isSelected: router.route == place.route))
@@ -251,7 +252,7 @@
                         Button { router.route = place.route } label: {
                             HStack(spacing: RX.Space.s2) {
                                 Image(systemName: place.systemImage)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.rxAccent)
                                     .frame(width: 20)
                                 Text(place.title)
                                     .lineLimit(1)
@@ -301,9 +302,14 @@
                 Hairline()
                 HStack(spacing: RX.Space.s2) {
                     Button { AppRouter.shared.openSettings("sync") } label: {
-                        Label(title, systemImage: systemImage)
+                        Label {
+                            Text(title)
+                                .foregroundStyle(needsAttention ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                        } icon: {
+                            Image(systemName: systemImage)
+                                .foregroundStyle(needsAttention ? .orange : .rxAccent)
+                        }
                             .font(.subheadline)
-                            .foregroundStyle(needsAttention ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                             .lineLimit(1)
                             .padding(.horizontal, 8)
                             .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
@@ -312,7 +318,7 @@
                     .help(sync.statusText)
                     Button { AppRouter.shared.openSettings() } label: {
                         Image(systemName: "gearshape")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.rxAccent)
                             .frame(width: 28, height: 26)
                     }
                     .buttonStyle(SidebarButtonStyle(isSelected: false))
