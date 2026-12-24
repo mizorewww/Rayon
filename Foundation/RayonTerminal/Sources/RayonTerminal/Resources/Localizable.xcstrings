@@ -17176,40 +17176,6 @@
         }
       }
     },
-    "font-feature \"%@\" is not an OpenType feature; use a four-letter tag such as liga, -liga, ss07 or cv01=2": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature “%@” no es una función OpenType; usa una etiqueta de cuatro letras como liga, -liga, ss07 o cv01=2"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature « %@ » n’est pas une fonctionnalité OpenType ; utilisez une balise de quatre lettres comme liga, -liga, ss07 ou cv01=2"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature「%@」は OpenType 機能ではありません。liga、-liga、ss07、cv01=2 などの 4 文字のタグを使用してください"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature“%@”不是 OpenType 特性；请使用四字母标签，例如 liga、-liga、ss07 或 cv01=2"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature「%@」不是 OpenType 特性；請使用四字母標籤，例如 liga、-liga、ss07 或 cv01=2"
-          }
-        }
-      }
-    },
     "pt": {
       "localizations": {
         "es": {
@@ -17312,36 +17278,36 @@
         }
       }
     },
-    "“%@” does not take %@ and stays as it was.": {
+    "“%@” does not take %@, which is not saved.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "«%1$@» no admite %2$@ y se queda como estaba."
+            "value": "«%1$@» no admite %2$@; ese valor no se guarda."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %1$@ » n’accepte pas %2$@ et reste comme avant."
+            "value": "« %1$@ » n’accepte pas %2$@ ; cette valeur n’est pas enregistrée."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「%1$@」に%2$@は使えないため、元のままです。"
+            "value": "「%1$@」に%2$@は使えないため、この値は保存されません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%1$@”不接受 %2$@，保持原样。"
+            "value": "“%1$@”不接受 %2$@，这个值不会保存。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "「%1$@」不接受 %2$@，維持原樣。"
+            "value": "「%1$@」不接受 %2$@，這個值不會儲存。"
           }
         }
       }
@@ -17376,6 +17342,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」不是 Rayon 中的主題，因此未套用。"
+          }
+        }
+      }
+    },
+    "“%@” is not an OpenType feature. Use a four-letter tag such as liga, -liga, ss07 or cv01=2.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» no es una función OpenType. Usa una etiqueta de cuatro letras como liga, -liga, ss07 o cv01=2."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » n’est pas une fonctionnalité OpenType. Utilisez une balise de quatre lettres comme liga, -liga, ss07 ou cv01=2."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は OpenType 機能ではありません。liga、-liga、ss07、cv01=2 などの 4 文字のタグを使用してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不是 OpenType 特性。请使用四字母标签，例如 liga、-liga、ss07 或 cv01=2。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」不是 OpenType 特性。請使用四字母標籤，例如 liga、-liga、ss07 或 cv01=2。"
           }
         }
       }

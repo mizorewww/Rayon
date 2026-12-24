@@ -77,9 +77,10 @@ final class ConfigurationRuntimeTests: XCTestCase {
         try RayonTerminalConfiguration.apply(settings.applied)
         settings.set("background", "#222222")
         XCTAssertTrue(settings.applyNow(), settings.issue ?? "")
-        settings.set("font-feature", ["!!=bad value", "ligatures"])
+        settings.set("font-feature", ["!!=bad value", "ligatures", "zero"])
         XCTAssertFalse(settings.applyNow())
         XCTAssertTrue(settings.issue?.contains("ligatures") == true, settings.issue ?? "")
+        XCTAssertEqual(settings.applied["font-feature"], ["!!=bad value", "zero"])
         settings.set("font-feature", ["!!=bad value", "-liga"])
         XCTAssertTrue(settings.applyNow(), settings.issue ?? "")
     }

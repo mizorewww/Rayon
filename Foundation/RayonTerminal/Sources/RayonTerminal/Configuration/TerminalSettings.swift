@@ -295,31 +295,49 @@ public final class TerminalSettings {
         return false
     }
 
-    /// Commits the changes but those Ghostty refuses, so one bad value does
-    /// not keep the others from being saved; what to say about it.
+    /// Commits the changes but the values Ghostty refuses, so a bad one does
+    /// not keep the others from being saved, in a list neither; what to say
+    /// about it.
     private func commitWhatIsAccepted() throws -> String {
         var accepted = applied
         var refusals: [String] = []
         for key in Set(configStorage.keys).union(applied.keys).sorted() where configStorage[key] != applied[key] {
             var next = accepted
             next[key] = configStorage[key]
-            do {
-                try checkNewFontFeatures(next)
-            } catch {
-                refusals.append(error.localizedDescription)
+            if refusal(in: next, of: key) == nil {
+                accepted = next
                 continue
             }
-            do {
-                try RayonTerminalConfiguration.apply(next)
-                accepted = next
-            } catch {
-                let title = SettingCatalog.shared.setting(key).map(SettingsLayout.title) ?? key
-                let value = (configStorage[key] ?? []).filter { !applied[key, default: []].contains($0) }.formatted(.list(type: .and))
-                refusals.append(String(localized: "“\(title)” does not take \(value) and stays as it was.", bundle: .module))
+            var taken: [String] = []
+            for value in configStorage[key] ?? [] {
+                next[key] = taken + [value]
+                if let refusal = refusal(in: next, of: key) {
+                    refusals.append(refusal)
+                } else {
+                    taken.append(value)
+                }
             }
+            if !taken.isEmpty { accepted[key] = taken }
         }
         if accepted != applied { try commit(accepted) }
         return refusals.joined(separator: "\n")
+    }
+
+    /// What to say when Ghostty does not take the last value of `key`; nil
+    /// when it does.
+    private func refusal(in next: [String: [String]], of key: String) -> String? {
+        do {
+            try checkNewFontFeatures(next)
+        } catch {
+            return error.localizedDescription
+        }
+        do {
+            try RayonTerminalConfiguration.apply(next)
+            return nil
+        } catch {
+            let title = SettingCatalog.shared.setting(key).map(SettingsLayout.title) ?? key
+            return String(localized: "“\(title)” does not take \(next[key]?.last ?? ""), which is not saved.", bundle: .module)
+        }
     }
 
     /// Ghostty takes any font feature and passes over one it cannot read
