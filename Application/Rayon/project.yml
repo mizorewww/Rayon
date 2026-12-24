@@ -43,9 +43,15 @@ targets:
         buildPhase: resources
       - path: ../../Resources/Libraries.json
         buildPhase: resources
+      # Two sets: only the Mac has UU Remote, which its policy describes.
       - path: ../../Resources/Privacy
         type: folder
         buildPhase: resources
+        destinationFilters: [macOS]
+      - path: ../../Resources/Privacy-iOS
+        type: folder
+        buildPhase: resources
+        destinationFilters: [iOS]
       - path: ../../Resources/Rayon.icon
         buildPhase: resources
         type: folder.iconcomposer

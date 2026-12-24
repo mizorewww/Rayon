@@ -64,6 +64,7 @@ build-ios:
 # out of date fails, rather than have the tests run on others.
 test:
 	swift Workflow/Scripts/check-privacy-policy.swift Resources/Privacy
+	swift Workflow/Scripts/check-privacy-policy.swift Resources/Privacy-iOS
 	for package in $(TEST_PACKAGES); do \
 		echo "==> $$package"; \
 		swift test --package-path "$$package" --force-resolved-versions || exit 1; \

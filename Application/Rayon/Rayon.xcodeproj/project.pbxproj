@@ -158,7 +158,8 @@
 		F44D2B820BAFA7CAA86A864A /* IdentityPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8575E2A8C8271967EF241CC8 /* IdentityPicker.swift */; };
 		F6FF0AD893DB62B381592D03 /* Libraries.json in Resources */ = {isa = PBXBuildFile; fileRef = C4B45351BAEF77A59D3679D5 /* Libraries.json */; };
 		F7167E2C34F15D359E10A931 /* SPIndicator in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = 46DB13677D651D54DE9A7A99 /* SPIndicator */; };
-		F92B92C41125ACEC10F7AE47 /* Privacy in Resources */ = {isa = PBXBuildFile; fileRef = 68F10DF839BAC3F4E345BD6C /* Privacy */; };
+		F92B92C41125ACEC10F7AE47 /* Privacy in Resources */ = {isa = PBXBuildFile; fileRef = 68F10DF839BAC3F4E345BD6C /* Privacy */; platformFilters = (macos, ); };
+		A1D0C5E2700000000000B001 /* Privacy-iOS in Resources */ = {isa = PBXBuildFile; fileRef = A1D0C5E2700000000000F001 /* Privacy-iOS */; platformFilters = (ios, ); };
 		F98D576A6F79A246C851A6E3 /* SymbolPicker in Frameworks */ = {isa = PBXBuildFile; productRef = 679D5A8D992D398335F44C83 /* SymbolPicker */; };
 		F9BF26645FF2D4F1FADB3EFA /* KeepAliveDeck+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4553D15F65E00E3D4BF0492 /* KeepAliveDeck+macOS.swift */; };
 		FD2C5E820251AAB79A955F40 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4E43E5CF37DB308FCBC06E53 /* PrivacyInfo.xcprivacy */; };
@@ -226,6 +227,7 @@
 		67BF050074CA99B10ADA24D4 /* UUTileObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UUTileObserver.swift; sourceTree = "<group>"; };
 		68EF0B11EAAADAA8A5712883 /* MainView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MainView+macOS.swift"; sourceTree = "<group>"; };
 		68F10DF839BAC3F4E345BD6C /* Privacy */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Privacy; path = ../../Resources/Privacy; sourceTree = SOURCE_ROOT; };
+		A1D0C5E2700000000000F001 /* Privacy-iOS */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Privacy-iOS"; path = "../../Resources/Privacy-iOS"; sourceTree = SOURCE_ROOT; };
 		6C1CCA1F5B7B9CE644C3670A /* View+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+macOS.swift"; sourceTree = "<group>"; };
 		6D0E89532034A9DB432850DE /* FolderBreadcrumb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderBreadcrumb.swift; sourceTree = "<group>"; };
 		6E0AEFC07EC306232C10CCE4 /* EULA */ = {isa = PBXFileReference; path = EULA; sourceTree = "<group>"; };
@@ -642,6 +644,7 @@
 				C4B45351BAEF77A59D3679D5 /* Libraries.json */,
 				8D5AB3947BA4F64ED7069244 /* LICENSE */,
 				68F10DF839BAC3F4E345BD6C /* Privacy */,
+				A1D0C5E2700000000000F001 /* Privacy-iOS */,
 				165C2CD3BA0E10DDE617D32E /* Rayon.icon */,
 			);
 			path = Resources;
@@ -806,6 +809,7 @@
 				F6FF0AD893DB62B381592D03 /* Libraries.json in Resources */,
 				DEACAC819BF45E404F0E7D4B /* Localizable.xcstrings in Resources */,
 				F92B92C41125ACEC10F7AE47 /* Privacy in Resources */,
+				A1D0C5E2700000000000B001 /* Privacy-iOS in Resources */,
 				FD2C5E820251AAB79A955F40 /* PrivacyInfo.xcprivacy in Resources */,
 				A74AB07E44926A8198150D56 /* Rayon.icon in Resources */,
 			);
