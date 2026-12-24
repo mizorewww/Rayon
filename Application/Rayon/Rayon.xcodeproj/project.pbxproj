@@ -94,6 +94,7 @@
 		AE7CF91453599B4EA14A34FA /* ActiveSessionDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E308C3A6DF30C38667F52C60 /* ActiveSessionDirectory.swift */; };
 		AF424EB8AA8226BBDF175677 /* EditorWorkspaceContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = D538E1093694464E7B8A8FE6 /* EditorWorkspaceContent.swift */; };
 		AFA2D005700B5AB58E28448B /* FilesApp+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49909667418741184D8DFDB7 /* FilesApp+iOS.swift */; };
+		D5D341E59C1D9BC6AC509FED /* MenubarCatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBA104D752B18205EFAFB730 /* MenubarCatView.swift */; };
 		B0D416E1AE6D322B6B41DC24 /* MenubarTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02E7957B625CC60A97734088 /* MenubarTool.swift */; };
 		B1E696C502CDD9AB56C4F5A9 /* ServerPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2560E619B2D2B265657F251A /* ServerPicker.swift */; };
 		B20B0B067B8A46D511525352 /* Libraries.json in Resources */ = {isa = PBXBuildFile; fileRef = AACC23BB775CBB44330F706D /* Libraries.json */; };
@@ -141,6 +142,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		DBA104D752B18205EFAFB730 /* MenubarCatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenubarCatView.swift; sourceTree = "<group>"; };
 		02E7957B625CC60A97734088 /* MenubarTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenubarTool.swift; sourceTree = "<group>"; };
 		070BE864F47DF0294482E4CC /* MachineStatus */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MachineStatus; path = ../../Foundation/MachineStatus; sourceTree = SOURCE_ROOT; };
 		082936B899509164A1AC3890 /* DashboardView+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardView+macOS.swift"; sourceTree = "<group>"; };
@@ -551,6 +553,7 @@
 		B99EA9A2DAAB20256768C7FB /* Menubar */ = {
 			isa = PBXGroup;
 			children = (
+				DBA104D752B18205EFAFB730 /* MenubarCatView.swift */,
 				02E7957B625CC60A97734088 /* MenubarTool.swift */,
 				39E3EDDE9D2A98EB2014221A /* StatusItem.swift */,
 				A891A8230F7E102E0E624E56 /* StatusItem+Loop.swift */,
@@ -815,6 +818,7 @@
 				07A6406ADF2E5B14C18F0361 /* LicenseSheet+macOS.swift in Sources */,
 				55ACC9139C3F0FF4E6F46C28 /* LogView+iOS.swift in Sources */,
 				7C9989948AD70810D5DEAF79 /* MainView+macOS.swift in Sources */,
+				D5D341E59C1D9BC6AC509FED /* MenubarCatView.swift in Sources */,
 				B0D416E1AE6D322B6B41DC24 /* MenubarTool.swift in Sources */,
 				6CFC9192EEB229EF6AA4EA6C /* MonitorPage+macOS.swift in Sources */,
 				E445D0B019737F40848FF568 /* MonitorView+iOS.swift in Sources */,
