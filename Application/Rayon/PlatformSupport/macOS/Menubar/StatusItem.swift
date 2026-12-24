@@ -23,32 +23,17 @@
         var cancellables = Set<AnyCancellable>()
 
         private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        private let frames: [NSImage]
-        private let idleFrame: NSImage?
+        private let cat = MenubarCatView()
         private var popover: NSPopover?
+        /// What the popover shows. A closed popover would go on drawing the
+        /// session's rounds, so they reach it only while it is open.
+        private let presented: MonitorSession
         private var outsideClickMonitor: Any?
-
-        private var frameIndex = 0
-        private var stepTimer: Timer?
-
-        static let frameNames = (0 ... 4).map { "cat_frame_\($0)" }
-        static let crashFrameName = "cat_frame_crash"
 
         init(machine: RDMachine, session: MonitorSession) {
             self.machine = machine
             self.session = session
-            frames = Self.frameNames.compactMap { name in
-                guard let img = NSImage(named: name) else { return nil }
-                img.isTemplate = true
-                return img
-            }
-            if let crash = NSImage(named: Self.crashFrameName) {
-                crash.isTemplate = true
-                idleFrame = crash
-            } else {
-                idleFrame = nil
-            }
-
+            presented = .mirror(of: session)
             super.init()
 
             if let button = statusItem.button {
@@ -56,8 +41,14 @@
                 button.action = #selector(statusButtonClicked)
                 button.sendAction(on: [.leftMouseUp, .rightMouseUp])
                 button.imagePosition = .imageLeading
-                button.toolTip = machine.name
-                button.image = idleFrame
+                // Only the cat's place: the cat itself is above it.
+                button.image = NSImage(size: MenubarCatView.size)
+                cat.frame = button.bounds
+                cat.autoresizingMask = [.width, .height]
+                button.addSubview(cat)
+                AppSettings.serverRedaction.publisher
+                    .sink { button.toolTip = machine.name(shownBy: $0) }
+                    .store(in: &cancellables)
             }
 
             observeSession()
@@ -91,22 +82,8 @@
             NSApp.terminate(nil)
         }
 
-        /// Seconds between the cat's steps for a CPU reading: the busier the
-        /// server, the faster it runs.
-        static func stepInterval(cpu: Double) -> TimeInterval {
-            switch cpu {
-            case ..<5: 1
-            case ..<20: 0.5
-            case ..<50: 0.25
-            case ..<80: 0.1
-            default: 0.05
-            }
-        }
-
         /// Called once per monitor round. `cpu` is nil while the server does
-        /// not answer: the cat lies down and its step timer stops. Otherwise
-        /// the timer runs at the pace of the latest reading, replaced only
-        /// when that pace changes.
+        /// not answer: the cat lies down.
         func updateDisplay(title: String, cpu: Double?) {
             guard let button = statusItem.button else { return }
             if title.isEmpty {
@@ -125,32 +102,11 @@
                     ]
                 )
             }
-            guard let cpu, !frames.isEmpty else {
-                stopStepping()
-                button.image = idleFrame
-                return
-            }
-            let interval = Self.stepInterval(cpu: cpu)
-            guard stepTimer?.timeInterval != interval else { return }
-            stopStepping()
-            let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.step() }
-            }
-            // A tenth of slack lets the system coalesce the wakeups.
-            timer.tolerance = interval / 10
-            RunLoop.main.add(timer, forMode: .common)
-            stepTimer = timer
-            step()
+            cat.stepInterval = cpu.map(MenubarCatView.stepInterval)
         }
 
-        private func step() {
-            frameIndex = (frameIndex + 1) % frames.count
-            statusItem.button?.image = frames[frameIndex]
-        }
-
-        private func stopStepping() {
-            stepTimer?.invalidate()
-            stepTimer = nil
+        func updatePopover() {
+            if popover?.isShown == true { presented.syncPresentation(from: session) }
         }
 
         func togglePopover() {
@@ -159,7 +115,7 @@
                 return
             }
             if popover == nil {
-                let content = MenubarPopoverView(session: session) { [weak self] in
+                let content = MenubarPopoverView(session: presented) { [weak self] in
                     self?.closeThisItem()
                 } dismiss: { [weak self] in
                     self?.closePopover()
@@ -174,6 +130,7 @@
                 popover = pop
             }
             guard let popover, let button = statusItem.button else { return }
+            presented.syncPresentation(from: session)
             popover.appearance = NSApp.appearance
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
             outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -208,7 +165,6 @@
         }
 
         func closeThisItem() {
-            stopStepping()
             closePopover()
             NSStatusBar.system.removeStatusItem(statusItem)
             MonitorCenter.shared.release(session)
@@ -233,7 +189,7 @@
                 Hairline()
                 ScrollView {
                     VStack(spacing: RX.Space.s3) {
-                        if session.phase == .connected, session.status.hasData {
+                        if session.hasFigures {
                             SystemCard(session: session)
                             ProcessorCard(session: session)
                             MemoryCard(session: session)
@@ -258,7 +214,7 @@
 
         var header: some View {
             let system = session.status.system
-            let hostname = system.hostname == session.machine.name ? "" : system.hostname
+            let hostname = redaction == .all || system.hostname == session.machine.name ? "" : system.hostname
             let facts = [hostname, system.releaseName, system.uptimeSec > 0 ? String(localized: "up \(RXFormat.duration(system.uptimeSec))") : ""]
                 .filter { !$0.isEmpty }
             return HStack(alignment: .center, spacing: RX.Space.s2) {

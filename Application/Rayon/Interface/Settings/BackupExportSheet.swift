@@ -27,7 +27,9 @@ struct BackupExportSheet: View {
             Section {
                 Toggle("Include passwords and keys", isOn: $includeSecrets)
             } footer: {
-                Text("Passwords and keys go in only with a password; without it, the file cannot be opened.")
+                Text(includeSecrets
+                    ? "Passwords and keys go in only with a password; without it, the file cannot be opened."
+                    : "The file holds no passwords or keys, and opens without a password.")
             }
             if includeSecrets {
                 Section {

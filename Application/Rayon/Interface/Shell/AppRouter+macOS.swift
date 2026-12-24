@@ -14,14 +14,10 @@
 
     enum Route: Hashable {
         case home
-        /// Every saved server as a tile.
-        case dashboard
         case servers
         case identities
         case snippets
         case portForward
-        /// Every server with a remote desktop, and the UU Remote account.
-        case desktops
         case terminal(UUID)
         case monitor(UUID)
         case transfer(UUID)
@@ -39,22 +35,28 @@
 
         @Published var route: Route = .home {
             didSet {
-                if !route.isSession {
-                    lastPlace = route
-                } else if let owner = owner(of: route) {
-                    lastRoute[owner] = route
-                }
+                if !route.isSession { lastPlace = route }
+                if route != oldValue { behindLauncher = nil }
             }
         }
-        /// The page each server (or Quick Connect terminal) showed last, so its
-        /// sidebar row returns to the same tool.
-        private var lastRoute: [SessionOwner: Route] = [:]
-        /// The last page that is not a session; closing a session returns here.
+        /// The last page that is not a session; closing the last session
+        /// returns here.
         private(set) var lastPlace: Route = .home
-        @Published var columnVisibility: NavigationSplitViewVisibility = .all
+        /// What is open, as the sidebar lists it: this Mac first, then the
+        /// others, each in its place while anything is open on it.
+        @Published private(set) var openHosts: [OpenHost] = []
+        /// Every open session, from the top of the sidebar to its bottom.
+        var openRoutes: [Route] { openHosts.flatMap(\.routes) }
         /// The sheets over the main windows and Settings, at most one per
         /// window, asked for from anywhere: a menu, a context menu, a command.
         @Published private(set) var sheets: [WindowSheet] = []
+        /// The panel over a main window that starts a session.
+        /// Its window is nil while it waits for one to open.
+        @Published private(set) var launcher: (kind: Launcher, window: Int?)?
+        /// The page it was opened on.
+        private(set) var launcherPage: Route?
+        /// What on the page had the keyboard before the panel's field.
+        private weak var behindLauncher: NSView?
         /// The page Settings shows, kept from one launch to the next.
         /// Settings follows this itself, so a change of page does not go
         /// through every view that watches the router.
@@ -76,47 +78,51 @@
         private var cancellables = Set<AnyCancellable>()
 
         private init() {
-            // When a session closes, leave its page.
-            leaveWhenSessionEnds(TerminalManager.shared.$sessionContexts) {
-                if case let .terminal(id) = $0 { return id }
-                return nil
+            Publishers.CombineLatest4(
+                TerminalManager.shared.$sessionContexts,
+                FileTransferManager.shared.$transfers,
+                MonitorCenter.shared.$sessions,
+                RemoteDesktopManager.shared.$sessions
+            )
+            .combineLatest(EditorCenter.shared.$workspaces)
+            .sink { [weak self] sessions, editors in
+                let (terminals, transfers, monitors, desktops) = sessions
+                self?.list(
+                    terminals.map { ($0.owner, .terminal($0.id)) }
+                        + transfers.map { (.server($0.machine.id), .transfer($0.id)) }
+                        + editors.map { (.server($0.context.machine.id), .editor($0.id)) }
+                        + monitors.map { (.server($0.machine.id), .monitor($0.id)) }
+                        + desktops.map { (.server($0.machine.id), .desktop($0.id)) }
+                )
             }
-            leaveWhenSessionEnds(MonitorCenter.shared.$sessions) {
-                if case let .monitor(id) = $0 { return id }
-                return nil
-            }
-            leaveWhenSessionEnds(FileTransferManager.shared.$transfers) {
-                if case let .transfer(id) = $0 { return id }
-                return nil
-            }
-            leaveWhenSessionEnds(EditorCenter.shared.$workspaces) {
-                if case let .editor(id) = $0 { return id }
-                return nil
-            }
-            leaveWhenSessionEnds(RemoteDesktopManager.shared.$sessions) {
-                if case let .desktop(id) = $0 { return id }
-                return nil
-            }
+            .store(in: &cancellables)
         }
 
-        /// Returns to another open session of the same server if one exists,
-        /// otherwise to the last non-session place.
-        private func leaveWhenSessionEnds<Element: Identifiable>(
-            _ publisher: Published<[Element]>.Publisher,
-            id routeID: @escaping (Route) -> UUID?
-        ) where Element.ID == UUID {
-            publisher
-                .sink { [weak self] sessions in
-                    guard let self, let id = routeID(self.route) else { return }
-                    guard !sessions.contains(where: { $0.id == id }) else { return }
-                    let remaining = self.sessionRoutes.filter { $0 != self.route }
-                    if let fallback = remaining.first {
-                        self.route = fallback
-                    } else {
-                        self.route = self.lastPlace
-                    }
-                }
-                .store(in: &cancellables)
+        private func list(_ sessions: [(owner: SessionOwner, route: Route)]) {
+            let open = Dictionary(grouping: sessions, by: \.owner)
+            var owners = openHosts.map(\.owner).filter { open[$0] != nil }
+            for session in sessions where !owners.contains(session.owner) { owners.append(session.owner) }
+            owners = owners.filter { $0 == .local } + owners.filter { $0 != .local }
+            let hosts = owners.map { OpenHost(owner: $0, routes: open[$0, default: []].map(\.route)) }
+            guard hosts != openHosts else { return }
+            // The session in front has closed.
+            let next = route.isSession && !sessions.contains { $0.route == route } ? neighbour(of: route) ?? lastPlace : route
+            openHosts = hosts
+            if next != route { route = next }
+        }
+
+        /// What comes to the front when `route` closes: the next pane of its
+        /// split, else the next session of its host, else the next one in the
+        /// sidebar.
+        private func neighbour(of route: Route) -> Route? {
+            var split: [Route] = []
+            if case let .terminal(id) = route {
+                split = TerminalManager.shared.splitGroup(containing: id)?.memberIDs.map(Route.terminal) ?? []
+            }
+            let host = openHosts.first { $0.routes.contains(route) }?.routes ?? []
+            guard let rows = [split, host, openRoutes].first(where: { $0.count > 1 }),
+                  let index = rows.firstIndex(of: route) else { return nil }
+            return index + 1 < rows.count ? rows[index + 1] : rows[index - 1]
         }
 
         private var opensAutomatically: Bool {
@@ -148,7 +154,7 @@
             }
             if !another, TerminalManager.shared.sessionContexts.contains(where: { $0.machine.id == machine }) {
                 Indicator.confirm(
-                    message: "\(object.name) already has a terminal open",
+                    message: "\(object.nameInSentences) already has a terminal open",
                     confirmTitle: "Open Another",
                     skippable: true
                 ) { confirmed in
@@ -270,61 +276,15 @@
             ActiveSessionDirectory.machine(for: id)
         }
 
-        /// Who a session page belongs to.
+        /// The host a session is open on.
         func owner(of route: Route) -> SessionOwner? {
-            switch route {
-            case let .terminal(id):
-                guard let context = TerminalManager.shared.sessionContexts.first(where: { $0.id == id }) else { return nil }
-                switch context.remoteType {
-                case .machine: return .server(context.machine.id)
-                case .command: return .command(context.id)
-                case .local: return .local
-                }
-            case let .transfer(id), let .editor(id):
-                return FileTransferManager.shared.transfers.first { $0.id == id }.map { .server($0.machine.id) }
-            case let .monitor(id):
-                return MonitorCenter.shared.session(withID: id).map { .server($0.machine.id) }
-            case let .desktop(id):
-                return RemoteDesktopManager.shared.session(withID: id).map { .server($0.machine.id) }
-            default:
-                return nil
-            }
+            openHosts.first { $0.routes.contains(route) }?.owner
         }
 
-        /// Every open session page, terminals first, then files, editors, monitors and desktops.
-        var sessionRoutes: [Route] {
-            TerminalManager.shared.sessionContexts.map { .terminal($0.id) }
-                + FileTransferManager.shared.transfers.map { .transfer($0.id) }
-                + EditorCenter.shared.workspaces.map { .editor($0.id) }
-                + MonitorCenter.shared.sessions.map { .monitor($0.id) }
-                + RemoteDesktopManager.shared.sessions.map { .desktop($0.id) }
-        }
-
-        /// Servers and Quick Connect terminals with something open, in the order
-        /// their first session opened.
-        var openOwners: [SessionOwner] {
-            var seen = Set<SessionOwner>()
-            return sessionRoutes.compactMap(owner(of:)).filter { seen.insert($0).inserted }
-        }
-
-        func routes(of owner: SessionOwner) -> [Route] {
-            sessionRoutes.filter { self.owner(of: $0) == owner }
-        }
-
-        /// Shows a server's sessions: the tool it showed last, else the first open one.
-        func show(_ owner: SessionOwner) {
-            let open = routes(of: owner)
-            if let last = lastRoute[owner], open.contains(last) {
-                route = last
-            } else if let first = open.first {
-                route = first
-            }
-        }
-
-        /// Closes every session of a server or Quick Connect terminal.
+        /// Closes every session of a server or Quick Connect command.
         @MainActor
         func closeAll(_ owner: SessionOwner) {
-            for route in routes(of: owner) {
+            for route in openHosts.first(where: { $0.owner == owner })?.routes ?? [] {
                 switch route {
                 case let .terminal(id):
                     if let context = TerminalManager.shared.sessionContexts.first(where: { $0.id == id }) {
@@ -349,27 +309,48 @@
         @MainActor
         func newTerminal() {
             guard !MainWindow.isShowingSheetOrModal else { return }
-            switch owner(of: route) {
+            if let owner = owner(of: route) {
+                newTerminal(on: owner)
+            } else {
+                show(.newSession)
+            }
+        }
+
+        /// One more terminal on a host something is open on.
+        func newTerminal(on owner: SessionOwner) {
+            switch owner {
             case let .server(id):
                 openTerminal(machine: id, another: true)
-            case let .command(id):
-                if let command = TerminalManager.shared.sessionContexts.first(where: { $0.id == id })?.command {
-                    openTerminal(command: command)
-                }
+            case .command:
+                if let command = TerminalManager.shared.sessionContexts.first(where: { $0.owner == owner })?.command { openTerminal(command: command) }
             case .local:
                 openLocalTerminal(another: true)
-            case nil:
-                openTerminals()
             }
+        }
+
+        /// The session `offset` places along from the one in front, wrapping
+        /// around; from a page that is none, the first or the last.
+        func showTab(_ offset: Int) {
+            let open = openRoutes
+            guard !open.isEmpty else { return }
+            let current = open.firstIndex(of: route) ?? (offset > 0 ? -1 : open.count)
+            route = open[(current + offset + open.count) % open.count]
         }
 
         /// ⌘W: closes the session page in front, as a browser closes its tab.
         @MainActor
         func closeTabInFront() {
             guard !MainWindow.isShowingSheetOrModal else { return }
+            close(route)
+        }
+
+        /// Closes an open session, asking first when something would be lost.
+        func close(_ route: Route) {
             switch route {
-            case .terminal:
-                if let terminal = terminalInFront { TerminalSessionActions.closeTab(terminal) }
+            case let .terminal(id):
+                if let terminal = TerminalManager.shared.sessionContexts.first(where: { $0.id == id }) {
+                    TerminalSessionActions.close(terminal)
+                }
             case let .transfer(id):
                 if let context = FileTransferManager.shared.transfers.first(where: { $0.id == id }) {
                     FileTransferSessionActions.close(context)
@@ -409,6 +390,46 @@
                 return
             }
             sheets.append(WindowSheet(window: window) { AnyView(content($0)) })
+        }
+
+        /// Shows a launcher over the main window in front; asked for again,
+        /// it goes away.
+        func show(_ kind: Launcher) {
+            guard !MainWindow.isShowingSheetOrModal else { return }
+            launcherPage = route
+            let windows = MainWindow.ordinaryWindows
+            let main = NSApp.mainWindow.flatMap { windows.contains($0) ? $0 : nil }
+            guard let window = main ?? windows.first(where: \.isVisible) ?? windows.first(where: \.isMiniaturized) else {
+                openWindow?(id: RayonApp.mainWindow)
+                launcher = (kind, nil)
+                return
+            }
+            if let launcher, launcher == (kind, window.windowNumber) { return closeLauncher() }
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+            if launcher == nil {
+                // A field is typed into through the window's editor.
+                let editor = (window.firstResponder as? NSText).flatMap { $0.isFieldEditor ? $0.delegate as? NSView : nil }
+                behindLauncher = editor ?? window.firstResponder as? NSView
+                // One that connects now would take it back from the field.
+                terminalInFront?.setShown(true, focus: false)
+            }
+            launcher = (kind, window.windowNumber)
+        }
+
+        /// Its field had the keyboard, which goes back to the page.
+        func closeLauncher() {
+            launcher = nil
+            if let terminalInFront {
+                terminalInFront.setShown(true, focus: true)
+            } else if let behindLauncher {
+                behindLauncher.window?.makeFirstResponder(behindLauncher)
+            }
+        }
+
+        /// Something else in the window has the keyboard now.
+        func leaveLauncher() {
+            if launcher != nil { launcher = nil }
         }
 
         /// The sheet `window` shows, if any.
@@ -456,12 +477,32 @@
         let content: (_ dismiss: @escaping () -> Void) -> AnyView
     }
 
-    /// What owns a group of session pages: a saved server, or one Quick Connect
-    /// terminal (which has no saved server to group under).
+    /// The host a group of session pages is open on: a server, a Quick Connect
+    /// command by its `tabGroupKey` (it has no saved server to group under),
+    /// or this Mac.
     enum SessionOwner: Hashable {
         case server(RDMachine.ID)
-        case command(UUID)
+        case command(String)
         case local
+    }
+
+    /// A host with what is open on it: its terminals, then its files, editor,
+    /// monitor and desktop.
+    struct OpenHost: Identifiable, Equatable {
+        let owner: SessionOwner
+        let routes: [Route]
+
+        var id: SessionOwner { owner }
+    }
+
+    extension TerminalContext {
+        var owner: SessionOwner {
+            switch remoteType {
+            case .machine: .server(machine.id)
+            case .command: .command(tabGroupKey)
+            case .local: .local
+            }
+        }
     }
 
     extension Route {

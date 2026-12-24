@@ -65,6 +65,15 @@ struct SSHCommandReaderTests {
     }
 
     @Test
+    func titleIsWhatToTypeIntoQuickConnect() throws {
+        #expect(SSHCommandReader(command: "ssh root@example.com")?.title == "root@example.com")
+        #expect(SSHCommandReader(command: "ssh root@example.com -p 2222")?.title == "root@example.com:2222")
+        #expect(SSHCommandReader(command: "ssh root@fe80::1 -p 2222")?.title == "root@fe80::1 -p 2222")
+        let proxied = try #require(SSHCommandReader(command: "ssh \(SSHCommandReader.cloudflareProxyOption) root@example.com"))
+        #expect(proxied.title == "\(SSHCommandReader.cloudflareProxyOption) root@example.com -p 22")
+    }
+
+    @Test
     func quickConnectParsesShorthandAndTypedUsernameOverridesIdentity() throws {
         #expect(SSHCommandReader(quickConnect: "root@example.com")?.remotePort == "22")
         #expect(SSHCommandReader(quickConnect: "root@example.com:2222")?.remotePort == "2222")
@@ -87,7 +96,7 @@ struct SSHCommandReaderTests {
         ["ssh root@alpha -p 22", "ssh ubuntu@beta -p 2222", nil, nil, nil] as [String?]
     ))
     func suggestionCompletesPrefixSkippingEmptyShortAndExactMatches(typed: String, expected: String?) {
-        let recent = ["", "ssh root@alpha -p 22", "ssh ubuntu@beta -p 2222"]
+        let recent = ["", "ssh -J jump root@alpha", "ssh root", "ssh root@alpha -p 22", "ssh ubuntu@beta -p 2222"]
         #expect(SSHCommandReader.suggestion(for: typed, in: recent) == expected)
     }
 

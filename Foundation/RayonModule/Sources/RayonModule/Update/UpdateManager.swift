@@ -79,7 +79,8 @@ public struct UpdateManager: Sendable {
     static func update(from release: GitHubRelease, over currentVersion: String) -> RemotePackage? {
         guard !release.draft, !release.prerelease else { return nil }
         let version = release.tagName.hasPrefix("v") ? String(release.tagName.dropFirst()) : release.tagName
-        guard Version.compare(version, currentVersion) > 0 else { return nil }
+        // "4.0-alpha.01" comes before "4.0": in a Debian version a "~" says so.
+        guard Version.compare(version, currentVersion.replacing("-", with: "~")) > 0 else { return nil }
         return RemotePackage(version: version, downloadURL: release.htmlURL)
     }
 }

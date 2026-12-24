@@ -41,8 +41,8 @@ struct PortForwardEditor: View {
         )
     }
 
-    private var bindPortInvalid: Bool { !bindPort.isEmpty && UInt16(bindPort) == nil }
-    private var targetPortInvalid: Bool { orientation != .dynamicSOCKS && !targetPort.isEmpty && UInt16(targetPort) == nil }
+    private var bindPortInvalid: Bool { !bindPort.isEmpty && !ServerDraft.isPort(bindPort) }
+    private var targetPortInvalid: Bool { orientation != .dynamicSOCKS && !targetPort.isEmpty && !ServerDraft.isPort(targetPort) }
 
     private var deviceName: String {
         #if os(macOS)
@@ -60,14 +60,14 @@ struct PortForwardEditor: View {
                     Text("Remote (-R)").tag(RDPortForward.ForwardOrientation.listenRemote)
                     Text("SOCKS5 (-D)").tag(RDPortForward.ForwardOrientation.dynamicSOCKS)
                 }
-                .pickerStyle(.segmented)
+                .rxSegmentedPicker()
                 FormField("Bind port", text: $bindPort, prompt: Text(verbatim: orientation == .dynamicSOCKS ? "1080" : "5433"), code: true)
                 Picker("Forward through", selection: $machine) {
                     Text("Choose a server").tag(RDMachine.ID?.none)
                     if let missing = machine, store.machine(missing) == nil {
                         Text("Choose a server").tag(RDMachine.ID?.some(missing))
                     }
-                    ForEach(store.machines) { server in
+                    ForEach(store.machines.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { server in
                         Text(server.name).tag(RDMachine.ID?.some(server.id))
                     }
                 }

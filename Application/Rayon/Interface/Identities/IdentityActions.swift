@@ -33,11 +33,16 @@ enum IdentityActions {
         let store = RayonStore.shared
         guard let first = ids.first.flatMap({ store.identity($0) }) else { return }
         let users = store.machines.filter { $0.associatedIdentity.map(ids.contains) ?? false }.count
+        // Typed, as the compiler finds no text to translate in an optional.
+        let informative: LocalizedStringResource = switch (ids.count == 1, users > 0) {
+        case (true, true): "\(users) servers use it and will try automatic identities instead."
+        case (true, false): "Its password and keys are removed from Rayon."
+        case (false, true): "\(users) servers use them and will try automatic identities instead."
+        case (false, false): "Their passwords and keys are removed from Rayon."
+        }
         Indicator.confirm(
             message: ids.count == 1 ? "Delete identity \(first.username)?" : "Delete \(ids.count) identities?",
-            informative: users > 0
-                ? "\(users) servers use it and will try automatic identities instead."
-                : "Its password and keys are removed from Rayon.",
+            informative: informative,
             confirmTitle: "Delete",
             destructive: true
         ) { confirmed in
@@ -67,11 +72,11 @@ enum IdentityActions {
             Task { @MainActor in
                 let outcome = await PublicKeyDeployment.deploy(pub, to: machines)
                 if !outcome.failed.isEmpty {
-                    Indicator.error(String(localized: "Failed to deploy public key to: \(outcome.failed.joined(separator: ", "))."))
+                    Indicator.error(String(localized: "Failed to deploy public key to: \(outcome.failed.map(\.nameInSentences).joined(separator: ", "))."))
                 } else if !outcome.succeeded.isEmpty {
                     PublicKeyDeployment.adopt(identity: identityID, on: machines)
                     #if os(iOS)
-                        Indicator.success("Public key deployed", message: "\(outcome.succeeded.joined(separator: ", "))")
+                        Indicator.success("Public key deployed", message: "\(outcome.succeeded.map(\.nameInSentences).joined(separator: ", "))")
                     #endif
                 }
             }
@@ -100,6 +105,7 @@ struct IdentityContextMenu: View {
         Button("Duplicate", systemImage: "plus.square.on.square") { IdentityActions.duplicate(identity) }
         Section {
             Button("Delete…", systemImage: "trash", role: .destructive) { IdentityActions.delete([identity]) }
+                .destructiveIcon()
         }
     }
 }

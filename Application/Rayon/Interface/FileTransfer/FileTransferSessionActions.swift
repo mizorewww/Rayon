@@ -17,11 +17,15 @@ enum FileTransferSessionActions {
             then()
         }
         if context.isProgressRunning || unsaved {
+            // Typed, as the compiler finds no text to translate in an optional.
+            let informative: LocalizedStringResource = if unsaved {
+                "Files open in the editor have changes that are not saved. They are lost if you close."
+            } else {
+                "A transfer is still running and will be interrupted."
+            }
             Indicator.confirm(
-                message: "Close the file transfer on \(context.machine.name)?",
-                informative: unsaved
-                    ? "Files open in the editor have changes that are not saved. They are lost if you close."
-                    : "A transfer is still running and will be interrupted.",
+                message: "Close the file transfer on \(context.machine.nameInSentences)?",
+                informative: informative,
                 confirmTitle: unsaved ? "Discard Changes" : "Close",
                 destructive: true,
                 skippable: !unsaved

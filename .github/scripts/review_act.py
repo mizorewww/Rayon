@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from merge_ready import ADOPT_PREFIX, MARKER, merge_if_ready, touches_github
+from merge_ready import ADOPT_PREFIX, MARKER, merge_if_ready, touches_protected
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 PR = os.environ["PR"]
@@ -126,8 +126,8 @@ def approve(sha, body):
 
 def adopt(out, pr):
     """Take the change over. Return what happened, or raise ValueError."""
-    if touches_github(PR):
-        raise ValueError("it changes files under .github/, which is never merged automatically")
+    if touches_protected(PR):
+        raise ValueError("it changes files that are never merged automatically (PROTECTED in merge_ready.py)")
     edits = out.get("edits") or []
     if not edits and not CONFLICTS:
         # The pull request merges as it is.

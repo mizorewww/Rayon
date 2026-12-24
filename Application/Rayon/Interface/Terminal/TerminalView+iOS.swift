@@ -24,10 +24,12 @@
         @State var interfaceToken = UUID()
 
         @AppSetting(AppSettings.terminalFontSize) private var fontSize
+        @AppSetting(AppSettings.serverRedaction) private var redaction
         @ObservedObject var terminals = TerminalManager.shared
 
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
 
         /// The tab in front; `context` until another tab is chosen.
         @State private var focusedID: TerminalContext.ID?
@@ -36,10 +38,16 @@
         @State private var lastSiblingIDs: [TerminalContext.ID] = []
         @State private var draggedTabID: TerminalContext.ID?
         @State private var activeSnapZone: TerminalSnapZone?
-        @State private var canvasSize: CGSize = .init(width: 400, height: 400)
+        @State private var pageWidth: CGFloat = 400
         @State private var showSearch = false
+        @FocusState private var isSearchFocused: Bool
         @State private var searchQuery = ""
         @State private var showSnippets = false
+        /// A shortcut changes the tab in front, which is typed into next.
+        @State private var takesKeyboard = false
+        /// The terminal had the keyboard before the find bar or the snippets
+        /// took it, and has it again when they close.
+        @State private var returnsKeyboard = false
 
         /// Below this width only the tab in front shows, and splits are not offered.
         private static let splitMinimumWidth: CGFloat = 600
@@ -51,9 +59,17 @@
             return context
         }
 
+        /// With its host's address only while addresses are shown.
+        private var title: String {
+            if redaction == .none { return focused.navigationTitle }
+            return focused.hostName(shownBy: redaction) ?? String(localized: "Terminal")
+        }
+
         private var siblings: [TerminalContext] { focused.tabSiblings }
 
-        private var canSplit: Bool { canvasSize.width >= Self.splitMinimumWidth }
+        /// By the whole page: the snippets beside the terminal, which show only
+        /// here, make the terminal itself narrower.
+        private var canSplit: Bool { pageWidth >= Self.splitMinimumWidth }
 
         private var panes: [TerminalContext] {
             canSplit ? terminals.visiblePanes(for: focused) : [focused]
@@ -79,15 +95,12 @@
                 }
                 HStack(spacing: RX.Space.s3) {
                     VStack(spacing: 0) {
-                        if focused.closed, panes.count == 1 {
-                            TerminalDisconnectedBanner(target: focused)
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                        }
                         if showSearch {
                             TerminalFindBar(
                                 context: focused,
                                 query: $searchQuery,
-                                isPresented: $showSearch
+                                isPresented: $showSearch,
+                                focusTrigger: $isSearchFocused
                             )
                             .transition(.move(edge: .top).combined(with: .opacity))
                         }
@@ -104,12 +117,16 @@
                     }
                 }
                 .padding(.horizontal, canSplit ? RX.Space.s3 : 2)
-                TerminalStatusBar(context: focused)
-                    .padding(.horizontal, RX.Space.s3)
+                // An iPhone held sideways has no line to spare.
+                if verticalSizeClass != .compact {
+                    TerminalStatusBar(context: focused)
+                        .padding(.horizontal, RX.Space.s3)
+                }
             }
             .animation(.rxMove, value: siblings.count > 1)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             .background(RXBackdrop().ignoresSafeArea())
-            .navigationTitle(focused.navigationTitle)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .focusedSceneValue(\.terminalCommands, commands)
@@ -135,6 +152,8 @@
                 claimPanes()
                 moveSearch(from: focusedID)
             }
+            .onChange(of: showSearch) { passKeyboard(opened: $0, besideAnother: showSnippets) }
+            .onChange(of: showSnippets) { passKeyboard(opened: $0, besideAnother: showSearch) }
             .onChange(of: terminals.splitGroups) { _ in claimPanes() }
             .onChange(of: canSplit) { _ in claimPanes() }
             .onChange(of: terminals.sessionContexts.map(\.id)) { ids in
@@ -158,12 +177,10 @@
                             .allowsHitTesting(false)
                     }
                 }
-                .onAppear { canvasSize = geo.size }
-                .onChange(of: geo.size) { canvasSize = $0 }
                 .onDrop(
-                    of: [UTType.text],
+                    of: [.rayonTerminal],
                     delegate: TerminalSnapDropDelegate(
-                        containerSize: canvasSize,
+                        containerSize: geo.size,
                         enabled: canSplit,
                         draggedTabID: $draggedTabID,
                         activeSnapZone: $activeSnapZone
@@ -228,9 +245,6 @@
                         },
                         close: { close(pane) }
                     )
-                    if pane.closed {
-                        TerminalDisconnectedBanner(target: pane)
-                    }
                 }
                 TerminalPaneSurface(pane: pane, token: interfaceToken, fontSize: fontSize, isFocused: isFocused, compact: !canSplit)
                     .id(pane.id)
@@ -259,13 +273,6 @@
 
         @ToolbarContentBuilder private var toolbar: some ToolbarContent {
             ToolbarItemGroup(placement: .primaryAction) {
-                if focused.closed {
-                    Button {
-                        focused.reconnect()
-                    } label: {
-                        Label("Reconnect", systemImage: "arrow.clockwise")
-                    }
-                }
                 Button {
                     withAnimation(.rxQuick) { showSearch.toggle() }
                 } label: {
@@ -305,6 +312,7 @@
                         Button(role: .destructive) { close(focused) } label: {
                             Label("Close Tab", systemImage: "xmark")
                         }
+                        .destructiveIcon()
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
@@ -318,19 +326,33 @@
             focusedID = id
         }
 
+        private func passKeyboard(opened: Bool, besideAnother: Bool) {
+            if opened {
+                returnsKeyboard = focused.termInterface.hasKeyboard || (besideAnother && returnsKeyboard)
+            } else if returnsKeyboard {
+                focused.termInterface.takeKeyboard()
+            }
+        }
+
         /// Takes the panes on screen for this view, and tells the terminals that
         /// are not shown to stop drawing.
         private func claimPanes() {
             let shown = panes
             let shownIDs = Set(shown.map(\.id))
             for sibling in siblings where !shownIDs.contains(sibling.id) {
-                sibling.termInterface.setActive(false, focus: false)
+                sibling.setShown(false, focus: false)
             }
             for pane in shown {
                 pane.interfaceToken = interfaceToken
-                pane.termInterface.setActive(true, focus: pane.id == focused.id)
+                pane.setShown(true, focus: pane.id == focused.id)
+            }
+            // Not before the neighbour of a closed tab is in front.
+            if takesKeyboard, focusedID == focused.id {
+                takesKeyboard = false
+                focused.termInterface.takeKeyboard()
             }
             TerminalFocus.shared.show(focused.id, on: interfaceToken)
+            SessionNavigation.shared.terminalFront[focused.tabGroupKey] = focused.id
         }
 
         private func sessionsChanged(_ ids: [TerminalContext.ID]) {
@@ -355,16 +377,18 @@
         private var commands: TerminalCommandActions {
             TerminalCommandActions(
                 find: { withAnimation(.rxQuick) { showSearch.toggle() } },
-                splitRight: canSplit ? { split(.horizontal) } : nil,
-                splitDown: canSplit ? { split(.vertical) } : nil,
+                splitRight: canSplit ? { takesKeyboard = true; split(.horizontal) } : nil,
+                splitDown: canSplit ? { takesKeyboard = true; split(.vertical) } : nil,
                 tabCount: siblings.count,
                 selectTab: { index in
                     let list = siblings
-                    if list.indices.contains(index) { focus(list[index].id) }
+                    guard list.indices.contains(index), list[index].id != focused.id else { return }
+                    takesKeyboard = true
+                    focus(list[index].id)
                 },
-                cycleTab: { cycleTab($0) },
-                newTab: { openAnotherTab() },
-                closeTab: { close(focused) },
+                cycleTab: { takesKeyboard = true; cycleTab($0) },
+                newTab: { takesKeyboard = true; openAnotherTab() },
+                closeTab: { takesKeyboard = true; close(focused) },
                 adjustFontSize: { adjustFontSize($0) }
             )
         }
@@ -427,14 +451,26 @@
         let compact: Bool
 
         var body: some View {
+            VStack(spacing: 0) {
+                // Nothing runs there any more that a resize could redraw, and
+                // over it the card would hide what it says.
+                if pane.closed { TerminalConnectionBanner(target: pane) }
+                terminal
+                    .overlay(alignment: .top) {
+                        if !pane.closed { TerminalConnectionBanner(target: pane) }
+                    }
+            }
+        }
+
+        @ViewBuilder private var terminal: some View {
             if pane.interfaceToken == token {
                 pane.termInterface
                     .onAppear {
                         pane.termInterface.setTerminalFontSize(with: fontSize, preferConfigured: true)
-                        pane.termInterface.setActive(true, focus: isFocused)
+                        pane.setShown(true, focus: isFocused)
                     }
                     .onChange(of: isFocused) { focused in
-                        pane.termInterface.setActive(true, focus: focused)
+                        pane.setShown(true, focus: focused)
                     }
                     .padding(compact ? 2 : 6)
             } else {
@@ -448,8 +484,8 @@
         }
     }
 
-    /// Above each pane of a split: which pane, Reconnect, the orientation
-    /// switch (on the last pane), Detach and Close.
+    /// Above each pane of a split: which pane, the orientation switch (on the
+    /// last pane), Detach and Close.
     private struct TerminalPaneHeader: View {
         @ObservedObject var pane: TerminalContext
         let index: Int
@@ -466,7 +502,7 @@
                     Circle()
                         .fill(isFocused ? Color.rxAccent : Color.rxInkTertiary.opacity(0.4))
                         .frame(width: 7, height: 7)
-                    Text("Pane \(index + 1) · \(pane.navigationSubtitle.isEmpty ? pane.displayName : pane.navigationSubtitle)")
+                    Text("Pane \(index + 1) · \(pane.tabTitle)")
                         .font(.caption.weight(isFocused ? .semibold : .medium))
                         .foregroundStyle(isFocused ? Color.rxInk : Color.rxInkSecondary)
                         .lineLimit(1)

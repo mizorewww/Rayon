@@ -16,7 +16,7 @@
     extension TerminalContext {
         /// Wakes on typing, a resize, closing the tab, and the link ending or
         /// its connection closing; nothing else needs a look.
-        func runUURemoteTerminal() async {
+        func runUURemoteTerminal() async -> Ending {
             putInformation("[*] \(String(localized: "Connecting through UU Remote", bundle: .module))")
             let (wakes, wake) = makeWakeStream()
             let link = UUTerminalLink(machine: machine, wake: wake)
@@ -31,6 +31,7 @@
             self.wake = nil
             link.end()
             uuTerminalLink = nil
+            return link.ending
         }
     }
 
@@ -50,6 +51,8 @@
         private var sentSize: CGSize = .zero
         private var openedAt = Date.distantFuture
         private var ended = false
+        /// How the terminal ends if its loop ends now.
+        private(set) var ending = TerminalContext.Ending.closed
         /// When the connection last dropped under a session that was resumed.
         private var resumes: [Date] = []
 
@@ -67,6 +70,7 @@
                         UURemoteConnections.shared.release(connection)
                         return
                     }
+                    RayonStore.shared.noteConnected(self.machine.id)
                     self.connection = connection
                     self.sentSize = size
                     let attaching = context.uuSessionID
@@ -80,6 +84,7 @@
                     }
                     self.terminalID = id
                     context.uuSessionID = id
+                    context.move(to: .running)
                     if attaching != nil {
                         context.putInformation("[*] \(String(localized: "Resumed the session on \(self.machine.name)", bundle: .module))")
                         let cols = Int(max(size.width, 8)), rows = Int(max(size.height, 8))
@@ -89,6 +94,7 @@
                     self.wake.yield()
                 } catch {
                     context.putInformation("[!] " + error.localizedDescription)
+                    self.ending = context.isReconnecting ? .lost(lastAnswer: self.resumes.last ?? Date()) : .failed
                     self.wake.finish()
                 }
             }
@@ -102,6 +108,7 @@
                 if let refusal = frame.openFailure {
                     context.putInformation("[!] \(String(localized: "The device refused the terminal: \(refusal.message) (\(refusal.code))", bundle: .module))")
                     context.uuSessionID = nil
+                    ending = .failed
                     wake.finish()
                 }
             case .exit:
@@ -148,10 +155,12 @@
             let counts = dropped.purpose != .desktop
             guard context.uuSessionID != nil, !counts || resumes.count < Self.resumeLimit else {
                 context.putInformation("\r\n[!] \(String(localized: "The UU Remote connection dropped.", bundle: .module))")
+                ending = .lost(lastAnswer: now)
                 wake.finish()
                 return
             }
             if counts { resumes.append(now) }
+            context.move(to: .reconnecting(.init(attempt: max(resumes.count, 1), begins: nil)))
             context.putInformation("\r\n[*] \(String(localized: "The UU Remote connection dropped, reconnecting", bundle: .module))")
             Task { @MainActor [weak self, weak context] in
                 try? await Task.sleep(nanoseconds: 1_000_000_000)

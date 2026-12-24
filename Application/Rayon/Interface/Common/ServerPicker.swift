@@ -29,7 +29,9 @@ struct ServerPicker: View {
     @State private var sortOrder = [KeyPathComparator(\RDMachine.name, comparator: .localizedStandard)]
 
     private var machines: [RDMachine] {
-        let matching = searchText.isEmpty ? store.machines : store.machines.filter { $0.isQualifiedForSearch(text: searchText) }
+        let matching = searchText.isEmpty ? store.machines : store.machines.filter {
+            $0.isQualifiedForSearch(text: searchText) || (store.folder($0.folderId)?.name ?? "").localizedStandardContains(searchText)
+        }
         return matching.sorted(using: sortOrder)
     }
 
@@ -103,8 +105,13 @@ struct ServerPicker: View {
     @ViewBuilder private func address(_ machine: RDMachine) -> some View {
         #if os(macOS)
             if let online = uuOnline(machine) {
-                Text(online ? "UU Remote · Online" : "UU Remote · Offline")
-                    .foregroundStyle(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    Text(online ? "UU Remote · Online" : "UU Remote · Offline")
+                    // Whether it can be reached counts most.
+                    Text(online ? "Online" : "Offline")
+                }
+                .lineLimit(1)
+                .foregroundStyle(.secondary)
             } else {
                 serverAddress(machine)
             }
@@ -128,12 +135,15 @@ struct ServerPicker: View {
                 }
                 TableColumn("Address", value: \.remoteAddress, comparator: .localizedStandard) { machine in
                     address(machine)
+                        .skippedByTypeSelect()
                 }
                 TableColumn("Folder") { machine in
                     Text(store.folder(machine.folderId)?.name ?? String(localized: "Default"))
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
             }
+            .alternatingRowBackgrounds(.disabled)
             .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)

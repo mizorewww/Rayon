@@ -91,7 +91,8 @@ public extension TelemetryReport {
 
         /// The first two or three dot-separated numbers in `text`, if it starts with them.
         public init?(parsing text: String, keepPatch: Bool) {
-            let parts = text.split(separator: ".", omittingEmptySubsequences: false).prefix(3).map { Int($0) }
+            // A pre-release, "4.0-alpha.01", counts as the version it leads to.
+            let parts = text.prefix { $0 != "-" }.split(separator: ".", omittingEmptySubsequences: false).prefix(3).map { Int($0) }
             guard parts.count >= 2, let major = parts[0], let minor = parts[1] else {
                 guard parts.count == 1, let major = parts[0] else { return nil }
                 self.init(major: major, minor: 0, patch: keepPatch ? 0 : nil)

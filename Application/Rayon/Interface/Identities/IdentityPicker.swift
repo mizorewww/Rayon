@@ -24,7 +24,7 @@ struct IdentityPicker: View {
             .overlay {
                 if store.identities.isEmpty {
                     ContentUnavailableView {
-                        Label("No identities yet", systemImage: "person")
+                        Label("No identities yet", systemImage: "person.badge.key")
                     } actions: {
                         Button("New Identity") { creating = true }
                     }
@@ -44,7 +44,7 @@ struct IdentityPicker: View {
                     }
                     .disabled(selection == nil)
                 }
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: newIdentityPlacement) {
                     Button("New Identity", systemImage: "plus") { creating = true }
                 }
             }
@@ -52,6 +52,16 @@ struct IdentityPicker: View {
             .sheet(isPresented: $creating) {
                 IdentityEditor(identity: nil) { created in selection = created }
             }
+    }
+
+    /// A Mac's sheet has no toolbar: its buttons stand in the row below, which
+    /// leaves out a primary action.
+    private var newIdentityPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+            .automatic
+        #else
+            .primaryAction
+        #endif
     }
 
     #if os(macOS)
@@ -62,11 +72,14 @@ struct IdentityPicker: View {
                 }
                 TableColumn("Authentication") { identity in
                     Text(identity.authDescription).foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 TableColumn("Group", value: \.group, comparator: .localizedStandard) { identity in
-                    Text(identity.group).foregroundStyle(.secondary)
+                    Text(identity.group.isEmpty ? "Default" : "\(identity.group)").foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
             }
+            .alternatingRowBackgrounds(.disabled)
             .clipShape(RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)

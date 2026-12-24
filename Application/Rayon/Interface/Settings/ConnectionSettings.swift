@@ -10,6 +10,8 @@ import SwiftUI
 
 struct SSHSettings: View {
     @AppSetting(AppSettings.connectionTimeout, title: "Connection timeout") private var timeout
+    @AppSetting(AppSettings.reconnects, title: "Reconnect automatically") private var reconnects
+    @AppSetting(AppSettings.reconnectLimit, title: "Stop trying after") private var reconnectLimit
     @AppSetting(AppSettings.installsTerminfo, title: "Install Ghostty's terminfo") private var installsTerminfo
 
     var body: some View {
@@ -24,6 +26,14 @@ struct SSHSettings: View {
             Text("Connection timeout")
             Text("How long to wait for a server before giving up.")
         }
+        Toggle(isOn: $reconnects) {
+            Text("Reconnect automatically")
+            Text("Checks a silent connection first, then tries again with longer and longer waits.")
+        }
+        Picker("Stop trying after", selection: $reconnectLimit) {
+            ForEach(ReconnectLimit.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .disabled(!reconnects)
         Toggle(isOn: $installsTerminfo) {
             Text("Install Ghostty's terminfo")
             Text("Rayon's terminal is Ghostty. On a server that lacks its terminfo, Rayon adds it to ~/.terminfo once, so programs there use every feature; nothing else on the server changes. When off, or where it cannot be added, sessions run as xterm-256color.")
@@ -86,7 +96,7 @@ struct MonitorSettings: View {
             LabeledContent {
                 HStack {
                     if account.isLoggedIn {
-                        Label(account.nickname.isEmpty ? "Signed in" : account.nickname, systemImage: "person.crop.circle")
+                        Label(account.nickname.isEmpty ? String(localized: "Signed in") : account.nickname, systemImage: "person.crop.circle")
                             .lineLimit(1)
                         Button("Manage…") { showsAccountSheet = true }
                         Button("Sign Out") { account.logout() }
@@ -111,13 +121,14 @@ struct MonitorSettings: View {
                     HStack {
                         Text(UURemoteAccount.deviceCount(account.desktopDevices.count))
                             .foregroundStyle(.secondary)
+                            .fixedSize()
                         Button("Refresh") {
                             Task { try? await account.refreshDevices() }
                         }
                     }
                 } label: {
                     Text("Devices")
-                    Text("Desktop devices on this account; add them as servers from the account panel.")
+                    Text("Desktop devices on this account. Each is a server in the account's folder.")
                 }
             }
         }

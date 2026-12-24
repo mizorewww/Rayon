@@ -14,9 +14,9 @@
         @State private var searchText = ""
 
         private var groups: [(name: String, identities: [RDIdentity])] {
-            let key = searchText.lowercased()
+            let key = searchText
             let matching = store.identities.filter {
-                key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.lowercased().contains(key) }
+                key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.localizedStandardContains(key) }
             }
             // Default last.
             let names = Set(matching.map(\.group)).sorted { lhs, rhs in
@@ -33,7 +33,7 @@
             Group {
                 if store.identities.isEmpty {
                     ContentUnavailableView {
-                        Label("No identities yet", systemImage: "person")
+                        Label("No identities yet", systemImage: "person.badge.key")
                     } description: {
                         Text("A username with a password or key.")
                     } actions: {
@@ -55,10 +55,12 @@
                                     }
                                     .buttonStyle(.plain)
                                     .rxListRow()
+                                    // Not a destructive role: that removes the row before Delete is confirmed.
                                     .swipeActions {
-                                        Button("Delete", systemImage: "trash", role: .destructive) {
+                                        Button("Delete", systemImage: "trash") {
                                             IdentityActions.delete([identity.id])
                                         }
+                                        .tint(.rxDanger)
                                         Button("Duplicate", systemImage: "plus.square.on.square") {
                                             IdentityActions.duplicate(identity.id)
                                         }

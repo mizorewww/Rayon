@@ -9,6 +9,7 @@
 //  confirms. An existing identity can deploy its public key (ssh-copy-id).
 //
 
+import RayonDesign
 import RayonModule
 import SwiftUI
 import UniformTypeIdentifiers
@@ -72,7 +73,7 @@ struct IdentityEditor: View {
                         Text("SSH Agent").tag(IdentityDraft.Method.sshAgent)
                     }
                 }
-                .pickerStyle(.segmented)
+                .rxSegmentedPicker()
             } footer: {
                 if draft.method == .sshAgent {
                     #if os(macOS)
@@ -115,6 +116,7 @@ struct IdentityEditor: View {
                     Button("Delete Identity", systemImage: "trash", role: .destructive) {
                         IdentityActions.delete([identity]) { dismiss() }
                     }
+                    .destructiveIcon()
                 }
             }
         }
@@ -145,7 +147,7 @@ struct IdentityEditor: View {
 
     @ViewBuilder private var keyPairSections: some View {
         Section {
-            Button("Import from File", systemImage: "square.and.arrow.down") { importing = .privateKey }
+            Button("Import from File…", systemImage: "square.and.arrow.down") { importing = .privateKey }
             Button("Import from Pasteboard", systemImage: "doc.on.clipboard") { load(Pasteboard.string, as: .privateKey) }
             Button("Generate Ed25519 Key Pair", systemImage: "key.horizontal", action: generateKeyPair)
                 .help("Generate a new OpenSSH Ed25519 key pair in memory")
@@ -156,9 +158,9 @@ struct IdentityEditor: View {
                 Button("Save Private Key…", systemImage: "square.and.arrow.up") {
                     afterOwnerConfirms { exportingPrivateKey = Data(privateKeyFile.utf8) }
                 }
+                Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.privateKey = "" }
+                    .destructiveIcon()
             }
-            Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.privateKey = "" }
-                .disabled(draft.privateKey.isEmpty)
         } header: {
             Text("Private Key")
         } footer: {
@@ -187,17 +189,19 @@ struct IdentityEditor: View {
                     Label("Share Public Key", systemImage: "square.and.arrow.up")
                 }
             }
-            Button("Import from File", systemImage: "square.and.arrow.down") { importing = .publicKey }
+            Button("Import from File…", systemImage: "square.and.arrow.down") { importing = .publicKey }
             Button("Import from Pasteboard", systemImage: "doc.on.clipboard") { load(Pasteboard.string, as: .publicKey) }
-            Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.publicKey = "" }
-                .disabled(draft.publicKey.isEmpty)
+            if !draft.publicKey.isEmpty {
+                Button("Clear Key Data", systemImage: "trash", role: .destructive) { draft.publicKey = "" }
+                    .destructiveIcon()
+            }
         } header: {
             Text("Public Key")
         } footer: {
             Text(trimmedPublicKey.isEmpty ? "Optional. Needed to deploy the key to servers." : "\(draft.keyAlgorithmLabel ?? String(localized: "Public key"))")
         }
         Section {
-            FormField("Passphrase", text: $draft.passphrase, prompt: Text("None"), secure: true)
+            FormField("Passphrase", text: $draft.passphrase, prompt: Text("None (passphrase)"), secure: true)
         } footer: {
             Text("Unlocks the private key, when it has one.")
         }

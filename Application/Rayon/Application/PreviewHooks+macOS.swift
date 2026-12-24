@@ -13,14 +13,52 @@
     import RayonTerminal
     import SwiftUI
 
+    @MainActor private var previewFrame: NSRect?
+    @MainActor private var placedWindows: Set<Int> = []
+
+    @MainActor private func placePreviewWindow(_ window: NSWindow) {
+        guard let previewFrame, window.windowNumber > 0, !placedWindows.contains(window.windowNumber) else { return }
+        if MainWindow.ordinaryWindows.contains(window) {
+            window.setFrame(previewFrame, display: true)
+        } else if SettingsWindow.contains(window) {
+            // RAYON_PREVIEW_SETTINGS_SIZE=720,480 for a size of its own.
+            let size = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS_SIZE"]?.split(separator: ",").compactMap { Double($0) }
+            if let size, size.count == 2 { window.setContentSize(NSSize(width: size[0], height: size[1])) }
+            window.setFrameTopLeftPoint(NSPoint(x: previewFrame.minX, y: previewFrame.maxY))
+        } else {
+            return
+        }
+        placedWindows.insert(window.windowNumber)
+    }
+
     extension AppDelegate {
         func runPreviewHooks() {
             PreviewSSH.seed()
+            PreviewSample.seed()
             if ProcessInfo.processInfo.environment["RAYON_PREVIEW_TERMINAL"] != nil,
                let command = SSHCommandReader(command: "ssh demo@203.0.113.10")
             {
                 AppRouter.shared.openTerminal(command: command)
                 AppRouter.shared.route = .terminal(TerminalManager.shared.sessionContexts.last!.id)
+            }
+            // Tools to open on Preview SSH, in order: "terminal,terminal,files,local".
+            for name in ProcessInfo.processInfo.environment["RAYON_PREVIEW_SESSIONS"]?.split(separator: ",") ?? [] {
+                switch name {
+                case "terminal": AppRouter.shared.openTerminal(machine: PreviewSSH.machineID, another: true)
+                case "files": AppRouter.shared.openFileTransfer(machine: PreviewSSH.machineID)
+                case "monitor": AppRouter.shared.openMonitor(machine: PreviewSSH.machineID)
+                case "local": AppRouter.shared.openLocalTerminal(another: true)
+                default: break
+                }
+            }
+            // Text for the terminals opened above, in order, with "|" between two: "sleep 3; printf '\\a'|exit".
+            if let input = ProcessInfo.processInfo.environment["RAYON_PREVIEW_INPUT"]?.split(separator: "|", omittingEmptySubsequences: false) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    for (context, text) in zip(TerminalManager.shared.sessionContexts, input) where !text.isEmpty { context.insertBuffer(text + "\n") }
+                }
+            }
+            if let appearance = ProcessInfo.processInfo.environment["RAYON_PREVIEW_APPEARANCE"].flatMap(Appearance.init) {
+                AppSettings.appearance.set(appearance)
             }
             if let categories = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS"]?.split(separator: ",").map(String.init) {
                 for (index, category) in categories.enumerated() {
@@ -44,8 +82,21 @@
                 MenubarTool.shared.showPreview()
             }
             Bench.runIfRequested()
+            // "x,y,width,height" in screen points from the top left, for the
+            // main window; Settings opens at the same corner.
+            if let frame = ProcessInfo.processInfo.environment["RAYON_PREVIEW_FRAME"]?.split(separator: ",").compactMap({ Double($0) }), frame.count == 4 {
+                previewFrame = NSRect(x: frame[0], y: (NSScreen.screens.first?.frame.maxY ?? 0) - frame[1] - frame[3], width: frame[2], height: frame[3])
+                NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated { NSApp.windows.forEach(placePreviewWindow) }
+                }
+                NSApp.windows.forEach(placePreviewWindow)
+            }
             if let page = ProcessInfo.processInfo.environment["RAYON_PREVIEW_ROUTE"] {
-                let routes: [String: Route] = ["servers": .servers, "desktops": .desktops, "home": .home, "dashboard": .dashboard]
+                let routes: [String: Route] = [
+                    "servers": .servers, "desktops": .servers, "home": .home,
+                    "identities": .identities, "snippets": .snippets, "forwards": .portForward,
+                ]
+                if page == "desktops" { ServersPageModel.shared.filter = .desktops }
                 if let route = routes[page] { AppRouter.shared.route = route }
             }
             if let path = ProcessInfo.processInfo.environment["RAYON_PREVIEW_UU_SESSION"] {

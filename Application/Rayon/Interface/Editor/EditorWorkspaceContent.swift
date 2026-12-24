@@ -37,6 +37,9 @@ struct EditorTabDropDelegate: DropDelegate {
 struct EditorSurface: View {
     @ObservedObject var document: EditorDocument
     let wrapsLines: Bool
+    #if os(macOS)
+        @Environment(\.isPageVisible) private var isPageVisible
+    #endif
 
     var body: some View {
         ZStack {
@@ -70,6 +73,11 @@ struct EditorSurface: View {
                 ) { [caret = document.caret] in
                     caret.value = $0
                 }
+                #if os(macOS)
+                    .takesFocus(isPageVisible)
+                #endif
+                // The line numbers' background reaches past it.
+                .clipped()
                 .transition(.opacity)
             }
         }
@@ -221,7 +229,7 @@ enum EditorSessionActions {
         }
         guard workspace.hasUnsavedChanges else { return end() }
         Indicator.confirm(
-            message: "Close the editor on \(workspace.context.machine.name)?",
+            message: "Close the editor on \(workspace.context.machine.nameInSentences)?",
             informative: "Some files have changes that are not saved. They are lost if you close the editor.",
             confirmTitle: "Discard Changes",
             destructive: true

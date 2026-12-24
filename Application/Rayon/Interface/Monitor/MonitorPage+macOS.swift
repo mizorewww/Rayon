@@ -2,8 +2,8 @@
 //  MonitorPage+macOS.swift
 //  Rayon
 //
-//  A server's monitor (a session in the sidebar): the Terminal · Files · Monitor
-//  switcher, Show in Menu Bar, Close; the page header, then the card grid.
+//  A server's monitor (a session in the sidebar): Show in Menu Bar and Close
+//  in the toolbar; the page header, then the card grid.
 //
 
 #if os(macOS)
@@ -30,6 +30,7 @@
         let session: MonitorSession
         @StateObject private var presented: MonitorSession
         @Environment(\.isPageVisible) private var isPageVisible
+        @Environment(\.isWindowVisible) private var isWindowVisible
         @AppSetting(AppSettings.serverRedaction) private var redaction
 
         init(session: MonitorSession) {
@@ -39,15 +40,14 @@
 
         var body: some View {
             PageCanvas {
-                VStack(alignment: .leading, spacing: RX.Space.s5) {
-                    PageTitle(redaction == .all ? "Server" : "\(presented.machine.name)")
-                    MonitorFacts(session: presented, redactAddress: redaction != .none)
-                }
+                MonitorFacts(session: presented, redaction: redaction)
             } content: {
                 MonitorStage(presented: presented, retry: { session.reconnect() })
             }
+            // Above what scrolls: it says that none of it is of now.
+            .checkingCard(of: presented)
             .background {
-                if isPageVisible {
+                if isPageVisible, isWindowVisible {
                     MonitorPresentationSync(source: session, target: presented)
                 }
             }
@@ -59,9 +59,8 @@
         let retry: () -> Void
 
         var body: some View {
-            let hasLiveData = presented.phase == .connected && presented.status.hasData
             Group {
-                if hasLiveData {
+                if presented.hasFigures {
                     MonitorDashboard(session: presented)
                         .transition(.opacity)
                 } else {
@@ -69,7 +68,7 @@
                         .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.22), value: hasLiveData)
+            .animation(.easeOut(duration: 0.22), value: presented.hasFigures)
         }
     }
 

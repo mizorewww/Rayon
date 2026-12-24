@@ -38,7 +38,7 @@ enum FontFeatureValue {
         for item in value.split(separator: ",") where !item.allSatisfy({ $0 == " " || $0 == "\t" }) {
             guard isFeature(item) else {
                 let shown = item.trimmingCharacters(in: .whitespaces)
-                throw ConfigError(String(localized: "font-feature \"\(shown)\" is not an OpenType feature; use a four-letter tag such as liga, -liga, ss07 or cv01=2", bundle: .module))
+                throw ConfigError(String(localized: "“\(shown)” is not an OpenType feature. Use a four-letter tag such as liga, -liga, ss07 or cv01=2.", bundle: .module))
             }
         }
     }

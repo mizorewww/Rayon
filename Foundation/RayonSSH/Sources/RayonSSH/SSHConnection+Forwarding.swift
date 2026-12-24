@@ -17,6 +17,7 @@
 
 import Network
 import NIOCore
+import NIOPosix
 import NIOSOCKS
 import os
 import NIOSSH
@@ -113,7 +114,7 @@ public struct SSHForwardListener: Sendable {
         } catch NWError.posix(.EADDRINUSE) {
             throw SSHError.portInUse(port)
         } catch {
-            throw SSHError.connectionFailed(String(localized: "Could not listen on port \(port) (\(SSHTransport.describe(error))).", bundle: .module), cause: SSHTransport.cause(of: error))
+            throw SSHError.connectionFailed(String(localized: "Could not listen on port \(String(port)) (\(SSHTransport.describe(error))).", bundle: .module), cause: SSHTransport.cause(of: error))
         }
     }
 }
@@ -209,7 +210,13 @@ public extension SSHConnection {
     fileprivate nonisolated func serveSOCKS(_ client: PendingSOCKS) async {
         let channel = client.channel
         do {
-            let target = try await client.target.get()
+            // Waiting on a future ignores cancellation, and a client may
+            // connect and never say a word: closing it fails the future.
+            let target = try await withTaskCancellationHandler {
+                try await client.target.get()
+            } onCancel: {
+                channel.close(promise: nil)
+            }
             let remote: NIOAsyncChannel<ByteBuffer, ByteBuffer>
             do {
                 remote = try await openDirectTCPIP(host: target.host, port: target.port)
@@ -270,10 +277,12 @@ public extension SSHConnection {
         }
     }
 
+    /// Connects to where a remote forward leads. To the Network framework a
+    /// connection has failed once both sides ended their writes, and its
+    /// channel then drops what is still to be read; a socket does not.
     static func connect(host: String, port: Int) async throws -> NIOAsyncChannel<ByteBuffer, ByteBuffer> {
-        try await NIOTSConnectionBootstrap(group: NIOTSEventLoopGroup.singleton)
+        try await ClientBootstrap(group: MultiThreadedEventLoopGroup.singleton)
             .channelOption(ChannelOptions.allowRemoteHalfClosure, value: true)
-            .channelOption(NIOTSChannelOptions.waitForActivity, value: false)
             .connectTimeout(.seconds(15))
             .connect(host: host, port: port) { channel in
                 channel.eventLoop.makeCompletedFuture {
@@ -314,18 +323,24 @@ public extension SSHConnection {
         try? await first.executeThenClose { firstInbound, firstOutbound in
             try await second.executeThenClose { secondInbound, secondOutbound in
                 try await withThrowingTaskGroup(of: Void.self) { group in
-                    group.addTask {
-                        for try await chunk in firstInbound { try await secondOutbound.write(chunk) }
-                        secondOutbound.finish()
-                    }
-                    group.addTask {
-                        for try await chunk in secondInbound { try await firstOutbound.write(chunk) }
-                        firstOutbound.finish()
-                    }
+                    group.addTask { try await copy(firstInbound, into: secondOutbound, of: second.channel) }
+                    group.addTask { try await copy(secondInbound, into: firstOutbound, of: first.channel) }
                     try await group.waitForAll()
                 }
             }
         }
+    }
+
+    /// Closing a channel drops what it has not sent yet, so the last of it
+    /// is waited for.
+    private static func copy(
+        _ inbound: NIOAsyncChannelInboundStream<ByteBuffer>,
+        into outbound: NIOAsyncChannelOutboundWriter<ByteBuffer>,
+        of channel: Channel
+    ) async throws {
+        for try await chunk in inbound { try await outbound.write(chunk) }
+        try? await channel.writeAndFlush(ByteBuffer()).get()
+        outbound.finish()
     }
 }
 

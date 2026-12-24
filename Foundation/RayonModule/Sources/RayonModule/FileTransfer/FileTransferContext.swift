@@ -5,6 +5,8 @@
 //  Shared SFTP session context across macOS and iOS.
 //
 
+import NIOCore
+import Observation
 import os
 import RayonSSH
 import SwiftUI
@@ -38,21 +40,20 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         var sftp: SFTPSession?
         var last: Task<Void, Never>?
         var current: Task<Void, Never>?
+        /// Waits for the connection to close.
+        var watch: Task<Void, Never>?
     }
 
     var session = Session()
 
     @Published public var connected: Bool = false
     @Published public var processConnection: Bool = false
+    /// The connection was lost and is being made again; the folder stays.
+    @Published public private(set) var isReconnecting = false
 
-    public enum ConnectionPhase: Sendable {
-        case idle
-        case connecting
-        case connected
-        case closed
-    }
-
-    @Published public private(set) var connectionPhase: ConnectionPhase = .idle
+    /// Why there is no folder to show: the server could not be reached, or
+    /// would not list it.
+    @Published public private(set) var failure: String?
 
     @Published public var currentDir: String {
         didSet {
@@ -66,43 +67,55 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
 
     @Published public var isProgressRunning: Bool = true
 
-    public struct TransferProgressState {
-        public var totalProgress: Progress = .init()
-        public var currentProcessingFile: String = ""
-        public var currentProgress: Progress = .init()
-        public var currentSpeed: Int = 0
-        public var currentProgressCancelable: Bool = false
+    /// How far the running operation is, apart from the session: it changes
+    /// up to 20 times a second, and only the card showing it is to redraw.
+    @MainActor
+    @Observable
+    public final class TransferProgress {
+        public fileprivate(set) var total = Progress()
+        /// The file it is on, and how much of it is done.
+        public fileprivate(set) var file = ""
+        public fileprivate(set) var current = Progress()
+        public fileprivate(set) var bytesPerSecond = 0
+        public fileprivate(set) var isCancelable = false
 
-        public init() {}
+        /// How much of it all is done, the current file's part included; nil
+        /// while that cannot be told.
+        public var fraction: Double? {
+            let file = current.totalUnitCount > 0 ? current.fractionCompleted : nil
+            guard total.totalUnitCount > 1 else { return file }
+            return (Double(total.completedUnitCount) + (file ?? 0)) / Double(total.totalUnitCount)
+        }
+
+        func begin(_ index: Int, of count: Int) {
+            total = Self.progress(Int64(index), of: Int64(count))
+            current = Progress()
+        }
+
+        func report(_ progress: SFTPProgress) {
+            file = progress.file
+            current = Self.progress(progress.completed, of: max(progress.total, 1))
+            bytesPerSecond = progress.bytesPerSecond
+        }
+
+        private static func progress(_ completed: Int64, of total: Int64) -> Progress {
+            let progress = Progress(totalUnitCount: total)
+            progress.completedUnitCount = completed
+            return progress
+        }
+
+        fileprivate func reset() {
+            total = Progress()
+            file = ""
+            current = Progress()
+            bytesPerSecond = 0
+            isCancelable = false
+        }
     }
 
-    @Published public var transferState = TransferProgressState()
+    public let transfer = TransferProgress()
     @Published public var currentHint: String = ""
 
-    public var totalProgress: Progress {
-        get { transferState.totalProgress }
-        set { transferState.totalProgress = newValue }
-    }
-
-    public var currentProcessingFile: String {
-        get { transferState.currentProcessingFile }
-        set { transferState.currentProcessingFile = newValue }
-    }
-
-    public var currentProgress: Progress {
-        get { transferState.currentProgress }
-        set { transferState.currentProgress = newValue }
-    }
-
-    public var currentSpeed: Int {
-        get { transferState.currentSpeed }
-        set { transferState.currentSpeed = newValue }
-    }
-
-    public var currentProgressCancelable: Bool {
-        get { transferState.currentProgressCancelable }
-        set { transferState.currentProgressCancelable = newValue }
-    }
     public var continueCurrentProgress = false {
         didSet {
             // Stopping a transfer cancels it between two chunks.
@@ -180,29 +193,39 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     private func connect() async {
-        putInformation(String(localized: "Connecting...", bundle: .module))
+        // Closed before its turn came.
+        guard !destroyedSession else { return }
+        putInformation(String(localized: "Connecting…", bundle: .module))
         processConnection = true
-        connectionPhase = .connecting
+        failure = nil
         defer { processConnection = false }
 
         Logger.network.infoFile("sftp session \(id) connecting to \(machine.id)")
         let lease: SSHLease
-        let sftp: SFTPSession
         do {
             lease = try await SSHConnectionPool.shared.lease(for: machine) { [weak self] hint in
                 Task { @MainActor in self?.putInformation(hint) }
             }
         } catch {
-            putInformation(error.localizedDescription)
-            processShutdown()
+            endConnecting(error.localizedDescription)
             return
         }
+        await open(on: lease)
+    }
+
+    private func open(on lease: SSHLease) async {
+        let sftp: SFTPSession
         do {
             sftp = try await lease.connection.openSFTP()
         } catch {
             lease.release()
-            putInformation(String(localized: "Failed to setup file transfer protocol", bundle: .module))
-            processShutdown()
+            endConnecting(String(localized: "Failed to setup file transfer protocol", bundle: .module))
+            return
+        }
+        // Closed while connecting: nobody would close what this opened.
+        guard !Task.isCancelled else {
+            await sftp.close()
+            lease.release()
             return
         }
         let replaced = (session.lease, session.sftp)
@@ -210,11 +233,64 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         session.sftp = sftp
         await replaced.1?.close()
         replaced.0?.release()
+        session.watch?.cancel()
+        let closed = lease.connection.closed
+        session.watch = Task { [weak self] in
+            _ = try? await closed.get()
+            if !Task.isCancelled { self?.connectionDropped() }
+        }
 
         Logger.network.infoFile("sftp session \(id) connected")
+        RayonStore.shared.noteConnected(machine.id, banner: lease.connection.serverVersion)
         connected = true
-        connectionPhase = .connected
         loadCurrentFileList()
+    }
+
+    /// The connection, or only the SFTP session on it, is gone without
+    /// anybody having closed it.
+    private func connectionDropped() {
+        guard connected else { return }
+        connected = false
+        isProgressRunning = false
+        disconnect()
+        putInformation(String(localized: "Connection Closed", bundle: .module))
+        guard AppSettings.reconnects.value else { return }
+        putInformation(String(localized: "Connecting…", bundle: .module))
+        processConnection = true
+        isReconnecting = true
+        enqueue(needsSession: false) { _ in await self.connectAgain() }
+    }
+
+    private func connectAgain() async {
+        defer {
+            processConnection = false
+            isReconnecting = false
+            if !connected { putInformation(String(localized: "Connection Closed", bundle: .module)) }
+        }
+        let outage = Outage()
+        while let delay = outage.nextDelay() {
+            try? await Task.sleep(for: delay, clock: .suspending)
+            guard !Task.isCancelled, !destroyedSession else { return }
+            do {
+                let lease = try await SSHConnectionPool.shared.lease(for: machine, background: true)
+                return await open(on: lease)
+            } catch let error as RDMachine.SSHFailure where error.unreachable {
+                Logger.network.infoFile("sftp session \(id) attempt \(outage.attempts): server unreachable")
+            } catch {
+                return endConnecting(error.localizedDescription)
+            }
+        }
+    }
+
+    public func stopReconnecting() {
+        if isReconnecting { session.current?.cancel() }
+    }
+
+    private func endConnecting(_ reason: String) {
+        // One cancelled is one the person closed, which needs no reason.
+        guard !Task.isCancelled else { return }
+        processShutdown()
+        failure = reason
     }
 
     public func processShutdown() {
@@ -223,7 +299,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         currentFileList = []
         processConnection = false
         isProgressRunning = false
-        connectionPhase = .closed
+        failure = nil
         disconnect()
     }
 
@@ -236,6 +312,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         let (lease, sftp, current) = (session.lease, session.sftp, session.current)
         session.lease = nil
         session.sftp = nil
+        session.watch?.cancel()
         current?.cancel()
         Task {
             await sftp?.close()
@@ -244,7 +321,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     /// Runs `operation` after the ones queued before it. One that needs the
-    /// SFTP session is skipped, and the session ended, when it has dropped.
+    /// SFTP session is skipped when it has dropped.
     func enqueue(
         needsSession: Bool = true,
         cleanup: (@MainActor () -> Void)? = nil,
@@ -257,7 +334,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             let sftp = self.session.sftp
             if needsSession {
                 guard let sftp, sftp.isActive else {
-                    if sftp != nil || self.connected { self.processShutdown() }
+                    self.connectionDropped()
                     return
                 }
             }
@@ -267,10 +344,11 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         }
     }
 
-    /// The live SFTP session; nil, after ending the session, when it dropped.
+    /// Whether there is a live SFTP session; one that has dropped is made
+    /// again.
     public func connectionAvailableCheckPassed() -> Bool {
         guard let sftp = session.sftp, sftp.isActive else {
-            processShutdown()
+            connectionDropped()
             return false
         }
         resetCurrentProgress()
@@ -278,33 +356,29 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     func resetCurrentProgress() {
-        transferState = TransferProgressState()
+        transfer.reset()
         currentHint = ""
     }
 
-    private func report(_ error: Error, _ fallback: String) {
+    @discardableResult
+    private func report(_ error: Error, _ fallback: String) -> String {
         let message = Self.describe(error, fallback)
         FileTransferManager.shared.onError(message)
         Logger.network.errorFile("sftp session \(id): \(error) \(private: message)")
+        return message
+    }
+
+    nonisolated static func describe(_ error: Error) -> String {
+        error is CancellationError ? String(localized: "Cancelled", bundle: .module) : SFTPSession.describe(error)
     }
 
     nonisolated static func describe(_ error: Error, _ fallback: String) -> String {
-        if error is CancellationError { return String(localized: "Cancelled", bundle: .module) }
-        return String(localized: "\(fallback): \(SFTPSession.describe(error))", bundle: .module)
+        error is CancellationError ? describe(error) : String(localized: "\(fallback): \(describe(error))", bundle: .module)
     }
 
-    /// SFTP reports progress from its own threads, already throttled to 20 Hz;
-    /// update `transferState` in a single `@Published` assignment.
+    /// SFTP reports progress from its own threads, already throttled to 20 Hz.
     private nonisolated func reportProgress(_ progress: SFTPProgress) {
-        Task { @MainActor in
-            let current = Progress(totalUnitCount: max(progress.total, 1))
-            current.completedUnitCount = progress.completed
-            var next = self.transferState
-            next.currentProcessingFile = progress.file
-            next.currentProgress = current
-            next.currentSpeed = progress.bytesPerSecond
-            self.transferState = next
-        }
+        Task { @MainActor in self.transfer.report(progress) }
     }
 
     public func loadCurrentFileList() {
@@ -312,20 +386,23 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         let currentDir = currentDir
         let currentUrl = currentUrl
         enqueue { [self] sftp in
-            putInformation(String(localized: "Loading... \(currentDir)", bundle: .module))
+            putInformation(String(localized: "Loading… \(currentDir)", bundle: .module))
             self.isProgressRunning = true
-            let entries: [SFTPEntry]
+            var entries: [SFTPEntry] = []
+            var failure: String?
             do {
                 entries = try await sftp?.entries(at: currentDir) ?? []
             } catch {
-                entries = []
-                report(error, String(localized: "Failed to list \(currentDir)", bundle: .module))
+                guard connected else { return }
+                failure = report(error, String(localized: "Failed to list \(currentDir)", bundle: .module))
             }
             let targets = await Self.linkTargets(of: entries, in: currentDir, sftp: sftp)
             let builder = entries.map { RemoteFile(base: currentUrl, name: $0.name, fstat: $0, linkTarget: targets[$0.name]) }
-            putInformation(String(localized: "Load Complete", bundle: .module))
-            guard self.currentDir == currentDir else { return }
+            // Closed meanwhile, or on its way to another folder.
+            guard connected, self.currentDir == currentDir else { return }
+            putInformation(failure ?? String(localized: "Load Complete", bundle: .module))
             isProgressRunning = false
+            self.failure = failure
             currentFileList = builder
         }
     }
@@ -351,7 +428,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         guard connectionAvailableCheckPassed() else { return }
         let url = currentUrl.appendingPathComponent(name)
         enqueue { [self] sftp in
-            putInformation(String(localized: "Creating Folder \(url.path)...", bundle: .module))
+            putInformation(String(localized: "Creating Folder \(url.path)…", bundle: .module))
             self.isProgressRunning = true
             do {
                 try await sftp?.createDirectory(at: url.path)
@@ -402,20 +479,18 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         continueCurrentProgress = true
         enqueue(cleanup: { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }) { [self] sftp in
             self.isProgressRunning = true
-            self.currentProgressCancelable = true
-            putInformation(String(localized: "Uploading...", bundle: .module))
-            for (current, url) in urls.enumerated() {
-                let progress = Progress(totalUnitCount: Int64(urls.count))
-                progress.completedUnitCount = Int64(current)
-                totalProgress = progress
-                do {
+            self.transfer.isCancelable = true
+            putInformation(String(localized: "Uploading…", bundle: .module))
+            do {
+                for (index, url) in urls.enumerated() {
+                    try Task.checkCancellation()
+                    transfer.begin(index, of: urls.count)
                     try await sftp?.upload(url, toDirectory: base.path) { [weak self] in self?.reportProgress($0) }
-                } catch {
-                    report(error, String(localized: "Upload failed", bundle: .module))
-                    break
                 }
+                putInformation(String(localized: "Upload Completed", bundle: .module))
+            } catch {
+                report(error, String(localized: "Upload failed", bundle: .module))
             }
-            putInformation(String(localized: "Upload Completed", bundle: .module))
             self.loadCurrentFileList()
         }
     }
@@ -423,7 +498,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     public func rename(from: URL, to: URL) {
         guard connectionAvailableCheckPassed() else { return }
         enqueue { [self] sftp in
-            putInformation(String(localized: "Renaming...", bundle: .module))
+            putInformation(String(localized: "Renaming…", bundle: .module))
             self.isProgressRunning = true
             do {
                 try await sftp?.rename(from.path, to: to.path)
@@ -442,16 +517,14 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         continueCurrentProgress = true
         enqueue { [self] sftp in
             self.isProgressRunning = true
-            self.currentProgressCancelable = true
-            putInformation(String(localized: "Deleting...", bundle: .module))
+            self.transfer.isCancelable = true
+            putInformation(String(localized: "Deleting…", bundle: .module))
             do {
                 let lastReported = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
                 for (index, item) in items.enumerated() {
                     try Task.checkCancellation()
-                    var next = transferState
-                    next.totalProgress = Self.progress(index, of: items.count)
-                    next.currentProcessingFile = item.path
-                    transferState = next
+                    transfer.begin(index, of: items.count)
+                    transfer.file = item.path
                     try await sftp?.removeItem(at: item.path) { [weak self] file in
                         let shouldReport = lastReported.withLock { last -> Bool in
                             let now = ContinuousClock.now
@@ -460,7 +533,7 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
                             return true
                         }
                         guard shouldReport else { return }
-                        Task { @MainActor in self?.currentProcessingFile = file }
+                        Task { @MainActor in self?.transfer.file = file }
                     }
                 }
                 putInformation(String(localized: "Delete Completed", bundle: .module))
@@ -479,12 +552,12 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
         continueCurrentProgress = true
         enqueue { [self] sftp in
             self.isProgressRunning = true
-            self.currentProgressCancelable = true
-            putInformation(String(localized: "Downloading...", bundle: .module))
+            self.transfer.isCancelable = true
+            putInformation(String(localized: "Downloading…", bundle: .module))
             do {
                 for (index, item) in items.enumerated() {
                     try Task.checkCancellation()
-                    totalProgress = Self.progress(index, of: items.count)
+                    transfer.begin(index, of: items.count)
                     let destination = Self.freeDestination(for: item, in: toDir)
                     try await sftp?.download(item.path, to: destination) { [weak self] in self?.reportProgress($0) }
                 }
@@ -495,12 +568,6 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
             }
             self.loadCurrentFileList()
         }
-    }
-
-    private nonisolated static func progress(_ completed: Int, of total: Int) -> Progress {
-        let progress = Progress(totalUnitCount: Int64(total))
-        progress.completedUnitCount = Int64(completed)
-        return progress
     }
 
     /// `item`'s name in `folder`, or "name.2.ext", "name.3.ext"… when taken.

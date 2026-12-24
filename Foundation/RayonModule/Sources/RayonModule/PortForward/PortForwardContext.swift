@@ -110,6 +110,7 @@ public class PortForwardContext: ObservableObject, Identifiable {
             lease = try await SSHConnectionPool.shared.lease(for: machine, background: reconnecting)
         } catch {
             await listener?.close()
+            guard !Task.isCancelled else { return }
             let failure = error as? RDMachine.SSHFailure
             putLifecycle(failure?.unreachable == false ? .failedAuthenticate : .failedConnect)
             return

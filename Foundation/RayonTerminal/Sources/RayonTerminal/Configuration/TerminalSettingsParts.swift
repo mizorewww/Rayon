@@ -58,7 +58,8 @@ public struct TerminalSettingsSubpage: Identifiable, Hashable, Sendable {
 }
 
 /// One category's settings, or one of its subpages, as a form; `header`
-/// comes first, for the app's own rows. On the Mac `open` shows a subpage
+/// comes first, for the app's own groups, and `rows` go on top of the
+/// terminal's group with their id. On the Mac `open` shows a subpage
 /// from its row; on the iPhone and iPad the row is a `NavigationLink` to the
 /// subpage as its value. `terminalPreview(isShown:)` around it adds the
 /// preview.
@@ -66,23 +67,26 @@ public struct TerminalSettingsPage<Header: View>: View {
     private let category: TerminalSettingsCategory
     private let subpage: TerminalSettingsSubpage?
     private let open: (TerminalSettingsSubpage) -> Void
+    private let rows: [String: AnyView]
     private let header: Header
 
     public init(
         _ category: TerminalSettingsCategory,
         subpage: TerminalSettingsSubpage? = nil,
         open: @escaping (TerminalSettingsSubpage) -> Void = { _ in },
+        rows: [String: AnyView] = [:],
         @ViewBuilder header: () -> Header
     ) {
         self.category = category
         self.subpage = subpage
         self.open = open
+        self.rows = rows
         self.header = header()
     }
 
     public var body: some View {
         if let layout = category.layout {
-            CategoryPage(category: layout, subpage: subpage?.group, header: AnyView(header), open: open)
+            CategoryPage(category: layout, subpage: subpage?.group, header: AnyView(header), rows: rows, open: open)
         }
     }
 }
@@ -107,6 +111,12 @@ public struct TerminalSettingsSearch {
     public var isEmpty: Bool {
         results.isEmpty
     }
+
+    /// Whether any setting of this group matches.
+    public func contains(group id: String) -> Bool {
+        results.contains { $0.1.contains { $0.0.id == id } }
+    }
+
     /// Matching terminal categories `(id, title, icon)` for consolidated jump bars.
     public var matchingCategories: [(id: String, title: String, icon: String)] {
         results.map { ($0.0.id, $0.0.title, $0.0.icon) }
@@ -114,18 +124,20 @@ public struct TerminalSettingsSearch {
 }
 
 /// A search's terminal settings as form sections under their categories;
-/// `show` opens a category.
+/// `rows` go on top of the group with their id, and `show` opens a category.
 public struct TerminalSettingsSearchSections: View {
-    private let search: SearchResults
-    private let includesCategoryLinks: Bool
+    private let search: TerminalSettingsSearch
+    private let rows: [String: AnyView]
+    private let show: (String) -> Void
 
-    public init(_ search: TerminalSettingsSearch, includesCategoryLinks: Bool = false, show: @escaping (String) -> Void) {
-        self.search = SearchResults(query: search.query, results: search.results, show: show)
-        self.includesCategoryLinks = includesCategoryLinks
+    public init(_ search: TerminalSettingsSearch, rows: [String: AnyView] = [:], show: @escaping (String) -> Void) {
+        self.search = search
+        self.rows = rows
+        self.show = show
     }
 
     public var body: some View {
-        search.sections(search.results, includesCategoryLinks: includesCategoryLinks)
+        SearchResults(query: search.query, results: search.results, rows: rows, show: show)
     }
 }
 
@@ -138,6 +150,13 @@ public extension View {
         overlay(alignment: .bottom) { IssueBar() }
             .modifier(GhosttyImportAlert())
     }
+
+    #if os(iOS)
+        /// The same for a pushed page, which covers what is around the list.
+        func terminalSettingsIssue() -> some View {
+            overlay(alignment: .bottom) { IssueBar() }
+        }
+    #endif
 
     /// A Settings form: grouped, its sections drawn straight on the window's
     /// material (on the iPhone and iPad, the app's backdrop) rather than on

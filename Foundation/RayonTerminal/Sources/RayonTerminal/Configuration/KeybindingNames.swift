@@ -72,8 +72,8 @@ enum KeybindingNames {
         "paste_from_selection": String(localized: "Paste Selection", bundle: .module),
         "copy_url_to_clipboard": String(localized: "Copy Link", bundle: .module),
         "copy_title_to_clipboard": String(localized: "Copy Title", bundle: .module),
-        "increase_font_size": String(localized: "Make Text Bigger", bundle: .module),
-        "decrease_font_size": String(localized: "Make Text Smaller", bundle: .module),
+        "increase_font_size": String(localized: "Larger Text", bundle: .module),
+        "decrease_font_size": String(localized: "Smaller Text", bundle: .module),
         "reset_font_size": String(localized: "Reset Text Size", bundle: .module),
         "set_font_size": String(localized: "Set Text Size", bundle: .module),
         "scroll_page_up": String(localized: "Scroll Up a Page", bundle: .module),
@@ -114,6 +114,12 @@ enum KeybindingNames {
             "page_down": String(localized: "Page down", bundle: .module),
             "beginning_of_line": String(localized: "Start of line", bundle: .module),
             "end_of_line": String(localized: "End of line", bundle: .module),
+            "left": String(localized: "Left", bundle: .module),
+            "right": String(localized: "Right", bundle: .module),
+            "up": String(localized: "Up", bundle: .module),
+            "down": String(localized: "Down", bundle: .module),
+            "home": String(localized: "Home", bundle: .module),
+            "end": String(localized: "End", bundle: .module),
         ][value] ?? value.replacingOccurrences(of: "_", with: " ").capitalized
     }
 
@@ -140,7 +146,7 @@ enum KeybindingNames {
         ]
     )
 
-    /// "Make Text Bigger (2 pt)" for a binding with an argument.
+    /// "Larger Text (2 pt)" for a binding with an argument.
     static func summary(_ binding: Keybinding) -> String {
         if let known = knownSequences["\(binding.action):\(binding.argument ?? "")"] { return known }
         let title = action(binding.action)
@@ -151,19 +157,25 @@ enum KeybindingNames {
         return String(localized: "\(title) (\(shown))", bundle: .module)
     }
 
-    /// Rayon applies a binding only if its action exists here and it is not global.
-    static func group(of action: String) -> String {
-        groups.first { $0.actions.contains(action) }?.title ?? otherGroup
+    /// The groups shortcuts are listed in, Line Editing's sequences apart
+    /// from other text sent to the terminal.
+    static let listedGroups = groups.map(\.title) + [lineEditing, otherGroup]
+
+    /// Where a shortcut is listed: its group, and its place in it by what it
+    /// does, so that a change of keys does not move it.
+    static func place(of binding: Keybinding) -> (group: String, index: Int) {
+        if let index = lineEditingSequences.firstIndex(where: { $0.action == binding.action && $0.argument == binding.argument }) {
+            return (lineEditing, index)
+        }
+        for group in groups {
+            if let index = group.actions.firstIndex(of: binding.action) { return (group.title, index) }
+        }
+        return (otherGroup, 0)
     }
 
     /// What a shortcut is found by: its keys, what it does and its line.
     static func searchText(_ binding: Keybinding, raw: String) -> String {
         "\(trigger(binding)) \(summary(binding)) \(raw)"
-    }
-
-    /// Whether `text` holds every word of `query`, in any order and case.
-    static func contains(_ text: String, every query: String) -> Bool {
-        query.split(whereSeparator: \.isWhitespace).allSatisfy { text.localizedCaseInsensitiveContains($0) }
     }
 
     static func applies(_ binding: Keybinding) -> Bool {

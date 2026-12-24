@@ -132,7 +132,7 @@
                     .foregroundStyle(.rxAccent)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(host.displayName)
+                    RedactableText(host.displayName, redacted: redaction == .all)
                         .foregroundStyle(.rxInk)
                         .lineLimit(1)
                     RedactableText("\(host.hostName):\(host.port)", redacted: redaction != .none)
@@ -140,7 +140,7 @@
                         .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)
                     if let saved {
-                        Text(saved.name == host.displayName ? "Saved" : "Saved as \(saved.name)")
+                        Text(redaction == .all || saved.name == host.displayName ? "Saved" : "Saved as \(saved.name)")
                             .font(.caption)
                             .foregroundStyle(.rxInkSecondary)
                     }
@@ -159,7 +159,7 @@
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .accessibilityHint("Save as a VNC server and enter the Mac's user name and password")
+                    .accessibilityHint("Save as a VNC server and enter the Mac's username and password")
                 }
             }
         }
@@ -201,6 +201,7 @@
             .swipeActions {
                 if let session {
                     Button("Close", role: .destructive) { RemoteDesktopManager.shared.end(session.id) }
+                        .tint(.rxDanger)
                 }
                 Button(action: edit) {
                     Label("Edit", systemImage: "pencil")
@@ -213,6 +214,7 @@
                     Button(role: .destructive) { RemoteDesktopManager.shared.end(session.id) } label: {
                         Label("Close Desktop", systemImage: "xmark")
                     }
+                    .destructiveIcon()
                 }
             }
         }

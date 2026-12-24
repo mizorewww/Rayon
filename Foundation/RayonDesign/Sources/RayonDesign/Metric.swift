@@ -108,13 +108,11 @@ public struct FactsRow: View {
         public var id: String { label.key }
         let label: LocalizedStringResource
         let value: String
-        let monospaced: Bool
         let redacted: Bool
 
-        public init(_ label: LocalizedStringResource, value: String, monospaced: Bool = false, redacted: Bool = false) {
+        public init(_ label: LocalizedStringResource, value: String, redacted: Bool = false) {
             self.label = label
             self.value = value
-            self.monospaced = monospaced
             self.redacted = redacted
         }
     }
@@ -130,7 +128,7 @@ public struct FactsRow: View {
                 VStack(alignment: .leading, spacing: RX.Space.s1) {
                     CapsLabel(fact.label)
                     RedactableText(fact.value, redacted: fact.redacted)
-                        .font(fact.monospaced ? .rxCode.weight(.medium) : .rxMetricMD)
+                        .font(.rxMetricMD)
                         .foregroundStyle(.rxInk)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -203,9 +201,28 @@ public enum RXFormat {
     }
 
     /// "2 min ago", "Yesterday" style relative dates; "Never" before 1971.
-    public static func relative(_ date: Date) -> String {
+    public static func relative(_ date: Date, unitsStyle: Date.RelativeFormatStyle.UnitsStyle = .wide) -> String {
         if date.timeIntervalSince1970 < 86400 * 365 { return String(localized: "Never", bundle: .module) }
         if abs(date.timeIntervalSinceNow) < 60 { return String(localized: "Now", bundle: .module) }
-        return date.formatted(.relative(presentation: .named, unitsStyle: .wide))
+        var style = Date.RelativeFormatStyle(presentation: .named, unitsStyle: unitsStyle)
+        style.capitalizationContext = .beginningOfSentence
+        return date.formatted(style)
+    }
+}
+
+/// `RXFormat.relative`, kept true while it is on screen.
+public struct RXRelativeText: View {
+    private let date: Date
+    private let unitsStyle: Date.RelativeFormatStyle.UnitsStyle
+
+    public init(_ date: Date, unitsStyle: Date.RelativeFormatStyle.UnitsStyle = .wide) {
+        self.date = date
+        self.unitsStyle = unitsStyle
+    }
+
+    public var body: some View {
+        TimelineView(.everyMinute) { _ in
+            Text(RXFormat.relative(date, unitsStyle: unitsStyle))
+        }
     }
 }

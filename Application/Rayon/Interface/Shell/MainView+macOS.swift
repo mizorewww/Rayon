@@ -5,19 +5,19 @@
 
 #if os(macOS)
     import MachineStatusView
+    import RayonDesign
     import RayonModule
     import SwiftUI
 
     struct MainView: View {
-        @State private var columnVisibility: NavigationSplitViewVisibility = .all
         @State private var deckStore = ShellDeckStore()
         @State private var openLicenseAgreement = false
         @SceneStorage("ServersTableColumns.v4") private var serverColumns = TableColumnCustomization<RDMachine>()
 
         var body: some View {
-            NavigationSplitView(columnVisibility: $columnVisibility) {
-                SidebarView()
-                    .navigationSplitViewColumnWidth(min: 200, ideal: RX.sidebarWidth, max: 280)
+            NavigationSplitView(columnVisibility: $deckStore.sidebarVisibility) {
+                SidebarView(deckStore: deckStore)
+                    .navigationSplitViewColumnWidth(min: 216, ideal: RX.sidebarWidth, max: 280)
             } detail: {
                 detailContent
             }
@@ -25,7 +25,13 @@
             .tint(.rxAccent)
             .navigationTitle("Rayon")
             .toolbar(removing: .title)
+            .modifier(LauncherOverlay())
+            .focusedSceneValue(\.sidebarIsHidden, deckStore.sidebarVisibility == .detailOnly)
             .routerSheets()
+            // A terminal's name is typed in its row.
+            .onChange(of: deckStore.terminal.renaming) { _, renaming in
+                if renaming != nil { deckStore.sidebarVisibility = .all }
+            }
             .sheet(isPresented: $openLicenseAgreement) {
                 AgreementSheet()
             }
@@ -39,13 +45,21 @@
                 RXWindowBackground()
                     .ignoresSafeArea()
                 ActiveRouteBackdropHost()
-                KeepAliveDeck(
-                    deckStore: deckStore,
-                    serverColumns: $serverColumns
-                )
+                VStack(spacing: 0) {
+                    SessionTabStrip(deckStore: deckStore)
+                    KeepAliveDeck(deckStore: deckStore, serverColumns: $serverColumns)
+                }
                 ActiveRouteChrome(deckStore: deckStore)
             }
+            .overlay(alignment: .bottomLeading) {
+                if deckStore.sidebarVisibility == .detailOnly {
+                    ClosedTerminalNotice()
+                        .frame(width: 280)
+                        .padding(RX.Space.s5)
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { deckStore.detailWidth = $0 }
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
 
             if #available(macOS 26.0, *) {
@@ -54,10 +68,8 @@
                         KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
                     }
                     .sharedBackgroundVisibility(.hidden)
-                    ToolbarItem(id: "principal", placement: .principal) {
-                        PrincipalToolbarObserver(deckStore: deckStore)
-                    }
-                    .sharedBackgroundVisibility(.hidden)
+                    // Without a title, nothing else pushes them apart.
+                    ToolbarSpacer(.flexible)
                     ToolbarItem(id: "trailing", placement: .primaryAction) {
                         KeepAliveToolbarSlot(role: .trailing, deckStore: deckStore)
                     }
@@ -68,9 +80,7 @@
                     ToolbarItem(id: "leading", placement: .navigation) {
                         KeepAliveToolbarSlot(role: .leading, deckStore: deckStore)
                     }
-                    ToolbarItem(id: "principal", placement: .principal) {
-                        PrincipalToolbarObserver(deckStore: deckStore)
-                    }
+                    ToolbarItem(placement: .principal) { Spacer() }
                     ToolbarItem(id: "trailing", placement: .primaryAction) {
                         KeepAliveToolbarSlot(role: .trailing, deckStore: deckStore)
                     }
@@ -117,14 +127,14 @@
 
     /// The window a view is in, published after AppKit has inserted the view.
     @MainActor
-    private final class WindowAnchor: ObservableObject {
+    final class WindowAnchor: ObservableObject {
         // Weak: the window holds this view, and so this anchor.
         weak var window: NSWindow? {
             willSet { objectWillChange.send() }
         }
     }
 
-    private struct WindowReader: NSViewRepresentable {
+    struct WindowReader: NSViewRepresentable {
         let anchor: WindowAnchor
 
         func makeNSView(context _: Context) -> Probe {

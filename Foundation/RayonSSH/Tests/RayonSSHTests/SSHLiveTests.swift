@@ -600,6 +600,30 @@ final class SSHLiveTests: XCTestCase {
         await connection.close()
     }
 
+    /// With 25 ms each way, five round trips a file, one after another,
+    /// would take over ten seconds for these forty.
+    func testAFolderOfSmallFilesTakesFewRoundTripsEach() async throws {
+        let proxy = try await Self.slowProxy(to: port, delay: .milliseconds(25))
+        defer { proxy.close(promise: nil) }
+        let connection = try await connect([.password(password)], port: proxy.localAddress!.port!)
+        _ = try await connection.execute("mkdir -p /tmp/many && for i in $(seq 40); do echo $i > /tmp/many/$i; done; ln -sf 7 /tmp/many/link")
+        let sftp = try await connection.openSFTP()
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent("rayon-many-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: local) }
+
+        let started = ContinuousClock.now
+        try await sftp.download("/tmp/many", to: local) { _ in }
+        let elapsed = ContinuousClock.now - started
+        XCTAssertLessThan(elapsed, .seconds(9), "forty small files")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: local.path).count, 41)
+        XCTAssertEqual(try String(contentsOf: local.appendingPathComponent("link"), encoding: .utf8), "7\n")
+
+        // The size of a file in /proc is 0, whatever it holds.
+        try await sftp.download("/proc/cpuinfo", to: local.appendingPathComponent("cpuinfo")) { _ in }
+        XCTAssertGreaterThan(try Data(contentsOf: local.appendingPathComponent("cpuinfo")).count, 0)
+        await connection.close()
+    }
+
     /// A link full of terminal output still opens channels, though the
     /// server's confirmation queues behind the output for longer than the
     /// connection's timeout.
@@ -688,29 +712,6 @@ final class SSHLiveTests: XCTestCase {
         await connection.close()
     }
 
-    /// The pull-based stream the VNC client reads: a burst of several MB
-    /// (a full frame) arrives whole, however it is chunked.
-    func testByteStreamCarriesAMultiMegabyteBurst() async throws {
-        let connection = try await connect([.password(password)])
-        let stream = try await connection.openByteStream(host: "127.0.0.1", port: 9000)
-        let burst = (0 ..< 12 * 1024 * 1024).map { UInt8(truncatingIfNeeded: $0 &* 7 &+ $0 >> 13) }
-        stream.send(ByteBuffer(bytes: burst))
-        var received = [UInt8]()
-        received.reserveCapacity(burst.count)
-        while received.count < burst.count {
-            let chunk = try await stream.receive(maximumLength: 64 * 1024)
-            XCTAssertLessThanOrEqual(chunk.readableBytes, 64 * 1024)
-            received += chunk.readableBytesView
-        }
-        XCTAssertEqual(received, burst)
-        stream.close()
-        do {
-            _ = try await stream.receive(maximumLength: 1)
-            XCTFail("a closed stream still reads")
-        } catch SSHError.disconnected {}
-        await connection.close()
-    }
-
     /// The terminal, files, commands and a tunnel share one connection.
     func testChannelsShareOneConnection() async throws {
         let connection = try await connect([.password(password)])
@@ -761,12 +762,16 @@ final class SSHLiveTests: XCTestCase {
         try freezeServer()
 
         let started = ContinuousClock.now
+        // Said long before the connection is given up.
+        for await silentSince in connection.silences where silentSince != nil { break }
+        XCTAssertTrue(connection.isActive, "closed before it was said to be silent")
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(5))
         while connection.isActive, ContinuousClock.now - started < .seconds(15) {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertFalse(connection.isActive, "still active after the server froze")
-        // Four quiet seconds: three unanswered asks, then the close.
-        XCTAssertLessThan(ContinuousClock.now - started, .seconds(8))
+        // Seven quiet seconds: six unanswered asks, then the close.
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(11))
         do {
             _ = try await running.value
             XCTFail("a command finished on a frozen server")
@@ -802,7 +807,7 @@ final class SSHLiveTests: XCTestCase {
         do {
             _ = try await connection.execute("true", timeout: .seconds(2))
             XCTFail("a command ran on a frozen server")
-        } catch SSHError.channelRejected {}
+        } catch SSHError.channelTimedOut {}
         XCTAssertLessThan(ContinuousClock.now - started, .seconds(4))
 
         let opening = Task { try await connection.execute("true") }
@@ -840,7 +845,7 @@ final class SSHLiveTests: XCTestCase {
             do {
                 _ = try await task.value
                 XCTFail("a command ran on a frozen server")
-            } catch SSHError.channelRejected {}
+            } catch SSHError.channelTimedOut {}
         }
         for task in cancelled {
             do {

@@ -99,7 +99,50 @@ final class SFTPSessionTests: XCTestCase {
             } catch let error as SFTPByteLimitExceeded {
                 XCTAssertEqual(error.bytes, Int64(payload.utf8.count))
             }
+
+            do {
+                _ = try await sftp.readBytes(at: "/etc", maxBytes: 1024)
+                XCTFail("read a folder")
+            } catch is SFTPIsDirectory {}
             XCTAssertEqual(tree.openFileHandles, 0, "in-memory reads and writes must close every handle")
+        }
+    }
+
+    /// A folder comes down whole whatever sizes its files have, or the
+    /// server says they have, without asking about each file again.
+    func testAFolderDownloadsWholeFromItsListing() async throws {
+        let contents = Dictionary(uniqueKeysWithValues: [0, 1, 31999, 32000, 32001, 64000, 100_000].map { count in
+            ("\(count).bin", String((0 ..< count).map { Character(UnicodeScalar(UInt8(97 + $0 % 23))) }))
+        })
+        let tree = FixedTreeSFTP(
+            ["/srv": contents.map { ($0.key, $0.value) }],
+            // One in /proc, one that has grown and two that have shrunk since.
+            sizes: ["/srv/100000.bin": 0, "/srv/64000.bin": 10, "/srv/32001.bin": 90000, "/srv/1.bin": 32000]
+        )
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        try await withSFTP(tree) { sftp in
+            try await sftp.download("/srv", to: scratch) { _ in }
+            XCTAssertEqual(tree.openFileHandles, 0)
+        }
+        XCTAssertEqual(try Set(FileManager.default.contentsOfDirectory(atPath: scratch.path)), Set(contents.keys))
+        for (name, expected) in contents {
+            XCTAssertEqual(try String(contentsOf: scratch.appendingPathComponent(name), encoding: .utf8), expected, name)
+        }
+        XCTAssertEqual(tree.askedPaths, ["/srv"])
+    }
+
+    /// A download that fails part way leaves no file that looks complete.
+    func testAFailedDownloadLeavesNoFile() async throws {
+        let tree = FixedTreeSFTP(["/srv": [("big.bin", String(repeating: "x", count: 200_000))]], broken: ["/srv/big.bin"])
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: local) }
+        try await withSFTP(tree) { sftp in
+            do {
+                try await sftp.download("/srv/big.bin", to: local) { _ in }
+                XCTFail("the download reported success")
+            } catch {}
+            XCTAssertFalse(FileManager.default.fileExists(atPath: local.path), "a truncated file was left")
         }
     }
 

@@ -16,17 +16,19 @@ struct TerminalCommandActions {
     var splitRight: (() -> Void)?
     var splitDown: (() -> Void)?
     var splitWithServer: (() -> Void)?
-    /// The tabs of the server (or command) in front.
-    var tabCount: Int
+    // On the Mac, these act on whatever is open or in front (see
+    // MacAppCommands); on iOS, the terminal page does them.
+    /// The tabs of the server in front.
+    var tabCount = 0
     /// Shows the tab at this index.
-    var selectTab: (Int) -> Void
+    var selectTab: (Int) -> Void = { _ in }
     /// Shows the tab this many places along, wrapping around.
-    var cycleTab: (Int) -> Void
-    /// On the Mac, New Terminal and Close Tab act on whatever is in front;
-    /// on iOS, the terminal page does.
+    var cycleTab: (Int) -> Void = { _ in }
     var newTab: (() -> Void)?
     var closeTab: (() -> Void)?
     var adjustFontSize: ((Int) -> Void)?
+    var resetFontSize: (() -> Void)?
+    var rename: (() -> Void)?
 }
 
 /// The editor in front.
@@ -51,4 +53,8 @@ extension FocusedValues {
     @Entry var fileBrowserCommands: FileBrowserCommandActions?
     /// Deletes what is selected in the list in front, asking first.
     @Entry var deleteSelection: (() -> Void)?
+    #if os(macOS)
+        /// Whether the window in front hides its sidebar; nil without one.
+        @Entry var sidebarIsHidden: Bool?
+    #endif
 }

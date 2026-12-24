@@ -44,7 +44,7 @@ public final class RemoteDesktopManager: ObservableObject {
         case .uuRemote: Telemetry.record(.feature(.uuRemoteSessions))
         case .none: break
         }
-        store.updateMachine(machineID) { $0.lastConnection = Date() }
+        store.noteConnected(machineID)
         return session
     }
 

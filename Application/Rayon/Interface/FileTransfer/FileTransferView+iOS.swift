@@ -14,13 +14,16 @@
     struct FileTransferView: View {
         @ObservedObject var context: FileTransferContext
         @StateObject private var browser: FileBrowser
+        @AppSetting(AppSettings.serverRedaction) private var redaction
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
 
         @State var openFilePicker: Bool = false
         @State private var dropTargeted = false
         /// Select chooses several files for Download or Delete.
         @State private var editMode: EditMode = .inactive
+        @State private var pathPosition = ScrollPosition()
 
         init(context: FileTransferContext) {
             self.context = context
@@ -32,7 +35,7 @@
         var body: some View {
             Group {
                 if context.destroyedSession {
-                    ContentUnavailableView("Connection closed", systemImage: "bolt.horizontal")
+                    FilesDisconnectedView(context: context)
                 } else {
                     VStack(spacing: RX.Space.s3) {
                         mainView
@@ -53,7 +56,7 @@
             .padding(.horizontal, RX.Space.s4)
             .padding(.bottom, RX.Space.s3)
             .background(RXBackdrop().ignoresSafeArea())
-            .navigationTitle(context.machine.name)
+            .navigationTitle(redaction == .all ? String(localized: ServerTool.files.title) : context.machine.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { actionsToolbar }
             .fileImporter(isPresented: $openFilePicker, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
@@ -99,20 +102,18 @@
 
         var mainView: some View {
             Group {
-                if context.isProgressRunning || context.processConnection {
+                if context.isReconnecting {
+                    VStack(spacing: 0) {
+                        FilesReconnectingCard(context: context)
+                        fileListView
+                            .disabled(true)
+                            .opacity(0.6)
+                    }
+                } else if context.isProgressRunning || context.processConnection {
                     progressView
                 } else if !context.connected {
-                    ContentUnavailableView {
-                        Label("Connection closed", systemImage: "bolt.horizontal")
-                    } description: {
-                        if context.connectionPhase != .closed {
-                            Text(context.currentHint)
-                        }
-                    } actions: {
-                        Button("Reconnect") { context.processBootstrap() }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    .rxCard()
+                    FilesDisconnectedView(context: context)
+                        .rxCard()
                 } else {
                     fileListView
                 }
@@ -121,7 +122,8 @@
 
         var hintView: some View {
             Group {
-                if !context.currentHint.isEmpty {
+                // An iPhone held sideways has no line to spare.
+                if !context.currentHint.isEmpty, verticalSizeClass != .compact {
                     HelpText(verbatim: context.currentHint)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -137,20 +139,31 @@
         var fileListView: some View {
             Group {
                 if context.currentFileList.isEmpty {
-                    ContentUnavailableView("Empty folder", systemImage: "folder")
+                    EmptyFolderView(context: context)
                 } else {
-                    List(selection: $browser.selection) {
-                        Section {
-                            ForEach(browser.files) { file in
-                                RemoteFileRow(file: file, browser: browser)
+                    ScrollViewReader { reader in
+                        List(selection: $browser.selection) {
+                            Section {
+                                ForEach(browser.files) { file in
+                                    RemoteFileRow(file: file, browser: browser)
+                                }
+                            } header: {
+                                if !browser.files.isEmpty { Text("\(browser.files.count) items") }
                             }
-                        } header: {
-                            Text("\(browser.files.count) items")
+                        }
+                        .listStyle(.insetGrouped)
+                        .scrollContentBackground(.hidden)
+                        .overlay {
+                            if browser.files.isEmpty { ContentUnavailableView.search(text: browser.filter) }
+                        }
+                        .searchable(text: $browser.filter)
+                        // At first too: the list comes back after the progress.
+                        .onChange(of: browser.revealed, initial: true) { _, file in
+                            guard let file else { return }
+                            reader.scrollTo(file, anchor: .center)
+                            browser.revealed = nil
                         }
                     }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
-                    .searchable(text: $browser.filter)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -160,12 +173,11 @@
         var selectionBar: some View {
             let chosen = browser.selectedFiles
             let allChosen = !browser.files.isEmpty && chosen.count == browser.files.count
-            return HStack {
-                Button(allChosen ? "Deselect All" : "Select All") {
-                    browser.selection = allChosen ? [] : Set(browser.files.map(\.id))
-                }
-                .disabled(browser.files.isEmpty)
-                Spacer()
+            let choice = Button { browser.selection = allChosen ? [] : Set(browser.files.map(\.id)) } label: {
+                Label(allChosen ? "Deselect All" : "Select All", systemImage: allChosen ? "checklist.unchecked" : "checklist.checked")
+            }
+            .disabled(browser.files.isEmpty)
+            let actions = Group {
                 Button { browser.download(chosen) } label: {
                     Label("Download", systemImage: "arrow.down.doc")
                 }
@@ -176,6 +188,26 @@
                 .tint(.rxDanger)
                 .disabled(chosen.isEmpty)
             }
+            // Where the words do not fit on one line, the icons say it.
+            return ViewThatFits(in: .horizontal) {
+                HStack {
+                    choice.labelStyle(.titleOnly)
+                    Spacer()
+                    actions.labelStyle(.titleAndIcon)
+                }
+                HStack {
+                    choice.labelStyle(.titleOnly)
+                    Spacer()
+                    actions.labelStyle(.iconOnly)
+                }
+                HStack {
+                    choice
+                    Spacer()
+                    actions
+                }
+                .labelStyle(.iconOnly)
+            }
+            .lineLimit(1)
             .buttonStyle(.bordered)
             .controlSize(.small)
             .frame(maxWidth: .infinity)
@@ -184,42 +216,53 @@
         /// Where the list is, and the way up or elsewhere. What can be done to
         /// the folder is in the bar's Actions menu, by name.
         var bottomToolbar: some View {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    Button { context.goBack() } label: {
-                        Label("Back", systemImage: "chevron.left")
-                            .labelStyle(.iconOnly)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!context.connected || !context.canGoBack)
-                    Button { context.goForward() } label: {
-                        Label("Forward", systemImage: "chevron.right")
-                            .labelStyle(.iconOnly)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!context.connected || !context.canGoForward)
-                    Button { browser.goUp() } label: {
-                        Label("Up", systemImage: "arrow.up")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!context.connected || !browser.canGoUp)
-                    Button { browser.ask(.goTo) } label: {
-                        Label("Go to…", systemImage: "arrow.right")
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!context.connected)
-                    Divider().frame(height: 20)
+            HStack {
+                ViewThatFits(in: .horizontal) {
+                    HStack { folderButtons }
+                    HStack { folderButtons }
+                        .labelStyle(.iconOnly)
+                }
+                .layoutPriority(1)
+                Divider().frame(height: 20)
+                // At its end, where the folder shown is.
+                ScrollView(.horizontal, showsIndicators: false) {
                     FolderBreadcrumb(url: context.currentUrl) { path in
                         context.navigate(path: path)
                     }
                     .disabled(!context.connected)
                 }
+                .scrollPosition($pathPosition)
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.width - $0.containerSize.width } action: { _, overflow in
+                    if overflow > 0 { pathPosition.scrollTo(edge: .trailing) }
+                }
+                .frame(minWidth: 100)
             }
-            .frame(maxWidth: .infinity)
+        }
+
+        @ViewBuilder private var folderButtons: some View {
+            Group {
+                Button { context.goBack() } label: {
+                    Label("Back", systemImage: "chevron.left")
+                        .labelStyle(.iconOnly)
+                }
+                .disabled(!context.canGoBack)
+                Button { context.goForward() } label: {
+                    Label("Forward", systemImage: "chevron.right")
+                        .labelStyle(.iconOnly)
+                }
+                .disabled(!context.canGoForward)
+                Button { browser.goUp() } label: {
+                    Label("Up", systemImage: "arrow.up")
+                }
+                .disabled(!browser.canGoUp)
+                Button { browser.ask(.goTo) } label: {
+                    Label("Go to…", systemImage: "arrow.right")
+                }
+            }
+            .lineLimit(1)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(!context.connected)
         }
 
         /// The folder's actions, each by name; the one people reach for most,
@@ -277,6 +320,7 @@
                         Button(role: .destructive) { closeOrDisconnect() } label: {
                             Label(context.connected ? "Disconnect" : "Close Files", systemImage: "xmark")
                         }
+                        .destructiveIcon()
                     }
                 } label: {
                     Label("Actions", systemImage: "ellipsis.circle")
@@ -324,6 +368,7 @@
             let file: FileTransferContext.RemoteFile
             @ObservedObject var browser: FileBrowser
             @Environment(\.editMode) private var editMode
+            @ScaledMetric private var iconWidth = 24
 
             var body: some View {
                 Group {
@@ -357,16 +402,19 @@
                 HStack(spacing: RX.Space.s3) {
                     Image(systemName: file.symbol)
                         .foregroundStyle(file.isFolder ? Color.rxAccent : Color.rxInkSecondary)
-                        .frame(width: 24)
+                        .frame(width: iconWidth)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(file.name)
                             .foregroundStyle(.rxInk)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        Text(detail)
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(.rxInkSecondary)
-                            .lineLimit(1)
+                        ViewThatFits(in: .horizontal) {
+                            Text(details.map { $0.joined(separator: " · ") }.joined(separator: " · "))
+                            Text(details.map { $0.joined(separator: " · ") }.joined(separator: "\n"))
+                            Text(details.joined().joined(separator: "\n"))
+                        }
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.rxInkSecondary)
                     }
                     Spacer()
                     if editMode?.wrappedValue.isEditing != true {
@@ -385,14 +433,15 @@
                 .contentShape(Rectangle())
             }
 
-            /// Size (for a file), modified, permissions and owner, as the Mac's columns.
-            var detail: String {
+            /// Size (for a file) and modified, then permissions and owner, as
+            /// the Mac's columns: a line for each two where one is too
+            /// narrow, and one for each in the largest text sizes.
+            var details: [[String]] {
                 var parts: [String] = []
                 if !file.isFolder { parts.append(file.sizeText) }
                 if file.fstat.modificationDate != nil { parts.append(file.modifiedText) }
-                parts.append(file.fstat.permissionDescription)
-                parts.append(file.ownerText)
-                return parts.joined(separator: " · ")
+                let access = [file.fstat.permissionDescription, file.ownerText]
+                return [parts, access.filter { !$0.isEmpty }]
             }
         }
     }

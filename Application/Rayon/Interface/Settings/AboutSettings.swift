@@ -70,7 +70,9 @@ struct AboutSettings: View {
         #if os(macOS)
             LabeledContent {
                 Link(destination: url) {
+                    // Not a tint: a link's Label does not take it.
                     Label(link, systemImage: "arrow.up.right.square")
+                        .foregroundStyle(.rxAccent)
                 }
             } label: {
                 Text(title)
@@ -83,7 +85,7 @@ struct AboutSettings: View {
                         Text(title)
                             .foregroundStyle(Color.primary)
                         Text(detail)
-                            .font(.footnote)
+                            .font(.subheadline)
                             .foregroundStyle(Color.secondary)
                     }
                     Spacer()
@@ -107,21 +109,22 @@ struct AcknowledgementSettings: View {
             acknowledgement("Terminal", "Ghostty and its configuration catalog (MIT, Ghostty contributors).")
         #endif
         NavigationLink(value: LibrariesPage()) {
-            LabeledContent {
+            HStack {
+                LabeledContent {} label: {
+                    Text("Libraries")
+                    Text("Each library Rayon ships, its repository and its license.")
+                }
+                // On the line of the row's arrow, not on the title's.
                 Text(LibraryNotice.bundled.count, format: .number)
-            } label: {
-                Text("Libraries")
-                Text("Each library Rayon ships, its repository and its license.")
+                    .foregroundStyle(.secondary)
             }
         }
     }
 
     private func acknowledgement(_ title: LocalizedStringResource, _ text: LocalizedStringResource) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        LabeledContent {} label: {
             Text(title)
             Text(text)
-                .font(.callout)
-                .foregroundStyle(.secondary)
                 .textSelection(.enabled)
         }
     }

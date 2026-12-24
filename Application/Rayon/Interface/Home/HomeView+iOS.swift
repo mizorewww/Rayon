@@ -32,6 +32,7 @@
                                 }
                                 .padding(.horizontal, RX.Space.s4)
                             }
+                            .defaultScrollAnchor(.center, for: .alignment)
                             .padding(.horizontal, -RX.Space.s4)
                             .padding(.top, RX.Space.s5)
                         }
@@ -67,6 +68,7 @@
         private var store: RayonStore { .shared }
         @AppSetting(AppSettings.remembersRecentCommands) private var remembersCommands
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
+        @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var command = ""
         @State private var suggestion: String?
 
@@ -98,7 +100,8 @@
                             .font(.title3.monospaced())
                             .textInputAutocapitalization(.never)
                             .disableAutocorrection(true)
-                            .keyboardType(.URL)
+                            // The one for addresses has no space bar.
+                            .keyboardType(.emailAddress)
                             .submitLabel(.go)
                             .onSubmit(connect)
                             .onChange(of: command) { newValue in
@@ -108,6 +111,8 @@
                         Button(action: connect) {
                             Image(systemName: "arrow.right")
                                 .font(.callout.weight(.semibold))
+                                // Larger, it leaves the circle.
+                                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                                 .foregroundStyle(.rxOnAccent)
                                 .frame(width: 40, height: 40)
                                 .background(Circle().fill(Color.rxAccent))
@@ -134,7 +139,7 @@
                                 command = suggestion
                                 connect()
                             } label: {
-                                Text("Did you mean “\(suggestion)”?")
+                                Text("Did you mean “\(redaction == .none ? suggestion : command + RDMachine.hiddenName)”?")
                                     .font(.system(.footnote, design: .rounded))
                                     .foregroundStyle(.rxInkSecondary)
                                     .lineLimit(1)
@@ -159,12 +164,16 @@
                         }
                         .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     } else if let savedServer {
-                        Label("\(savedServer.name) · \(savedServerTarget(savedServer))", systemImage: "server.rack")
-                            .font(.rxCode)
-                            .foregroundStyle(.rxInkSecondary)
-                            .lineLimit(1)
-                            .accessibilityLabel("Connects to the saved server \(savedServer.name)")
-                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                        Label {
+                            RedactableText("\(savedServer.name) · \(savedServerTarget(savedServer))", redacted: redaction != .none)
+                        } icon: {
+                            Image(systemName: "server.rack")
+                        }
+                        .font(.rxCode)
+                        .foregroundStyle(.rxInkSecondary)
+                        .lineLimit(1)
+                        .accessibilityLabel("Connects to the saved server \(savedServer.nameInSentences)")
+                        .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     }
                 }
                 .frame(minHeight: 28)
@@ -254,7 +263,7 @@
                     switch record {
                     case let .command(command):
                         Image(systemName: "terminal")
-                        Text(command.command.replacingOccurrences(of: "ssh ", with: ""))
+                        RedactableText(command.title, redacted: redaction != .none)
                             .font(.rxCode)
                     case let .machine(id):
                         Image(systemName: "server.rack")
@@ -265,7 +274,8 @@
                 .lineLimit(1)
                 .foregroundStyle(.rxInk)
                 .padding(.horizontal, 12)
-                .frame(height: 32)
+                .padding(.vertical, 6)
+                .frame(minHeight: 32)
                 .background(
                     Capsule()
                         .fill(.ultraThinMaterial)

@@ -34,9 +34,8 @@
         private var openTabs: [TerminalContext] {
             let all = terminals.splitCandidates(for: current)
             guard !searchText.isEmpty else { return all }
-            let key = searchText.lowercased()
             return all.filter {
-                $0.displayName.lowercased().contains(key) || $0.navigationSubtitle.lowercased().contains(key)
+                $0.displayName.localizedStandardContains(searchText) || $0.tabTitle.localizedStandardContains(searchText)
             }
         }
 
@@ -47,8 +46,10 @@
         }
 
         private var showsLocal: Bool {
-            searchText.isEmpty || "local terminal".contains(searchText.lowercased())
+            searchText.isEmpty || String(localized: "Local Terminal").localizedStandardContains(searchText)
         }
+
+        private var isEmpty: Bool { openTabs.isEmpty && machines.isEmpty && !showsLocal }
 
         var body: some View {
             VStack(alignment: .leading, spacing: RX.Space.s3) {
@@ -59,30 +60,35 @@
                         Section(LocalizedStringResource("Open Terminals (section)", defaultValue: "Open Terminals", comment: "Header over the terminal tabs already open")) {
                             ForEach(openTabs) { tab in
                                 rowLabel(
-                                    title: tab.displayName,
-                                    detail: tab.navigationSubtitle,
-                                    redactTitle: tab.remoteType == .machine && redaction == .all,
+                                    title: tab.tabTitle,
+                                    detail: tab.displayName,
+                                    redactDetail: tab.hostName(shownBy: redaction) == nil,
                                     systemImage: tab.closed ? "bolt.slash" : "terminal"
                                 )
                                 .tag(Choice.tab(tab.id))
                             }
                         }
                     }
-                    Section("New Terminal") {
-                        ForEach(machines) { machine in
-                            serverRow(machine)
-                        }
-                        if showsLocal {
-                            rowLabel(
-                                title: String(localized: "Local Terminal"),
-                                detail: ProcessInfo.processInfo.hostName,
-                                systemImage: "laptopcomputer"
-                            )
-                            .tag(Choice.local)
+                    if !machines.isEmpty || showsLocal {
+                        Section("New Terminal") {
+                            if showsLocal {
+                                rowLabel(
+                                    title: String(localized: "Local Terminal"),
+                                    detail: ProcessInfo.processInfo.localHostName,
+                                    systemImage: "laptopcomputer"
+                                )
+                                .tag(Choice.local)
+                            }
+                            ForEach(machines) { machine in
+                                serverRow(machine)
+                            }
                         }
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .overlay {
+                    if isEmpty { ContentUnavailableView.search(text: searchText) }
+                }
                 .contextMenu(forSelectionType: Choice.self) { _ in
                 } primaryAction: { chosen in
                     if let first = chosen.first { onComplete(first) }
@@ -112,13 +118,13 @@
                 ? uuAccount.devices.first { $0.deviceID == machine.uuDeviceID }?.isOnline ?? false
                 : nil
             let detail = online.map { $0 ? String(localized: "UU Remote · Online") : String(localized: "UU Remote · Offline") }
-                ?? "\(machine.remoteAddress):\(machine.remotePort)"
+                ?? machine.addressLabel
             let label = rowLabel(
                 title: machine.name,
                 detail: detail,
                 redactTitle: redaction == .all,
                 redactDetail: online == nil && redaction != .none,
-                systemImage: "server.rack"
+                systemImage: machine.isUURemoteDevice ? "display" : "server.rack"
             )
             if online == false {
                 label

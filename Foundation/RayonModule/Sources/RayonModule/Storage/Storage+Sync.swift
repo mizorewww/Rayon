@@ -210,6 +210,11 @@ extension RayonStorage {
         let local = row(T.self, id: remote.id, handle: handle).map { withSecrets($0, handle: handle) }
         switch RecordMerge.resolve(local: local, remote: remote) {
         case .same:
+            // iCloud has it already: after a fresh start everything is
+            // queued, and only what differs need go up.
+            if let local, !local.secretsUnread {
+                dequeue(table: T.tableName, id: local.id, sentModified: local.modified, handle: handle)
+            }
             // The same change, whose secrets this device could not read
             // (the keychain items stayed on the device a backup came from):
             // the other device's fill them in.

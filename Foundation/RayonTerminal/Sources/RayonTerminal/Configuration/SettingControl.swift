@@ -1,6 +1,7 @@
 #if os(macOS)
     import AppKit
 #endif
+import RayonDesign
 import SwiftUI
 
 /// The control a setting gets, from its catalog entry: one table instead of
@@ -71,6 +72,11 @@ enum SettingControlKind {
     var isWide: Bool {
         switch self {
         case .list, .flags, .palette, .shortcuts, .fontFeatures, .fontVariations, .codepointMap: true
+        #if os(iOS)
+            // Its rows come and go, and the system's row does not grow when
+            // they no longer fit beside the title.
+            case .fontFamily: true
+        #endif
         default: false
         }
     }
@@ -84,6 +90,7 @@ struct SettingRow: View {
     let setting: Setting
     var query = ""
     private var settings: TerminalSettings { .shared }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var kind: SettingControlKind { SettingControlKind(setting) }
 
@@ -91,6 +98,8 @@ struct SettingRow: View {
         switch setting.key {
         case "font-thicken-strength":
             settings.value("font-thicken") != "true"
+        case "palette-harmonious":
+            settings.value("palette-generate") != "true"
         default:
             false
         }
@@ -106,7 +115,7 @@ struct SettingRow: View {
 
     @ViewBuilder private var row: some View {
         if case .shortcuts = kind {
-            // The list itself is the Keyboard page; a search result points there.
+            // The list has a page of its own; a search result points there.
             LabeledContent {
                 let count = settings.parsedShortcuts.filter(\.applies).count
                 Text("\(count) shortcuts", bundle: .module)
@@ -116,14 +125,16 @@ struct SettingRow: View {
             }
         } else if case .theme = kind {
             ThemeSettingRows(label: label)
-        } else if kind.isWide {
-            VStack(alignment: .leading, spacing: 8) {
-                label
-                SettingControl(setting: setting, kind: kind)
-            }
         } else if case .toggle = kind {
             Toggle(isOn: Binding(get: { settings.value(setting.key) == "true" }, set: { settings.set(setting.key, String($0)) })) {
                 label
+            }
+        } else if kind.isWide || typeSize.isAccessibilitySize {
+            // Beside a control the largest text sizes leave little room, and
+            // the system's row cuts an explanation that wraps there.
+            VStack(alignment: .leading, spacing: 8) {
+                LabeledContent {} label: { label }
+                SettingControl(setting: setting, kind: kind)
             }
         } else {
             LabeledContent {
@@ -137,7 +148,7 @@ struct SettingRow: View {
     private var title: AttributedString {
         var text = AttributedString(SettingsLayout.title(setting))
         for token in query.split(whereSeparator: \.isWhitespace) {
-            if let range = text.range(of: String(token), options: .caseInsensitive) {
+            if let range = text.range(of: String(token), options: [.caseInsensitive, .diacriticInsensitive]) {
                 text[range].foregroundColor = .accentColor
                 text[range].font = .body.bold()
             }
@@ -145,19 +156,19 @@ struct SettingRow: View {
         return text
     }
 
-    private var label: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Text(title)
-                ModifiedIndicator(key: setting.key)
-                if setting.deprecated != nil {
-                    Text("Deprecated", bundle: .module).font(.caption).foregroundStyle(.orange)
-                }
+    /// The form draws what comes after the title as an explanation.
+    @ViewBuilder private var label: some View {
+        HStack(spacing: 6) {
+            Text(title)
+            ModifiedIndicator(key: setting.key)
+            if setting.deprecated != nil {
+                Text("Deprecated", bundle: .module).font(.caption).foregroundStyle(.orange)
             }
-            let summary = SettingsLayout.summary(setting)
-            if !summary.isEmpty {
-                Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(3)
-            }
+        }
+        let summary = SettingsLayout.summary(setting)
+        if !summary.isEmpty {
+            Text(summary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -177,15 +188,16 @@ private struct SettingRowContextMenu: View {
 }
 
 /// Fixed-footprint modified indicator so toggling between default and custom
-/// values flips opacity without invalidating the enclosing row's HStack layout.
+/// values does not invalidate the enclosing row's HStack layout. The mark is
+/// only there when it applies: VoiceOver read a hidden one in a switch's name.
 private struct ModifiedIndicator: View {
     let key: String
 
     var body: some View {
-        let isSet = TerminalSettings.shared.isSet(key)
-        ModifiedMark()
-            .opacity(isSet ? 1 : 0)
-            .accessibilityHidden(!isSet)
+        ZStack {
+            if TerminalSettings.shared.isSet(key) { ModifiedMark() }
+        }
+        .frame(width: 6, height: 6)
     }
 }
 
@@ -297,21 +309,46 @@ struct SettingControl: View {
     }
 
     @ViewBuilder private func choice(_ options: [Setting.Option]) -> some View {
+        let other = value.isEmpty ? String(localized: "Default", bundle: .module) : value
         let picker = Picker(SettingsLayout.title(setting), selection: Binding(get: { value }, set: { set($0) })) {
             ForEach(options) { option in
                 Text(option.name).tag(option.value)
             }
             if !options.contains(where: { $0.value == value }) {
-                Text(value.isEmpty ? String(localized: "Default", bundle: .module) : value).tag(value)
+                Text(other).tag(value)
             }
         }
         .labelsHidden()
-        if options.count <= 3, options.allSatisfy({ $0.name.count <= 10 }), options.contains(where: { $0.value == value }) {
-            picker.pickerStyle(.segmented).fixedSize()
+        if options.count <= 3, options.allSatisfy({ $0.name.columns <= 10 }), options.contains(where: { $0.value == value }) {
+            picker.rxSegmentedPicker().fixedSize()
         } else {
-            picker.pickerStyle(.menu).fixedSize()
+            ViewThatFits(in: .horizontal) {
+                picker.pickerStyle(.menu).fixedSize()
+                // A long name is shortened where the row has no room for it.
+                // On iOS it wraps, and the system's menu counts one line only.
+                #if os(iOS)
+                    Menu {
+                        picker.pickerStyle(.inline)
+                    } label: {
+                        HStack {
+                            Text(options.first { $0.value == value }?.name ?? other)
+                                .multilineTextAlignment(.leading)
+                            Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                        }
+                    }
+                    .accessibilityLabel(SettingsLayout.title(setting))
+                    .accessibilityValue(options.first { $0.value == value }?.name ?? other)
+                #else
+                    picker.pickerStyle(.menu)
+                #endif
+            }
         }
     }
+}
+
+private extension String {
+    /// A Chinese or Japanese character is as wide as two letters.
+    var columns: Int { unicodeScalars.reduce(0) { $0 + ($1.value >= 0x2E80 ? 2 : 1) } }
 }
 
 // MARK: - Compound values
@@ -369,6 +406,7 @@ struct AddValueField: View {
                 .textInputAutocapitalization(.never)
                 #endif
             Button(.init("Add", bundle: .module), systemImage: "plus", action: commit)
+                .rxFormButtons()
                 .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
         }
     }
@@ -398,7 +436,7 @@ private struct FlagsEditor: View {
     }
 
     var body: some View {
-        HStack {
+        RXFlowLayout(spacing: 8) {
             ForEach(features) { feature in
                 Toggle(feature.label, isOn: Binding(get: { isOn(feature) }, set: { on in
                     var state = Dictionary(uniqueKeysWithValues: features.map { ($0.id, isOn($0)) })
@@ -425,7 +463,11 @@ private struct PairEditor: View {
         let parsed = PairValue.parse(value, scroll: scroll, fallback: fallback.count == 2 ? fallback : ["1", "3"])
         let parts = parsed.values
         HStack(spacing: 6) {
-            Text(labels[0]).font(.caption).foregroundStyle(.secondary)
+            // The labels come first: the fields can be narrower, words cannot.
+            Text(labels[0])
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .layoutPriority(1)
             CommitField(labels[0], text: parts[0], width: 54) {
                 set(PairValue.render($0, parsed.linked ? $0 : parts[1], linked: parsed.linked, scroll: scroll))
             }
@@ -443,6 +485,7 @@ private struct PairEditor: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 46, alignment: .trailing)
+                .layoutPriority(1)
             CommitField(labels[1], text: parts[1], width: 54) {
                 set(PairValue.render(parsed.linked ? $0 : parts[0], $0, linked: parsed.linked, scroll: scroll))
             }
@@ -477,13 +520,13 @@ private struct LengthEditor: View {
     var body: some View {
         let parsed = LengthValue.parse(value)
         HStack(spacing: 6) {
-            CommitField(String(localized: "Default", bundle: .module), text: parsed.number, width: 70) { set(LengthValue.render($0, percent: parsed.percent)) }
+            CommitField(String(localized: "Default", bundle: .module), text: parsed.number, width: 90) { set(LengthValue.render($0, percent: parsed.percent)) }
             Picker(.init("Unit", bundle: .module), selection: Binding(get: { parsed.percent }, set: { set(LengthValue.render(parsed.number, percent: $0)) })) {
                 Text("pt", bundle: .module).tag(false)
                 Text(verbatim: "%").tag(true)
             }
             .labelsHidden()
-            .pickerStyle(.segmented)
+            .rxSegmentedPicker()
             .fixedSize()
         }
     }
@@ -496,6 +539,7 @@ private struct BytesEditor: View {
     let title: String
     let value: String
     let set: (String) -> Void
+    @ScaledMetric private var fieldWidth: CGFloat = 80
     /// Far below Int.max, so the conversion cannot trap.
     private static let maxMegabytes: Double = 1e12
 
@@ -511,7 +555,7 @@ private struct BytesEditor: View {
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.leading)
-                .frame(width: 80)
+                .frame(width: fieldWidth)
             Stepper(title, onIncrement: { set(megabytes: megabytes + 1) }, onDecrement: { set(megabytes: megabytes - 1) })
                 .labelsHidden()
             Text("MB", bundle: .module).foregroundStyle(.secondary)
@@ -528,6 +572,7 @@ struct SliderControl: View {
     let range: ClosedRange<Double>
     let step: Double
     let onChange: (Double) -> Void
+    @ScaledMetric private var valueWidth: CGFloat = 48
 
     var body: some View {
         #if os(macOS)
@@ -550,13 +595,15 @@ struct SliderControl: View {
                     in: range,
                     step: step
                 )
-                .frame(minWidth: 120, maxWidth: 220)
+                // One width: the form measures the row with the least and
+                // draws it with the most, which cut the explanation beside it.
+                .frame(width: 140)
                 Text(displayText)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                    .frame(width: 48, alignment: .trailing)
+                    .frame(width: valueWidth, alignment: .trailing)
             }
         #endif
     }

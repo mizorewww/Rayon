@@ -10,13 +10,8 @@
 //
 
 #if os(macOS)
+    import AppKit
     import Foundation
-
-    #if canImport(UIKit)
-        import UIKit
-    #elseif canImport(AppKit)
-        import AppKit
-    #endif
 
     public enum UULocalBridge {
         /// Path of the official UU Remote command-line client on macOS.
@@ -50,138 +45,48 @@
             return components?.url
         }
 
-        /// Whether the official UU Remote app is installed (iOS: via the
-        /// `uuremote` query scheme the app's Info.plist must declare).
+        /// Whether the official UU Remote app is installed.
         public static var officialAppInstalled: Bool {
             guard let url = URL(string: "uuremote://") else { return false }
-            #if canImport(UIKit)
-                return UIApplication.shared.canOpenURL(url)
-            #elseif canImport(AppKit)
-                return NSWorkspace.shared.urlForApplication(toOpen: url) != nil
-            #else
-                return false
-            #endif
+            return NSWorkspace.shared.urlForApplication(toOpen: url) != nil
         }
 
-        /// The URL scheme this app registers for UU Remote callbacks.
-        public static let callbackScheme = "rayon"
-
-        /// Kicks the official app's authorize flow for a machine. The nonce is
-        /// the machine's UUID so `handleCallback` can match the answer.
-        @MainActor
-        public static func openAuthorizeInOfficialApp(for machine: RDMachine) {
-            guard let url = authorizeURL(
-                callback: "\(callbackScheme)://uuremote-authorize",
-                nonce: machine.id.uuidString
-            ) else { return }
-            openExternalURL(url)
-        }
-
-        /// Opens remote control in the official app. On macOS the device's own
-        /// `uuremote://` endpoints are not implemented, so `uuyc-cli device
-        /// connect` does the handoff when the CLI is around; on iOS the
-        /// `uuAnonymousDeviceID` stored by an earlier authorize drives
-        /// `device/control`, or the authorize flow runs first.
-        @MainActor
-        public static func openControlInOfficialApp(for machine: RDMachine) {
-            #if os(macOS)
-                if cliInstalled {
-                    try? cliConnect(deviceID: machine.uuDeviceID)
-                } else if let url = URL(string: "uuremote://") {
-                    openExternalURL(url)
-                }
-                return
-            #endif
-            if machine.uuAnonymousDeviceID.isEmpty {
-                openAuthorizeInOfficialApp(for: machine)
-                return
-            }
-            guard let url = controlURL(
-                anonymousDeviceID: machine.uuAnonymousDeviceID,
-                windowType: 1,
-                callback: "\(callbackScheme)://uuremote-control"
-            ) else { return }
-            openExternalURL(url)
-        }
-
-        /// Handles `Rayon://uuremote-…` callbacks from the official app:
-        /// authorize answers store the encrypted `anonymous_device_id` on the
-        /// machine (and immediately continue into control); control answers
-        /// only need their status surfaced. Returns true when the URL was one
-        /// of ours.
-        @MainActor
-        @discardableResult
-        public static func handleCallback(_ url: URL) -> Bool {
-            guard url.scheme == callbackScheme, let host = url.host else { return false }
-            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-            func value(_ name: String) -> String? { items.first(where: { $0.name == name })?.value }
-            switch host {
-            case "uuremote-authorize":
-                guard value("status") == "success",
-                      let anonymous = value("anonymous_device_id"), !anonymous.isEmpty,
-                      let nonce = value("nonce"), let machineID = UUID(uuidString: nonce)
-                else { return true }
-                guard let machine = RayonStore.shared.updateMachine(machineID, { $0.uuAnonymousDeviceID = anonymous }) else { return true }
-                openControlInOfficialApp(for: machine)
-                return true
-            case "uuremote-control":
-                return true
-            default:
-                return false
-            }
-        }
-
-        private static func openExternalURL(_ url: URL) {
-            #if canImport(UIKit)
-                UIApplication.shared.open(url)
-            #elseif canImport(AppKit)
-                NSWorkspace.shared.open(url)
-            #endif
-        }
-
-        /// True when the official uuyc-cli binary is installed. Only native
-        /// macOS can spawn a `Process`, so the bridge reports unavailable on
-        /// iOS and Mac Catalyst.
+        /// True when the official uuyc-cli binary is installed.
         public static var cliInstalled: Bool {
-            #if os(macOS) && !targetEnvironment(macCatalyst)
-                return FileManager.default.isExecutableFile(atPath: uuCLIPath)
-            #else
-                return false
-            #endif
+            FileManager.default.isExecutableFile(atPath: uuCLIPath)
         }
 
-        /// Runs `uuyc-cli <subcommand> <args>` and returns its output.
-        public static func runCLI(_ arguments: [String]) throws -> Data {
-            #if os(macOS) && !targetEnvironment(macCatalyst)
-                guard cliInstalled else {
-                    throw CocoaError(.fileNoSuchFile, userInfo: [NSLocalizedDescriptionKey: String(localized: "uuyc-cli not installed", bundle: .module)])
-                }
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: uuCLIPath)
-                process.arguments = arguments
-                let pipe = Pipe()
-                process.standardOutput = pipe
-                process.standardError = FileHandle.nullDevice
-                try process.run()
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                process.waitUntilExit()
-                guard process.terminationStatus == 0 else {
-                    throw CocoaError(.executableLoad, userInfo: [NSLocalizedDescriptionKey: String(localized: "uuyc-cli exited \(process.terminationStatus)", bundle: .module)])
-                }
-                return data
-            #else
-                throw CocoaError(.featureUnsupported, userInfo: [NSLocalizedDescriptionKey: String(localized: "uuyc-cli is only available on macOS", bundle: .module)])
-            #endif
-        }
-
-        /// `uuyc-cli device connect <device_id>` → opens the official remote-control window.
-        public static func cliConnect(deviceID: String) throws {
-            _ = try runCLI(["device", "connect", deviceID])
+        /// Opens remote control in the official app. Its `uuremote://` endpoints
+        /// are not implemented on macOS, so `uuyc-cli device connect` hands the
+        /// device over when it is installed; otherwise the app just opens.
+        @MainActor
+        public static func openControlInOfficialApp(for machine: RDMachine) async throws {
+            if cliInstalled {
+                try await runCLI(["device", "connect", machine.uuDeviceID])
+            } else if let url = URL(string: "uuremote://") {
+                NSWorkspace.shared.open(url)
+            }
         }
 
         /// `uuyc-cli term <device_id>` → opens a terminal session.
-        public static func cliTerminal(deviceID: String) throws {
-            _ = try runCLI(["term", deviceID])
+        public static func openTerminalInOfficialApp(for machine: RDMachine) async throws {
+            try await runCLI(["term", machine.uuDeviceID])
+        }
+
+        /// Runs `uuyc-cli <arguments>` until it exits.
+        private static func runCLI(_ arguments: [String]) async throws {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: uuCLIPath)
+            process.arguments = arguments
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            let status = try await withCheckedThrowingContinuation { (exit: CheckedContinuation<Int32, Error>) in
+                process.terminationHandler = { exit.resume(returning: $0.terminationStatus) }
+                do { try process.run() } catch { exit.resume(throwing: error) }
+            }
+            guard status == 0 else {
+                throw CocoaError(.executableLoad, userInfo: [NSLocalizedDescriptionKey: String(localized: "uuyc-cli exited \(status)", bundle: .module)])
+            }
         }
     }
 #endif

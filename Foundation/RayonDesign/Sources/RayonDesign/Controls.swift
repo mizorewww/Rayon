@@ -2,10 +2,31 @@
 //  Controls.swift
 //  RayonDesign
 //
-//  Primary toolbar button helpers.
+//  The primary action of a view, destructive buttons and segmented controls.
 //
 
 import SwiftUI
+
+// MARK: - Small symbols
+
+/// A bare symbol, such as the x in a search field, that takes a click a
+/// little beside it too. A button takes none outside its own bounds, so
+/// they grow, and the layout does not see it.
+public struct SmallSymbolButtonStyle: PrimitiveButtonStyle {
+    public func makeBody(configuration: Configuration) -> some View {
+        Button(action: configuration.trigger) {
+            configuration.label
+                .padding(7)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(-7)
+    }
+}
+
+public extension PrimitiveButtonStyle where Self == SmallSymbolButtonStyle {
+    static var smallSymbol: Self { Self() }
+}
 
 // MARK: - Liquid Glass actions
 
@@ -21,4 +42,23 @@ public extension View {
         }
     }
 
+    /// A destructive button's icon is red like its title. iOS gives it the app's
+    /// color: in a menu by the tint, in a list by the row's.
+    func destructiveIcon() -> some View {
+        #if os(iOS)
+            tint(.rxDanger).listItemTint(Color.rxDanger)
+        #else
+            self
+        #endif
+    }
+
+    /// A segmented picker, on the Mac with the chosen segment in the accent
+    /// color, in a sheet too.
+    func rxSegmentedPicker() -> some View {
+        #if os(macOS)
+            pickerStyle(.segmented).tint(.rxAccent)
+        #else
+            pickerStyle(.segmented)
+        #endif
+    }
 }

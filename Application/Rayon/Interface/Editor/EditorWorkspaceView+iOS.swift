@@ -21,10 +21,10 @@
         @AppSetting(AppSettings.serverRedaction) private var redaction
         @Environment(\.dismiss) private var dismiss
         @Environment(\.inServerWorkspace) private var inServerWorkspace
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
 
         @AppSetting(AppSettings.editorWrapsLines) private var wrapsLines
         @State private var openPrompt = false
-        @State private var saveError: String?
         @State private var draggedDocumentID: EditorDocument.ID?
 
         init(workspace: EditorWorkspace) {
@@ -64,11 +64,6 @@
                     workspace.open(path: path)
                 }
             }
-            .alert("Couldn't Save", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(saveError ?? "")
-            }
         }
 
         // MARK: Editor
@@ -88,7 +83,8 @@
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea(.container, edges: .bottom)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if let current {
+                    // An iPhone held sideways has no line to spare.
+                    if let current, verticalSizeClass != .compact {
                         EditorStatusLine(document: current, caret: current.caret)
                     }
                 }
@@ -109,10 +105,10 @@
                             .id(document.id)
                             .onDrag {
                                 draggedDocumentID = document.id
-                                return NSItemProvider(object: document.id.uuidString as NSString)
+                                return NSItemProvider(dragging: document.id, as: .rayonDocument)
                             }
                             .onDrop(
-                                of: [UTType.text],
+                                of: [.rayonDocument],
                                 delegate: EditorTabDropDelegate(
                                     targetID: document.id,
                                     draggedID: $draggedDocumentID,
@@ -172,6 +168,7 @@
                         Button(role: .destructive) { closeEditor() } label: {
                             Label("Close Editor", systemImage: "xmark.circle")
                         }
+                        .destructiveIcon()
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
@@ -182,7 +179,7 @@
         // MARK: Actions
 
         private func save() {
-            current?.save { saveError = $0 }
+            current?.save()
         }
 
         private func close(_ document: EditorDocument) {
@@ -260,6 +257,7 @@
                 Button(role: .destructive, action: close) {
                     Label("Close", systemImage: "xmark")
                 }
+                .destructiveIcon()
             }
         }
     }

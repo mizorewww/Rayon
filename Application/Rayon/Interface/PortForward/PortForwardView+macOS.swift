@@ -19,7 +19,11 @@
             let forward: RDPortForward.ID?
         }
 
-        var searchText = ""
+        /// What is no longer listed must not stay selected.
+        var searchText = "" {
+            didSet { if searchText != oldValue { selection.removeAll() } }
+        }
+
         var selection = Set<RDPortForward.ID>()
         var editor: EditorTarget?
     }
@@ -78,45 +82,39 @@
         }
 
         var body: some View {
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let summaries = store.machineSummaries
-                    let all = store.portForwards.sorted(using: sortOrder)
-                    let key = model.searchText.lowercased()
-                    let filtered = key.isEmpty ? all : all.filter {
-                        $0.targetHost.lowercased().contains(key)
-                            || String($0.targetPort).contains(key)
-                            || String($0.bindPort).contains(key)
-                            || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").lowercased().contains(key)
-                    }
-                    let names = summaries.mapValues(\.name)
-                    let fresh = Snapshot(isEmpty: store.portForwards.isEmpty, filtered: filtered, machineNames: names)
-                    snapshotBox.value = fresh
-                    return fresh
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                let summaries = store.machineSummaries
+                let all = store.portForwards.sorted(using: sortOrder)
+                let key = model.searchText
+                let filtered = key.isEmpty ? all : all.filter {
+                    $0.targetLabel.localizedStandardContains(key)
+                        || ":\($0.bindPort)".contains(key)
+                        || ($0.usingMachine.flatMap { summaries[$0]?.name } ?? "").localizedStandardContains(key)
                 }
-                return snapshotBox.value!
-            }()
+                let names = summaries.mapValues(\.name)
+                return Snapshot(isEmpty: store.portForwards.isEmpty, filtered: filtered, machineNames: names)
+            }
 
             PageCanvas(scrolls: false) {
                 PageTitle("Port Forward")
             } content: {
                 if snapshot.isEmpty {
                     ContentUnavailableView {
-                        Label("No port forwards", systemImage: "arrow.right")
+                        Label("No port forwards yet", systemImage: "arrow.left.arrow.right")
+                    } description: {
+                        Text("Reach a service behind a server from this Mac, or the other way round.")
                     } actions: {
                         Button("New Port Forward") {
                             model.editor = .init(forward: nil)
                         }
                         .buttonStyle(.borderedProminent)
                     }
-                    .frame(maxWidth: .infinity)
-                    .rxCard()
-                } else if snapshot.filtered.isEmpty {
-                    ContentUnavailableView.search(text: model.searchText)
-                        .frame(maxWidth: .infinity)
-                        .rxCard()
+                    .rxEmptyPage()
                 } else {
                     table(snapshot: snapshot)
+                        .overlay {
+                            if snapshot.filtered.isEmpty { ContentUnavailableView.search(text: model.searchText) }
+                        }
                 }
             }
         }
@@ -126,7 +124,7 @@
                 TableColumn("Orientation", value: \.forwardOrientation.label, comparator: .localizedStandard) { forward in
                     RXTag("\(forward.forwardOrientation.label)")
                 }
-                .width(min: 72, ideal: 86, max: 120)
+                .width(min: 72, ideal: 108, max: 130)
                 TableColumn("Bind", value: \.bindPort) { forward in
                     Text(verbatim: ":\(forward.bindPort)")
                         .font(.rxCode)
@@ -141,7 +139,7 @@
                 }
                 .width(min: 72, ideal: 94)
                 TableColumn("Target", value: \.targetLabel, comparator: .localizedStandard) { forward in
-                    Text(verbatim: forward.targetLabel)
+                    RedactableText(forward.targetLabel, redacted: redaction != .none && forward.forwardOrientation != .dynamicSOCKS)
                         .font(.rxCode)
                         .foregroundStyle(forward.forwardOrientation == .dynamicSOCKS ? .secondary : .primary)
                         .lineLimit(1)
@@ -241,7 +239,7 @@
             let forwards = ids.compactMap { RayonStore.shared.portForward($0) }
             guard let first = forwards.first else { return }
             Indicator.confirm(
-                message: forwards.count == 1 ? "Delete the forward on port \(first.bindPort)?" : "Delete \(forwards.count) forwards?",
+                message: forwards.count == 1 ? "Delete the forward on port \(String(first.bindPort))?" : "Delete \(forwards.count) forwards?",
                 confirmTitle: "Delete",
                 destructive: true
             ) { confirmed in

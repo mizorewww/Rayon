@@ -65,8 +65,15 @@ public struct RDSnippet: StoredRecord {
         symbol.isEmpty ? Self.defaultSymbol : symbol
     }
 
+    /// What to put at a prompt: the code without the line that names its
+    /// interpreter, and without the line break that would run it.
+    public var commands: String {
+        var lines = code.split(separator: "\n", omittingEmptySubsequences: false)
+        if lines.first?.hasPrefix("#!") == true { lines.removeFirst() }
+        return lines.joined(separator: "\n").trimmingCharacters(in: .newlines)
+    }
+
     public func isQualifiedForSearch(text: String) -> Bool {
-        let searchText = text.lowercased()
-        return [name, group, code, comment].contains { $0.lowercased().contains(searchText) }
+        text.isEmpty || [name, group, code, comment].contains { $0.localizedStandardContains(text) }
     }
 }

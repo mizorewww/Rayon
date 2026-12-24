@@ -117,7 +117,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ no es una fuente variable."
+            "value": "%@ no es un tipo de letra variable."
           }
         },
         "fr": {
@@ -142,40 +142,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 不是可變字型。"
-          }
-        }
-      }
-    },
-    "%@ uses the same keys and is set later, so it wins.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ usa las mismas teclas y se define después, así que prevalece."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ utilise les mêmes touches et est défini plus tard : il l’emporte."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ は同じキーを使い、後で設定されているため、こちらが優先されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 使用相同的按键且设置在后，因此以它为准。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 使用相同的按鍵且設定在後，因此以它為準。"
           }
         }
       }
@@ -704,7 +670,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 納秒"
+            "value": "%lld 奈秒"
           }
         }
       }
@@ -786,7 +752,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ghostty 有 %lld 個快捷鍵用於視窗、標籤頁和分屏，這些由 Rayon 自行管理，因此不顯示。"
+            "value": "Ghostty 有 %lld 個快速鍵用於視窗、標籤頁和分割顯示，這些由 Rayon 自行管理，因此不顯示。"
           }
         }
       }
@@ -950,7 +916,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 個快捷鍵"
+            "value": "%lld 個快速鍵"
           }
         }
       }
@@ -1137,7 +1103,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "跟隨其下方單元格的值"
+            "value": "跟隨其下方儲存格的值"
           }
         }
       }
@@ -1205,7 +1171,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新增"
+            "value": "加入"
           }
         }
       }
@@ -1239,7 +1205,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新增後備字型"
+            "value": "加入後備字型"
           }
         }
       }
@@ -1273,7 +1239,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新增規則"
+            "value": "加入規則"
           }
         }
       }
@@ -1307,7 +1273,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新增快捷鍵"
+            "value": "加入快速鍵"
           }
         }
       }
@@ -1341,7 +1307,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新增步驟"
+            "value": "加入步驟"
           }
         }
       }
@@ -1391,7 +1357,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajuste le texte peu lisible sur son fond ; 1 désactive."
+            "value": "Ajuste le texte peu lisible sur son fond ; 1 désactive."
           }
         },
         "ja": {
@@ -1443,7 +1409,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "高階"
+            "value": "進階"
           }
         }
       }
@@ -1478,6 +1444,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "進階…"
+          }
+        }
+      }
+    },
+    "Allow": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許"
           }
         }
       }
@@ -1545,7 +1545,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "讓自帶背景顏色的單元格也變得半透明。"
+            "value": "讓本身有背景顏色的儲存格也變得半透明。"
           }
         }
       }
@@ -1584,6 +1584,40 @@
         }
       }
     },
+    "Also used by %@": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También lo usa %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussi utilisé par %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」でも使用中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时用于%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時用於%@"
+          }
+        }
+      }
+    },
     "Always": {
       "localizations": {
         "es": {
@@ -1613,7 +1647,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "始終"
+            "value": "一律"
           }
         }
       }
@@ -1647,7 +1681,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "始終擴充套件邊緣單元格"
+            "value": "一律延伸邊緣儲存格"
           }
         }
       }
@@ -1783,7 +1817,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "回應請求工作階段標題的程式；標題可能包含隱私內容。"
+            "value": "回應要求工作階段標題的程式；標題可能包含私人內容。"
           }
         }
       }
@@ -1851,7 +1885,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "對彩色單元格應用不透明度"
+            "value": "對彩色儲存格套用不透明度"
           }
         }
       }
@@ -1958,12 +1992,46 @@
         }
       }
     },
+    "Ask": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demander"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "询问"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詢問"
+          }
+        }
+      }
+    },
     "Ask before pasting text that could run commands, such as text with line breaks.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta antes de pegar texto que podría ejecutar órdenes, como uno con saltos de línea."
+            "value": "Pregunta antes de pegar texto que podría ejecutar comandos, como uno con saltos de línea."
           }
         },
         "fr": {
@@ -2225,7 +2293,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "豎線"
+            "value": "垂直線"
           }
         }
       }
@@ -2259,7 +2327,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "豎線粗細"
+            "value": "垂直線粗細"
           }
         }
       }
@@ -2298,40 +2366,6 @@
         }
       }
     },
-    "Basic 0–15": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Básicos 0–15"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Base 0–15"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "基本 0–15"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "基础 0–15"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "基本 0–15"
-          }
-        }
-      }
-    },
     "Below 1, the window behind shows through the terminal background.": {
       "localizations": {
         "es": {
@@ -2361,7 +2395,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "低於 1 時，可透過終端背景看到後方的視窗。"
+            "value": "低於 1 時，可透過終端機背景看到後方的視窗。"
           }
         }
       }
@@ -2389,13 +2423,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "混合色彩空间"
+            "value": "混合时的色彩空间"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "混合色彩空間"
+            "value": "混合時的色彩空間"
           }
         }
       }
@@ -2847,7 +2881,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ambas teclas Option"
+            "value": "Ambas teclas Opción"
           }
         },
         "fr": {
@@ -2915,13 +2949,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dibujo de recuadros y bloques"
+            "value": "Dibujo de cuadros y bloques"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dessin de boîtes et blocs"
+            "value": "Dessin de cadres et blocs"
           }
         },
         "ja": {
@@ -2939,7 +2973,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "製表符和方塊"
+            "value": "框線字元和方塊"
           }
         }
       }
@@ -3007,7 +3041,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "盲文"
+            "value": "點字"
           }
         }
       }
@@ -3211,7 +3245,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格尺寸"
+            "value": "儲存格尺寸"
           }
         }
       }
@@ -3245,7 +3279,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格背景"
+            "value": "儲存格背景"
           }
         }
       }
@@ -3255,7 +3289,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alto de celda"
+            "value": "Altura de celda"
           }
         },
         "fr": {
@@ -3279,7 +3313,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格高度"
+            "value": "儲存格高度"
           }
         }
       }
@@ -3313,7 +3347,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格文字"
+            "value": "儲存格文字"
           }
         }
       }
@@ -3323,7 +3357,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancho de celda"
+            "value": "Anchura de celda"
           }
         },
         "fr": {
@@ -3347,7 +3381,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單元格寬度"
+            "value": "儲存格寬度"
           }
         }
       }
@@ -3357,7 +3391,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambiado respecto al valor predeterminado"
+            "value": "Cambiado respecto al valor por omisión"
           }
         },
         "fr": {
@@ -3493,7 +3527,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancho de caracteres"
+            "value": "Anchura de caracteres"
           }
         },
         "fr": {
@@ -3585,7 +3619,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連按兩下選取單字時，遇到這些字元即停止。"
+            "value": "按兩下選取單字時，遇到這些字元即停止。"
           }
         }
       }
@@ -3653,7 +3687,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取字型…"
+            "value": "選擇字型…"
           }
         }
       }
@@ -3687,7 +3721,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取有效的操作參數"
+            "value": "選擇有效的操作參數"
           }
         }
       }
@@ -3697,7 +3731,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una fuente variable en Tipo de letra para ajustar sus ejes."
+            "value": "Elige un tipo de letra variable en “Tipo de letra” para ajustar sus ejes."
           }
         },
         "fr": {
@@ -3721,7 +3755,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在“字型”中選取一款可變字型以調整其軸。"
+            "value": "在「字型」中選擇一款可變字型以調整其軸。"
           }
         }
       }
@@ -3755,7 +3789,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取已安裝的字型"
+            "value": "選擇已安裝的字型"
           }
         }
       }
@@ -3789,7 +3823,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取…"
+            "value": "選擇…"
           }
         }
       }
@@ -3851,7 +3885,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一开始键入就清除所选内容。"
+            "value": "一开始输入就清除所选内容。"
           }
         },
         "zh-Hant": {
@@ -3891,7 +3925,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用快速鍵複製後清除所選內容。"
+            "value": "用快速鍵拷貝後清除所選內容。"
           }
         }
       }
@@ -3907,7 +3941,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquer pour enregistrer un nouveau raccourci"
+            "value": "Cliquer pour saisir un nouveau raccourci"
           }
         },
         "ja": {
@@ -3925,7 +3959,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按一下以錄製新快捷鍵"
+            "value": "按一下以錄製新快速鍵"
           }
         }
       }
@@ -4077,7 +4111,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur derrière la sélection ; par défaut, texte et fond s’inversent."
+            "value": "Couleur derrière la sélection ; par défaut, texte et fond s’inversent."
           }
         },
         "ja": {
@@ -4145,7 +4179,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur derrière le texte ; prime sur le thème."
+            "value": "Couleur derrière le texte ; prime sur le thème."
           }
         },
         "ja": {
@@ -4173,13 +4207,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Color de la negrita; «Colores vivos» usa los de la paleta."
+            "value": "Color de la negrita; “Colores vivos” usa los de la paleta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur du texte gras ; « Couleurs vives » prend celles de la palette."
+            "value": "Couleur du texte gras ; « Couleurs vives » prend celles de la palette."
           }
         },
         "ja": {
@@ -4213,7 +4247,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur du texte normal ; prime sur le thème."
+            "value": "Couleur du texte normal ; prime sur le thème."
           }
         },
         "ja": {
@@ -4231,7 +4265,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "常規文字的顏色，優先於主題。"
+            "value": "一般文字的顏色，優先於主題。"
           }
         }
       }
@@ -4247,7 +4281,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couleur du texte sélectionné ; par défaut, texte et fond s’inversent."
+            "value": "Couleur du texte sélectionné ; par défaut, texte et fond s’inversent."
           }
         },
         "ja": {
@@ -4508,12 +4542,46 @@
         }
       }
     },
+    "Colors you did not set are generated in the terminal and look different from those shown here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los colores que no has definido se generan en el terminal y son distintos de los que se muestran aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les couleurs que vous n’avez pas définies sont générées dans le terminal et diffèrent de celles affichées ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定していない色はターミナルで生成され、ここに表示される色とは異なります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置的颜色会在终端中生成，与此处显示的不同。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定的顏色會在終端機中產生，與此處顯示的不同。"
+          }
+        }
+      }
+    },
     "Command": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Command"
+            "value": "Comando"
           }
         },
         "fr": {
@@ -4673,7 +4741,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製"
+            "value": "拷貝"
           }
         }
       }
@@ -4707,7 +4775,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製連結"
+            "value": "拷貝連結"
           }
         }
       }
@@ -4741,7 +4809,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製標題"
+            "value": "拷貝標題"
           }
         }
       }
@@ -4769,13 +4837,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拷贝和粘贴"
+            "value": "拷贝与粘贴"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製和貼上"
+            "value": "拷貝與貼上"
           }
         }
       }
@@ -4871,7 +4939,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前匹配项文字"
+            "value": "当前匹配项文本"
           }
         },
         "zh-Hant": {
@@ -4945,7 +5013,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "自定範圍…"
+            "value": "自訂範圍…"
           }
         }
       }
@@ -4979,7 +5047,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "西里爾文"
+            "value": "斯拉夫文"
           }
         }
       }
@@ -5023,7 +5091,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado"
+            "value": "Por omisión"
           }
         },
         "fr": {
@@ -5115,7 +5183,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "刪除下一個單詞"
+            "value": "刪除下一個單字"
           }
         }
       }
@@ -5149,41 +5217,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "刪除上一個單詞"
-          }
-        }
-      }
-    },
-    "Delete Shortcut": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminar atajo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer le raccourci"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ショートカットを削除"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除快捷键"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刪除快捷鍵"
+            "value": "刪除上一個單字"
           }
         }
       }
@@ -5353,7 +5387,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製後取消選取"
+            "value": "拷貝後取消選取"
           }
         }
       }
@@ -5381,7 +5415,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "键入时取消选择"
+            "value": "输入时取消选择"
           }
         },
         "zh-Hant": {
@@ -5489,7 +5523,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "停用（使用常規體）"
+            "value": "停用（使用標準體）"
           }
         }
       }
@@ -5499,13 +5533,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descartar"
+            "value": "Cerrar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ignorer"
+            "value": "Fermer"
           }
         },
         "ja": {
@@ -5596,6 +5630,40 @@
         }
       }
     },
+    "Done": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
     "Double-click interval": {
       "localizations": {
         "es": {
@@ -5625,7 +5693,41 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連按間隔"
+            "value": "按兩下的間隔"
+          }
+        }
+      }
+    },
+    "Down": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abajo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下"
           }
         }
       }
@@ -5693,7 +5795,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "用更粗的筆畫繪製文字，就像 macOS 上的“終端”一樣。"
+            "value": "用更粗的筆畫繪製文字，就像 macOS 上的「終端機」一樣。"
           }
         }
       }
@@ -5727,7 +5829,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "複製時去掉每行末尾的空格。"
+            "value": "拷貝時去掉每行末尾的空格。"
           }
         }
       }
@@ -5873,7 +5975,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fin de secuencia de teclas"
+            "value": "Finalizar secuencia de teclas"
           }
         },
         "fr": {
@@ -5999,7 +6101,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "擴充套件所選內容"
+            "value": "延伸所選內容"
           }
         }
       }
@@ -6033,7 +6135,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "擴充套件邊緣單元格"
+            "value": "延伸邊緣儲存格"
           }
         }
       }
@@ -6043,7 +6145,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacidad del texto tenue"
+            "value": "Opacidad del texto atenuado"
           }
         },
         "fr": {
@@ -6179,13 +6281,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar"
+            "value": "Búsqueda"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher"
+            "value": "Recherche"
           }
         },
         "ja": {
@@ -6271,7 +6373,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "固定會話標題"
+            "value": "固定工作階段標題"
           }
         }
       }
@@ -6549,7 +6651,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ghostty 未接受此配置"
+            "value": "Ghostty 未接受此設定"
           }
         }
       }
@@ -6651,7 +6753,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "global/all 繫結不能是按鍵序列"
+            "value": "global/all 綁定不能是按鍵序列"
           }
         }
       }
@@ -6843,7 +6945,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "16進数のコードポイントまたは範囲をカンマ区切りで指定: U+E000-U+F8FF,U+1F600"
+            "value": "16 進数のコードポイントまたは範囲をカンマ区切りで指定: U+E000-U+F8FF,U+1F600"
           }
         },
         "zh-Hans": {
@@ -6855,7 +6957,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "十六進位制碼位或範圍，以逗號分隔：U+E000-U+F8FF,U+1F600"
+            "value": "十六進位碼位或範圍，以逗號分隔：U+E000-U+F8FF,U+1F600"
           }
         }
       }
@@ -6877,19 +6979,53 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "入力中にポインタを隠す"
+            "value": "入力中にポインタを非表示"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "键入时隐藏指针"
+            "value": "输入时隐藏指针"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "輸入時隱藏指標"
+          }
+        }
+      }
+    },
+    "Hold ⌘ on a hardware keyboard and tap a URL in the terminal to open it.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsada ⌘ en un teclado externo y toca una URL del terminal para abrirla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez ⌘ sur un clavier externe et touchez une URL du terminal pour l’ouvrir."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部キーボードの ⌘ を押しながらターミナル内の URL をタップすると開きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在外接键盘上按住 ⌘，轻点终端中的 URL 即可打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在外接鍵盤上按住 ⌘，點一下終端機中的 URL 即可開啟。"
           }
         }
       }
@@ -7035,13 +7171,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Celdas que ocupan emojis y caracteres combinados; «Antiguo» va mejor con programas viejos."
+            "value": "Celdas que ocupan emojis y caracteres combinados; “Antiguo” va mejor con programas viejos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cellules occupées par les emoji et caractères combinés ; « Ancien » convient aux vieux programmes."
+            "value": "Cellules occupées par les emoji et caractères combinés ; « Ancien » convient aux vieux programmes."
           }
         },
         "ja": {
@@ -7059,7 +7195,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "表情符號和組合字元佔用幾個單元格；「舊式」適合較舊的程式。"
+            "value": "表情符號和組合字元佔用幾個儲存格；「舊式」適合較舊的程式。"
           }
         }
       }
@@ -7081,7 +7217,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "太字化がオンのとき、線をどの程度太く描画するか。"
+            "value": "「線を太くする」がオンのとき、線をどの程度太く描画するか。"
           }
         },
         "zh-Hans": {
@@ -7223,7 +7359,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "半透明颜色和文字边缘的混合方式。"
+            "value": "半透明颜色和文本边缘的混合方式。"
           }
         },
         "zh-Hant": {
@@ -7404,6 +7540,40 @@
         }
       }
     },
+    "In points. Larger Text and Smaller Text change the open terminal, and new ones too while no size is set here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En puntos. “Texto más grande” y “Texto más pequeño” cambian el terminal abierto, y también los nuevos mientras no se defina aquí un tamaño."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En points. « Agrandir le texte » et « Réduire le texte » modifient le terminal ouvert, et les nouveaux aussi tant qu’aucune taille n’est définie ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポイント単位です。「文字を大きく」と「文字を小さく」は開いているターミナルを変え、ここでサイズを設定していない間は新しいターミナルにも反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以点为单位。“放大文字”和“缩小文字”更改打开的终端；这里没有设置大小时，新终端也随之改变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以點為單位。「放大文字」和「縮小文字」會更改已開啟的終端機；這裡沒有設定大小時，新終端機也會隨之改變。"
+          }
+        }
+      }
+    },
     "Insert": {
       "localizations": {
         "es": {
@@ -7434,6 +7604,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Insert"
+          }
+        }
+      }
+    },
+    "Inside the Terminal": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dentro del terminal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le terminal"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターミナル内"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端内"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終端機內"
           }
         }
       }
@@ -7501,7 +7705,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 中的修飾鍵無效"
+            "value": "%@ 中的變更鍵無效"
           }
         }
       }
@@ -7749,7 +7953,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saltar al siguiente prompt"
+            "value": "Saltar al prompt siguiente"
           }
         },
         "fr": {
@@ -7773,7 +7977,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "跳到下一個提示符"
+            "value": "跳到下一個提示字元"
           }
         }
       }
@@ -7807,7 +8011,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "跳到上一個提示符"
+            "value": "跳到上一個提示字元"
           }
         }
       }
@@ -7841,7 +8045,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "跳到提示符"
+            "value": "跳到提示字元"
           }
         }
       }
@@ -8011,7 +8215,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "數字小鍵盤"
+            "value": "數字鍵盤"
           }
         }
       }
@@ -8045,7 +8249,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "小鍵盤 %@"
+            "value": "數字鍵盤 %@"
           }
         }
       }
@@ -8152,6 +8356,40 @@
         }
       }
     },
+    "Larger Text": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto más grande"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agrandir le texte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字を大きく"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大文字"
+          }
+        }
+      }
+    },
     "Largest height of Nerd Font icons, in points or percent; Powerline symbols keep theirs.": {
       "localizations": {
         "es": {
@@ -8225,7 +8463,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tecla Option izquierda"
+            "value": "Tecla Opción izquierda"
           }
         },
         "fr": {
@@ -8299,7 +8537,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laisse les programmes bloquer le clavier (mode KAM) ; rarement utile."
+            "value": "Laisse les programmes bloquer le clavier (mode KAM) ; rarement utile."
           }
         },
         "ja": {
@@ -8385,7 +8623,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "當 vim、tmux 等程式請求時，讓它們接收點按和捲動。"
+            "value": "當 vim、tmux 等程式要求時，讓它們接收點按和捲動。"
           }
         }
       }
@@ -8617,13 +8855,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "线性（校正文字）"
+            "value": "线性（为文本校正）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "線性（校正文字）"
+            "value": "線性（為文字校正）"
           }
         }
       }
@@ -8696,74 +8934,6 @@
         }
       }
     },
-    "Make Text Bigger": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aumentar texto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agrandir le texte"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字を大きく"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "放大文字"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "放大文字"
-          }
-        }
-      }
-    },
-    "Make Text Smaller": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reducir texto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réduire le texte"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字を小さく"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缩小文字"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "縮小文字"
-          }
-        }
-      }
-    },
     "Make a sequence: press the first keys, release, then the next": {
       "localizations": {
         "es": {
@@ -8793,7 +8963,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "組成按鍵序列：按下第一組按鍵，鬆開，再按下一組"
+            "value": "組成按鍵序列：按下第一組按鍵，放開，再按下一組"
           }
         }
       }
@@ -8843,7 +9013,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Épaissit ou affine le surlignement."
+            "value": "Épaissit ou affine la ligne supérieure."
           }
         },
         "ja": {
@@ -8991,7 +9161,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "匹配项文字"
+            "value": "匹配项文本"
           }
         },
         "zh-Hant": {
@@ -9099,7 +9269,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為終端中顯示的影像保留的記憶體。"
+            "value": "為終端機中顯示的影像保留的記憶體。"
           }
         }
       }
@@ -9133,7 +9303,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為已滾出螢幕的行保留的記憶體。"
+            "value": "為已捲出螢幕的行保留的記憶體。"
           }
         }
       }
@@ -9167,7 +9337,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "中鍵點按"
+            "value": "按中鍵"
           }
         }
       }
@@ -9201,7 +9371,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連按兩下或三下時兩次點按之間的毫秒數；0 表示跟隨系統。"
+            "value": "按兩下或三下時，兩次點按之間的毫秒數；0 表示跟隨系統。"
           }
         }
       }
@@ -9245,7 +9415,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta '=' entre el disparador y la acción"
+            "value": "Falta “=” entre el disparador y la acción"
           }
         },
         "fr": {
@@ -9269,7 +9439,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "觸發鍵與操作之間缺少“=”"
+            "value": "觸發鍵與操作之間缺少「=」"
           }
         }
       }
@@ -9427,7 +9597,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1単語戻る"
+            "value": "1 単語戻る"
           }
         },
         "zh-Hans": {
@@ -9439,7 +9609,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "後移一個單詞"
+            "value": "後移一個單字"
           }
         }
       }
@@ -9461,7 +9631,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1単語進む"
+            "value": "1 単語進む"
           }
         },
         "zh-Hans": {
@@ -9473,7 +9643,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "前移一個單詞"
+            "value": "前移一個單字"
           }
         }
       }
@@ -9523,7 +9693,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descend ou monte le surlignement."
+            "value": "Descend ou monte la ligne supérieure."
           }
         },
         "ja": {
@@ -9711,7 +9881,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "放大觸控板（精確）和滑鼠滾輪（按行）的滾動量。"
+            "value": "放大觸控板（精確）和滑鼠滾輪（依行）的捲動量。"
           }
         }
       }
@@ -9779,7 +9949,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導航"
+            "value": "導覽"
           }
         }
       }
@@ -9983,7 +10153,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有匹配的已安裝字型。"
+            "value": "沒有符合的已安裝字型。"
           }
         }
       }
@@ -10323,7 +10493,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "只會重置終端設定，Rayon 自身的設定會保留。"
+            "value": "只會重置終端機設定，Rayon 自身的設定會保留。"
           }
         }
       }
@@ -10435,7 +10605,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Option"
+            "value": "Opción"
           }
         },
         "fr": {
@@ -10469,7 +10639,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tecla Option"
+            "value": "Tecla Opción"
           }
         },
         "fr": {
@@ -10503,7 +10673,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Option envía secuencias Alt a los programas en lugar de escribir caracteres especiales. Por omisión sigue la distribución del teclado."
+            "value": "Opción envía secuencias Alt a los programas en lugar de escribir caracteres especiales. Por omisión sigue la distribución del teclado."
           }
         },
         "fr": {
@@ -10537,7 +10707,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz clic con Option en un prompt para mover el cursor ahí."
+            "value": "Haz clic con Opción en un prompt para mover el cursor ahí."
           }
         },
         "fr": {
@@ -10561,7 +10731,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在提示符處按住 Option 鍵點按，可將游標移到該處。"
+            "value": "在提示字元處按住 Option 並按一下，可將游標移到該處。"
           }
         }
       }
@@ -10571,7 +10741,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clic con Option mueve el cursor"
+            "value": "Clic con Opción mueve el cursor"
           }
         },
         "fr": {
@@ -10595,7 +10765,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住 Option 鍵點按以移動游標"
+            "value": "按住 Option 並按一下來移動游標"
           }
         }
       }
@@ -10679,7 +10849,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position du surlignement"
+            "value": "Position de la ligne supérieure"
           }
         },
         "ja": {
@@ -10713,7 +10883,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Épaisseur du surlignement"
+            "value": "Épaisseur de la ligne supérieure"
           }
         },
         "ja": {
@@ -10889,7 +11059,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1ページ下へ"
+            "value": "1 ページ下へ"
           }
         },
         "zh-Hans": {
@@ -10923,7 +11093,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1ページ上へ"
+            "value": "1 ページ上へ"
           }
         },
         "zh-Hans": {
@@ -11275,7 +11445,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "預設"
+            "value": "預設集"
           }
         }
       }
@@ -11343,7 +11513,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按下新的按鍵；按 Esc 取消，按 Delete 移除此快捷鍵"
+            "value": "按下新的按鍵；按 Esc 取消，按 Delete 移除此快速鍵"
           }
         }
       }
@@ -11445,7 +11615,41 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在單元格內上移或下移文字。"
+            "value": "在儲存格內上移或下移文字。"
+          }
+        }
+      }
+    },
+    "Record": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisir"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄製"
           }
         }
       }
@@ -11557,7 +11761,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quitar atajo predeterminado"
+            "value": "Quitar atajo por omisión"
           }
         },
         "fr": {
@@ -11581,7 +11785,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "移除預設快捷鍵"
+            "value": "移除預設快速鍵"
           }
         }
       }
@@ -11785,7 +11989,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重置所有終端設定…"
+            "value": "重置所有終端機設定…"
           }
         }
       }
@@ -11853,7 +12057,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重置終端"
+            "value": "重置終端機"
           }
         }
       }
@@ -11897,13 +12101,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Restablecer todos los ajustes del terminal a sus valores predeterminados?"
+            "value": "¿Restablecer todos los ajustes del terminal a sus valores por omisión?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser tous les réglages du terminal par défaut ?"
+            "value": "Réinitialiser tous les réglages du terminal ?"
           }
         },
         "ja": {
@@ -11921,7 +12125,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "要將所有終端設定重置為預設值嗎？"
+            "value": "要將所有終端機設定重置為預設值嗎？"
           }
         }
       }
@@ -11931,7 +12135,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer valor predeterminado"
+            "value": "Restablecer valor por omisión"
           }
         },
         "fr": {
@@ -11955,41 +12159,41 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重置為預設"
+            "value": "重置為預設值"
           }
         }
       }
     },
-    "Restore": {
+    "Restore Default": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar"
+            "value": "Restaurar valor por omisión"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurer"
+            "value": "Restaurer la valeur par défaut"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "復元"
+            "value": "デフォルトに戻す"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复"
+            "value": "恢复默认"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢復"
+            "value": "回復預設值"
           }
         }
       }
@@ -11999,7 +12203,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar valores predeterminados"
+            "value": "Restaurar valores por omisión"
           }
         },
         "fr": {
@@ -12023,7 +12227,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢復預設"
+            "value": "回復預設值"
           }
         }
       }
@@ -12033,7 +12237,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar valores predeterminados…"
+            "value": "Restaurar valores por omisión…"
           }
         },
         "fr": {
@@ -12057,7 +12261,41 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢復預設…"
+            "value": "回復預設值…"
+          }
+        }
+      }
+    },
+    "Restore the default": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar el valor por omisión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer la valeur par défaut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトに戻す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回復預設值"
           }
         }
       }
@@ -12067,7 +12305,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Restaurar los ajustes predeterminados de esta página?"
+            "value": "¿Restaurar los ajustes por omisión de esta página?"
           }
         },
         "fr": {
@@ -12085,13 +12323,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将此页的设置恢复为默认值？"
+            "value": "要将此页的设置恢复为默认值吗？"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將此頁的設定恢復為預設值？"
+            "value": "要將此頁的設定回復為預設值嗎？"
           }
         }
       }
@@ -12101,7 +12339,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Restaurar los atajos predeterminados?"
+            "value": "¿Restaurar los atajos por omisión?"
           }
         },
         "fr": {
@@ -12125,7 +12363,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "要恢復預設快捷鍵嗎？"
+            "value": "要回復預設快速鍵嗎？"
           }
         }
       }
@@ -12203,7 +12441,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tecla Option derecha"
+            "value": "Tecla Opción derecha"
           }
         },
         "fr": {
@@ -12261,7 +12499,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "右鍵點按"
+            "value": "按右鍵"
           }
         }
       }
@@ -12351,7 +12589,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1ページ下へスクロール"
+            "value": "1 ページ下へスクロール"
           }
         },
         "zh-Hans": {
@@ -12363,7 +12601,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向下滾動一頁"
+            "value": "向下捲動一頁"
           }
         }
       }
@@ -12385,7 +12623,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1ページ上へスクロール"
+            "value": "1 ページ上へスクロール"
           }
         },
         "zh-Hans": {
@@ -12397,7 +12635,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "向上滾動一頁"
+            "value": "向上捲動一頁"
           }
         }
       }
@@ -12431,7 +12669,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按行滾動"
+            "value": "依行捲動"
           }
         }
       }
@@ -12465,7 +12703,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按頁面比例滾動"
+            "value": "依頁面比例捲動"
           }
         }
       }
@@ -12499,7 +12737,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "滾動速度"
+            "value": "捲動速度"
           }
         }
       }
@@ -12533,7 +12771,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "滾動到底部"
+            "value": "捲動到底部"
           }
         }
       }
@@ -12567,7 +12805,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "滾動到行"
+            "value": "捲動到指定行"
           }
         }
       }
@@ -12601,7 +12839,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "滾動到所選內容"
+            "value": "捲動到所選內容"
           }
         }
       }
@@ -12635,7 +12873,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "滾動到頂部"
+            "value": "捲動到頂部"
           }
         }
       }
@@ -12697,13 +12935,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "回滚"
+            "value": "滚动缓冲区"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "回滾"
+            "value": "捲動緩衝區"
           }
         }
       }
@@ -12737,7 +12975,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "滾動"
+            "value": "捲動"
           }
         }
       }
@@ -12909,7 +13147,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "2番目"
+            "value": "2 番目"
           }
         },
         "zh-Hans": {
@@ -13159,7 +13397,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "傳送轉義序列"
+            "value": "傳送跳脫序列"
           }
         }
       }
@@ -13227,7 +13465,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "傳送到終端"
+            "value": "傳送到終端機"
           }
         }
       }
@@ -13271,7 +13509,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temas distintos para la apariencia clara y oscura"
+            "value": "Temas distintos para el aspecto claro y el oscuro"
           }
         },
         "fr": {
@@ -13357,7 +13595,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设定文字大小"
+            "value": "设置文字大小"
           }
         },
         "zh-Hant": {
@@ -13397,7 +13635,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定變更"
+            "value": "設定更動"
           }
         }
       }
@@ -13465,7 +13703,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已匯入的設定：%1$lld。以下選項 Rayon 的終端不使用，已略過：%2$@"
+            "value": "已匯入的設定：%1$lld。以下選項 Rayon 的終端機不使用，已略過：%2$@"
           }
         }
       }
@@ -13515,7 +13753,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forme du curseur ; les programmes peuvent en demander une autre."
+            "value": "Forme du curseur ; les programmes peuvent en demander une autre."
           }
         },
         "ja": {
@@ -13543,13 +13781,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift"
+            "value": "Mayúsculas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift"
+            "value": "Maj"
           }
         },
         "ja": {
@@ -13577,7 +13815,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mayús-clic a los programas"
+            "value": "Clic con Mayúsculas a los programas"
           }
         },
         "fr": {
@@ -13589,7 +13827,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift-クリックをプログラムへ"
+            "value": "Shift + クリックをプログラムへ"
           }
         },
         "zh-Hans": {
@@ -13601,7 +13839,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將 Shift-點按傳送給程式"
+            "value": "將按住 Shift 的點按傳送給程式"
           }
         }
       }
@@ -13635,7 +13873,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "快捷鍵"
+            "value": "快速鍵"
           }
         }
       }
@@ -13669,41 +13907,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "快捷鍵"
-          }
-        }
-      }
-    },
-    "Show %@": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher « %@ »"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ を表示"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示“%@”"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "顯示“%@”"
+            "value": "快速鍵"
           }
         }
       }
@@ -13738,6 +13942,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示選單"
+          }
+        }
+      }
+    },
+    "Shown in another window": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se muestra en otra ventana"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiché dans une autre fenêtre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のウインドウに表示中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在另一个窗口中显示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在另一個視窗中顯示"
           }
         }
       }
@@ -13844,6 +14082,40 @@
         }
       }
     },
+    "Smaller Text": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto más pequeño"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire le texte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字を小さく"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩小文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮小文字"
+          }
+        }
+      }
+    },
     "Space": {
       "localizations": {
         "es": {
@@ -13873,7 +14145,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "空格鍵"
+            "value": "空白鍵"
           }
         }
       }
@@ -14043,7 +14315,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "常亮"
+            "value": "不閃爍"
           }
         }
       }
@@ -14247,7 +14519,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "風格集"
+            "value": "文體集"
           }
         }
       }
@@ -14281,7 +14553,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "風格集 %lld"
+            "value": "文體集 %lld"
           }
         }
       }
@@ -14349,7 +14621,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "從 Ghostty 的設定中匯入 Rayon 終端使用的設定"
+            "value": "從 Ghostty 的設定中匯入 Rayon 終端機使用的設定"
           }
         }
       }
@@ -14383,7 +14655,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "終端"
+            "value": "終端機"
           }
         }
       }
@@ -14417,7 +14689,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "終端預覽"
+            "value": "終端機預覽"
           }
         }
       }
@@ -14558,36 +14830,36 @@
         }
       }
     },
-    "Text of every match while finding. Cell colors work too.": {
+    "Text of every match while finding.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texto de cada coincidencia al buscar. También sirven los colores de celda."
+            "value": "Texto de cada coincidencia al buscar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texte de chaque occurrence pendant la recherche. Les couleurs de cellule fonctionnent aussi."
+            "value": "Texte de chaque occurrence pendant la recherche."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "検索中のすべての一致のテキスト。セルの色も使用できます。"
+            "value": "検索中のすべての一致のテキスト。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "查找时每个匹配项的文字颜色，也可使用单元格颜色。"
+            "value": "查找时每个匹配项的文本颜色。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尋找時每個符合項目的文字顏色，也可使用儲存格顏色。"
+            "value": "尋找時每個符合項目的文字顏色。"
           }
         }
       }
@@ -14615,7 +14887,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前所在匹配项的文字颜色。"
+            "value": "当前所在匹配项的文本颜色。"
           }
         },
         "zh-Hant": {
@@ -14656,40 +14928,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "程式傳送 ENQ 字元（0x05）時回傳的文字。"
-          }
-        }
-      }
-    },
-    "Text size in points. ⌘+ and ⌘− change it for one session.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tamaño del texto en puntos. ⌘+ y ⌘− lo cambian para una sesión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taille du texte en points. ⌘+ et ⌘− la changent pour une session."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字サイズ（ポイント）。⌘+ と ⌘− で1つのセッションだけ変更できます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字大小，以点为单位。⌘+ 和 ⌘− 可为单个会话更改。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文字大小，以點為單位。⌘+ 和 ⌘− 可為單個會話更改。"
           }
         }
       }
@@ -14791,7 +15029,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "帶終端樣式的文字"
+            "value": "帶終端機樣式的文字"
           }
         }
       }
@@ -14841,7 +15079,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les 256 couleurs que les programmes choisissent par numéro ; les 16 premières sont les couleurs de base."
+            "value": "Les 256 couleurs que les programmes choisissent par numéro ; les 16 premières sont les couleurs de base."
           }
         },
         "ja": {
@@ -14859,7 +15097,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "程式按編號選用的 256 種顏色；前 16 種是基本顏色。"
+            "value": "程式依編號選用的 256 種顏色；前 16 種是基本顏色。"
           }
         }
       }
@@ -14927,7 +15165,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "終端設定未套用：%@"
+            "value": "終端機設定未套用：%@"
           }
         }
       }
@@ -14955,13 +15193,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "终端设置未保存：%@"
+            "value": "终端设置未存储：%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "終端設定未儲存：%@"
+            "value": "終端機設定未儲存：%@"
           }
         }
       }
@@ -14977,7 +15215,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Police du texte gras italique ; vide, la police principale."
+            "value": "Police du texte gras italique ; vide, la police principale."
           }
         },
         "ja": {
@@ -15011,7 +15249,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Police du texte gras ; vide, la police principale."
+            "value": "Police du texte gras ; vide, la police principale."
           }
         },
         "ja": {
@@ -15045,7 +15283,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Police du texte italique ; vide, la police principale."
+            "value": "Police du texte italique ; vide, la police principale."
           }
         },
         "ja": {
@@ -15085,7 +15323,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ターミナルのテキストに使う書体と、その書体にない文字のフォールバック。"
+            "value": "ターミナルのテキストに使うフォントと、そのフォントにない文字のフォールバック。"
           }
         },
         "zh-Hans": {
@@ -15097,7 +15335,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "終端文字使用的字型，以及其缺少字元時的後備字型。"
+            "value": "終端機文字使用的字型，以及其缺少字元時的後備字型。"
           }
         }
       }
@@ -15141,7 +15379,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estas son las funciones del tipo de letra integrado; elige un tipo de letra en Tipo de letra para ver las suyas."
+            "value": "Estas son las funciones del tipo de letra integrado; elige otro en “Tipo de letra” para ver las suyas."
           }
         },
         "fr": {
@@ -15153,7 +15391,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "これらは内蔵フォントの機能です。そのフォント独自の機能を表示するには、「フォント」でフォントを選択してください。"
+            "value": "これらは内蔵フォントの機能です。ほかのフォントの機能を見るには、「フォント」でフォントを選択してください。"
           }
         },
         "zh-Hans": {
@@ -15165,7 +15403,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這些是內建字型的特性；在“字型”中選取一款字型以檢視其自身的特性。"
+            "value": "這些是內建字型的特性；在「字型」中選擇一款字型以檢視其自身的特性。"
           }
         }
       }
@@ -15301,7 +15539,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "切換滑鼠報告"
+            "value": "切換滑鼠回報"
           }
         }
       }
@@ -15335,7 +15573,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "切換隻讀"
+            "value": "切換唯讀"
           }
         }
       }
@@ -15465,13 +15703,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "程序会标记粘贴内容时（现代 shell 都会），视其为安全。"
+            "value": "若程序会标记粘贴的内容（现代 shell 都会），则将其视为安全。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "程式會標記貼上內容時（現代 shell 都會），視其為安全。"
+            "value": "若程式會標記貼上的內容（現代 shell 都會），便將其視為安全。"
           }
         }
       }
@@ -15573,7 +15811,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟或關閉連字和風格替代字。"
+            "value": "開啟或關閉連字和文體替代字。"
           }
         }
       }
@@ -15601,13 +15839,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "键入快捷键"
+            "value": "输入快捷键"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "鍵入快捷鍵"
+            "value": "輸入快速鍵"
           }
         }
       }
@@ -15709,7 +15947,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下劃線"
+            "value": "底線"
           }
         }
       }
@@ -15918,12 +16156,46 @@
         }
       }
     },
+    "Up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arriba"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上"
+          }
+        }
+      }
+    },
     "Use Option as Alt": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar Option como Alt"
+            "value": "Usar Opción como Alt"
           }
         },
         "fr": {
@@ -16043,13 +16315,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用此标题代替远程 Shell 设置的标题。"
+            "value": "使用此标题代替远程 shell 设置的标题。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用此標題代替遠端 Shell 設定的標題。"
+            "value": "使用此標題代替遠端 shell 設定的標題。"
           }
         }
       }
@@ -16084,40 +16356,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "用於該字型缺少的字元"
-          }
-        }
-      }
-    },
-    "Uses the same keys as %@; this one is set later, so it wins.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa las mismas teclas que %@; este se define después, así que prevalece."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utilise les mêmes touches que %@ ; celui-ci est défini plus tard, il l’emporte donc."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ と同じキーを使用しています。こちらが後で設定されているため優先されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "与 %@ 使用相同的按键；此项设置在后，因此以此项为准。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "與 %@ 使用相同的按鍵；此項設定在後，因此以此項為準。"
           }
         }
       }
@@ -16161,7 +16399,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejes de la fuente variable para la negrita cursiva."
+            "value": "Ejes del tipo de letra variable para la negrita cursiva."
           }
         },
         "fr": {
@@ -16195,7 +16433,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejes de la fuente variable para la negrita."
+            "value": "Ejes del tipo de letra variable para la negrita."
           }
         },
         "fr": {
@@ -16229,7 +16467,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejes de la fuente variable para la cursiva."
+            "value": "Ejes del tipo de letra variable para la cursiva."
           }
         },
         "fr": {
@@ -16331,7 +16569,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peso, anchura o inclinación de una fuente variable."
+            "value": "Peso, anchura o inclinación de un tipo de letra variable."
           }
         },
         "fr": {
@@ -16371,7 +16609,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effet d’un clic du milieu dans le terminal."
+            "value": "Effet d’un clic central dans le terminal."
           }
         },
         "ja": {
@@ -16389,7 +16627,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在終端機中中鍵點按的作用。"
+            "value": "在終端機中按中鍵的作用。"
           }
         }
       }
@@ -16423,7 +16661,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在終端機中右鍵點按的作用。"
+            "value": "在終端機中按右鍵的作用。"
           }
         }
       }
@@ -16559,7 +16797,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在哪些位置拆分文字，使連字不會跨越該處。"
+            "value": "在哪些位置斷開文字，使連字不會跨越該處。"
           }
         }
       }
@@ -16569,7 +16807,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si Mayús-clic llega a los programas que usan el ratón en vez de ampliar la selección."
+            "value": "Si el clic con Mayúsculas llega a los programas que usan el ratón en vez de ampliar la selección."
           }
         },
         "fr": {
@@ -16581,7 +16819,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift-クリックを選択範囲の拡張ではなく、マウスを使うプログラムに送るかどうか。"
+            "value": "Shift + クリックを選択範囲の拡張ではなく、マウスを使うプログラムに送るかどうか。"
           }
         },
         "zh-Hans": {
@@ -16593,7 +16831,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shift-點按是傳送給使用滑鼠的程式，還是擴展所選內容。"
+            "value": "按住 Shift 點按時，是傳送給使用滑鼠的程式，還是延伸所選內容。"
           }
         }
       }
@@ -16627,7 +16865,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "游標是否閃爍；程式仍可請求任一種方式。"
+            "value": "游標是否閃爍；程式仍可要求任一種方式。"
           }
         }
       }
@@ -16763,7 +17001,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "常規文字使用該字型的哪種樣式。"
+            "value": "一般文字使用該字型的哪種樣式。"
           }
         }
       }
@@ -16797,7 +17035,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "加寬或收窄每個字元單元格，以點或百分比為單位。"
+            "value": "加寬或收窄每個字元儲存格，以點或百分比為單位。"
           }
         }
       }
@@ -16831,7 +17069,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "豎線和空心方塊游標的寬度，以點或百分比為單位。"
+            "value": "垂直線和空心方塊游標的寬度，以點或百分比為單位。"
           }
         }
       }
@@ -16938,40 +17176,6 @@
         }
       }
     },
-    "font-feature \"%@\" is not an OpenType feature; use a four-letter tag such as liga, -liga, ss07 or cv01=2": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature \"%@\" no es una función OpenType; usa una etiqueta de cuatro letras como liga, -liga, ss07 o cv01=2"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature « %@ » n’est pas une fonctionnalité OpenType ; utilisez une balise de quatre lettres comme liga, -liga, ss07 ou cv01=2"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature「%@」は OpenType 機能ではありません。liga、-liga、ss07、cv01=2 などの4文字のタグを使用してください"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature “%@” 不是 OpenType 特性；请使用四字母标签，例如 liga、-liga、ss07 或 cv01=2"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "font-feature “%@” 不是 OpenType 特性；請使用四字母標籤，例如 liga、-liga、ss07 或 cv01=2"
-          }
-        }
-      }
-    },
     "pt": {
       "localizations": {
         "es": {
@@ -17045,13 +17249,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "usar"
+            "value": "con"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "utiliser"
+            "value": "avec"
           }
         },
         "ja": {
@@ -17070,6 +17274,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用"
+          }
+        }
+      }
+    },
+    "“%@” does not take %@, which is not saved.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%1$@» no admite %2$@; ese valor no se guarda."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %1$@ » n’accepte pas %2$@ ; cette valeur n’est pas enregistrée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」に%2$@は使えないため、この値は保存されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”不接受 %2$@，这个值不会保存。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」不接受 %2$@，這個值不會儲存。"
           }
         }
       }
@@ -17103,7 +17341,41 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@”不是 Rayon 中的主題，因此未應用。"
+            "value": "「%@」不是 Rayon 中的主題，因此未套用。"
+          }
+        }
+      }
+    },
+    "“%@” is not an OpenType feature. Use a four-letter tag such as liga, -liga, ss07 or cv01=2.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» no es una función OpenType. Usa una etiqueta de cuatro letras como liga, -liga, ss07 o cv01=2."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » n’est pas une fonctionnalité OpenType. Utilisez une balise de quatre lettres comme liga, -liga, ss07 ou cv01=2."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」は OpenType 機能ではありません。liga、-liga、ss07、cv01=2 などの 4 文字のタグを使用してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不是 OpenType 特性。请使用四字母标签，例如 liga、-liga、ss07 或 cv01=2。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」不是 OpenType 特性。請使用四字母標籤，例如 liga、-liga、ss07 或 cv01=2。"
           }
         }
       }
@@ -17137,7 +17409,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住 ⌘ 點按終端輸出中的 URL 即可開啟。"
+            "value": "按住 ⌘ 並按一下終端機輸出中的 URL 即可開啟。"
           }
         }
       }

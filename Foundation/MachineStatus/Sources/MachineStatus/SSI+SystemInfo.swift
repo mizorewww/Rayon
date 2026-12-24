@@ -8,7 +8,7 @@
 import Foundation
 
 public extension ServerStatus {
-    /// 服务器 系统 信息
+    /// The server's system: release, uptime and load.
     struct SystemInfo: Codable, Equatable, Hashable, Sendable {
         public let releaseName: String
         public let uptimeSec: Double

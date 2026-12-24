@@ -26,7 +26,7 @@
                 }
             }
             .windowToolbarStyle(.unified)
-            .defaultSize(width: 860, height: 640)
+            .defaultSize(width: 860, height: 700)
             .restorationBehavior(.disabled)
             .defaultLaunchBehavior(.suppressed)
             // Settings… in the app menu opens it; the Window menu need not list it too.

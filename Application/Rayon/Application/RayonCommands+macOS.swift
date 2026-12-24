@@ -13,16 +13,16 @@
     import SwiftUI
 
     struct MacAppCommands: Commands {
-        /// The terminal's ⌘1…⌘9 pick its tabs, so the places give them up.
-        let terminalInFront: Bool
         @ObservedObject private var router = AppRouter.shared
         @ObservedObject private var desktops = RemoteDesktopManager.shared
         @Environment(\.openWindow) private var openWindow
+        @FocusedValue(\.sidebarIsHidden) private var sidebarIsHidden
+        @AppSetting(AppSettings.shortcuts) private var shortcuts
 
         var body: some Commands {
             if UpdateManager.shared.canCheckForUpdates {
                 CommandGroup(after: .appInfo) {
-                    Button("Check for Updates…") { Task { await checkForUpdates() } }
+                    Button("Check for Updates…") { Task { await UpdateManager.shared.check() } }
                 }
             }
             CommandGroup(replacing: .appSettings) {
@@ -31,58 +31,74 @@
                     AppRouter.shared.openWindow = openWindow
                     AppRouter.shared.openSettings()
                 }
-                    .keyboardShortcut(",", modifiers: .command)
+                .shortcut(.settings)
             }
-            CommandGroup(after: .newItem) {
-                Button("New Server…", action: run { ServerActions.create() })
-                    .keyboardShortcut("n", modifiers: [.command, .shift])
-                Button("New Terminal") { AppRouter.shared.newTerminal() }
-                    .keyboardShortcut("t", modifiers: .command)
-                Button("New Local Terminal") { AppRouter.shared.openLocalTerminal(another: true) }
-                    .keyboardShortcut("t", modifiers: [.command, .option])
-                Button("Open Terminals…", action: run { AppRouter.shared.openTerminals() })
-                    .keyboardShortcut("t", modifiers: [.command, .shift])
+            CommandGroup(replacing: .newItem) {
+                CommandItem("New Session…", .newSession)
+                CommandItem("New Server…", .newServer)
+                CommandItem("New Terminal", .newTerminal)
+                CommandItem("New Local Terminal", .newLocalTerminal)
+                CommandItem("Open Terminals…", .openTerminals)
+                Button("New Window") { openWindow(id: RayonApp.mainWindow) }
+                    .shortcut(.newWindow)
             }
             if router.route.isSession {
-                CommandGroup(replacing: .saveItem) {
-                    Button("Close Tab") {
-                        // ⌘W in Settings closes Settings, not the main window's tab.
-                        if let window = NSApp.keyWindow, !MainWindow.ordinaryWindows.contains(window) {
-                            window.performClose(nil)
-                        } else {
-                            AppRouter.shared.closeTabInFront()
-                        }
-                    }
-                        .keyboardShortcut("w", modifiers: .command)
+                if shortcuts[.closeTab] == AppCommand.closeTab.defaultShortcut {
+                    CommandGroup(replacing: .saveItem) { closeTab }
+                } else {
+                    // The system's Close has ⌘W to itself again.
+                    CommandGroup(before: .saveItem) { closeTab }
                 }
+            }
+            CommandGroup(after: .saveItem) {
+                CommandItem("Close Window", .closeWindow)
             }
             if let desktop = router.desktopInFront {
                 CommandMenu("Desktop") {
                     DesktopCommands(session: desktop)
                 }
             }
-            CommandGroup(after: .sidebar) {
-                place("Home", .home, key: "1")
-                place("Dashboard", .dashboard, key: "2")
-                place("Servers", .servers, key: "3")
-                place("Identities", .identities, key: "4")
-                place("Snippets", .snippets, key: "5")
-                place("Port Forward", .portForward, key: "6")
-                place("Remote Desktop", .desktops, key: "7")
+            CommandGroup(replacing: .sidebar) {
+                Button(sidebarIsHidden == true ? "Show Sidebar" : "Hide Sidebar") {
+                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: nil)
+                }
+                .shortcut(.toggleSidebar)
+                .disabled(sidebarIsHidden == nil)
+                CommandItem("Command Palette…", .commandPalette)
+                Divider()
+                CommandItem("Home", .showHome)
+                CommandItem("Servers", .showServers)
+                CommandItem("Identities", .showIdentities)
+                CommandItem("Snippets", .showSnippets)
+                CommandItem("Port Forward", .showPortForward)
                 Divider()
             }
         }
 
-        @MainActor private func checkForUpdates() async {
-            let manager = UpdateManager.shared
+        private var closeTab: some View {
+            Button("Close Tab") {
+                // ⌘W in Settings closes Settings, not the main window's tab.
+                if let window = NSApp.keyWindow, !MainWindow.ordinaryWindows.contains(window) {
+                    window.performClose(nil)
+                } else {
+                    AppRouter.shared.closeTabInFront()
+                }
+            }
+            .shortcut(.closeTab)
+        }
+    }
+
+    extension UpdateManager {
+        /// Tells what came of it, and leads to the download.
+        @MainActor func check() async {
             do {
-                guard let package = try await manager.availableUpdate() else {
-                    Indicator.alert("Rayon is up to date", message: "Version \(manager.currentVersion) is the latest release.")
+                guard let package = try await availableUpdate() else {
+                    Indicator.alert("Rayon is up to date", message: "Version \(currentVersion) is the latest release.")
                     return
                 }
                 Indicator.confirm(
                     message: "Rayon \(package.version) is available",
-                    informative: "You are running version \(manager.currentVersion).",
+                    informative: "You are running version \(currentVersion).",
                     confirmTitle: "Download"
                 ) { download in
                     if download { NSWorkspace.shared.open(package.downloadURL) }
@@ -92,10 +108,43 @@
                 Indicator.alert("Unable to check for updates", message: "\(error.localizedDescription)")
             }
         }
+    }
 
-        private func place(_ title: LocalizedStringResource, _ route: Route, key: KeyEquivalent) -> some View {
-            Button(title) { AppRouter.shared.route = route }
-                .keyboardShortcut(terminalInFront ? nil : KeyboardShortcut(key, modifiers: .command))
+    /// Going from one open session to another, in the sidebar's order.
+    struct SessionCommands: View {
+        @ObservedObject private var router = AppRouter.shared
+
+        var body: some View {
+            let open = router.openRoutes
+            CommandItem("Previous Tab", .previousTab)
+            CommandItem("Next Tab", .nextTab)
+            if let last = open.last {
+                Divider()
+                // ⌘1…⌘8 pick that session, ⌘9 the last.
+                ForEach(0 ..< min(open.count, 8), id: \.self) { index in
+                    Button("Tab \(index + 1)", action: run { router.route = open[index] })
+                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                }
+                Button("Last Tab", action: run { router.route = last })
+                    .keyboardShortcut("9", modifiers: .command)
+            }
+        }
+    }
+
+    struct TerminalStateCommands: View {
+        @ObservedObject private var router = AppRouter.shared
+
+        var body: some View {
+            if let context = router.terminalInFront { Items(context: context) }
+        }
+
+        private struct Items: View {
+            @ObservedObject var context: TerminalContext
+
+            var body: some View {
+                CommandItem(context.isMuted ? "Unmute Alerts" : "Mute Alerts", .muteTerminal)
+                CommandItem("Reconnect", .reconnectTerminal)
+            }
         }
     }
 
@@ -103,36 +152,18 @@
         @ObservedObject var session: RemoteDesktopSession
 
         var body: some View {
-            let connected = session.phase == .connected
-            Button("Send Ctrl+Alt+Delete") { session.sendKeys(RemoteDesktopSpecialKeys.ctrlAltDelete) }
-                .disabled(!connected || session.viewOnly)
-            Button("Paste Clipboard to Remote") {
-                session.syncLocalClipboardIfChanged()
-                if let text = NSPasteboard.general.string(forType: .string), !text.isEmpty {
-                    session.pushClipboard(text)
-                }
-            }
-            .keyboardShortcut("v", modifiers: [.command, .shift])
-            .disabled(!connected)
-            Button("Copy Remote Clipboard") {
-                session.syncLocalClipboardIfChanged()
-                let text = session.remoteClipboard.isEmpty
-                    ? (NSPasteboard.general.string(forType: .string) ?? "")
-                    : session.remoteClipboard
-                if !text.isEmpty { Pasteboard.copy(text) }
-            }
-            .disabled(!connected && session.remoteClipboard.isEmpty)
+            CommandItem("Send Ctrl+Alt+Delete", .sendCtrlAltDelete)
+            CommandItem("Paste Clipboard to Remote", .pasteToRemote)
+            CommandItem("Copy Remote Clipboard", .copyRemoteClipboard)
             Divider()
             Toggle("View Only", isOn: $session.viewOnly)
-            Button("Refresh Screen") { session.refresh() }
-                .keyboardShortcut("r", modifiers: .command)
-                .disabled(!connected)
+                .shortcut(.toggleViewOnly)
+            CommandItem("Refresh Screen", .refreshScreen)
             Divider()
-            if session.phase.isTerminal || session.phase == .idle {
-                Button("Reconnect") { session.connect() }
-                    .keyboardShortcut("r", modifiers: [.command, .shift])
+            if session.isOver {
+                CommandItem("Reconnect", .reconnectDesktop)
             } else {
-                Button("Disconnect") { session.disconnect() }
+                CommandItem("Disconnect", .disconnectDesktop)
             }
         }
     }

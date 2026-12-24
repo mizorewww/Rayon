@@ -126,7 +126,7 @@ public final class EditorDocument: ObservableObject, Identifiable {
         }
     }
 
-    public func save(onError: (@MainActor (String) -> Void)? = nil) {
+    public func save() {
         cleanCheckTask?.cancel()
         cleanCheckTask = nil
         if text.utf8.count == savedUTF8Count, text == savedText {
@@ -145,12 +145,7 @@ public final class EditorDocument: ObservableObject, Identifiable {
                 updateEditedState()
                 if context.currentUrl.path == folder { context.loadCurrentFileList() }
             } catch {
-                let message = String(localized: "Couldn't save \(name). \(error.localizedDescription)", bundle: .module)
-                if let onError {
-                    onError(message)
-                } else {
-                    FileTransferManager.shared.onError(message)
-                }
+                FileTransferManager.shared.onError(String(localized: "Couldn't save \(name). \(error.localizedDescription)", bundle: .module))
             }
         }
     }

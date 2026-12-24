@@ -105,6 +105,7 @@ public struct RemoteDesktopStageView: View {
     @State private var toastTask: Task<Void, Never>?
     @State private var gestureHintShown = false
     @AppSetting(AppSettings.remoteDesktopTouchMode) private var touchMode
+    @AppSetting(AppSettings.serverRedaction) private var redaction
     @State private var stagePixels = CGSize(width: 1920, height: 1080)
     @Environment(\.displayScale) private var displayScale
 
@@ -209,6 +210,7 @@ public struct RemoteDesktopStageView: View {
     ) -> some View {
         ZStack {
             Color.black.opacity(0.55)
+                .ignoresSafeArea()
             VStack(spacing: 10) {
                 if spinning {
                     ProgressView()
@@ -221,7 +223,7 @@ public struct RemoteDesktopStageView: View {
                 Text(title)
                     .font(.headline)
                 if !detail.isEmpty {
-                    Text(detail)
+                    Text(session.machine.message(detail, shownBy: redaction))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -234,7 +236,6 @@ public struct RemoteDesktopStageView: View {
             }
             .foregroundStyle(.white)
         }
-        .ignoresSafeArea()
         .allowsHitTesting(true)
     }
 
@@ -411,9 +412,10 @@ public struct RemoteDesktopStageView: View {
     /// while `statusOverlay` in the center of the stage already shows the phase.
     private var barTitle: String {
         if session.phase == .connected {
-            return session.desktopName.isEmpty ? String(localized: "Connected", bundle: .module) : session.desktopName
+            return session.desktopName.isEmpty || redaction == .all ? session.phaseTitle : session.desktopName
         }
-        return session.machine.name.isEmpty ? session.machine.remoteAddress : session.machine.name
+        let machine = session.machine
+        return machine.name.isEmpty ? machine.message(machine.remoteAddress, shownBy: redaction) : machine.name(shownBy: redaction)
     }
 
     private var metricsText: String {
@@ -512,6 +514,7 @@ public struct RemoteDesktopStageView: View {
                     } label: {
                         Label(.init("Remove \(display.name)", bundle: .module), systemImage: "minus.rectangle")
                     }
+                    .destructiveIcon()
                     .disabled(session.displays.count < 2)
                 }
             }
@@ -693,11 +696,11 @@ public struct RemoteDesktopStageView: View {
         @ViewBuilder private var officialAppChoices: some View {
             if UULocalBridge.cliInstalled || UULocalBridge.officialAppInstalled {
                 Button(.init("Open in UU Remote app", bundle: .module)) {
-                    UULocalBridge.openControlInOfficialApp(for: session.machine)
+                    flashError { try await UULocalBridge.openControlInOfficialApp(for: session.machine) }
                 }
                 if UULocalBridge.cliInstalled {
                     Button(.init("Open remote terminal (uuyc-cli)", bundle: .module)) {
-                        try? UULocalBridge.cliTerminal(deviceID: session.machine.uuDeviceID)
+                        flashError { try await UULocalBridge.openTerminalInOfficialApp(for: session.machine) }
                     }
                 }
             } else {
@@ -729,6 +732,15 @@ public struct RemoteDesktopStageView: View {
         textDraft = ""
         showsTextInput = false
     }
+
+    #if os(macOS)
+        /// Runs `action`, and says so when it fails.
+        private func flashError(_ action: @escaping @MainActor () async throws -> Void) {
+            Task {
+                do { try await action() } catch { flash(error.localizedDescription, for: 4) }
+            }
+        }
+    #endif
 
     private func flash(_ message: String, for seconds: Double = 2) {
         toastTask?.cancel()

@@ -8,7 +8,7 @@
 import Foundation
 
 public extension ServerStatus {
-    /// 服务器 RAM 信息
+    /// The server's memory and swap.
     struct MemoryInfo: Codable, Equatable, Sendable {
         public let memTotal: Double
         public let memFree: Double

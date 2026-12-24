@@ -26,6 +26,14 @@ public struct SSHCommandReader: Codable, Equatable, Sendable {
         return "ssh \(proxy)\(username)@\(remoteAddress) -p \(remotePort)"
     }
 
+    /// What to type into Quick Connect for it, for a recent's chip:
+    /// `user@host:port`, and the options only where that does not say it all.
+    /// An "ssh" inside them (cloudflared's "access ssh") is part of it.
+    public var title: String {
+        if usesCloudflareAccess || remoteAddress.contains(":") { return String(command.dropFirst("ssh ".count)) }
+        return "\(username)@\(remoteAddress)" + (remotePort == "22" ? "" : ":\(remotePort)")
+    }
+
     /// The server this command connects to, as the terminal opens it.
     public var machine: RDMachine {
         var machine = RDMachine(
@@ -217,10 +225,12 @@ public extension SSHCommandReader {
 
     /// The first candidate worth offering as a completion of what was
     /// typed into Quick Connect: it shares the typed prefix, is not the
-    /// typed string itself, and the input is long enough to mean something.
+    /// typed string itself, Quick Connect can read it (a server reached
+    /// through a jump has "-J"), and the input is long enough to mean
+    /// something.
     static func suggestion(for input: String, in candidates: some Sequence<String>) -> String? {
         guard input.count > 2 else { return nil }
         let typed = input.hasPrefix("ssh ") ? input : "ssh " + input
-        return candidates.lazy.first { !$0.isEmpty && $0.hasPrefix(typed) && $0 != typed }
+        return candidates.lazy.first { $0.hasPrefix(typed) && $0 != typed && SSHCommandReader(command: $0) != nil }
     }
 }

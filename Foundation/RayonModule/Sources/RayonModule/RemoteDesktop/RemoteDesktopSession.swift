@@ -246,6 +246,10 @@ public final class RemoteDesktopSession: ObservableObject, Identifiable {
         remoteClipboard = text
         guard text != syncedClipboardText else { return }
         syncedClipboardText = text
+        // The VNC client watches the pasteboard itself. Its driver sends by
+        // writing the text there, which would strip what was just copied of
+        // its formatting, pictures and files.
+        guard protocolType != .vnc else { return }
         driver?.sendClipboard(text)
     }
 
@@ -404,7 +408,6 @@ public final class RemoteDesktopSession: ObservableObject, Identifiable {
         for observer in frameObservers where observer.owner != nil { observer.frame(framePicture, frame.size) }
         let now = Date()
         if now.timeIntervalSince(fpsWindowStart) >= 1 {
-            _ = mailbox.takeFrameCount()
             let rate = Int((Double(deliveredFrames) / now.timeIntervalSince(fpsWindowStart)).rounded())
             deliveredFrames = 0
             if rate != fps { fps = rate }
@@ -493,7 +496,6 @@ final class RemoteDesktopMailbox: Sendable {
         var frame: Frame?
         var cursor: RemoteCursorInfo??
         var scheduled = false
-        var frameCount = 0
 
         /// True the first time since the last take.
         mutating func schedule() -> Bool {
@@ -509,7 +511,6 @@ final class RemoteDesktopMailbox: Sendable {
     /// waiting one's picture. True when the main actor is to be asked over.
     func post(frame picture: RemoteDesktopPicture?, size: CGSize, desktopName: String?) -> Bool {
         state.withLock { state in
-            state.frameCount += picture == nil ? 0 : 1
             state.frame = Frame(
                 picture: picture ?? state.frame?.picture,
                 size: size,
@@ -536,14 +537,6 @@ final class RemoteDesktopMailbox: Sendable {
             return (state.frame, state.cursor)
         }
     }
-
-    /// Frames posted since the last call, taken or skipped.
-    func takeFrameCount() -> Int {
-        state.withLock { state in
-            defer { state.frameCount = 0 }
-            return state.frameCount
-        }
-    }
 }
 
 public extension RemoteDesktopPhase {
@@ -561,7 +554,7 @@ public extension RDMachine.RemoteDesktopProtocolType {
         switch self {
         case .none: return String(localized: "None", bundle: .module)
         case .vnc: return "VNC"
-        case .uuRemote: return "UU Remote"
+        case .uuRemote: return String(localized: "UU Remote", bundle: .module)
         }
     }
 }

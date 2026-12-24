@@ -362,6 +362,12 @@ actor TelemetryCollector {
             connectLatency: .bucketed(day.latency),
             metrics: day.metrics
         )
+        #if os(iOS)
+            // iOS has no UU Remote; the server counts what is left out as zero.
+            report.usage?.counts[.uuRemoteSessions] = nil
+            report.usage?.connections[.uuRemote] = nil
+            report.usage?.savedHosts[.uuRemote] = nil
+        #endif
         if level == .detailed {
             report.detail = TelemetryReport.Detail(remoteOSFamily: .bucketed(day.remoteOS))
         }

@@ -2,12 +2,13 @@
 //  DataSettings+macOS.swift
 //  Rayon
 //
-//  Settings › General › Data on the Mac: backups of the data and of the
+//  Settings › Sync & Backup › Backup on the Mac: backups of the data and of the
 //  settings, and the OpenSSH `~/.ssh/config` importer.
 //
 
 #if os(macOS)
     import AppKit
+    import RayonDesign
     import RayonModule
     import SwiftUI
     import UniformTypeIdentifiers
@@ -31,28 +32,24 @@
             Group {
                 LabeledContent {
                     HStack {
-                        Button("Export Backup…") {
-                            exportingBackup = true
-                        }
-                        Button("Import Backup…") {
-                            importingBackup = true
-                        }
+                        Button("Export…") { exportingBackup = true }
+                        Button("Import…") { importingBackup = true }
                     }
                 } label: {
-                    Text("Backup")
+                    Text("Your data")
                     Text("Servers, identities, snippets, port forwards, folders and known host keys in one file. With passwords and keys, the file is protected by a password.")
                 }
                 LabeledContent {
                     HStack {
-                        Button("Export Settings…") { exportPreferences() }
-                        Button("Import Settings…") { importPreferences() }
+                        Button("Export…") { exportPreferences() }
+                        Button("Import…") { importPreferences() }
                     }
                 } label: {
-                    Text("Settings")
-                    Text("Rayon's settings, apart from the data, to bring to another Mac.")
+                    Text("Rayon's settings")
+                    Text("To bring to another Mac. Choices about sync, diagnostics and the menu bar stay on this one.")
                 }
                 LabeledContent {
-                    Button("Import ~/.ssh/config…") { importSSHConfig() }
+                    Button("Import…") { importSSHConfig() }
                 } label: {
                     Text("OpenSSH config")
                     Text("Import Host entries, IdentityFile keys, and ProxyJump links from ~/.ssh/config or another OpenSSH config file.")

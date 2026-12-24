@@ -14,13 +14,26 @@
         /// Hidden pages pause background animations, terminal display links, and store
         /// subscriptions while retaining their warm AppKit view hierarchies.
         @Entry var isPageVisible = true
+
+        /// Whether anything of the page's window is on screen. A window that is
+        /// closed keeps its pages, and Rayon goes on running for the menu bar:
+        /// what changes by itself is not drawn for nobody to see.
+        @Entry var isWindowVisible = true
     }
 
     /// Holds the last rendered data snapshot of a keep-alive page so hidden pages
     /// return cached data without subscribing to `@Observable` store mutations.
     @MainActor
     final class PageSnapshotBox<Value> {
-        var value: Value?
+        private var value: Value?
+
+        /// A fresh snapshot while `isVisible`, or the first time; the last one otherwise.
+        func snapshot(isVisible: Bool, _ make: () -> Value) -> Value {
+            if !isVisible, let value { return value }
+            let fresh = make()
+            value = fresh
+            return fresh
+        }
     }
 
     /// Computes exact flexible column counts from measured container width so card
@@ -96,85 +109,6 @@
         }
     }
 
-    extension View {
-        @ViewBuilder
-        func rxToolbarButton() -> some View {
-            if #available(macOS 26.0, *) {
-                buttonStyle(.glass).tint(nil)
-            } else {
-                buttonStyle(.bordered).tint(nil)
-            }
-        }
-    }
-
-    struct ToolbarOverflowSubmenuEntry {
-        let title: String
-        let isSeparator: Bool
-        let isEnabled: Bool
-        let state: NSControl.StateValue
-        let invoke: () -> Void
-
-        static func item(
-            _ title: LocalizedStringResource,
-            isEnabled: Bool = true,
-            isSelected: Bool = false,
-            invoke: @escaping () -> Void
-        ) -> Self {
-            Self(
-                title: String(localized: title),
-                isSeparator: false,
-                isEnabled: isEnabled,
-                state: isSelected ? .on : .off,
-                invoke: invoke
-            )
-        }
-    }
-
-    /// Zero-hit-test AppKit marker behind SwiftUI toolbar controls so
-    /// `ToolbarOverflowMenuController` discovers every item with its live title,
-    /// symbol, enabled state, and action even when `NSHostingView`'s lazy AX tree
-    /// is unpopulated or `NSToolbar` detaches an overflowed item from its window.
-    @MainActor
-    final class ToolbarOverflowItemView: NSView {
-        var itemTitle = ""
-        var itemSystemImage: String?
-        var itemEnabled = true
-        var itemState: NSControl.StateValue = .off
-        var itemSubmenuBuilder: (() -> [ToolbarOverflowSubmenuEntry])?
-        var itemAction: (() -> Void)?
-
-        override func hitTest(_: NSPoint) -> NSView? { nil }
-        override func isAccessibilityElement() -> Bool { false }
-    }
-
-    struct ToolbarOverflowItemAnchor: NSViewRepresentable {
-        let title: String
-        var systemImage: String? = nil
-        var isEnabled = true
-        var state: NSControl.StateValue = .off
-        var submenuBuilder: (() -> [ToolbarOverflowSubmenuEntry])? = nil
-        var action: (() -> Void)? = nil
-
-        func makeNSView(context _: Context) -> ToolbarOverflowItemView {
-            let view = ToolbarOverflowItemView()
-            apply(to: view)
-            return view
-        }
-
-        func updateNSView(_ nsView: ToolbarOverflowItemView, context _: Context) {
-            apply(to: nsView)
-        }
-
-        private func apply(to view: ToolbarOverflowItemView) {
-            view.itemTitle = title
-            view.itemSystemImage = systemImage
-            view.itemEnabled = isEnabled
-            view.itemState = state
-            view.itemSubmenuBuilder = submenuBuilder
-            view.itemAction = action
-        }
-    }
-
     struct ToolbarAction: View {
         let title: LocalizedStringResource
         let systemImage: String
@@ -200,41 +134,22 @@
         }
 
         var body: some View {
-            let localizedTitle = String(localized: title)
             if primary {
                 Button(action: action) {
                     Label(title, systemImage: systemImage)
                         .labelStyle(.iconOnly)
+                        // As high as the groups beside it.
+                        .frame(height: 12)
                 }
                 .rxPrimaryAction()
                 .disabled(!isEnabled)
                 .help(help ?? title)
                 .accessibilityLabel(title)
-                .background(
-                    ToolbarOverflowItemAnchor(
-                        title: localizedTitle,
-                        systemImage: systemImage,
-                        isEnabled: isEnabled,
-                        action: action
-                    )
-                )
+                .toolbarOverflowItem { NSMenuItem(verbatim: String(localized: title), systemImage: systemImage, isEnabled: isEnabled, run: action) }
             } else {
-                Button(action: action) {
-                    Label(title, systemImage: systemImage)
-                        .labelStyle(.iconOnly)
-                }
-                .rxToolbarButton()
-                .disabled(!isEnabled)
-                .help(help ?? title)
-                .accessibilityLabel(title)
-                .background(
-                    ToolbarOverflowItemAnchor(
-                        title: localizedTitle,
-                        systemImage: systemImage,
-                        isEnabled: isEnabled,
-                        action: action
-                    )
-                )
+                ToolbarActionGroup(items: [
+                    ToolbarGroupItem(title, systemImage: systemImage, isEnabled: isEnabled, help: help, action: action),
+                ])
             }
         }
     }
@@ -259,6 +174,15 @@
             self.systemImage = systemImage
             self.isEnabled = isEnabled
             self.help = help.map { String(localized: $0) } ?? localizedTitle
+            self.action = action
+        }
+
+        /// A button for a command, whose tooltip has its keys in `shortcuts`.
+        init(_ command: AppCommand, in shortcuts: CommandShortcuts, systemImage: String, action: @escaping () -> Void) {
+            title = command.title
+            self.systemImage = systemImage
+            isEnabled = true
+            help = command.help(in: shortcuts)
             self.action = action
         }
     }
@@ -289,14 +213,9 @@
                     .disabled(!item.isEnabled)
                     .help(item.help)
                     .accessibilityLabel(item.title)
-                    .background(
-                        ToolbarOverflowItemAnchor(
-                            title: item.title,
-                            systemImage: item.systemImage,
-                            isEnabled: item.isEnabled,
-                            action: item.action
-                        )
-                    )
+                    .toolbarOverflowItem {
+                        NSMenuItem(verbatim: item.title, systemImage: item.systemImage, isEnabled: item.isEnabled, run: item.action)
+                    }
                 }
             }
             .padding(.horizontal, 3)
@@ -322,30 +241,21 @@
     struct ToolbarSearchField: View {
         @Binding var text: String
         let prompt: LocalizedStringResource
+        @FocusState private var isFocused: Bool
 
         var body: some View {
+            // As wide as its prompt needs, whatever the language.
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.callout)
-                    .foregroundStyle(.rxInkSecondary)
-                    .accessibilityHidden(true)
-                TextField(String(localized: prompt), text: $text, prompt: Text(prompt))
-                    .textFieldStyle(.plain)
-                    .font(.callout)
-                if !text.isEmpty {
-                    Button {
-                        text = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.rxInkSecondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear")
-                }
+                Text(prompt)
             }
-            .padding(.horizontal, 10)
-            .frame(width: 168, height: 28)
+            .font(.callout)
+            .padding(.leading, 10)
+            .padding(.trailing, 18)
+            .hidden()
+            .frame(minWidth: 168, minHeight: 28, maxHeight: 28)
+            .fixedSize(horizontal: true, vertical: false)
+            .overlay { field }
             .background(
                 Capsule(style: .continuous)
                     .fill(Color.rxSurface)
@@ -354,14 +264,52 @@
                 Capsule(style: .continuous)
                     .strokeBorder(Color.rxHairline, lineWidth: 0.75)
             )
+            // A click here is one outside of the panel.
+            .onChange(of: isFocused) { if isFocused { AppRouter.shared.leaveLauncher() } }
+        }
+
+        private var field: some View {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.callout)
+                    .foregroundStyle(.rxInkSecondary)
+                    .accessibilityHidden(true)
+                TextField(String(localized: prompt), text: $text, prompt: Text(prompt))
+                    .textFieldStyle(.plain)
+                    .font(.callout)
+                    .foregroundStyle(.rxInk)
+                    .focused($isFocused)
+                    .onExitCommand { text = "" }
+                if !text.isEmpty {
+                    Button {
+                        text = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.rxInkSecondary)
+                    }
+                    .buttonStyle(.smallSymbol)
+                    .accessibilityLabel("Clear")
+                }
+            }
+            .padding(.horizontal, 10)
         }
     }
 
     extension View {
+        /// What a page says when it has nothing to list, in a card as large as
+        /// the list would be.
+        func rxEmptyPage() -> some View {
+            frame(maxWidth: .infinity, maxHeight: .infinity)
+                .rxCardChrome(radius: RX.Radius.lg)
+        }
+
         /// Wraps a macOS `Table` in semi-transparent layered card chrome and clears
         /// AppKit's opaque `NSTableView.cornerView` above the vertical scroller.
+        /// Without stripes, which would go on through the empty part of a page.
         func rxTableCard() -> some View {
             scrollContentBackground(.hidden)
+                .alternatingRowBackgrounds(.disabled)
                 .background(TableCornerCleaner())
                 .rxCardChrome(radius: RX.Radius.lg)
         }

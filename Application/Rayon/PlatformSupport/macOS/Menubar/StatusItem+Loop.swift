@@ -33,7 +33,7 @@
         }
 
         @MainActor func refresh(status: ServerStatus, phase: MonitorSession.Phase) {
-            let reachable = phase == .connected && status.hasData
+            let reachable = phase.hasFigures && status.hasData
             var title = ""
             if reachable {
                 let up = RXFormat.rateString(Double(status.totalTransmitPerSecond))
@@ -41,6 +41,7 @@
                 title = "↑ \(up)\n↓ \(down)"
             }
             updateDisplay(title: title, cpu: reachable ? Double(status.processor.summary.sumUsed) : nil)
+            updatePopover()
         }
     }
 

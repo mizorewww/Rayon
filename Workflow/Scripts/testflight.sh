@@ -52,6 +52,7 @@ step "Archiving build $BUILD_NUMBER"
 rm -rf "$ARCHIVE"
 if ! xcodebuild \
     -workspace "$ROOT_DIR/App.xcworkspace" \
+    -onlyUsePackageVersionsFromResolvedFile \
     -scheme Rayon \
     -configuration Release \
     -destination 'generic/platform=iOS' \

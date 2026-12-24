@@ -3,7 +3,7 @@
 //  Rayon
 //
 //  Backup export and import, and the OpenSSH config importer, under
-//  Settings › General › Data; the importer also sits in the Servers menu.
+//  Settings › Sync & Backup › Backup; the importer also sits in the Servers menu.
 //  Files come and go through the Files app's pickers.
 //
 
@@ -188,13 +188,19 @@
         }
     }
 
-    /// Settings › General › Data: backups of the data and of the settings,
-    /// the OpenSSH config importer, the app's container and its log.
+    /// Settings › Sync & Backup › Backup: the data, the settings and the
+    /// OpenSSH config importer.
     struct DataSettings: View {
         var body: some View {
             BackupRow()
             PreferencesRow()
             SSHConfigRow()
+        }
+    }
+
+    /// In About › Diagnostics & Usage: the app's container and its log.
+    struct AppFilesSettings: View {
+        var body: some View {
             LabeledContent {
                 Button("Show") { FilesApp.showDocuments() }
             } label: {
@@ -204,8 +210,12 @@
             NavigationLink {
                 LogView()
             } label: {
-                Text("App log")
-                Text("Diagnostics for reporting a problem.")
+                LabeledContent {
+                    EmptyView()
+                } label: {
+                    Text("Logs")
+                    Text("Diagnostics for reporting a problem.")
+                }
             }
         }
     }
@@ -221,21 +231,12 @@
 
         var body: some View {
             LabeledContent {
-                Menu {
-                    Button {
-                        choosingExport = true
-                    } label: {
-                        Label("Export Backup…", systemImage: "square.and.arrow.up")
-                    }
-                    Button {
-                        importing = true
-                    } label: {
-                        Label("Import Backup…", systemImage: "square.and.arrow.down")
-                    }
-                } label: {
-                    Text("Backup")
+                HStack(spacing: RX.Space.s4) {
+                    Button("Export…") { choosingExport = true }
+                    Button("Import…") { importing = true }
                 }
-                .fixedSize()
+                // A form row taps every plain button in it at once.
+                .buttonStyle(.borderless)
             } label: {
                 Text("Backup")
                 Text("Servers, identities, snippets, port forwards, folders and known host keys in one file. With passwords and keys, the file is protected by a password.")
@@ -333,25 +334,17 @@
 
         var body: some View {
             LabeledContent {
-                Menu {
-                    Button {
+                HStack(spacing: RX.Space.s4) {
+                    Button("Export…") {
                         do {
                             exportDocument = try BackupDocument { try PreferencesBackup.export(to: $0) }
                         } catch {
                             Indicator.error(String(localized: "Could not export settings: \(error.localizedDescription)"))
                         }
-                    } label: {
-                        Label("Export Settings…", systemImage: "square.and.arrow.up")
                     }
-                    Button {
-                        importing = true
-                    } label: {
-                        Label("Import Settings…", systemImage: "square.and.arrow.down")
-                    }
-                } label: {
-                    Text("Settings")
+                    Button("Import…") { importing = true }
                 }
-                .fixedSize()
+                .buttonStyle(.borderless)
             } label: {
                 Text("Settings")
                 Text("Rayon's settings, apart from the data, to bring to another device.")
@@ -388,7 +381,7 @@
                 Menu {
                     SSHConfigImportMenuItems(source: $source)
                 } label: {
-                    Text("Import")
+                    Text("Import…")
                 }
                 .fixedSize()
             } label: {

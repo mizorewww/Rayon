@@ -11,7 +11,7 @@
     import Foundation
 
     extension TerminalContext {
-        func runLocalTerminal() async {
+        func runLocalTerminal() async -> Ending {
             let initial = terminalSize
 
             let pw = getpwuid(getuid())
@@ -43,8 +43,9 @@
                 )
             } catch {
                 putInformation("[!] \(String(localized: "Failed to start the local shell (\(String(describing: error))).", bundle: .module))")
-                return
+                return .failed
             }
+            move(to: .running)
             let pid = terminal.pid
             let masterFD = terminal.master
 
@@ -52,6 +53,8 @@
             let termInterface = termInterface
             let io = PseudoTerminalIO(descriptor: masterFD) { data in
                 termInterface.write(data)
+            } room: {
+                await termInterface.waitForRoom()
             } ended: {
                 ended.finish()
             }
@@ -59,7 +62,7 @@
             // The shell's exit ends the tab even while a process it left
             // behind keeps the pseudo-terminal open.
             let exit = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .global(qos: .utility))
-            exit.setEventHandler { ended.finish() }
+            exit.setEventHandler { @Sendable in ended.finish() }
             exit.resume()
 
             // Typing, a resize and closing the tab each wake the loop, and
@@ -89,6 +92,7 @@
             // another process already.
             var status: Int32 = 0
             if waitpid(pid, &status, WNOHANG) == 0 { LocalPseudoTerminal.hangUp(pid) }
+            return .closed
         }
     }
 #endif

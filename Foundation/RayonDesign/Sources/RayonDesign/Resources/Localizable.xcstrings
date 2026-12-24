@@ -376,13 +376,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "版本：%1$@ 构建：%2$@"
+            "value" : "版本：%1$@ 构建版本：%2$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "版本：%1$@ 構建：%2$@"
+            "value" : "版本：%1$@ 建置版本：%2$@"
           }
         }
       }

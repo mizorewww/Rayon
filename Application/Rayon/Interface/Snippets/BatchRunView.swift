@@ -20,7 +20,9 @@ struct BatchRunView: View {
 
     @StateObject private var context: BatchSnippetExecContext
     @State private var selection: RDMachine.ID?
+    @AppSetting(AppSettings.serverRedaction) private var redaction
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -34,7 +36,7 @@ struct BatchRunView: View {
     }
 
     private var completedCount: Int { context.completedCount }
-    private var finished: Bool { completedCount >= machines.count }
+    private var finished: Bool { context.isFinished }
 
     private var stacksVertically: Bool {
         #if os(iOS)
@@ -109,7 +111,7 @@ struct BatchRunView: View {
             HStack(spacing: RX.Space.s2) {
                 stateIcon(state)
                     .frame(width: 18)
-                Text(context.names[machine] ?? String(localized: "Unknown server"))
+                RedactableText(context.names[machine] ?? String(localized: "Unknown server"), redacted: redaction == .all)
                     .font(.rxBody)
                     .lineLimit(1)
                 Spacer()
@@ -125,6 +127,7 @@ struct BatchRunView: View {
                     } label: {
                         Label("Stop", systemImage: "stop.circle")
                     }
+                    .destructiveIcon()
                 }
             }
         }
@@ -149,13 +152,17 @@ struct BatchRunView: View {
             Image(systemName: "xmark.circle.fill")
                 .foregroundStyle(.rxDanger)
                 .accessibilityLabel("Failed")
+        case .notRun:
+            Image(systemName: "minus.circle")
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Not run")
         }
     }
 
     @ViewBuilder
     private func duration(_ state: BatchSnippetExecContext.MachineState) -> some View {
         switch state {
-        case .waiting:
+        case .waiting, .notRun:
             EmptyView()
         case let .running(since):
             TimelineView(.periodic(from: since, by: 0.1)) { timeline in
@@ -182,7 +189,7 @@ struct BatchRunView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous)
-                .fill(Color.rxTerminalBackground)
+                .fill(TerminalSettings.shared.backgroundColor(dark: colorScheme == .dark))
         )
         .environmentObject(context)
     }

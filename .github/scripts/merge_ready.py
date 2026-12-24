@@ -4,7 +4,7 @@ Called by review_act.py right after an approval, and by pr-merge.yml whenever a
 CI run finishes. It merges only when all of these hold for the pull request's
 current head:
 
-- it is open, changes nothing under .github/, and either comes from a contributor
+- it is open, changes no protected file (see PROTECTED), and either comes from a contributor
   outside the repository with the automation's approval of that exact commit as
   the maintainer's latest review, or is an adopt/pr-<n> pull request the
   automation opened (then the adopted pull request is closed after the merge);
@@ -28,6 +28,17 @@ CI_WORKFLOWS = {
 MARKER = "Automated review drafted by Claude Code."
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 ADOPT_PREFIX = "adopt/pr-"
+# What a merge would run with the repository's secrets, or on the maintainer's
+# machine, or put into the signed app without a line of its source changing: the
+# workflows, the build and release scripts and settings, the dependencies, the
+# deployed Worker and what coding agents follow. A person merges these. In lower
+# case, as the maintainer's file system does not tell the cases apart.
+PROTECTED_FOLDERS = (".github/", "workflow/", "configuration/", "server/")
+PROTECTED_NAMES = {
+    ".mcp.json", "agents.md", "claude.md", "gnumakefile", "makefile", "package.resolved",
+    "package.swift", "project.yml",
+}
+PROTECTED_SUFFIXES = (".entitlements", ".plist", ".sh")
 
 
 def api(method, path, body=None):
@@ -45,11 +56,24 @@ def api(method, path, body=None):
         return json.loads(response.read() or "null")
 
 
-def touches_github(number):
+def is_protected(path):
+    path = path.lower()
+    name = path.rpartition("/")[2]
+    return (
+        path.startswith(PROTECTED_FOLDERS)
+        or name in PROTECTED_NAMES
+        or name.startswith("package@swift-")
+        or name.endswith(PROTECTED_SUFFIXES)
+        or "/.claude/" in f"/{path}"
+        or ".xcodeproj/" in path
+        or ".xcworkspace/" in path
+    )
+
+
+def touches_protected(number):
     files = api("GET", f"repos/{REPO}/pulls/{number}/files?per_page=100")
     return len(files) == 100 or any(
-        f["filename"].startswith(".github/")
-        or f.get("previous_filename", "").startswith(".github/")
+        is_protected(f["filename"]) or is_protected(f.get("previous_filename", ""))
         for f in files
     )
 
@@ -73,8 +97,8 @@ def not_ready(pr, me):
     sha = pr["head"]["sha"]
     if pr["state"] != "open" or pr["draft"]:
         return "not open"
-    if touches_github(pr["number"]):
-        return "it changes .github/"
+    if touches_protected(pr["number"]):
+        return "it changes protected files"
     if not adopted(pr, me):
         if pr["author_association"] in TRUSTED:
             return "collaborators merge their own pull requests"

@@ -107,7 +107,7 @@
                         HStack {
                             CapsLabel("Last used")
                             Spacer()
-                            Text(RXFormat.relative(machine.lastConnection))
+                            RXRelativeText(machine.lastConnection)
                                 .font(.footnote)
                                 .foregroundStyle(.rxInkSecondary)
                         }

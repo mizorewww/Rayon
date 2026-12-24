@@ -27,12 +27,11 @@
                 ScrollViewReader { reader in
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
-                            let totalCount = current.tabSiblings.count
                             ForEach(terminals.tabClusters(for: current)) { cluster in
                                 if let group = cluster.group {
-                                    groupedCluster(group: group, items: cluster.items, totalCount: totalCount)
+                                    groupedCluster(group: group, items: cluster.items)
                                 } else if let single = cluster.items.first {
-                                    tabItem(index: single.index, context: single.context, totalCount: totalCount, inSplitGroup: false)
+                                    tabItem(context: single, inSplitGroup: false)
                                 }
                             }
                         }
@@ -59,13 +58,12 @@
         @ViewBuilder
         private func groupedCluster(
             group: TerminalManager.SplitGroup,
-            items: [(index: Int, context: TerminalContext)],
-            totalCount: Int
+            items: [TerminalContext]
         ) -> some View {
-            let isActiveGroup = items.contains { $0.context.id == current.id }
+            let isActiveGroup = items.contains(current)
             HStack(spacing: 2) {
                 Button {
-                    if let firstID = items.first?.context.id {
+                    if let firstID = items.first?.id {
                         withAnimation(.rxMove) {
                             terminals.setSplitOrientation(for: firstID, orientation: group.orientation.next)
                         }
@@ -89,8 +87,8 @@
                 .accessibilityLabel("Split group (\(items.count) panes) · Tap to lay out as \(group.orientation.next.title)")
                 .padding(.leading, 3)
 
-                ForEach(items, id: \.context.id) { item in
-                    tabItem(index: item.index, context: item.context, totalCount: totalCount, inSplitGroup: true)
+                ForEach(items) { item in
+                    tabItem(context: item, inSplitGroup: true)
                 }
             }
             .padding(2)
@@ -105,7 +103,7 @@
         }
 
         @ViewBuilder
-        private func tabItem(index: Int, context: TerminalContext, totalCount: Int, inSplitGroup: Bool) -> some View {
+        private func tabItem(context: TerminalContext, inSplitGroup: Bool) -> some View {
             let isVisibleInSplit = canSplit && terminals.splitGroup(containing: current.id)?.memberIDs.contains(context.id) == true
             let isCurrent = context.id == current.id
             TerminalTab(
@@ -113,7 +111,6 @@
                 selected: isCurrent,
                 visibleInSplit: isVisibleInSplit && !isCurrent,
                 inSplitGroup: inSplitGroup,
-                number: totalCount > 1 ? index + 1 : nil,
                 select: { select(context.id) },
                 onSplitRight: !canSplit || isCurrent ? nil : {
                     withAnimation(.rxMove) {
@@ -135,10 +132,10 @@
             .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .leading)))
             .onDrag {
                 draggedTabID = context.id
-                return NSItemProvider(object: context.id.uuidString as NSString)
+                return NSItemProvider(dragging: context.id, as: .rayonTerminal)
             }
             .onDrop(
-                of: [UTType.text],
+                of: [.rayonTerminal],
                 delegate: TerminalTabDropDelegate(targetID: context.id, draggedID: $draggedTabID)
             )
         }
@@ -149,17 +146,12 @@
         let selected: Bool
         var visibleInSplit = false
         var inSplitGroup = false
-        let number: Int?
         let select: () -> Void
         var onSplitRight: (() -> Void)?
         var onSplitDown: (() -> Void)?
         var onUngroup: (() -> Void)?
 
-        private var title: String {
-            if !context.navigationSubtitle.isEmpty { return context.navigationSubtitle }
-            if let number { return String(localized: "Terminal \(number)") }
-            return context.remoteType == .machine ? String(localized: "Terminal") : context.displayName
-        }
+        private var title: String { context.tabTitle }
 
         var body: some View {
             let showsClose = selected || visibleInSplit
@@ -239,8 +231,9 @@
                     }
                 }
                 Button(role: .destructive) { TerminalSessionActions.close(context) } label: {
-                    Label("Close Session", systemImage: "xmark")
+                    Label("Close Tab", systemImage: "xmark")
                 }
+                .destructiveIcon()
             }
         }
     }

@@ -32,10 +32,13 @@ final class FileBrowser: ObservableObject {
     @Published private(set) var files: [File] = []
     /// The question the Mac asks in a sheet; iPhone and iPad ask in an alert.
     @Published var prompt: FilePrompt?
+    /// A new or renamed file, once the list has it: the list scrolls there
+    /// and forgets it.
+    @Published var revealed: File.ID?
+    private var awaited: File.ID?
 
     /// The whole folder in `sortOrder`. Sorted when the folder or the order
-    /// changes, not on every redraw: a transfer's progress redraws the page
-    /// many times a second.
+    /// changes, not on every redraw.
     private var sorted: [File] = []
     /// Counts the sorts, so a slow sort of an old listing is dropped.
     private var listing = 0
@@ -48,7 +51,11 @@ final class FileBrowser: ObservableObject {
             .store(in: &subscriptions)
         context.$currentDir
             .removeDuplicates()
-            .sink { [weak self] _ in self?.selection = [] }
+            // What was looked for in one folder says nothing about the next.
+            .sink { [weak self] _ in
+                self?.selection = []
+                self?.filter = ""
+            }
             .store(in: &subscriptions)
     }
 
@@ -88,11 +95,13 @@ final class FileBrowser: ObservableObject {
         // A reload reads every file anew; one that is gone is no longer chosen.
         if !selection.isEmpty { selection.formIntersection(list.map(\.id)) }
         applyFilter()
+        if let awaited, files.contains(where: { $0.id == awaited }) { revealed = awaited }
+        awaited = nil
     }
 
     /// Filtering keeps the order, so typing in the filter never sorts.
     private func applyFilter() {
-        files = filter.isEmpty ? sorted : sorted.filter { $0.name.localizedCaseInsensitiveContains(filter) }
+        files = filter.isEmpty ? sorted : sorted.filter { $0.name.localizedStandardContains(filter) }
     }
 
     // MARK: Actions
@@ -158,9 +167,12 @@ final class FileBrowser: ObservableObject {
         guard let first = files.first else { return }
         let items = files.map(\.url)
         let message: LocalizedStringResource = files.count == 1 ? "Delete \(first.name)?" : "Delete \(files.count) items?"
-        let informative: LocalizedStringResource = if files.count > 1 {
+        let hasFolders = files.contains(where: \.fstat.isDirectory)
+        let informative: LocalizedStringResource = if files.count > 1, !hasFolders {
+            "The files are deleted from the server. This cannot be undone."
+        } else if files.count > 1 {
             "The items, and everything in the folders among them, are deleted from the server. This cannot be undone."
-        } else if first.fstat.isDirectory {
+        } else if hasFolders {
             "The folder and everything in it is deleted from the server. This cannot be undone."
         } else {
             "The file is deleted from the server. This cannot be undone."
@@ -241,15 +253,29 @@ final class FileBrowser: ObservableObject {
     func perform(_ prompt: FilePrompt, with text: String) {
         switch prompt {
         case .goTo:
-            context.navigate(path: text)
+            // Typed after the "/" that is there already, a path starts with two.
+            context.navigate(path: "/" + text.split(separator: "/").joined(separator: "/"))
         case .newFolder:
             context.createFolder(with: text)
+            choose(text)
         case let .rename(original):
             if original != text {
                 let base = context.currentUrl
                 context.rename(from: base.appendingPathComponent(original), to: base.appendingPathComponent(text))
+                choose(text)
             }
         }
+    }
+
+    /// Chooses and shows a file that the next listing will have, as Finder
+    /// does with a new or renamed one; without it, the listing takes the
+    /// choice back.
+    private func choose(_ name: String) {
+        let file = context.currentUrl.appendingPathComponent(name)
+        #if os(macOS)
+            selection = [file]
+        #endif
+        awaited = file
     }
 }
 

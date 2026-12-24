@@ -22,6 +22,8 @@ struct SettingsView: View {
         /// What is pushed over the page: Libraries, then a library.
         @State private var pushed = NavigationPath()
         @State private var librarySearch = ""
+        @State private var sidebarVisibility = NavigationSplitViewVisibility.all
+        @FocusState private var isListFocused: Bool
     #endif
     @State private var search = ""
     #if os(iOS)
@@ -62,55 +64,86 @@ struct SettingsView: View {
             SettingsPage(id: navigation.selection) ?? .general
         }
 
+        /// Whether the page has a preview or a search field above its rows.
+        private var hasHeader: Bool {
+            search.isEmpty && (selected.previews || selected == .shortcuts)
+        }
+
         private var searchBinding: Binding<String> {
-            pushed.isEmpty ? $search : $librarySearch
+            guard !pushed.isEmpty else { return $search }
+            return Binding(get: { librarySearch }, set: { text in
+                guard text != librarySearch else { return }
+                librarySearch = text
+                // From a license back to the list, where the matches are.
+                if pushed.count > 1 { pushed.removeLast(pushed.count - 1) }
+            })
         }
 
         private var content: some View {
-            NavigationSplitView {
+            NavigationSplitView(columnVisibility: $sidebarVisibility) {
                 VStack(spacing: 0) {
-                    SettingsSidebarSearchField(
+                    SettingsSearchField(
                         text: searchBinding,
                         prompt: pushed.isEmpty ? "Search" : "Search libraries"
                     )
-                    List(selection: Binding(get: { search.isEmpty ? selected.sidebarPage.id : nil }, set: { id in
-                        guard let id else { return }
-                        search = ""
-                        navigation.go(id)
-                    })) {
-                        ForEach(SettingsPage.sections) { section in
-                            Section(section.title) { rows(section) }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    ScrollViewReader { reader in
+                        List(selection: Binding(get: { search.isEmpty ? selected.sidebarPage.id : nil }, set: { id in
+                            guard let id else { return }
+                            search = ""
+                            navigation.go(id)
+                            // The focus may be here already, after a popover.
+                            if NSApp.currentEvent?.type != .keyDown { isListFocused = false }
+                        })) {
+                            ForEach(SettingsPage.sections) { section in
+                                Section { rows(section) }
+                            }
                         }
+                        .listStyle(.sidebar)
+                        .focused($isListFocused)
+                        // A click would leave the focus here, and the selection
+                        // in the accent color. Reached with the keyboard, the
+                        // list keeps it, for the arrow keys.
+                        .onChange(of: isListFocused) { _, isFocused in
+                            if isFocused, NSApp.currentEvent?.type != .keyDown { isListFocused = false }
+                        }
+                        .background(
+                            SidebarOutlineReclickObserver {
+                                guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
+                                navigation.go(selected.sidebarPage.id)
+                                pushed = NavigationPath()
+                            }
+                        )
+                        // In a low window the page may be further down.
+                        .onChange(of: selected.sidebarPage, initial: true) { _, page in reader.scrollTo(page) }
                     }
-                    .listStyle(.sidebar)
-                    .background(
-                        SidebarOutlineReclickObserver {
-                            guard search.isEmpty, !pushed.isEmpty || selected != selected.sidebarPage else { return }
-                            navigation.go(selected.sidebarPage.id)
-                            pushed = NavigationPath()
-                        }
-                    )
                 }
                 .transaction { $0.disablesAnimations = true }
-                .navigationSplitViewColumnWidth(min: 200, ideal: 215, max: 280)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 245, max: 280)
             } detail: {
                 GeometryReader { proxy in
                     NavigationStack(path: $pushed) {
                         Group {
-                            if search.isEmpty {
-                                // A new page starts at its top; its rows are all new anyway.
-                                SettingsPageView(page: selected) { navigation.go($0.id) }
-                                    .id(selected)
-                            } else {
+                            if !search.isEmpty {
                                 SettingsSearchResults(query: search) { id in
+                                    if id == SettingsPage.shortcuts.id, ShortcutsPage.answers(search) { navigation.pageSearch = search }
                                     search = ""
                                     navigation.go(id)
                                 }
+                            } else if selected == .shortcuts {
+                                ShortcutsPage(search: Bindable(navigation).pageSearch)
+                            } else {
+                                // A new page starts at its top; its rows are all new anyway.
+                                SettingsPageView(page: selected) { navigation.go($0.id) }
+                                    .id(selected)
                             }
                         }
                         // Outside the page's identity, so its terminal outlives page switches.
                         .terminalPreview(isShown: search.isEmpty && selected.previews)
-                        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                        // Over anything but a list the toolbar would always
+                        // have its background; rows end below the header there.
+                        .toolbarBackgroundVisibility(hasHeader ? .hidden : .automatic, for: .windowToolbar)
                         .navigationTitle(search.isEmpty ? selected.title : String(localized: "Search"))
                         // On the page itself: what is pushed over it has the
                         // stack's own Back in their place.
@@ -132,9 +165,15 @@ struct SettingsView: View {
                     .frame(width: proxy.size.width, height: proxy.size.height)
                 }
             }
+            .focusedSceneValue(\.sidebarIsHidden, sidebarVisibility == .detailOnly)
             .onChange(of: navigation.selection) {
                 pushed = NavigationPath()
                 librarySearch = ""
+                if selected != .shortcuts { navigation.pageSearch = "" }
+            }
+            // Asked to list something on a page, from a menu or the palette.
+            .onChange(of: navigation.pageSearch) {
+                if !navigation.pageSearch.isEmpty { search = "" }
             }
             .onChange(of: pushed.isEmpty) { _, isEmpty in
                 if isEmpty { librarySearch = "" }
@@ -160,7 +199,7 @@ struct SettingsView: View {
                             Section(section.title) {
                                 ForEach(section.pages, id: \.self) { page in
                                     NavigationLink(value: page) {
-                                        Label(page.title, systemImage: page.icon)
+                                        Label { Text(page.title) } icon: { SettingsPageIcon(name: page.icon) }
                                     }
                                 }
                             }
@@ -191,6 +230,7 @@ struct SettingsView: View {
         private func destination(_ page: SettingsPage) -> some View {
             SettingsPageView(page: page) { _ in }
                 .terminalPreview(isShown: page.previews)
+                .terminalSettingsIssue()
                 .navigationTitle(page.title)
                 // A large title has no scroll view to collapse into above the preview.
                 .navigationBarTitleDisplayMode(page.previews ? .inline : .automatic)
@@ -227,6 +267,17 @@ private struct SettingsEnvironmentHooks: View {
     }
 }
 
+/// A page's symbol, the same in every language: Text's turns into a word of
+/// two characters in Chinese.
+private struct SettingsPageIcon: View {
+    let name: String
+
+    var body: some View {
+        Image(systemName: name)
+            .environment(\.locale, Locale(identifier: "en"))
+    }
+}
+
 #if os(macOS)
     /// Unconditional `Label` row so AppKit's native `NSTableCellView` never
     /// switches view branches or re-renders sidebar symbols across subpages.
@@ -235,14 +286,20 @@ private struct SettingsEnvironmentHooks: View {
         let icon: String
 
         var body: some View {
-            Label(title, systemImage: icon)
+            Label {
+                Text(title)
+            } icon: {
+                SidebarIcon(icon)
+                    .environment(\.locale, Locale(identifier: "en"))
+            }
         }
     }
 
-    /// Synchronous Frame-0 sidebar search field: keeps `NavigationSplitView`
-    /// structurally constant when pushing `Libraries`, and avoids AppKit's
-    /// Frame-1 `.searchable(placement: .sidebar)` insertion shift on open.
-    private struct SettingsSidebarSearchField: View {
+    /// Synchronous Frame-0 search field, in the sidebar and on Shortcuts:
+    /// keeps `NavigationSplitView` structurally constant when pushing
+    /// `Libraries`, and avoids AppKit's Frame-1
+    /// `.searchable(placement: .sidebar)` insertion shift on open.
+    struct SettingsSearchField: View {
         @Binding var text: String
         let prompt: LocalizedStringResource
 
@@ -255,6 +312,7 @@ private struct SettingsEnvironmentHooks: View {
                 TextField(String(localized: prompt), text: $text, prompt: Text(prompt))
                     .textFieldStyle(.plain)
                     .font(.body)
+                    .onExitCommand { text = "" }
                 if !text.isEmpty {
                     Button {
                         text = ""
@@ -263,7 +321,7 @@ private struct SettingsEnvironmentHooks: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.smallSymbol)
                     .accessibilityLabel("Clear")
                 }
             }
@@ -277,8 +335,6 @@ private struct SettingsEnvironmentHooks: View {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .strokeBorder(Color.rxHairline, lineWidth: 0.75)
             )
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
         }
     }
 
@@ -366,8 +422,9 @@ private struct SettingsPageView: View {
     var body: some View {
         switch page {
         case let .terminal(category):
-            TerminalSettingsPage(category, open: open) {
-                ForEach(page.groups) { SettingsGroupSection(group: $0) }
+            // Rayon's Copy on Select is the first of the terminal's rows about copying.
+            TerminalSettingsPage(category, open: open, rows: ["copy": AnyView(TerminalClipboardSettings())]) {
+                ForEach(page.groups.filter { $0 != .terminalClipboard }) { SettingsGroupSection(group: $0) }
             }
         case let .terminalSubpage(subpage):
             TerminalSettingsPage(subpage.category, subpage: subpage, open: open)
@@ -392,11 +449,35 @@ private struct SettingsSearchResults: View {
         let query: String
         let groups: [SettingsGroup]
         let terminal: TerminalSettingsSearch
+        /// The app's commands, which only the Mac has a page for.
+        let commands: [AppCommand]
 
         @MainActor init(_ query: String) {
             self.query = query
-            groups = SettingsGroup.allCases.filter { $0.matches(query) }
+            groups = SettingsGroup.allCases.filter { $0.isAvailable && $0.matches(query) }
             terminal = TerminalSettingsSearch(query)
+            #if os(macOS)
+                commands = ShortcutsPage.commands(for: ShortcutQuery(query))
+            #else
+                commands = []
+            #endif
+        }
+
+        var isEmpty: Bool {
+            groups.isEmpty && terminal.isEmpty && commands.isEmpty
+        }
+
+        /// Copy on Select, when it goes among the terminal's settings found
+        /// under the same heading, as on their page.
+        var copyRows: [String: AnyView] {
+            guard groups.contains(.terminalClipboard), terminal.contains(group: "copy") else { return [:] }
+            return ["copy": AnyView(TerminalClipboardSettings())]
+        }
+
+        /// The pages with a result, Rayon's own first.
+        var pages: [SettingsPage] {
+            let all = groups.map(\.page) + (commands.isEmpty ? [] : [.shortcuts]) + terminal.matchingCategories.compactMap { SettingsPage(id: $0.id) }
+            return all.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         }
     }
 
@@ -405,29 +486,34 @@ private struct SettingsSearchResults: View {
         // view to run the task on, so the search never ran.
         ZStack {
             if let found {
-                if found.groups.isEmpty, found.terminal.isEmpty {
-                    ContentUnavailableView.search(text: found.query)
+                if found.isEmpty {
+                    // Over a page like the others, so that the title keeps
+                    // to it.
+                    Form {}
+                        .settingsForm()
+                        .overlay { ContentUnavailableView.search(text: found.query) }
                 } else {
                     Form {
-                        let rayonPages = found.groups.map(\.page).reduce(into: [SettingsPage]()) { list, page in
-                            if !list.contains(page) { list.append(page) }
-                        }
-                        if !rayonPages.isEmpty || !found.terminal.matchingCategories.isEmpty {
-                            Section {
-                                RXFlowLayout {
-                                    ForEach(rayonPages, id: \.id) { page in
-                                        Button("Show \(page.title)", systemImage: page.icon) { show(page.id) }
-                                    }
-                                    ForEach(found.terminal.matchingCategories, id: \.id) { category in
-                                        Button("Show \(category.title)", systemImage: category.icon) { show(category.id) }
+                        Section {
+                            RXFlowLayout {
+                                ForEach(found.pages, id: \.id) { page in
+                                    Button { show(page.id) } label: {
+                                        Label { Text("Show \(page.title)") } icon: { SettingsPageIcon(name: page.icon) }
                                     }
                                 }
                             }
+                            .rxFormButtons()
                         }
-                        ForEach(found.groups) { group in
+                        let copyRows = found.copyRows
+                        ForEach(found.groups.filter { $0 != .terminalClipboard || copyRows.isEmpty }) { group in
                             SettingsGroupSection(group: group, prefix: group.page.title)
                         }
-                        TerminalSettingsSearchSections(found.terminal, show: show)
+                        #if os(macOS)
+                            if !found.commands.isEmpty {
+                                CommandSearchSection(commands: found.commands) { show(SettingsPage.shortcuts.id) }
+                            }
+                        #endif
+                        TerminalSettingsSearchSections(found.terminal, rows: copyRows, show: show)
                     }
                     .settingsForm()
                 }
@@ -435,7 +521,7 @@ private struct SettingsSearchResults: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         #if os(iOS)
-            // The Form draws it itself; "No Results" would be on black.
+            // The form draws it, but not before the first search is done.
             .background(RXBackdrop().ignoresSafeArea())
         #endif
         .task(id: query) {

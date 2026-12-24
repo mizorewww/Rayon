@@ -12,7 +12,7 @@
             if !force {
                 for terminal in sessionContexts where terminal.machine.id == machineId {
                     Indicator.confirm(
-                        message: "Another terminal for this machine is already running",
+                        message: "Another terminal for this server is already running",
                         skippable: true
                     ) { confirmed in
                         guard confirmed else { return }
@@ -70,6 +70,28 @@
     }
 
     extension TerminalSessionActions {
+        /// A live session asks first.
+        @MainActor
+        private static func confirmClose(
+            _ context: TerminalContext,
+            then perform: @escaping @MainActor () -> Void
+        ) {
+            let manager = TerminalManager.shared
+            guard manager.sessionAlive(forContext: context.id) else {
+                return perform()
+            }
+            let host = context.hostName(shownBy: AppSettings.serverRedaction.value) ?? RDMachine.hiddenName
+            Indicator.confirm(
+                message: "Close this terminal tab?",
+                informative: "Its session on \(host) ends.",
+                confirmTitle: "Close Tab",
+                destructive: true,
+                skippable: true
+            ) { confirmed in
+                if confirmed { MainActor.assumeIsolated { perform() } }
+            }
+        }
+
         @MainActor
         static func close(_ context: TerminalContext, then: @escaping @MainActor () -> Void = {}) {
             confirmClose(context) {

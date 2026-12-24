@@ -19,12 +19,15 @@ public actor SSHConnectionPool {
     private struct Entry {
         let id = UUID()
         let connecting: Task<(SSHConnection, RDIdentity), Error>
-        var leases = 0
+        var leases = 1
+        /// Leases asked for and not cancelled since.
+        var wanted = 1
     }
 
     private var entries: [String: Entry] = [:]
 
     /// A lease on the server's connection, connecting when there is none.
+    /// Cancelling every task that waits for it ends the connecting.
     /// `hint` hears about each identity tried while connecting. A
     /// `background` lease (a reconnect nobody asked for) does not ask again
     /// about a host key the person turned down.
@@ -40,30 +43,46 @@ public actor SSHConnectionPool {
             // and this one connect (and ask about the host key) again.
             // One still connecting is shared even when it fails.
             entries[key]?.leases += 1
-            guard case let .success((connection, _)) = await entry.connecting.result, !connection.isActive else {
-                return try await finish(entry, key: key)
-            }
+            entries[key]?.wanted += 1
+            let shared = try await finish(entry, key: key)
+            guard !shared.connection.isActive else { return shared }
             // It has dropped since: replaced.
             if entries[key]?.id == entry.id { entries[key] = nil }
             return try await lease(for: machine, background: background, hint: hint)
         }
-        let entry = Entry(connecting: Task { try await machine.connectSSH(background: background, hint: hint) }, leases: 1)
+        let entry = Entry(connecting: Task { try await machine.connectSSH(background: background, hint: hint) })
         entries[key] = entry
         return try await finish(entry, key: key)
     }
 
     private func finish(_ entry: Entry, key: String) async throws -> SSHLease {
         do {
-            let (connection, identity) = try await entry.connecting.value
+            let (connection, identity) = try await withTaskCancellationHandler {
+                try await entry.connecting.value
+            } onCancel: {
+                Task { await self.giveUp(key: key, id: entry.id) }
+            }
+            try Task.checkCancellation()
             return SSHLease(connection: connection, identity: identity) { [weak self] in
                 await self?.release(key: key, id: entry.id)
             }
         } catch {
-            if entries[key]?.id == entry.id {
-                entries[key]?.leases -= 1
-                if entries[key]?.leases == 0 { entries[key] = nil }
-            }
-            throw error
+            await release(key: key, id: entry.id)
+            throw Task.isCancelled ? CancellationError() : error
+        }
+    }
+
+    /// One waiting task was cancelled. After the last one there is nobody
+    /// to connect for, and a lease taken from now on connects anew.
+    private func giveUp(key: String, id: UUID) async {
+        guard entries[key]?.id == id else { return }
+        entries[key]?.wanted -= 1
+        guard let entry = entries[key], entry.wanted == 0 else { return }
+        entries[key] = nil
+        entry.connecting.cancel()
+        // It may have connected all the same.
+        if let (connection, _) = try? await entry.connecting.value {
+            await connection.close()
         }
     }
 

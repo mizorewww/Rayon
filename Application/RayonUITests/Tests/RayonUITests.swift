@@ -58,7 +58,7 @@ final class RayonUITests: XCTestCase {
 
     func testSettingsUseTheSharedLayout() {
         openSettings()
-        let expected = ["General", "Connection", "Text", "Colors", "Cursor", "Window",
+        let expected = ["General", "Connection", "Sync & Backup", "Text", "Colors", "Cursor", "Window",
                         "Mouse & Clipboard", "Keyboard", "Advanced", "About"]
         XCTAssertTrue(app.buttons["General"].firstMatch.waitForExistence(timeout: 5))
         for title in expected {
@@ -93,15 +93,42 @@ final class RayonUITests: XCTestCase {
     }
 
     /// Opens a Quick Connect session to a closed local port: the Ghostty terminal
-    /// appears, reports the failed connection, and offers Reconnect and Close.
+    /// appears, reports the failed connection, and offers Reconnect.
     func testQuickConnectOpensTheGhosttyTerminal() {
         let field = app.textFields["ssh user@host -p 22"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("ssh test@127.0.0.1 -p 1\n")
-        XCTAssertTrue(app.buttons["Close Session"].firstMatch.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Reconnect"].firstMatch.waitForExistence(timeout: 15), "The closed session offers Reconnect")
+        assertTerminalShows()
         screenshot("Terminal")
+    }
+
+    /// A terminal is in front, whose connection to the closed port failed.
+    private func assertTerminalShows() {
+        XCTAssertTrue(app.buttons["Find in Terminal"].firstMatch.waitForExistence(timeout: 15), "The terminal shows")
+        XCTAssertTrue(app.buttons["Reconnect"].firstMatch.waitForExistence(timeout: 15), "The closed session offers Reconnect")
+    }
+
+    /// A tab dragged over another takes its place.
+    func testATerminalTabIsDraggedToAnotherPlace() {
+        let field = app.textFields["ssh user@host -p 22"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("ssh test@127.0.0.1 -p 1\n")
+        assertTerminalShows()
+        // The page behind has a tab of the same name.
+        app.navigationBars.buttons["More"].firstMatch.tap()
+        app.buttons["New Terminal Tab"].firstMatch.tap()
+        let tabs = app.buttons.matching(NSPredicate(format: "NOT label BEGINSWITH 'Close'"))
+        let first = tabs.matching(NSPredicate(format: "label ENDSWITH 'Terminal 1'")).firstMatch
+        let second = tabs.matching(NSPredicate(format: "label ENDSWITH 'Terminal 2'")).firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 15), "The new terminal has a tab")
+        XCTAssertLessThan(first.frame.minX, second.frame.minX)
+        screenshot("Two terminals")
+        // On a busy machine the tab follows the finger seconds later.
+        first.press(forDuration: 2, thenDragTo: second, withVelocity: .slow, thenHoldForDuration: 5)
+        screenshot("Dragged")
+        XCTAssertLessThan(second.frame.minX, first.frame.minX, "The dragged tab is behind the other")
     }
 
     /// Creates the test server through the New Server sheet of whichever
@@ -113,13 +140,13 @@ final class RayonUITests: XCTestCase {
         XCTAssertTrue(nameField.waitForExistence(timeout: 5))
         nameField.tap()
         nameField.typeText(name)
-        let address = app.textFields["Host Address"]
+        let address = app.textFields["Address"]
         address.tap()
         address.typeText("127.0.0.1")
-        let port = app.textFields["Host Port"]
+        let port = app.textFields["Port"]
         port.tap()
         port.typeText(XCUIKeyboardKey.delete.rawValue + XCUIKeyboardKey.delete.rawValue + "1")
-        app.buttons["Save"].firstMatch.tap()
+        app.buttons["Add"].firstMatch.tap()
     }
 
     /// A server on Dashboard answers a tap: its actions are offered, and Open
@@ -137,11 +164,11 @@ final class RayonUITests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 5), "A tap on the server offers its actions")
         screenshot("Server actions")
         open.tap()
-        XCTAssertTrue(app.buttons["Close Session"].firstMatch.waitForExistence(timeout: 15), "Open Terminal shows the terminal")
+        assertTerminalShows()
         screenshot("Terminal of a server")
     }
 
-    /// The same from the Servers tab's list (iPhone).
+    /// A tap on a server in the Servers tab's list opens its terminal (iPhone).
     func testAServerInTheListOpensItsTerminal() throws {
         let name = "UITest Server"
         let servers = app.tabBars.buttons["Servers"]
@@ -152,10 +179,7 @@ final class RayonUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The list shows the server")
         screenshot("Servers")
         row.tap()
-        let open = app.buttons["Open Terminal"].firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "A tap on the row offers its actions")
-        open.tap()
-        XCTAssertTrue(app.buttons["Close Session"].firstMatch.waitForExistence(timeout: 15), "Open Terminal shows the terminal")
+        assertTerminalShows()
         screenshot("Terminal from the list")
     }
 }

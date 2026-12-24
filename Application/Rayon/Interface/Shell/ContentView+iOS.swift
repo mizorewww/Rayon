@@ -127,17 +127,17 @@
                     Label("Dashboard", systemImage: "square.grid.2x2").tag(Route.dashboard)
                     Section("Manage") {
                         row("Servers", "server.rack", .servers, badge: store.machineCount)
-                        row("Identities", "person", .identities, badge: store.identityCount)
+                        row("Identities", "person.badge.key", .identities, badge: store.identityCount)
                         row("Snippets", "chevron.left.forwardslash.chevron.right", .snippets, badge: store.snippetCount)
                         row("Remote Desktop", "display", .desktops, badge: store.remoteDesktopCount)
                     }
-                    let owners = SessionDirectory.owners
-                    if !owners.isEmpty {
+                    let sessions = SessionDirectory.entries
+                    if !sessions.isEmpty {
                         Section("Sessions") {
-                            ForEach(owners, id: \.self) { owner in
-                                SessionOwnerRow(owner: owner)
-                                    .tag(Route.session(owner))
-                                    .swipeActions { closeButton { SessionDirectory.closeAll(owner) } }
+                            ForEach(sessions) { entry in
+                                SessionOwnerRow(owner: entry.id, count: entry.count)
+                                    .tag(Route.session(entry.id))
+                                    .swipeActions { SessionOwnerCloseButton(owner: entry.id) }
                             }
                         }
                     }
@@ -159,12 +159,6 @@
             Label(title, systemImage: icon)
                 .badge(badge)
                 .tag(route)
-        }
-
-        func closeButton(_ action: @escaping () -> Void) -> some View {
-            Button(role: .destructive, action: action) {
-                Label("Close", systemImage: "xmark")
-            }
         }
 
         @ViewBuilder var detail: some View {
@@ -215,15 +209,13 @@
                 } else {
                     List {
                         Section {
-                            ForEach(SessionDirectory.owners, id: \.self) { owner in
+                            ForEach(SessionDirectory.entries) { entry in
                                 NavigationLink {
-                                    ServerWorkspaceView(owner: owner)
+                                    ServerWorkspaceView(owner: entry.id)
                                 } label: {
-                                    SessionOwnerRow(owner: owner)
+                                    SessionOwnerRow(owner: entry.id, count: entry.count)
                                 }
-                                .swipeActions {
-                                    Button("Close", role: .destructive) { SessionDirectory.closeAll(owner) }
-                                }
+                                .swipeActions { SessionOwnerCloseButton(owner: entry.id) }
                                 .rxListRow()
                             }
                         }
@@ -235,37 +227,14 @@
         }
     }
 
-    struct SessionRow: View {
-        let title: String
-        let systemImage: String
-        /// Tabs or files in the session, shown when more than one.
-        var count = 1
-
-        var body: some View {
-            HStack(spacing: RX.Space.s3) {
-                Image(systemName: systemImage)
-                    .foregroundStyle(.rxInkSecondary)
-                    .frame(width: 22)
-                Text(title)
-                    .font(.body)
-                    .foregroundStyle(.rxInk)
-                    .lineLimit(1)
-                Spacer()
-                if count > 1 {
-                    Text("\(count)")
-                        .foregroundStyle(.rxInkSecondary)
-                        .monospacedDigit()
-                }
-            }
-        }
-    }
-
     /// More's Settings row, pushed by value.
     private struct SettingsRoute: Hashable {}
 
     /// Identities, Snippets, Remote Desktop, Settings and Logs.
     struct MoreView: View {
         private var store: RayonStore { .shared }
+        /// As wide as the widest icon, in every text size.
+        @ScaledMetric private var iconWidth: CGFloat = 26
         #if DEBUG
             @State private var previewSettings = ProcessInfo.processInfo.environment["RAYON_PREVIEW_SETTINGS"] != nil
         #endif
@@ -274,7 +243,7 @@
             List {
                 Section {
                     NavigationLink { IdentitiesView() } label: {
-                        moreRow("Identities", "person", count: store.identityCount)
+                        moreRow("Identities", "person.badge.key", count: store.identityCount)
                     }
                     .rxListRow()
                     NavigationLink { SnippetsView() } label: {
@@ -311,7 +280,7 @@
             HStack(spacing: RX.Space.s3) {
                 Image(systemName: icon)
                     .foregroundStyle(.rxAccent)
-                    .frame(width: 22)
+                    .frame(width: iconWidth)
                 Text(title).foregroundStyle(.rxInk)
                 Spacer()
                 if let count {

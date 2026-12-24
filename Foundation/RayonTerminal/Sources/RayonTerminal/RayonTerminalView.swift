@@ -16,17 +16,49 @@ import SwiftUI
 /// same view/session, preserving scrollback when a terminal moves between windows.
 public struct RayonTerminalView: Sendable {
     nonisolated let session: RayonTerminalSession
+    #if os(macOS)
+        private var didTakeOver: (@MainActor () -> Void)?
+    #endif
 
     nonisolated public init() { session = RayonTerminalSession() }
 
-    nonisolated public func write(_ data: Data) {
-        guard !data.isEmpty else { return }
-        session.backend.receive(data)
+    /// Shows `data`; false when so much waits to be shown that a source
+    /// that can pause should `waitForRoom()` before the next.
+    @discardableResult
+    nonisolated public func write(_ data: Data) -> Bool {
+        if !data.isEmpty { session.receive(data) }
+        return !session.backlog.isFull
+    }
+
+    /// Returns once there is room for more output, or the task is cancelled.
+    nonisolated public func waitForRoom() async {
+        await session.backlog.waitForRoom()
     }
 
     nonisolated public func write(_ string: String) {
         guard !string.isEmpty else { return }
-        session.backend.receive(Data(string.utf8))
+        session.receive(Data(string.utf8))
+    }
+
+    /// Puts `text` at the prompt as a paste, which a shell that knows pastes
+    /// holds there. One that does not runs each line, and Ghostty does not
+    /// say which it is: several lines are asked about first.
+    /// - Parameter inserted: called once the text is there.
+    @MainActor public func insert(_ text: String, inserted: @escaping () -> Void = {}) {
+        let session = session
+        let paste = {
+            _ = session.platformView().paste(text: text)
+            inserted()
+        }
+        guard text.contains(where: \.isNewline), TerminalSettings.shared.value("clipboard-paste-protection") != "false" else {
+            return paste()
+        }
+        session.callbacks.receiveClipboard(TerminalClipboardQuestion(pasting: text) { if $0 { paste() } })
+    }
+
+    /// Shows the newest output, as typing does.
+    @MainActor public func scrollToBottom() {
+        _ = session.platformView().performBindingAction("scroll_to_bottom")
     }
 
     /// Searches the terminal's screen and scrollback with Ghostty's own
@@ -62,11 +94,10 @@ public struct RayonTerminalView: Sendable {
         RayonTerminalConfiguration.setCopyOnSelect(enabled)
     }
 
-    /// Clipboard sharing, for every terminal: programs running on the remote
-    /// host may read and write the system clipboard (OSC 52). The app stores
-    /// the preference and sets it here.
-    @MainActor public static func setClipboardSharing(_ enabled: Bool) {
-        RayonTerminalConfiguration.setClipboardSharing(enabled)
+    /// Whether programs, for every terminal, may read and replace the system
+    /// clipboard (OSC 52). The app stores the preferences and sets them here.
+    @MainActor public static func setClipboardAccess(read: TerminalAccess, write: TerminalAccess) {
+        RayonTerminalConfiguration.setClipboardAccess(read: read, write: write)
     }
 
     /// For a terminal kept mounted while another page is shown: a hidden
@@ -75,6 +106,14 @@ public struct RayonTerminalView: Sendable {
     @MainActor public func setActive(_ active: Bool, focus: Bool = true) {
         session.setActive(active, focus: focus)
     }
+
+    #if os(iOS)
+        /// Gives the terminal the keyboard without a tap, for who types on a
+        /// hardware keyboard: without one this raises the one on screen.
+        @MainActor public func takeKeyboard() { session.takeKeyboard() }
+
+        @MainActor public var hasKeyboard: Bool { session.platformView().isFirstResponder }
+    #endif
 
     @discardableResult
     nonisolated public func setupBufferChain(callback: (@MainActor (String) -> Void)?) -> Self {
@@ -95,6 +134,20 @@ public struct RayonTerminalView: Sendable {
     }
 
     @discardableResult
+    nonisolated public func setupReportChain(callback: (@MainActor (TerminalReport) -> Void)?) -> Self {
+        session.callbacks.setReport(callback)
+        return self
+    }
+
+    /// Asks before a program uses the clipboard and before a paste that could
+    /// run commands. Without a callback, both are refused.
+    @discardableResult
+    nonisolated public func setupClipboardChain(callback: (@MainActor (TerminalClipboardQuestion) -> Void)?) -> Self {
+        session.callbacks.setClipboard(callback)
+        return self
+    }
+
+    @discardableResult
     nonisolated public func setupSizeChain(callback: (@MainActor (CGSize) -> Void)?) -> Self {
         session.callbacks.setResize(callback)
         return self
@@ -103,13 +156,23 @@ public struct RayonTerminalView: Sendable {
 
 #if os(macOS)
     extension RayonTerminalView: NSViewRepresentable {
-        public func makeNSView(context _: Context) -> AppTerminalView { session.platformView() }
-        public func updateNSView(_: AppTerminalView, context _: Context) {}
+        public func makeNSView(context _: Context) -> TerminalHostView { TerminalHostView(terminal: session.platformView()) }
+        public func updateNSView(_ view: TerminalHostView, context _: Context) { view.didTakeOver = didTakeOver }
+
+        /// Runs `action` when the terminal comes here from another window.
+        public func onTakeOver(_ action: @escaping @MainActor () -> Void) -> Self {
+            var view = self
+            view.didTakeOver = action
+            return view
+        }
+
+        /// Whether a window on screen shows it.
+        @MainActor public var isOnScreen: Bool { session.platformView().window?.isVisible == true }
     }
 #else
     extension RayonTerminalView: UIViewRepresentable {
-        public func makeUIView(context _: Context) -> UITerminalView { session.platformView() }
-        public func updateUIView(_: UITerminalView, context _: Context) {}
+        public func makeUIView(context _: Context) -> TerminalHostView { TerminalHostView(terminal: session.platformView()) }
+        public func updateUIView(_: TerminalHostView, context _: Context) {}
     }
 #endif
 
@@ -120,6 +183,7 @@ final class RayonTerminalSession: Sendable {
     /// Output that arrives before the view attaches is kept by Ghostty itself
     /// (up to 1 MiB) and replayed on attach.
     let backend: InMemoryTerminalSession
+    let backlog: TerminalBacklog
     @MainActor private var presentation: TerminalPresentation?
 
     init() {
@@ -130,11 +194,19 @@ final class RayonTerminalSession: Sendable {
             resize: { callbacks.receiveSize(columns: Int($0.columns), rows: Int($0.rows)) }
         )
         self.backend = backend
+        backlog = TerminalBacklog(backend: backend)
+    }
+
+    func receive(_ output: Data) {
+        backend.receive(output)
+        backlog.deliverReports()
     }
 
     @MainActor func platformView() -> PlatformTerminalView {
         ensurePresentation().view
     }
+
+    @MainActor func takeKeyboard() { ensurePresentation().takeFocus() }
 
     @MainActor func applyFontSize(preferConfigured: Bool) { presentation?.applyFontSize(preferConfigured: preferConfigured) }
 
@@ -145,7 +217,7 @@ final class RayonTerminalSession: Sendable {
         view.setSurfaceVisible(active)
         #if os(macOS)
             if active, focus {
-                DispatchQueue.main.async { _ = view.acquireProgrammaticFocus() }
+                presentation.takeFocus()
             } else {
                 if view.window?.firstResponder === view {
                     view.window?.makeFirstResponder(nil)
@@ -178,10 +250,13 @@ final class RayonTerminalSession: Sendable {
 @MainActor
 private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate,
     TerminalSurfaceBellDelegate, TerminalSurfaceLifecycleDelegate,
-    TerminalSurfaceClipboardConfirmationDelegate
+    TerminalSurfaceClipboardConfirmationDelegate, TerminalSurfaceProgressReportDelegate,
+    TerminalSurfaceCommandFinishedDelegate, TerminalSurfaceDesktopNotificationDelegate,
+    TerminalSurfaceOpenURLDelegate
 {
     let view: PlatformTerminalView
     private let callbacks: TerminalCallbacks
+    private let backlog: TerminalBacklog
     private var initialFontPreferenceApplied = false
     private var hasExplicitSessionFontSize = false
     private var lastAppliedFontSize: Double?
@@ -194,12 +269,18 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
 
     init(session: RayonTerminalSession) {
         callbacks = session.callbacks
+        backlog = session.backlog
         #if os(macOS)
-            view = PlatformTerminalView(frame: .zero)
+            let view = WindowAwareTerminalView(frame: .zero)
         #else
-            view = TouchSelectionTerminalView(frame: .zero)
+            let view = TouchSelectionTerminalView(frame: .zero)
         #endif
+        view.backlog = backlog
+        self.view = view
         super.init()
+        #if os(macOS)
+            view.didJoinWindow = { [weak self] in self?.takeFocus(onlyIfFree: true) }
+        #endif
         NotificationCenter.default.addObserver(self, selector: #selector(configurationDidApply), name: RayonTerminalConfiguration.didApply, object: nil)
         view.delegate = self
         view.controller = RayonTerminalConfiguration.controller
@@ -258,7 +339,20 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         desiredFocus = focused
     }
 
+    /// On the next turn of the run loop, once the view is where the update
+    /// puts it, unless the terminal has lost its turn by then.
+    func takeFocus(onlyIfFree: Bool = false) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, desiredFocus else { return }
+            #if os(macOS)
+                if onlyIfFree, view.window?.firstResponder !== view.window { return }
+            #endif
+            view.acquireProgrammaticFocus()
+        }
+    }
+
     func terminalDidAttachSurface(_ surface: TerminalSurface) {
+        backlog.setHasSurface(true)
         if !didAttach {
             lastAppliedFontSize = nil
             applyConfiguredFontSize()
@@ -269,30 +363,64 @@ private final class TerminalPresentation: NSObject, TerminalSurfaceTitleDelegate
         // hollow cursors immediately on attach.
         if desiredFocus {
             #if os(macOS)
-                DispatchQueue.main.async { [weak view] in _ = view?.acquireProgrammaticFocus() }
+                takeFocus()
             #endif
         } else {
             _ = view.resignFirstResponder()
         }
     }
 
-    func terminalDidDetachSurface() {}
+    func terminalDidDetachSurface() { backlog.setHasSurface(false) }
     func terminalDidChangeTitle(_ title: String) { callbacks.receiveTitle(title) }
     func terminalDidRingBell() { callbacks.receiveBell() }
 
+    func terminalDidReportProgress(state: TerminalProgressState, percent: Int?) {
+        callbacks.receiveReport(.progress(TerminalProgress(state, percent: percent)))
+    }
+
+    func terminalDidFinishCommand(exitCode: Int?, durationNanos: UInt64) {
+        callbacks.receiveReport(.commandFinished(exitCode: exitCode, duration: .nanoseconds(durationNanos)))
+    }
+
+    func terminalDidRequestDesktopNotification(title: String, body: String) {
+        callbacks.receiveReport(.message([title, body].filter { !$0.isEmpty }.joined(separator: ": ")))
+    }
+
+    func terminalDidRequestOpenURL(_ url: String, kind _: TerminalOpenURLKind) {
+        callbacks.receiveReport(.link(url))
+    }
+
     func terminalDidRequestClipboardConfirmation(_ request: TerminalClipboardConfirmationRequest) {
-        // Preserve user-initiated paste, without granting a remote program
-        // implicit permission to read or replace the system clipboard.
-        request.respond(allow: request.kind == .paste)
+        callbacks.receiveClipboard(TerminalClipboardQuestion(request))
     }
 }
 
-#if !os(macOS)
+#if os(macOS)
+    private final class WindowAwareTerminalView: AppTerminalView {
+        var backlog: TerminalBacklog?
+        /// Going between a split and the page, the view leaves the window
+        /// for a moment, and the keyboard with it.
+        var didJoinWindow: (() -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            backlog?.setInWindow(window != nil)
+            if window != nil { didJoinWindow?() }
+        }
+    }
+#else
     /// A touch selection is drawn and read by the view itself, never through
     /// Ghostty's selection, so neither Ghostty's copy binding nor its
     /// `copy-on-select` sees it. Its menu is where both are settled: the menu
     /// opens when a selection is made and again when a handle is let go.
     private final class TouchSelectionTerminalView: UITerminalView {
+        var backlog: TerminalBacklog?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            backlog?.setInWindow(window != nil)
+        }
+
         override func touchSelectionMenuItems(for context: TerminalTouchSelectionMenuContext) -> [UIMenuElement] {
             let text = context.selectedText
             if RayonTerminalConfiguration.copyOnSelect, !text.isEmpty {

@@ -40,6 +40,7 @@ public struct CodeEditor: UIViewRepresentable {
     let wrapsLines: Bool
     let fontSize: CGFloat
     let onCaretChange: (EditorCaret) -> Void
+    let onFocusChange: (Bool) -> Void
 
     public init(
         text: Binding<String>,
@@ -47,7 +48,8 @@ public struct CodeEditor: UIViewRepresentable {
         indentation: EditorIndentation? = nil,
         wrapsLines: Bool = false,
         fontSize: CGFloat = 13,
-        onCaretChange: @escaping (EditorCaret) -> Void = { _ in }
+        onCaretChange: @escaping (EditorCaret) -> Void = { _ in },
+        onFocusChange: @escaping (Bool) -> Void = { _ in }
     ) {
         _text = text
         self.language = language
@@ -55,6 +57,7 @@ public struct CodeEditor: UIViewRepresentable {
         self.wrapsLines = wrapsLines
         self.fontSize = fontSize
         self.onCaretChange = onCaretChange
+        self.onFocusChange = onFocusChange
     }
 
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -158,6 +161,14 @@ public struct CodeEditor: UIViewRepresentable {
         private static func makeState(text: String, theme: EditorTheme, language: EditorLanguage) async -> sending TextViewState {
             language.treeSitter.map { TextViewState(text: text, theme: theme, language: $0) }
                 ?? TextViewState(text: text, theme: theme)
+        }
+
+        public func textViewDidBeginEditing(_: TextView) {
+            parent.onFocusChange(true)
+        }
+
+        public func textViewDidEndEditing(_: TextView) {
+            parent.onFocusChange(false)
         }
 
         public func textViewDidChange(_ textView: TextView) {

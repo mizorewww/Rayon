@@ -227,7 +227,8 @@ public extension RayonStore {
             // In a folder of the backup, or one here; else the default one,
             // where it can be seen.
             machine.folderId = machine.folderId.flatMap { folderIDs[$0] ?? folder($0)?.id }
-            count(save(merged(machine, self.machine(machine.id))), \.machines)
+            // One this platform does not list is still in the database.
+            count(save(merged(machine, self.machine(machine.id) ?? storage.record(RDMachine.self, id: machine.id))), \.machines)
         }
         contents.snippets.forEach { count(save($0), \.snippets) }
         contents.portForwards.forEach { count(save($0), \.forwards) }

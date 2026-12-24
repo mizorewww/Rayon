@@ -13,7 +13,11 @@
     @MainActor
     @Observable
     final class IdentitiesPageModel {
-        var searchText = ""
+        /// What is no longer listed must not stay selected.
+        var searchText = "" {
+            didSet { if searchText != oldValue { selection.removeAll() } }
+        }
+
         var selection = Set<RDIdentity.ID>()
 
         func create() {
@@ -62,40 +66,34 @@
         }
 
         var body: some View {
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let all = store.identities
-                    let key = model.searchText.lowercased()
-                    let filtered = all
-                        .filter {
-                            key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.lowercased().contains(key) }
-                        }
-                        .sorted(using: sortOrder)
-                    var counts: [RDIdentity.ID: Int] = [:]
-                    for identity in filtered {
-                        counts[identity.id] = store.serverCount(using: identity.id)
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                let all = store.identities
+                let key = model.searchText
+                let filtered = all
+                    .filter {
+                        key.isEmpty || [$0.username, $0.group, $0.comment].contains { $0.localizedStandardContains(key) }
                     }
-                    let fresh = Snapshot(isEmpty: all.isEmpty, filtered: filtered, serverCounts: counts)
-                    snapshotBox.value = fresh
-                    return fresh
+                    .sorted(using: sortOrder)
+                var counts: [RDIdentity.ID: Int] = [:]
+                for identity in filtered {
+                    counts[identity.id] = store.serverCount(using: identity.id)
                 }
-                return snapshotBox.value!
-            }()
+                return Snapshot(isEmpty: all.isEmpty, filtered: filtered, serverCounts: counts)
+            }
 
             PageCanvas(scrolls: false) {
                 PageTitle("Identities")
             } content: {
                 if snapshot.isEmpty {
                     ContentUnavailableView {
-                        Label("No identities yet", systemImage: "person")
+                        Label("No identities yet", systemImage: "person.badge.key")
                     } description: {
                         Text("A username with a password or key.")
                     } actions: {
                         Button("New Identity") { model.create() }
                             .buttonStyle(.borderedProminent)
                     }
-                    .frame(maxWidth: .infinity)
-                    .rxCard()
+                    .rxEmptyPage()
                 } else {
                     table(snapshot: snapshot)
                 }
@@ -114,24 +112,28 @@
                     Text(identity.authDescription)
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 .width(min: 100, ideal: 140)
                 TableColumn("Group", value: \.group, comparator: .localizedStandard) { identity in
                     Text(identity.group.isEmpty ? "Default" : "\(identity.group)")
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 .width(min: 72, ideal: 100, max: 160)
                 TableColumn("Automatic", value: \.authenticAutomatically.sortKey) { identity in
                     Text(identity.authenticAutomatically ? "Yes" : "No")
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 .width(min: 68, ideal: 80, max: 110)
                 TableColumn("Servers") { identity in
                     Text("\(snapshot.serverCounts[identity.id] ?? 0)")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
+                        .skippedByTypeSelect()
                 }
                 .width(min: 56, ideal: 68, max: 96)
             }

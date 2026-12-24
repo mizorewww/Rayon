@@ -25,6 +25,14 @@
         init(_ context: TerminalContext) {
             self = context.remoteType == .machine ? .server(context.machine.id) : .command(context.tabGroupKey)
         }
+
+        /// Whether `redaction` hides its name: a Quick Connect's is an address.
+        func isNameHidden(by redaction: RDMachine.RedactedLevel) -> Bool {
+            switch self {
+            case .server: redaction == .all
+            case .command: redaction != .none
+            }
+        }
     }
 
     extension ServerTool {
@@ -71,8 +79,9 @@
         /// Whether the iPad sidebar is on screen; then a page opens beside it,
         /// else it is presented over what is there.
         var isSidebarShown = false
-        /// The tab a server's terminal shows in front when it appears.
-        private(set) var terminalFront: [String: TerminalContext.ID] = [:]
+        /// The tab a server's terminal shows in front when it appears: the one
+        /// opened or shown there last.
+        var terminalFront: [String: TerminalContext.ID] = [:]
         /// Pages on screen, so a session of theirs switches them rather than
         /// opening another.
         private var onScreen: [SessionOwner: Int] = [:]
@@ -133,6 +142,18 @@
             ActiveSessionDirectory.hasSession(machine, tool)
         }
 
+        /// An owner with the number of its sessions. A list needs both: with the
+        /// owners alone it does not draw a row again when only the number
+        /// changes.
+        struct Entry: Identifiable {
+            let id: SessionOwner
+            let count: Int
+        }
+
+        static var entries: [Entry] {
+            owners.map { Entry(id: $0, count: count(of: $0)) }
+        }
+
         /// Servers and Quick Connect commands with something open, in the order
         /// their first session opened.
         static var owners: [SessionOwner] {
@@ -166,22 +187,28 @@
         }
 
         /// Sessions open for the owner, for a row's count.
-        static func count(of owner: SessionOwner) -> Int {
+        private static func count(of owner: SessionOwner) -> Int {
             switch owner {
             case let .server(machine): ServerTool.allCases.filter { hasSession(machine, $0) }.count
             case let .command(key): TerminalManager.shared.sessionContexts.filter { $0.tabGroupKey == key }.count
             }
         }
 
-        /// Ends every session of the owner.
+        /// Ends every session of the owner, once the person says so.
         static func closeAll(_ owner: SessionOwner) {
-            switch owner {
-            case let .command(key):
-                for terminal in TerminalManager.shared.sessionContexts where terminal.tabGroupKey == key {
-                    TerminalManager.shared.closeSession(withContextID: terminal.id)
+            let losesChanges = EditorCenter.shared.workspaces.contains {
+                .server($0.context.machine.id) == owner && $0.hasUnsavedChanges
+            }
+            let name = owner.isNameHidden(by: AppSettings.serverRedaction.value) ? RDMachine.hiddenName : title(of: owner)
+            ActiveSessionDirectory.confirmClosing(everythingOn: name, losingChanges: losesChanges) {
+                switch owner {
+                case let .command(key):
+                    for terminal in TerminalManager.shared.sessionContexts where terminal.tabGroupKey == key {
+                        TerminalManager.shared.closeSession(withContextID: terminal.id)
+                    }
+                case let .server(machine):
+                    ActiveSessionDirectory.closeServerSessions(machine)
                 }
-            case let .server(machine):
-                ActiveSessionDirectory.closeServerSessions(machine)
             }
         }
     }
@@ -210,20 +237,44 @@
         @ObservedObject var monitors = MonitorCenter.shared
         @ObservedObject var desktops = RemoteDesktopManager.shared
         @Environment(\.dismiss) private var dismiss
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
+        @AppSetting(AppSettings.serverRedaction) private var redaction
+
+        /// The tools to switch between, with the server they are of.
+        private var choice: (machine: RDMachine.ID, tools: [ServerTool])? {
+            guard case let .server(machine) = owner, let summary = ActiveSessionDirectory.machineSummary(for: machine) else { return nil }
+            let tools = ServerTool.available(for: summary)
+            return tools.count > 1 ? (machine, tools) : nil
+        }
 
         var body: some View {
             VStack(spacing: 0) {
-                if case let .server(machine) = owner, let summary = ActiveSessionDirectory.machineSummary(for: machine) {
-                    let tools = ServerTool.available(for: summary)
-                    if tools.count > 1 { switcher(machine, tools) }
+                if let choice, verticalSizeClass != .compact {
+                    switcher(choice.machine, choice.tools)
+                        .padding(.horizontal, RX.Space.s4)
+                        .padding(.vertical, RX.Space.s2)
+                        .frame(maxWidth: 560)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.rxSurface)
+                        .overlay(alignment: .bottom) { Color.rxHairline.frame(height: 1) }
                 }
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.inServerWorkspace, true)
             }
             .background(RXBackdrop().ignoresSafeArea())
-            .navigationTitle(SessionDirectory.title(of: owner))
+            .navigationTitle(owner.isNameHidden(by: redaction) ? String(localized: "Server") : SessionDirectory.title(of: owner))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                // On an iPhone held sideways the keyboard leaves the tool a
+                // strip, so the switcher takes the title's place.
+                if let choice, verticalSizeClass == .compact {
+                    ToolbarItem(placement: .principal) {
+                        switcher(choice.machine, choice.tools)
+                            .frame(width: 340)
+                    }
+                }
+            }
             .onAppear { navigation.appeared(owner) }
             .onDisappear { navigation.disappeared(owner) }
             // Everything of the server closed: the page goes too.
@@ -243,12 +294,6 @@
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding(.horizontal, RX.Space.s4)
-            .padding(.vertical, RX.Space.s2)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
-            .background(Color.rxSurface)
-            .overlay(alignment: .bottom) { Color.rxHairline.frame(height: 1) }
         }
 
         @ViewBuilder private var content: some View {
@@ -299,8 +344,8 @@
             }
         }
 
-        /// The tab just opened, else any tab of the group: the terminal page
-        /// keeps track of the tab in front itself.
+        /// The tab in front when the page was left or a new one opened, else
+        /// any tab of the group.
         private func terminal(_ key: String) -> TerminalContext? {
             let front = navigation.terminalFront[key]
             return terminals.sessionContexts.first { $0.id == front && $0.tabGroupKey == key }
@@ -323,16 +368,32 @@
         }
     }
 
-    /// A row for an owner in the sidebar or the Sessions list.
+    /// A row for an owner in the sidebar or the Sessions list, with the number
+    /// of its sessions when more than one.
     struct SessionOwnerRow: View {
+        let owner: SessionOwner
+        let count: Int
+        @AppSetting(AppSettings.serverRedaction) private var redaction
+
+        var body: some View {
+            Label {
+                RedactableText(SessionDirectory.title(of: owner), redacted: owner.isNameHidden(by: redaction))
+                    .lineLimit(1)
+            } icon: {
+                Image(systemName: { if case .server = owner { "server.rack" } else { "terminal" } }())
+            }
+            .badge(count > 1 ? count : 0)
+        }
+    }
+
+    /// The swipe of such a row. Without the destructive role, which takes the
+    /// row out of its list before the question is answered.
+    struct SessionOwnerCloseButton: View {
         let owner: SessionOwner
 
         var body: some View {
-            SessionRow(
-                title: SessionDirectory.title(of: owner),
-                systemImage: { if case .server = owner { "server.rack" } else { "terminal" } }(),
-                count: SessionDirectory.count(of: owner)
-            )
+            Button("Close", systemImage: "xmark") { SessionDirectory.closeAll(owner) }
+                .tint(.rxDanger)
         }
     }
 

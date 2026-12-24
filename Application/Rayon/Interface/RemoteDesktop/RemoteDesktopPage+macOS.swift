@@ -2,9 +2,8 @@
 //  RemoteDesktopPage+macOS.swift
 //  Rayon
 //
-//  A server's remote desktop (a session in the sidebar): the tool switcher,
-//  then the interactive stage (canvas + control bar) from RayonModule,
-//  filling the page.
+//  A server's remote desktop (a session in the sidebar): the interactive
+//  stage (canvas + control bar) from RayonModule, filling the page.
 //
 
 #if os(macOS)
@@ -25,7 +24,7 @@
         @ObservedObject var session: RemoteDesktopSession
 
         /// Like a terminal: the remote screen takes the whole page. Its name is
-        /// in the sidebar and the tool switcher; its state on the stage's bar.
+        /// in the sidebar and the toolbar; its state on the stage's bar.
         var body: some View {
             PageCanvas(scrolls: false) {
                 // Closing is the toolbar's Close Desktop; no second one on the bar.

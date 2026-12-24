@@ -22,7 +22,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     public var navigationTitle: String {
         switch remoteType {
         case .machine: return machine.shortDescription(withComment: false)
-        case .command: return command?.command ?? String(localized: "Unknown Command", bundle: .module)
+        case .command: return command?.title ?? String(localized: "Unknown Command", bundle: .module)
         case .local: return String(localized: "Local Terminal", bundle: .module)
         }
     }
@@ -36,7 +36,13 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         }
     }
 
+    /// Tells it from its host's other terminals. It keeps it, whatever is
+    /// opened, closed or split beside it.
+    public internal(set) var number = 1
+    /// The title its shell set.
     @Published public var navigationSubtitle: String = ""
+    /// The name the person gave it, which no program changes.
+    @Published public var customTitle: String?
 
     private var title: String {
         didSet { navigationSubtitle = title }
@@ -71,10 +77,120 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     // MARK: - SHELL CONTEXT
 
-    public var closed: Bool { !continueDecision }
+    public enum Phase: Equatable, Sendable {
+        /// Signing in and opening the first shell.
+        case connecting
+        case running
+        /// The connection dropped and is being made again.
+        case reconnecting(Retry)
+        /// `reconnect()` starts over.
+        case ended(Ending)
+    }
+
+    public struct Retry: Equatable, Sendable {
+        public let attempt: Int
+        /// When the attempt begins; nil once it has.
+        public let begins: Date?
+    }
+
+    public enum Ending: Equatable, Sendable {
+        /// The shell exited, or the person closed or stopped it.
+        case closed
+        /// It never opened; the terminal's text says why.
+        case failed
+        case lost(lastAnswer: Date)
+    }
+
+    /// Where the session stands: the one place that says it.
+    @Published public private(set) var phase: Phase = .connecting {
+        didSet {
+            wake?.yield()
+            TerminalManager.shared.updateConnectedMachines()
+        }
+    }
+
+    public var closed: Bool {
+        if case .ended = phase { true } else { false }
+    }
+
+    public var isReconnecting: Bool {
+        if case .reconnecting = phase { true } else { false }
+    }
+
+    /// A session that has ended stays ended.
+    func move(to next: Phase) {
+        guard !closed, phase != next else { return }
+        phase = next
+    }
+
+    /// When the server was last heard, while it leaves Rayon's asks
+    /// unanswered. Nothing is closed yet.
+    @Published public internal(set) var silentSince: Date?
+
+    /// What the server was found to know; the same after reconnecting.
+    private var terminalType: String?
+    /// A shell ran in this terminal before.
+    private var hadShell = false
+
+    /// The pause before the next attempt to reconnect.
+    var pause: Task<Void, Never>?
+
+    /// What happened last while no page showed this terminal.
+    @Published public private(set) var unseen: TerminalEvent? {
+        didSet { if unseen == nil, oldValue != nil { TerminalManager.shared.onSeen?(self) } }
+    }
+    public private(set) var isShown = false
+    /// A muted terminal marks nothing and alerts nobody.
+    @Published public var isMuted = false {
+        didSet { if isMuted { unseen = nil } }
+    }
+
+    /// How far a program in it says it is.
+    @Published public private(set) var progress: TerminalProgress?
+    private var progressExpiry: Task<Void, Never>?
+
+    /// Whether a page shows this terminal, and whether it takes the
+    /// keyboard: only a shown one draws.
+    public func setShown(_ shown: Bool, focus: Bool) {
+        isShown = shown
+        if shown, unseen != nil { unseen = nil }
+        termInterface.setActive(shown, focus: focus)
+    }
+
+    func tell(of event: TerminalEvent, message: String? = nil) {
+        guard !isMuted else { return }
+        if !isShown { unseen = event }
+        TerminalManager.shared.onEvent?(self, event, message)
+    }
+
+    /// As the person sees fit, whatever happened in it.
+    public func setUnread(_ unread: Bool) {
+        unseen = unread ? unseen ?? .bell : nil
+    }
+
+    func receive(_ report: TerminalReport) {
+        switch report {
+        case let .progress(value):
+            progress = value
+            progressExpiry?.cancel()
+            // A program that died does not say that it is done. Ghostty waits
+            // as long.
+            progressExpiry = value == nil ? nil : Task { [weak self] in
+                try? await Task.sleep(for: .seconds(15))
+                if !Task.isCancelled { self?.progress = nil }
+            }
+        case let .commandFinished(exitCode, duration):
+            progress = nil
+            guard duration >= TerminalEvent.longCommand else { return }
+            tell(of: (exitCode ?? 0) == 0 ? .commandFinished : .commandFailed)
+        case let .message(text):
+            tell(of: .message, message: text)
+        case let .link(address):
+            TerminalManager.shared.onLink?(self, address)
+        }
+    }
 
     @Published public var interfaceToken: UUID = .init()
-    @Published public var interfaceDisabled: Bool = false
 
     public nonisolated static let defaultTerminalSize = CGSize(width: 80, height: 40)
 
@@ -117,7 +233,8 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
     }
 
     public func insertBuffer(_ str: String) {
-        guard !closed else { return }
+        // What is typed at a shell that is gone must not reach the next one.
+        guard !closed, !isReconnecting else { return }
         if let input = ssh.input {
             input.yield(ByteBuffer(string: str))
             return
@@ -126,11 +243,10 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         wake?.yield()
     }
 
-    public var continueDecision: Bool = true {
-        didSet {
-            wake?.yield()
-            interfaceDisabled = !continueDecision
-        }
+    /// Runs `code` in the shell, and shows it from the prompt on.
+    public func run(_ code: String) {
+        termInterface.scrollToBottom()
+        insertBuffer(code.hasSuffix("\n") ? code : code + "\n")
     }
 
     // MARK: SHELL CONTEXT -
@@ -189,7 +305,7 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         if remoteType != .local {
             putInformation("[*] \(String(localized: "Creating Connection", bundle: .module))")
         }
-        continueDecision = true
+        phase = .connecting
 
         termInterface.setupBufferChain { [weak self] buffer in
             self?.insertBuffer(buffer)
@@ -197,94 +313,183 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         termInterface.setupTitleChain { [weak self] str in
             self?.title = str
         }
+        termInterface.setupBellChain { [weak self] in
+            self?.tell(of: .bell)
+        }
+        termInterface.setupReportChain { [weak self] report in
+            self?.receive(report)
+        }
+        termInterface.setupClipboardChain { [weak self] question in
+            guard let self else { return }
+            TerminalManager.shared.onClipboardQuestion?(self, question)
+        }
         termInterface.setupSizeChain { [weak self] size in
             self?.terminalSize = size
         }
 
         let task = Task { [self] in
+            let ending: Ending
             if remoteType == .local {
                 #if os(macOS)
-                    await runLocalTerminal()
+                    ending = await runLocalTerminal()
                 #else
                     putInformation("[!] \(String(localized: "Local shell is only supported on macOS.", bundle: .module))")
+                    ending = .failed
                 #endif
             } else if machine.isUURemoteDevice {
                 #if os(macOS)
-                    await runUURemoteTerminal()
+                    ending = await runUURemoteTerminal()
                 #else
                     putInformation("[!] \(String(localized: "\(machine.name) is not available in this build.", bundle: .module))")
+                    ending = .failed
                 #endif
             } else {
-                await runSSHTerminal()
+                ending = await runSSHTerminal()
             }
-            processShutdown(exitFromShell: true)
+            guard !closed else { return }
+            // Cancelled, it was the person who stopped it. Finishing cancels
+            // this task too.
+            let wasStopped = Task.isCancelled
+            finish(ending)
+            if case .lost = ending, !wasStopped { tell(of: .connectionLost) }
         }
         ssh.task = task
     }
 
-    private func runSSHTerminal() async {
-        let lease: SSHLease
+    private func runSSHTerminal() async -> Ending {
         do {
-            lease = try await SSHConnectionPool.shared.lease(for: machine) { [weak self] hint in
+            let lease = try await SSHConnectionPool.shared.lease(for: machine) { [weak self] hint in
                 self?.putInformation(hint)
             }
+            var ending = await runShell(on: lease)
+            var outage = Outage()
+            while case let .lost(lastAnswer) = ending, let lease = await connectAgain(outage) {
+                let opened = SuspendingClock.now
+                ending = await runShell(on: lease)
+                // One that keeps dropping is still the same outage.
+                if SuspendingClock.now - opened > .seconds(30) { outage = Outage() }
+                if case .failed = ending { ending = .lost(lastAnswer: lastAnswer) }
+            }
+            return ending
         } catch {
-            putInformation(error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n"))
-            return
+            // A cancelled one was closed by the person.
+            if !Task.isCancelled { putInformation(error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n")) }
+            return .failed
         }
+    }
+
+    /// Opens a shell on the connection and runs it to its end.
+    private func runShell(on lease: SSHLease) async -> Ending {
         defer { lease.release() }
-        guard continueDecision else { return }
+        guard !closed else { return .closed }
         let connection = lease.connection
 
         if remoteType == .machine {
-            let id = machine.id
             let banner = connection.serverVersion.isEmpty ? String(localized: "No Banner", bundle: .module) : connection.serverVersion
-            Task { @MainActor in
-                RayonStore.shared.updateMachine(id) { $0.lastBanner = banner }
-            }
+            RayonStore.shared.noteConnected(machine.id, banner: banner)
         }
 
-        let terminalType = await prepareTerminalType(on: connection)
+        let terminalType = if hadShell, let terminalType { terminalType } else { await prepareTerminalType(on: connection) }
+        self.terminalType = terminalType
         let size = Self.usableSize(terminalSize)
         let shell: SSHShell
         do {
             shell = try await connection.openShell(terminalType: terminalType, columns: Int(size.width), rows: Int(size.height))
         } catch {
             putInformation("[!] " + error.localizedDescription)
-            return
+            return .failed
         }
         let (input, continuation) = AsyncStream<ByteBuffer>.makeStream()
         ssh.shell = shell
         ssh.input = continuation
+        move(to: .running)
+        if hadShell {
+            let now = Date().formatted(date: .omitted, time: .shortened)
+            putInformation("\u{1B}[2m\(String(localized: "Reconnected at \(now). This is a new shell: what ran in the old one ended with it.", bundle: .module))\u{1B}[0m")
+        }
+        hadShell = true
+        let listening = Task { [weak self] in
+            for await since in connection.silences { self?.silentSince = since }
+        }
+        defer {
+            listening.cancel()
+            silentSince = nil
+        }
         if !dataBuffer.isEmpty { continuation.yield(ByteBuffer(string: dataBuffer)) }
         dataBuffer = ""
         // The renderer's size may have changed while the shell opened.
         let current = Self.usableSize(terminalSize)
         if current != size { shell.resize(columns: Int(current.width), rows: Int(current.height)) }
+        var status: Int32?
+        var failure: Error?
         do {
             // Ghostty's VT parser handles streaming UTF-8 bytes across packet
             // boundaries directly and queues output from any thread.
-            _ = try await shell.run(input: input) { [weak self] chunk in
-                guard chunk.readableBytes > 0 else { return }
-                self?.termInterface.write(Data(chunk.readableBytesView))
+            status = try await shell.run(input: input) { [weak self] chunk in
+                guard chunk.readableBytes > 0, let termInterface = self?.termInterface else { return }
+                termInterface.write(Data(chunk.readableBytesView))
+                // The server is asked for more only after this returns.
+                await termInterface.waitForRoom()
             }
         } catch {
-            if continueDecision {
-                putInformation("[!] " + Self.shellEndedMessage(error, linkActive: connection.isActive, address: machine.remoteAddress))
-            }
+            failure = error
         }
         ssh.shell = nil
         ssh.input = nil
+        progress = nil
         Logger.terminal.infoFile("terminal \(id) for \(machine.id) ended")
+        guard !closed else { return .closed }
+        let lastAnswer = silentSince ?? Date()
+        // A dropped connection ends the shell too, before it reads as
+        // closed, so the server is asked.
+        if status == nil, await !connection.answers(within: .seconds(3)) { return .lost(lastAnswer: lastAnswer) }
+        if let failure {
+            putInformation("[!] \(String(localized: "The shell ended (\(SSHTransport.describe(failure))).", bundle: .module))")
+        }
+        return .closed
     }
 
-    /// Why the shell ended, worded for the person. A dropped connection
-    /// fails the shell with swift-nio-ssh's error, whose description is
-    /// only "NIOSSHError error 1", and the link may not read as closed yet.
-    nonisolated static func shellEndedMessage(_ error: Error, linkActive: Bool, address: String) -> String {
-        linkActive
-            ? String(localized: "The shell ended (\(SSHTransport.describe(error))).", bundle: .module)
-            : String(localized: "The connection to \(address) was lost.", bundle: .module)
+    // MARK: - RECONNECTING
+
+    /// Connects until it works; nil when reconnecting is off, was stopped or
+    /// given up, or the server turned the sign-in down.
+    private func connectAgain(_ outage: Outage) async -> SSHLease? {
+        // The program that had the screen is gone with its shell, and so is
+        // whoever the last keys were for.
+        termInterface.write(Self.modeReset)
+        discardPendingInput()
+        while !closed, !Task.isCancelled, let delay = outage.nextDelay() {
+            move(to: .reconnecting(Retry(attempt: outage.attempts, begins: Date(timeIntervalSinceNow: Double(delay.components.seconds)))))
+            await pause(for: delay)
+            guard !closed, !Task.isCancelled else { return nil }
+            move(to: .reconnecting(Retry(attempt: outage.attempts, begins: nil)))
+            do {
+                return try await SSHConnectionPool.shared.lease(for: machine, background: true)
+            } catch let error as RDMachine.SSHFailure where error.unreachable {
+                Logger.terminal.infoFile("terminal \(id) attempt \(outage.attempts): server unreachable")
+            } catch {
+                if !Task.isCancelled { putInformation("[!] " + error.localizedDescription.replacingOccurrences(of: "\n", with: "\r\n")) }
+                return nil
+            }
+        }
+        return nil
+    }
+
+    private func pause(for delay: Duration) async {
+        let pause = Task { _ = try? await Task.sleep(for: delay, clock: .suspending) }
+        self.pause = pause
+        await withTaskCancellationHandler { await pause.value } onCancel: { pause.cancel() }
+        self.pause = nil
+    }
+
+    /// Skips the rest of the pause.
+    public func reconnectNow() {
+        pause?.cancel()
+    }
+
+    public func stopReconnecting() {
+        guard isReconnecting else { return }
+        ssh.task?.cancel()
     }
 
     /// Ends the SSH shell, if there is one, from this side.
@@ -317,19 +522,26 @@ public final class TerminalContext: ObservableObject, Identifiable, Equatable {
         dataBuffer = ""
     }
 
-    public func processShutdown(exitFromShell: Bool = false) {
-        termInterface.write(Self.modeReset)
-        discardPendingInput()
-        if exitFromShell {
-            putInformation("")
+    /// The session came to its end by itself, not by `shutdown()`.
+    private func finish(_ ending: Ending) {
+        putInformation("")
+        if case .lost = ending {
+            putInformation("[!] \(String(localized: "The connection to \(displayName) was lost.", bundle: .module))")
+        } else {
             putInformation("[*] \(String(localized: "Connection Closed", bundle: .module))")
         }
-        continueDecision = false
+        end(ending)
+    }
+
+    private func end(_ ending: Ending) {
+        termInterface.write(Self.modeReset)
+        discardPendingInput()
+        phase = .ended(ending)
         endSSH()
     }
 
     public func shutdown() {
-        processShutdown()
+        end(.closed)
         destroyedSession = true
     }
 }

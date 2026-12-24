@@ -5,6 +5,9 @@
 # products as artifacts of the run; without the secrets the Mac app is then
 # signed ad hoc, which is enough to see that the build works.
 #
+# A version with a "-" (4.0-alpha.01) is published as a pre-release and left
+# out of the Homebrew tap.
+#
 # Secrets, set by Workflow/Scripts/release-secrets.sh:
 #   DEVELOPER_ID_P12, DEVELOPER_ID_P12_PASSWORD   the Developer ID Application
 #                                                 certificate and its key
@@ -35,7 +38,7 @@ jobs:
     env:
       IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # The image's default Xcode is not its newest; build with the one CI uses.
       - name: Select the newest Xcode
@@ -127,14 +130,14 @@ jobs:
 
       - name: Keep the build logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: build-logs
           path: .build/DerivedData/Release/*.log
           include-hidden-files: true
 
       - name: Keep the products
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Rayon
           path: |
@@ -148,13 +151,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          # "v4.0-alpha.01" is a pre-release: "latest", which the app's update
+          # check reads, stays the last full release.
+          channel=()
+          [[ "$GITHUB_REF_NAME" == *-* ]] && channel=(--prerelease --latest=false)
+          gh release create "$GITHUB_REF_NAME" "${channel[@]}" \
             .build/DerivedData/Release/Rayon-*.dmg .build/DerivedData/Release/Rayon-*.ipa \
             .build/DerivedData/Release/Rayon-*-dSYMs.zip \
             --title "Rayon ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
 
       - name: Update Homebrew tap
-        if: env.IS_TAG == 'true'
+        if: env.IS_TAG == 'true' && !contains(github.ref_name, '-')
         env:
           MAINTAINER_TOKEN: ${{ secrets.MAINTAINER_TOKEN }}
         run: |

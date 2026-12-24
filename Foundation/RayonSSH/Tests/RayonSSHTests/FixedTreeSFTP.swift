@@ -22,9 +22,16 @@ final class FixedTreeSFTP: SFTPDelegate {
     private let open = Mutex(0)
     private let openFiles = Mutex(0)
     private let removed = Mutex<[String]>([])
+    private let asked = Mutex<[String]>([])
+    /// Sizes to give instead of the true ones.
+    private let sizes: [String: UInt64]
+    /// Files whose reads fail past the first 32,000 bytes.
+    private let broken: Set<String>
 
-    init(_ tree: [String: Listing]) {
+    init(_ tree: [String: Listing], sizes: [String: UInt64] = [:], broken: Set<String> = []) {
         self.tree = tree
+        self.sizes = sizes
+        self.broken = broken
         var initial: [String: Data] = [:]
         for (folder, entries) in tree {
             for entry in entries {
@@ -44,18 +51,21 @@ final class FixedTreeSFTP: SFTPDelegate {
     /// File handles the client has not closed.
     var openFileHandles: Int { openFiles.withLock { $0 } }
     var removedPaths: [String] { removed.withLock { $0 } }
+    /// The paths whose attributes were asked for, in order.
+    var askedPaths: [String] { asked.withLock { $0 } }
 
     private func fileData(of path: String) -> Data? {
         files.withLock { $0[path] }
     }
 
     func fileAttributes(atPath path: String, context _: SSHContext) async throws -> SFTPFileAttributes {
+        asked.withLock { $0.append(path) }
         var attributes = SFTPFileAttributes()
         if tree[path] != nil {
             attributes.permissions = 0o040755
         } else {
             attributes.permissions = 0o100644
-            attributes.size = UInt64(fileData(of: path)?.count ?? 0)
+            attributes.size = sizes[path] ?? UInt64(fileData(of: path)?.count ?? 0)
         }
         return attributes
     }
@@ -92,7 +102,7 @@ final class FixedTreeSFTP: SFTPDelegate {
         let components = (tree[path] ?? []).map { entry in
             var attributes = SFTPFileAttributes()
             attributes.permissions = entry.contents == nil ? 0o040755 : 0o100644
-            attributes.size = UInt64(entry.contents?.utf8.count ?? 0)
+            attributes.size = sizes[(path as NSString).appendingPathComponent(entry.name)] ?? UInt64(entry.contents?.utf8.count ?? 0)
             return SFTPPathComponent(filename: entry.name, longname: entry.name, attributes: attributes)
         }
         return Folder(listing: [SFTPFileListing(path: components)], owner: self)
@@ -140,6 +150,7 @@ final class FixedTreeSFTP: SFTPDelegate {
         }
 
         func read(at offset: UInt64, length: UInt32) async throws -> ByteBuffer {
+            if offset >= 32000, owner.broken.contains(path) { throw CocoaError(.fileReadUnknown) }
             let data = owner.fileData(of: path) ?? Data()
             guard offset < data.count else { return ByteBuffer() }
             let end = min(data.count, Int(offset) + Int(length))

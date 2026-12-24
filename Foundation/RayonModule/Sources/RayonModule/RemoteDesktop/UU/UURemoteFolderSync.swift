@@ -50,6 +50,7 @@
                 folderId: folder,
                 comment: String(localized: "\(UUDeviceInfo.platformName(device.platform)) device", bundle: .module)
             )
+            machine.lastConnection = Date(timeIntervalSince1970: 0)
             machine.remoteDesktopProtocol = .uuRemote
             machine.uuDeviceID = device.deviceID
             machine.uuDeviceAlias = device.alias

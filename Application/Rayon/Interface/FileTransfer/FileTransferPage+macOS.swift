@@ -10,6 +10,7 @@
 //
 
 #if os(macOS)
+    import RayonDesign
     import RayonModule
     import SwiftUI
     import UniformTypeIdentifiers
@@ -58,7 +59,7 @@
                     "Download",
                     systemImage: "arrow.down.doc",
                     primary: true,
-                    isEnabled: !browser.selection.isEmpty && browser.ready
+                    isEnabled: !browser.selectedFiles.isEmpty && browser.ready
                 ) {
                     browser.download(browser.selectedFiles)
                 }
@@ -76,7 +77,7 @@
                 .allowsHitTesting(false)
                 .focusedSceneValue(\.fileBrowserCommands, browser.commands)
                 // Edit › Delete… (⌘⌫) deletes the chosen files.
-                .focusedSceneValue(\.deleteSelection, browser.selection.isEmpty || !browser.ready ? nil : { browser.delete(browser.selectedFiles) })
+                .focusedSceneValue(\.deleteSelection, browser.selectedFiles.isEmpty || !browser.ready ? nil : { browser.delete(browser.selectedFiles) })
                 .sheet(item: $browser.prompt) { prompt in
                     FilePromptSheet(prompt: prompt, browser: browser) { browser.prompt = nil }
                 }
@@ -102,17 +103,18 @@
         @ObservedObject var context: FileTransferContext
         @ObservedObject var browser: FileBrowser
         @Environment(\.isPageVisible) private var isPageVisible
-        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         @State private var dropTargeted = false
         @State private var pointerHistory = FolderHistoryPointer()
+        @FocusState private var isTableFocused: Bool
+        /// The folder whose files last got the keyboard.
+        @State private var focusedFolder: String?
 
         var busy: Bool { browser.busy }
 
         var body: some View {
             PageCanvas(scrolls: false) {
                 VStack(alignment: .leading, spacing: RX.Space.s2) {
-                    PageTitle(redaction == .all ? "File Transfer" : "\(context.machine.name)", subtitle: "\(subtitle)")
                     HStack(spacing: RX.Space.s2) {
                         Button { browser.goUp() } label: {
                             Image(systemName: "arrow.up")
@@ -149,6 +151,7 @@
                             TextField("Filter this folder", text: $browser.filter)
                                 .textFieldStyle(.plain)
                                 .font(.callout)
+                                .onExitCommand { browser.filter = "" }
                             if !browser.filter.isEmpty {
                                 Button {
                                     browser.filter = ""
@@ -157,7 +160,7 @@
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.smallSymbol)
                                 .accessibilityLabel("Clear")
                             }
                         }
@@ -174,22 +177,11 @@
             } content: {
                 VStack(spacing: RX.Space.s4) {
                     if context.destroyedSession || (!context.connected && !context.processConnection) {
-                        ContentUnavailableView {
-                            Label("Connection closed", systemImage: "bolt.horizontal")
-                        } description: {
-                            if context.connectionPhase != .closed {
-                                Text(context.currentHint)
-                            }
-                        } actions: {
-                            if !context.destroyedSession {
-                                Button("Reconnect") { context.processBootstrap() }
-                                    .buttonStyle(.borderedProminent)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .rxCard()
+                        FilesDisconnectedView(context: context)
+                            .frame(maxWidth: .infinity)
+                            .rxCard()
                         Spacer()
-                    } else if context.processConnection, context.currentFileList.isEmpty {
+                    } else if context.processConnection, !context.isReconnecting, context.currentFileList.isEmpty {
                         VStack(spacing: RX.Space.s3) {
                             ProgressView()
                                 .rxSpinner()
@@ -202,7 +194,11 @@
                         .rxCard()
                         Spacer()
                     } else {
-                        fileTable
+                        VStack(spacing: 0) {
+                            if context.isReconnecting { FilesReconnectingCard(context: context) }
+                            fileTable
+                        }
+                        .animation(.rxMove, value: context.isReconnecting)
                     }
                     if context.isProgressRunning, !context.processConnection {
                         TransferCard(context: context)
@@ -228,6 +224,12 @@
                 }
             }
             .animation(.rxQuick, value: dropTargeted)
+            // Another folder is another table, and the arrow keys go on in it.
+            .onChange(of: busy, initial: true) {
+                guard isPageVisible, !busy, focusedFolder != context.currentDir else { return }
+                focusedFolder = context.currentDir
+                isTableFocused = true
+            }
             // The mouse's back and forward buttons, and a swipe, step through
             // the folders while this page is on screen.
             .onAppear { pointerHistory.update(active: isPageVisible, context: context) }
@@ -242,10 +244,6 @@
             #endif
         }
 
-        var subtitle: String {
-            redaction == .none ? context.machine.getCommand(insertLeadingSSH: false) : ""
-        }
-
         // MARK: Table
 
         var fileTable: some View {
@@ -255,11 +253,12 @@
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .rxCard()
                 } else if browser.files.isEmpty {
-                    ContentUnavailableView("Empty folder", systemImage: "folder")
+                    EmptyFolderView(context: context)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .rxCard()
                 } else {
                     FileTable(browser: browser)
+                        .focused($isTableFocused)
                         .rxTableCard()
                         // The Table's NSTableView takes drags over its rows before
                         // the page's drop area sees them.
@@ -267,8 +266,15 @@
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Dims it from above: the header of a table with an opacity of
+            // its own shows the rows that scroll under it.
+            .overlay {
+                if busy {
+                    RoundedRectangle(cornerRadius: RX.Radius.lg, style: .continuous)
+                        .fill(Color.rxSurface.opacity(0.4))
+                }
+            }
             .disabled(busy)
-            .opacity(busy ? 0.6 : 1)
         }
     }
 

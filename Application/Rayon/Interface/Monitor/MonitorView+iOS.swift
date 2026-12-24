@@ -22,9 +22,8 @@
             ScrollView {
                 VStack(alignment: .leading, spacing: RX.Space.s4) {
                     facts
-                    let hasLiveData = session.phase == .connected && session.status.hasData
                     Group {
-                        if hasLiveData {
+                        if session.hasFigures {
                             MonitorDashboard(session: session)
                                 .transition(.opacity)
                         } else {
@@ -34,11 +33,13 @@
                             .transition(.opacity)
                         }
                     }
-                    .animation(.easeOut(duration: 0.22), value: hasLiveData)
+                    .animation(.easeOut(duration: 0.22), value: session.hasFigures)
                 }
                 .padding(RX.Space.s4)
             }
             .scrollContentBackground(.hidden)
+            // Above what scrolls: it says that none of it is of now.
+            .checkingCard(of: session)
             .background(RXBackdrop().ignoresSafeArea())
             .navigationTitle(redaction == .all ? String(localized: "Monitor") : session.machine.name)
             .navigationBarTitleDisplayMode(.inline)
@@ -76,6 +77,7 @@
                         } label: {
                             Label("Close Monitor", systemImage: "xmark")
                         }
+                        .destructiveIcon()
                     } label: {
                         Label("More", systemImage: "ellipsis.circle")
                     }
@@ -86,18 +88,18 @@
         var facts: some View {
             let system = session.status.system
             return LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], spacing: RX.Space.s3) {
-                fact("Hostname", system.hostname.isEmpty ? "—" : system.hostname)
+                fact("Hostname", system.hostname.isEmpty ? "—" : system.hostname, redacted: redaction == .all && !system.hostname.isEmpty)
                 fact("System", system.releaseName.isEmpty ? "—" : system.releaseName)
                 fact("Uptime", RXFormat.duration(system.uptimeSec))
-                fact("Address", session.machine.remoteAddress, mono: true, redacted: redaction != .none)
+                fact("Address", session.machine.remoteAddress, redacted: redaction != .none)
             }
         }
 
-        func fact(_ label: LocalizedStringResource, _ value: String, mono: Bool = false, redacted: Bool = false) -> some View {
+        func fact(_ label: LocalizedStringResource, _ value: String, redacted: Bool = false) -> some View {
             VStack(alignment: .leading, spacing: RX.Space.s1) {
                 CapsLabel(label)
                 RedactableText(value, redacted: redacted)
-                    .font(mono ? .rxCode.weight(.medium) : .rxMetricMD)
+                    .font(.rxMetricMD)
                     .foregroundStyle(.rxInk)
                     .lineLimit(1)
             }

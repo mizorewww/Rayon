@@ -14,6 +14,8 @@ private func family(for key: String, prefix: String) -> String {
 struct FontPicker: View {
     @Binding var family: String
     let placeholder: String
+    /// Whether the list has the placeholder too, for no family.
+    var offersNone = true
     @State private var open = false
 
     var body: some View {
@@ -21,14 +23,18 @@ struct FontPicker: View {
             HStack {
                 Text(family.isEmpty ? placeholder : family)
                     .font(.body)
-                    .foregroundStyle(family.isEmpty ? .secondary : .primary)
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(.secondary)
             }
         }
+        #if os(iOS)
+            // A plain button takes the taps of its whole row, with every
+            // other one there.
+            .buttonStyle(.borderless)
+        #endif
         .help(.init("Choose an installed font", bundle: .module))
         .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-            FontFamilyList(selection: $family, placeholder: placeholder) { open = false }
+            FontFamilyList(selection: $family, placeholder: offersNone ? placeholder : nil) { open = false }
         }
     }
 }
@@ -37,12 +43,12 @@ struct FontPicker: View {
 /// selection) so opening and scrolling the font picker never stalls CoreText.
 private struct FontFamilyList: View {
     @Binding var selection: String
-    let placeholder: String
+    let placeholder: String?
     let done: () -> Void
     @State private var search = ""
     @State private var monospacedOnly: Bool
 
-    init(selection: Binding<String>, placeholder: String, done: @escaping () -> Void) {
+    init(selection: Binding<String>, placeholder: String?, done: @escaping () -> Void) {
         _selection = selection
         self.placeholder = placeholder
         self.done = done
@@ -52,7 +58,7 @@ private struct FontFamilyList: View {
 
     private var families: [FontLibrary.Family] {
         FontLibrary.families.filter { family in
-            (!monospacedOnly || family.monospaced) && (search.isEmpty || family.name.localizedCaseInsensitiveContains(search))
+            (!monospacedOnly || family.monospaced) && (search.isEmpty || family.name.localizedStandardContains(search))
         }
     }
 
@@ -73,7 +79,7 @@ private struct FontFamilyList: View {
             }
             ScrollViewReader { proxy in
                 List {
-                    row(name: "", title: placeholder)
+                    if let placeholder { row(name: "", title: placeholder) }
                     ForEach(families) { family in
                         row(name: family.name, title: family.name).id(family.name)
                     }
@@ -86,8 +92,10 @@ private struct FontFamilyList: View {
         }
         .padding()
         .multilineTextAlignment(.leading)
-        .frame(minWidth: 300, idealWidth: 330, minHeight: 260, idealHeight: 330)
-        .background(.regularMaterial)
+        .settingChooser(String(localized: "Font", bundle: .module)) {
+            $0.frame(minWidth: 300, idealWidth: 330, minHeight: 260, idealHeight: 330)
+                .background(.regularMaterial)
+        }
     }
 
     private func row(name: String, title: String) -> some View {
@@ -115,11 +123,17 @@ struct FontFamilyEditor: View {
 
     var body: some View {
         let families = settings.rawValues(key)
-        VStack(alignment: .trailing, spacing: 6) {
+        // On iOS the row has its control below its title.
+        #if os(iOS)
+            let alignment = HorizontalAlignment.leading
+        #else
+            let alignment = HorizontalAlignment.trailing
+        #endif
+        VStack(alignment: alignment, spacing: 6) {
             FontPicker(family: Binding(get: { families.first ?? "" }, set: { name in
-                var next = families
-                if next.isEmpty { next = [name] } else { next[0] = name }
-                settings.set(key, next.filter { !$0.isEmpty })
+                // The built-in font has no name to put before the fallbacks,
+                // and the first of them would take its place.
+                settings.set(key, name.isEmpty ? [] : [name] + families.dropFirst())
             }), placeholder: placeholder)
             ForEach(Array(families.enumerated().dropFirst()), id: \.offset) { index, family in
                 HStack {
@@ -128,7 +142,7 @@ struct FontFamilyEditor: View {
                         var next = families
                         next[index] = name
                         settings.set(key, next.filter { !$0.isEmpty })
-                    }), placeholder: String(localized: "Choose…", bundle: .module))
+                    }), placeholder: String(localized: "Choose…", bundle: .module), offersNone: false)
                     Button(role: .destructive) {
                         var next = families
                         next.remove(at: index)
@@ -145,12 +159,13 @@ struct FontFamilyEditor: View {
                         FontPicker(family: Binding(get: { "" }, set: { name in
                             addingFallback = false
                             if !name.isEmpty { settings.set(key, families + [name]) }
-                        }), placeholder: String(localized: "Choose…", bundle: .module))
+                        }), placeholder: String(localized: "Choose…", bundle: .module), offersNone: false)
                         Button(.init("Cancel", bundle: .module)) { addingFallback = false }.buttonStyle(.borderless)
                     }
                 } else {
                     Button(.init("Add Fallback", bundle: .module), systemImage: "plus") { addingFallback = true }
                         .buttonStyle(.borderless)
+                        .rxFormButtons()
                         .help(.init("Used for characters the font does not have", bundle: .module))
                 }
             }
@@ -235,6 +250,7 @@ struct FontFeatureEditor: View {
                             .help(.init("Remove \(entry)", bundle: .module))
                     }
                 }
+                .rxFormButtons()
             }
             AddValueField(placeholder: String(localized: "Other feature, e.g. ss07 or -liga", bundle: .module)) { value in
                 settings.set("font-feature", entries.filter { Self.parse($0).tag != Self.parse(value).tag } + [value])
@@ -334,17 +350,33 @@ struct CodepointMapEditor: View {
                 Button(.init("Add Rule", bundle: .module), systemImage: "plus") {
                     pending = CodepointMapping(ranges: CodepointRangeSet.presets[0].ranges, family: "")
                 }
+                .rxFormButtons()
             }
         }
     }
 
     private func row(ranges: Binding<String>, family: Binding<String>, remove: @escaping () -> Void) -> some View {
-        HStack {
-            CodepointRangePicker(ranges: ranges)
-            Text("use", bundle: .module).foregroundStyle(.secondary)
-            FontPicker(family: family, placeholder: String(localized: "Choose a font…", bundle: .module))
-            Spacer()
-            removeButton(remove)
+        let use = Text("use", bundle: .module).foregroundStyle(.secondary)
+        let font = FontPicker(family: family, placeholder: String(localized: "Choose a font…", bundle: .module), offersNone: false)
+        return ViewThatFits(in: .horizontal) {
+            HStack {
+                CodepointRangePicker(ranges: ranges).fixedSize()
+                use.fixedSize()
+                font
+                Spacer()
+                removeButton(remove)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    CodepointRangePicker(ranges: ranges)
+                    Spacer()
+                    removeButton(remove)
+                }
+                HStack {
+                    use
+                    font
+                }
+            }
         }
     }
 
@@ -372,15 +404,18 @@ private struct CodepointRangePicker: View {
             Divider()
             Button(.init("Custom Ranges…", bundle: .module)) { editing = true }
         } label: {
-            Text(CodepointRangeSet.describe(ranges)).lineLimit(1).truncationMode(.tail)
+            Text(CodepointRangeSet.describe(ranges)).lineLimit(2).multilineTextAlignment(.leading)
         }
-        .fixedSize()
         .help(ranges)
         .popover(isPresented: $editing) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Character Ranges", bundle: .module).font(.headline)
                 Text("Hexadecimal code points or ranges, separated by commas: U+E000-U+F8FF,U+1F600", bundle: .module)
                     .font(.caption).foregroundStyle(.secondary)
+                    // Not a largest width: the popover is as high as its text
+                    // in the width it would like to have.
+                    .frame(width: 300, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 CommitField("U+E000-U+F8FF", text: ranges, width: 300, monospaced: true) { text in
                     let cleaned = text.replacingOccurrences(of: " ", with: "")
                     if !cleaned.isEmpty { ranges = cleaned }
@@ -389,6 +424,7 @@ private struct CodepointRangePicker: View {
             .multilineTextAlignment(.leading)
             .padding()
             .background(.regularMaterial)
+            .presentationCompactAdaptation(.popover)
         }
     }
 }

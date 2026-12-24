@@ -53,10 +53,10 @@ final class VNCRFBDriver: RemoteDesktopDriver {
             }
         case .appleRemoteDesktop, .ultraVNCMSLogonII:
             if username.isEmpty, password.isEmpty {
-                throw RemoteDesktopFailure(String(localized: "The Mac asks for a user name and password. Set the VNC user name on the server, or give it an identity.", bundle: .module))
+                throw RemoteDesktopFailure(String(localized: "The Mac asks for a username and password. Set the VNC username on the server, or give it an identity.", bundle: .module))
             }
             if username.isEmpty {
-                throw RemoteDesktopFailure(String(localized: "The Mac asks for a user name with the password. Set the VNC user name on the server, or give it an identity.", bundle: .module))
+                throw RemoteDesktopFailure(String(localized: "The Mac asks for a username with the password. Set the VNC username on the server, or give it an identity.", bundle: .module))
             }
             if password.isEmpty {
                 throw RemoteDesktopFailure(String(localized: "The Mac asks for the password of \(username). Set one on the server, or on its identity.", bundle: .module))
@@ -97,7 +97,7 @@ final class VNCRFBDriver: RemoteDesktopDriver {
         var connectPort = targetPort
 
         if machine.vncOverSSH {
-            session?.reportPhase(.connecting(String(localized: "Opening SSH tunnel to \(machine.remoteAddress):\(targetPort)", bundle: .module)))
+            session?.reportPhase(.connecting(String(localized: "Opening SSH tunnel to \(machine.remoteAddress):\(String(targetPort))", bundle: .module)))
             let sshTunnel = VNCSSHTunnel(machine: machine, targetPort: targetPort)
             tunnel = sshTunnel
             do {
@@ -616,7 +616,7 @@ private final class ConnectionDelegate: NSObject, VNCConnectionDelegate {
                 if let reason, !reason.isEmpty { return reason }
                 return String(localized: "The VNC server rejected the credentials.", bundle: .module)
             case .authentication(.ardAuthenticationFailed):
-                return String(localized: "The Mac rejected the user name or password.", bundle: .module)
+                return String(localized: "The Mac rejected the username or password.", bundle: .module)
             default:
                 break
             }

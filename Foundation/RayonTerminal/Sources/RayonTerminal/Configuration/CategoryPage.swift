@@ -8,6 +8,8 @@ struct CategoryPage: View {
     /// The group shown as a page of its own; nil for the category's page.
     var subpage: String?
     var header: AnyView?
+    /// The app's own rows on top of a group, by the group's id.
+    var rows: [String: AnyView] = [:]
     var open: (TerminalSettingsSubpage) -> Void = { _ in }
 
     /// What this page shows itself: the category's groups but its subpages,
@@ -17,22 +19,10 @@ struct CategoryPage: View {
     }
 
     var body: some View {
-        #if os(macOS)
-            if subpage == nil, category.keys.contains("keybind") {
-                shortcutsPage
-            } else {
-                form(groups)
-            }
-        #else
-            form(groups)
-        #endif
-    }
-
-    private func form(_ groups: [SettingsLayout.Group]) -> some View {
         Form {
             header
             ForEach(groups) { group in
-                GroupSection(group: group, keys: group.keys)
+                GroupSection(group: group, keys: group.keys, rows: rows[group.id])
             }
             if subpage == nil {
                 SubpageLinks(category: category, open: open)
@@ -47,49 +37,6 @@ struct CategoryPage: View {
         }
         .settingsForm()
     }
-
-    #if os(macOS)
-        /// Renders non-table keyboard options (such as `macos-option-as-alt`)
-        /// in a single-pass header card above `KeybindingList`, avoiding the
-        /// nested `.scrollDisabled(true)` `Form` 2-pass height bounce and
-        /// duplicate `Restore Defaults…` footer button.
-        private var shortcutsPage: some View {
-            let extraSettings = groups
-                .filter { $0.keys != ["keybind"] }
-                .flatMap(\.keys)
-                .compactMap { SettingCatalog.shared.setting($0) }
-            return VStack(spacing: 0) {
-                if !extraSettings.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(extraSettings) { setting in
-                            HStack(alignment: .center, spacing: 12) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text(SettingsLayout.title(setting))
-                                        if TerminalSettings.shared.isSet(setting.key) {
-                                            ModifiedMark()
-                                        }
-                                    }
-                                    let summary = SettingsLayout.summary(setting)
-                                    if !summary.isEmpty {
-                                        Text(summary).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                                Spacer()
-                                SettingControl(setting: setting, kind: SettingControlKind(setting))
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .rxCardChrome(radius: RX.Radius.lg)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                }
-                KeybindingList(table: true, resetKeys: category.keys)
-            }
-        }
-    #endif
 }
 
 /// The rows that open a category's subpages, each marked while any of its
@@ -136,9 +83,7 @@ private struct SubpageTitle: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(title)
-            ModifiedMark()
-                .opacity(modified ? 1 : 0)
-                .accessibilityHidden(!modified)
+            if modified { ModifiedMark() }
         }
     }
 }
@@ -156,39 +101,62 @@ private struct RestoreDefaults: View {
     }
 
     var body: some View {
-        Section {} footer: {
-            // In a row while they fit, else stacked: longer languages
-            // would truncate them.
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Spacer()
-                    buttons
-                }
-                VStack(alignment: .trailing) {
-                    buttons
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+        #if os(macOS)
+            Section {} footer: {
+                // In a row while they fit, else stacked: longer languages
+                // would truncate them.
+                askingForPage(askingForAll(
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Spacer()
+                            buttons
+                        }
+                        VStack(alignment: .trailing) {
+                            buttons
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                ))
             }
-            .confirmationDialog(Text("Reset every terminal setting to its default?", bundle: .module), isPresented: $confirmingAll) {
-                Button(.init("Reset", bundle: .module), role: .destructive) { settings.resetAll() }
-            } message: {
-                Text("Only the terminal's settings are reset; Rayon's own are kept.", bundle: .module)
+        #else
+            Section {
+                if resetsAll { askingForAll(resetAllButton) }
+                askingForPage(restorePageButton)
             }
-            .confirmationDialog(Text("Restore the default settings on this page?", bundle: .module), isPresented: $confirmingPage) {
-                Button(.init("Restore Defaults", bundle: .module), role: .destructive) { settings.reset(keys) }
+        #endif
+    }
+
+    #if os(macOS)
+        @ViewBuilder private var buttons: some View {
+            if resetsAll {
+                Button(.init("Import from Ghostty…", bundle: .module)) { settings.importFromGhostty() }
+                    .help(.init("Take the settings Rayon's terminal uses from Ghostty's configuration", bundle: .module))
+                resetAllButton
             }
+            restorePageButton
+        }
+    #endif
+
+    private var resetAllButton: some View {
+        Button(.init("Reset All Terminal Settings…", bundle: .module)) { confirmingAll = true }
+    }
+
+    private var restorePageButton: some View {
+        RestorePageButton(groupIDs: groupIDs) { confirmingPage = true }
+    }
+
+    private func askingForAll(_ content: some View) -> some View {
+        content.confirmationDialog(Text("Reset every terminal setting to its default?", bundle: .module), isPresented: $confirmingAll, titleVisibility: .visible) {
+            Button(.init("Reset", bundle: .module), role: .destructive) { settings.resetAll() }
+        } message: {
+            Text("Only the terminal's settings are reset; Rayon's own are kept.", bundle: .module)
         }
     }
 
-    @ViewBuilder private var buttons: some View {
-        if resetsAll {
-            #if os(macOS)
-                Button(.init("Import from Ghostty…", bundle: .module)) { settings.importFromGhostty() }
-                    .help(.init("Take the settings Rayon's terminal uses from Ghostty's configuration", bundle: .module))
-            #endif
-            Button(.init("Reset All Terminal Settings…", bundle: .module)) { confirmingAll = true }
+    private func askingForPage(_ content: some View) -> some View {
+        content.confirmationDialog(Text("Restore the default settings on this page?", bundle: .module), isPresented: $confirmingPage, titleVisibility: .visible) {
+            Button(.init("Restore Defaults", bundle: .module), role: .destructive) { settings.reset(keys) }
         }
-        RestorePageButton(groupIDs: groupIDs) { confirmingPage = true }
     }
 }
 
@@ -206,17 +174,19 @@ private struct RestorePageButton: View {
 private struct GroupSection: View {
     let group: SettingsLayout.Group
     let keys: [String]
+    var rows: AnyView?
     var query = ""
     var openCategory: ((String) -> Void)?
 
     var body: some View {
         let settings = keys.compactMap { SettingCatalog.shared.setting($0) }
         if keys == ["keybind"], query.isEmpty {
-            KeybindingList(query: "")
+            KeybindingList()
         } else if keys == ["keybind"] {
-            ShortcutSearchSection(groupTitle: group.title, query: query, openKeyboard: { openCategory?("keyboard") })
+            ShortcutSearchSection(groupTitle: group.title, query: query) { openCategory?(SettingsLayout.shortcutsCategory) }
         } else if !settings.isEmpty {
             Section {
+                rows
                 ForEach(settings) { SettingRow(setting: $0, query: query) }
             } header: {
                 Text(group.title)
@@ -234,21 +204,20 @@ private struct GroupSection: View {
 private struct ShortcutSearchSection: View {
     let groupTitle: String
     let query: String
-    let openKeyboard: () -> Void
+    let openShortcuts: () -> Void
 
     var body: some View {
-        let matches = TerminalSettings.shared.parsedShortcuts.filter {
-            $0.applies && KeybindingNames.contains($0.searchText, every: query)
-        }
+        let query = ShortcutQuery(query)
+        let matches = TerminalSettings.shared.parsedShortcuts.filter { $0.answers(query) }
         Section {
             if matches.isEmpty, let setting = SettingCatalog.shared.setting("keybind") {
-                Button(action: openKeyboard) {
-                    SettingRow(setting: setting, query: query)
+                Button(action: openShortcuts) {
+                    SettingRow(setting: setting, query: self.query)
                 }
                 .buttonStyle(.plain)
             } else {
                 ForEach(matches.prefix(8), id: \.index) { entry in
-                    Button(action: openKeyboard) {
+                    Button(action: openShortcuts) {
                         HStack {
                             Text(KeybindingNames.summary(entry.binding))
                                 .foregroundStyle(Color.primary)
@@ -266,38 +235,27 @@ private struct ShortcutSearchSection: View {
     }
 }
 
-/// Every setting matching all the words typed, under their
-/// categories, each with a way to its category. The matches are worked out
-/// once, when it is made.
+/// Every setting matching all the words typed, as form sections under their
+/// categories.
 struct SearchResults: View {
     /// A category with a match, and its groups with their matching keys.
     typealias Match = (SettingsLayout.Category, [(SettingsLayout.Group, [String])])
 
     let query: String
     let results: [Match]
+    var rows: [String: AnyView] = [:]
     let show: (String) -> Void
-
-    init(query: String, categories: [SettingsLayout.Category], show: @escaping (String) -> Void) {
-        self.init(query: query, results: Self.results(for: query, in: categories), show: show)
-    }
-
-    init(query: String, results: [Match], show: @escaping (String) -> Void) {
-        self.query = query
-        self.results = results
-        self.show = show
-    }
 
     /// Whether a shortcut in use answers `query` by its keys or its action.
     static func shortcutsMatch(_ query: String) -> Bool {
-        TerminalSettings.shared.parsedShortcuts.contains { entry in
-            entry.applies && KeybindingNames.contains(entry.searchText, every: query)
-        }
+        let query = ShortcutQuery(query)
+        return TerminalSettings.shared.parsedShortcuts.contains { $0.answers(query) }
     }
 
     /// The groups with a match, under their categories, using pre-indexed
-    /// lowercase search blobs instead of per-keystroke regexes.
+    /// folded search blobs instead of per-keystroke regexes.
     static func results(for query: String, in categories: [SettingsLayout.Category]) -> [Match] {
-        let tokens = query.lowercased().split(whereSeparator: \.isWhitespace)
+        let tokens = SettingsLayout.folded(query).split(whereSeparator: \.isWhitespace)
         guard !tokens.isEmpty else { return [] }
         let shortcutsMatch = categories.contains { $0.keys.contains("keybind") } && Self.shortcutsMatch(query)
         func settingMatches(_ key: String) -> Bool {
@@ -317,45 +275,15 @@ struct SearchResults: View {
     }
 
     var body: some View {
-        if results.isEmpty {
-            ContentUnavailableView.search(text: query)
-        } else {
-            Form {
-                categoryLinks(results)
-                sections(results)
-            }
-            .settingsForm()
-        }
-    }
-
-    @ViewBuilder
-    func categoryLinks(_ results: [Match]) -> some View {
-        if !results.isEmpty {
-            Section {
-                RXFlowLayout {
-                    ForEach(results, id: \.0.id) { category, _ in
-                        Button(.init("Show \(category.title)", bundle: .module), systemImage: category.icon) { show(category.id) }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Matching groups under their categories, without per-category empty jump cards.
-    func sections(_ results: [Match], includesCategoryLinks: Bool = false) -> some View {
-        Group {
-            if includesCategoryLinks {
-                categoryLinks(results)
-            }
-            ForEach(results, id: \.0.id) { category, groups in
-                ForEach(groups, id: \.0.id) { group, keys in
-                    GroupSection(
-                        group: SettingsLayout.Group(group.id, "\(category.title) › \(group.title)", keys: group.keys),
-                        keys: keys,
-                        query: query,
-                        openCategory: show
-                    )
-                }
+        ForEach(results, id: \.0.id) { category, groups in
+            ForEach(groups, id: \.0.id) { group, keys in
+                GroupSection(
+                    group: SettingsLayout.Group(group.id, "\(category.title) › \(group.title)", keys: group.keys),
+                    keys: keys,
+                    rows: rows[group.id],
+                    query: query,
+                    openCategory: show
+                )
             }
         }
     }

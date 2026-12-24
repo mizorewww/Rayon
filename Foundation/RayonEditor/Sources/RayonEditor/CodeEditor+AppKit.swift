@@ -2,6 +2,7 @@
 import AppKit
 import CodeEditLanguages
 import CodeEditSourceEditor
+import CodeEditTextView
 import RayonDesign
 import SwiftUI
 
@@ -43,10 +44,14 @@ public struct CodeEditor: View {
     let indentation: EditorIndentation?
     let wrapsLines: Bool
     let fontSize: CGFloat
+    private var takesFocus = false
     let onCaretChange: (EditorCaret) -> Void
     @State private var state = SourceEditorState()
     @State private var textSync = EditorTextSync()
+    @State private var focus = EditorFocus()
+    @State private var rows = EditorRows()
     @State private var initialIndentation: EditorIndentation
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(
         text: Binding<String>,
@@ -65,6 +70,13 @@ public struct CodeEditor: View {
         _initialIndentation = State(initialValue: indentation ?? EditorIndentation.detect(in: text.wrappedValue))
     }
 
+    /// Whether the text gets the keyboard when the editor appears.
+    public func takesFocus(_ takesFocus: Bool) -> Self {
+        var editor = self
+        editor.takesFocus = takesFocus
+        return editor
+    }
+
     private var editorBinding: Binding<String> {
         Binding(
             get: { text },
@@ -79,9 +91,14 @@ public struct CodeEditor: View {
         SourceEditor(
             editorBinding,
             language: language.codeLanguage,
-            configuration: Self.configuration(indentation: indentation ?? initialIndentation, wrapsLines: wrapsLines, fontSize: fontSize),
+            configuration: Self.configuration(
+                indentation: indentation ?? initialIndentation,
+                wrapsLines: wrapsLines,
+                fontSize: fontSize,
+                dark: colorScheme == .dark
+            ),
             state: $state,
-            coordinators: [textSync]
+            coordinators: takesFocus ? [textSync, rows, focus] : [textSync, rows]
         )
             .onChange(of: text) { textSync.show($0) }
             .onChange(of: state.cursorPositions) { positions in
@@ -90,11 +107,13 @@ public struct CodeEditor: View {
             }
     }
 
-    static func configuration(for text: String, wrapsLines: Bool, fontSize: CGFloat) -> SourceEditorConfiguration {
-        configuration(indentation: EditorIndentation.detect(in: text), wrapsLines: wrapsLines, fontSize: fontSize)
+    static func configuration(for text: String, wrapsLines: Bool, fontSize: CGFloat, dark: Bool) -> SourceEditorConfiguration {
+        configuration(indentation: EditorIndentation.detect(in: text), wrapsLines: wrapsLines, fontSize: fontSize, dark: dark)
     }
 
-    static func configuration(indentation: EditorIndentation, wrapsLines: Bool, fontSize: CGFloat) -> SourceEditorConfiguration {
+    static func configuration(
+        indentation: EditorIndentation, wrapsLines: Bool, fontSize: CGFloat, dark: Bool
+    ) -> SourceEditorConfiguration {
         let indentOption: IndentOption
         switch indentation {
         case .tabs: indentOption = .tab
@@ -102,12 +121,14 @@ public struct CodeEditor: View {
         }
         return SourceEditorConfiguration(
             appearance: .init(
-                theme: .rayon,
-                useThemeBackground: false,
+                theme: .rayon(dark: dark),
                 font: .monospacedSystemFont(ofSize: fontSize, weight: .regular),
                 wrapLines: wrapsLines
             ),
             behavior: .init(indentOption: indentOption),
+            // Of our own: the scroll view's automatic ones take back the room
+            // the find bar makes for itself above the text.
+            layout: .init(contentInsets: NSEdgeInsetsZero),
             peripherals: .init(showMinimap: false, showFoldingRibbon: false)
         )
     }
@@ -144,31 +165,81 @@ final class EditorTextSync: @preconcurrency TextViewCoordinator {
     }
 }
 
+/// Gives the text the keyboard when the editor appears, with the caret at its
+/// start: SourceEditor shows none until it is clicked.
+@MainActor
+final class EditorFocus: @preconcurrency TextViewCoordinator {
+    func prepareCoordinator(controller _: TextViewController) {}
+
+    func controllerDidAppear(controller: TextViewController) {
+        if controller.cursorPositions.isEmpty { controller.setCursorPositions([CursorPosition(line: 1, column: 1)]) }
+        controller.view.window?.makeFirstResponder(controller.textView)
+    }
+}
+
+/// Draws each row of a wrapped line as wide as its own text.
+/// CodeEditTextView 0.12.1 sets the text that follows a row into it too, so
+/// that the start of the next one showed again at its end
+/// (CodeEditApp/CodeEditTextView#122).
+@MainActor
+final class EditorRows: @preconcurrency TextViewCoordinator, @preconcurrency TextLayoutManagerRenderDelegate {
+    func prepareCoordinator(controller: TextViewController) {
+        controller.textView.layoutManager.renderDelegate = self
+    }
+
+    func lineFragmentView(for _: LineFragment) -> LineFragmentView { Row() }
+
+    private final class Row: LineFragmentView {
+        override func setLineFragment(_ newFragment: LineFragment, fragmentRange: NSRange, renderer: LineFragmentRenderer) {
+            super.setLineFragment(newFragment, fragmentRange: fragmentRange, renderer: renderer)
+            guard newFragment.contents.count == 1, case let .text(line) = newFragment.contents[0].data else { return }
+            let end = CTLineGetStringRange(line).location + fragmentRange.length
+            clipsToBounds = end < CTLineGetStringRange(line).location + CTLineGetStringRange(line).length
+            if clipsToBounds { frame.size.width = CTLineGetOffsetForStringIndex(line, end, nil) }
+        }
+    }
+}
+
 extension EditorTheme {
     /// Editor colours drawn from the app's tokens, so the editor reads as part
-    /// of Rayon in light and dark mode rather than as a separate tool. Built
-    /// once: the editor reloads whenever its configuration compares unequal,
-    /// and fresh dynamic colours never compare equal.
-    @MainActor static let rayon = EditorTheme(
-        text: Attribute(color: NSColor(Color.rxInk)),
-        insertionPoint: NSColor(Color.rxAccent),
-        invisibles: Attribute(color: NSColor(Color.rxInkTertiary)),
-        // Not drawn (`useThemeBackground: false`), but read for its
-        // brightness, which AppKit raises on for `.clear`'s gray space.
-        background: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0),
-        lineHighlight: NSColor(Color.rxAccent).withAlphaComponent(0.07),
-        selection: .selectedTextBackgroundColor,
-        keywords: Attribute(color: NSColor(EditorPalette.keyword)),
-        commands: Attribute(color: NSColor(EditorPalette.function)),
-        types: Attribute(color: NSColor(EditorPalette.type)),
-        attributes: Attribute(color: NSColor(EditorPalette.property)),
-        variables: Attribute(color: NSColor(EditorPalette.function)),
-        values: Attribute(color: NSColor(EditorPalette.constant)),
-        numbers: Attribute(color: NSColor(EditorPalette.number)),
-        strings: Attribute(color: NSColor(EditorPalette.string)),
-        characters: Attribute(color: NSColor(EditorPalette.string)),
-        comments: Attribute(color: NSColor(EditorPalette.comment), italic: true)
-    )
+    /// of Rayon in light and dark mode rather than as a separate tool.
+    @MainActor static func rayon(dark: Bool) -> EditorTheme { dark ? rayonDark : rayonLight }
+
+    // Built once: the editor reloads whenever its configuration compares
+    // unequal, and fresh dynamic colours never compare equal.
+    @MainActor private static let rayonLight = theme(background: windowBackground(in: .aqua))
+    @MainActor private static let rayonDark = theme(background: windowBackground(in: .darkAqua))
+
+    /// The window's background as it is in one mode: the editor reads its
+    /// brightness, which AppKit raises on for a dynamic colour.
+    private static func windowBackground(in appearance: NSAppearance.Name) -> NSColor {
+        var color = NSColor.white
+        NSAppearance(named: appearance)?.performAsCurrentDrawingAppearance {
+            color = NSColor.windowBackgroundColor.usingColorSpace(.sRGB) ?? color
+        }
+        return color
+    }
+
+    private static func theme(background: NSColor) -> EditorTheme {
+        EditorTheme(
+            text: Attribute(color: NSColor(Color.rxInk)),
+            insertionPoint: NSColor(Color.rxAccent),
+            invisibles: Attribute(color: NSColor(Color.rxInkTertiary)),
+            background: background,
+            lineHighlight: NSColor(Color.rxAccent).withAlphaComponent(0.07),
+            selection: .selectedTextBackgroundColor,
+            keywords: Attribute(color: NSColor(EditorPalette.keyword)),
+            commands: Attribute(color: NSColor(EditorPalette.function)),
+            types: Attribute(color: NSColor(EditorPalette.type)),
+            attributes: Attribute(color: NSColor(EditorPalette.property)),
+            variables: Attribute(color: NSColor(EditorPalette.function)),
+            values: Attribute(color: NSColor(EditorPalette.constant)),
+            numbers: Attribute(color: NSColor(EditorPalette.number)),
+            strings: Attribute(color: NSColor(EditorPalette.string)),
+            characters: Attribute(color: NSColor(EditorPalette.string)),
+            comments: Attribute(color: NSColor(EditorPalette.comment), italic: true)
+        )
+    }
 }
 
 private extension NSColor {

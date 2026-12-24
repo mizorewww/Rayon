@@ -24,13 +24,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另外还会发送每日的功能使用计数、连接结果和应用性能。不保留任何标识符或 IP 地址。"
+            "value" : "另外还会发送每日的功能使用计数、连接结果和 App 性能。不保留任何标识符或 IP 地址。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "另外還會發送每日的功能使用計數、連線結果和 App 效能。不保留任何識別符號或 IP 位址。"
+            "value" : "另外還會傳送每日的功能使用次數、連線結果和 App 效能。不保留任何識別碼或 IP 位址。"
           }
         }
       }
@@ -52,7 +52,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "監視しているサーバーの OS の種類（Linux や BSD など）も送信します。"
+            "value" : "監視しているサーバの OS の種類（Linux や BSD など）も送信します。"
           }
         },
         "zh-Hans" : {
@@ -65,74 +65,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另外還會傳送你監控的伺服器所用的作業系統類別，例如 Linux 或 BSD。"
-          }
-        }
-      }
-    },
-    "Crash Reports" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informes de fallos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rapports de plantage"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラッシュレポート"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩溃报告"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩潰報告"
-          }
-        }
-      }
-    },
-    "Crash Reports and Usage" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informes de fallos y uso"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rapports de plantage et utilisation"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "クラッシュレポートと使用状況"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩溃报告和使用情况"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "崩潰報告和使用情況"
           }
         }
       }
@@ -166,12 +98,80 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "崩潰和卡頓報告，不含你的主機、名稱或終端內容。"
+            "value" : "當機和停頓報告，不含你的主機、名稱或終端機內容。"
           }
         }
       }
     },
-    "Detailed Diagnostics" : {
+    "Crash reports" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informes de fallos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapports de plantage"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クラッシュレポート"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "崩溃报告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當機報告"
+          }
+        }
+      }
+    },
+    "Crash reports and usage" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informes de fallos y uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapports de plantage et utilisation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クラッシュレポートと使用状況"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "崩溃报告与用量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當機報告與用量"
+          }
+        }
+      }
+    },
+    "Detailed diagnostics" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {

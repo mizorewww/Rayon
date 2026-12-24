@@ -90,7 +90,8 @@ public final class TerminalSettings {
         windowUndoManager = manager
     }
 
-    /// Told the new size when an applied change sets another font size.
+    /// Told the size when an applied change sets another font size, or takes
+    /// the one set back to the default.
     @ObservationIgnored public var onFontSizeChange: ((Double) -> Void)?
     @ObservationIgnored private var pendingApply: Task<Void, Never>?
 
@@ -281,12 +282,61 @@ public final class TerminalSettings {
         pendingApply?.cancel()
         pendingApply = nil
         do {
-            try checkNewFontFeatures(configStorage)
-            try commit(configStorage)
-            return true
+            do {
+                try checkNewFontFeatures(configStorage)
+                try commit(configStorage)
+                return true
+            } catch is ConfigError {
+                issue = try commitWhatIsAccepted()
+            }
         } catch {
             issue = error.localizedDescription
-            return false
+        }
+        return false
+    }
+
+    /// Commits the changes but the values Ghostty refuses, so a bad one does
+    /// not keep the others from being saved, in a list neither; what to say
+    /// about it.
+    private func commitWhatIsAccepted() throws -> String {
+        var accepted = applied
+        var refusals: [String] = []
+        for key in Set(configStorage.keys).union(applied.keys).sorted() where configStorage[key] != applied[key] {
+            var next = accepted
+            next[key] = configStorage[key]
+            if refusal(in: next, of: key) == nil {
+                accepted = next
+                continue
+            }
+            var taken: [String] = []
+            for value in configStorage[key] ?? [] {
+                next[key] = taken + [value]
+                if let refusal = refusal(in: next, of: key) {
+                    refusals.append(refusal)
+                } else {
+                    taken.append(value)
+                }
+            }
+            if !taken.isEmpty { accepted[key] = taken }
+        }
+        if accepted != applied { try commit(accepted) }
+        return refusals.joined(separator: "\n")
+    }
+
+    /// What to say when Ghostty does not take the last value of `key`; nil
+    /// when it does.
+    private func refusal(in next: [String: [String]], of key: String) -> String? {
+        do {
+            try checkNewFontFeatures(next)
+        } catch {
+            return error.localizedDescription
+        }
+        do {
+            try RayonTerminalConfiguration.apply(next)
+            return nil
+        } catch {
+            let title = SettingCatalog.shared.setting(key).map(SettingsLayout.title) ?? key
+            return String(localized: "“\(title)” does not take \(next[key]?.last ?? ""), which is not saved.", bundle: .module)
         }
     }
 
@@ -321,7 +371,8 @@ public final class TerminalSettings {
         modified = date
         issue = nil
         NotificationCenter.default.post(name: Self.didChange, object: self)
-        if let size = next["font-size"]?.last, size != oldSize, let points = Double(size) {
+        let size = next["font-size"]?.last
+        if size != oldSize, let points = (size ?? Self.defaultValues("font-size").last).flatMap(Double.init) {
             onFontSizeChange?(points)
         }
     }
@@ -408,7 +459,9 @@ public final class TerminalSettings {
     /// Changes that came from elsewhere (another device): applied at once,
     /// over what is being edited here, and not undone by Undo.
     func adopt(_ changes: [String: [String]?]) {
-        var next = config
+        // Without a value Ghostty refused, which Settings still shows.
+        if pendingApply != nil { applyNow() }
+        var next = applied
         for (key, values) in changes { next[key] = values.flatMap { $0.isEmpty ? nil : $0 } }
         guard next != applied else { return }
         do {

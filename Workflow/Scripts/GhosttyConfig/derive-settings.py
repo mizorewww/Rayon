@@ -19,6 +19,11 @@ kept.update(sys.argv[4:])
 missing = kept - {setting["key"] for setting in registry.values()}
 assert not missing, f"not in the catalog: {sorted(missing)}"
 
+# What the catalog says is on or off by default and Ghostty has otherwise.
+registry_by_key = {setting["key"]: setting for setting in registry.values()}
+registry_by_key["palette-generate"]["default"] = "false"
+registry_by_key["font-shaping-break"]["widget"]["features"][0]["default"] = True
+
 settings = []
 for category in catalog["navigation"]:
     for group in category["groups"]:

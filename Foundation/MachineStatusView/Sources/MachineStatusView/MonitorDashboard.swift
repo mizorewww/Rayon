@@ -40,6 +40,9 @@ public struct MonitorDashboard: View {
             MemoryCard(session: session).rxRise(4)
             DiskCard(session: session).rxRise(6)
         }
+        // Beside the other column it would be offered that one's height, and
+        // the large figures would shrink to share it.
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
     }
 
@@ -54,6 +57,7 @@ public struct MonitorDashboard: View {
             ProcessesCard(session: session).rxRise(5)
             GraphicsCard(session: session).rxRise(7)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
     }
 }
@@ -61,20 +65,20 @@ public struct MonitorDashboard: View {
 /// Hostname, OS, Uptime and Address under the page title.
 public struct MonitorFacts: View {
     @ObservedObject var session: MonitorSession
-    let redactAddress: Bool
+    let redaction: RDMachine.RedactedLevel
 
-    public init(session: MonitorSession, redactAddress: Bool = false) {
+    public init(session: MonitorSession, redaction: RDMachine.RedactedLevel) {
         self.session = session
-        self.redactAddress = redactAddress
+        self.redaction = redaction
     }
 
     public var body: some View {
         let system = session.status.system
         FactsRow([
-            .init(.init("Hostname", bundle: .module), value: system.hostname.isEmpty ? "—" : system.hostname),
+            .init(.init("Hostname", bundle: .module), value: system.hostname.isEmpty ? "—" : system.hostname, redacted: redaction == .all && !system.hostname.isEmpty),
             .init(.init("OS", bundle: .module), value: system.releaseName.isEmpty ? "—" : system.releaseName),
             .init(.init("Uptime", bundle: .module), value: RXFormat.duration(system.uptimeSec)),
-            .init(.init("Address", bundle: .module), value: session.machine.remoteAddress, monospaced: true, redacted: redactAddress),
+            .init(.init("Address", bundle: .module), value: session.machine.remoteAddress, redacted: redaction != .none),
         ])
     }
 }
@@ -83,6 +87,7 @@ public struct MonitorFacts: View {
 public struct MonitorPlaceholder: View {
     @ObservedObject var session: MonitorSession
     let retry: (() -> Void)?
+    @AppSetting(AppSettings.serverRedaction) private var redaction
 
     public init(session: MonitorSession, retry: (() -> Void)? = nil) {
         self.session = session
@@ -96,7 +101,8 @@ public struct MonitorPlaceholder: View {
                 ContentUnavailableView {
                     Label(.init("Can't connect", bundle: .module), systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text(message)
+                    Text(session.machine.message(message, shownBy: redaction))
+                    Text("Rayon keeps trying on its own.", bundle: .module)
                 } actions: {
                     if let retry {
                         Button(String(localized: "Try Again", bundle: .module), action: retry)
@@ -126,10 +132,10 @@ public struct MonitorPlaceholder: View {
                         .font(.rxBody)
                         .foregroundStyle(.rxInkSecondary)
                 }
-                .frame(maxWidth: .infinity)
                 .padding(RX.Space.s6)
             }
         }
+        .frame(maxWidth: .infinity)
         .rxCard()
     }
 }

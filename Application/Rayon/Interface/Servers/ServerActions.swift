@@ -15,8 +15,17 @@ enum ServerActions {
     static func duplicate(_ machine: RDMachine.ID) {
         guard var copy = RayonStore.shared.machine(machine) else { return }
         copy.id = UUID()
-        copy.name = String(localized: "\(copy.name) copy")
+        copy.name = nameOfCopy(copy.name, among: RayonStore.shared.machines.map(\.name))
+        copy.lastConnection = Date(timeIntervalSince1970: 0)
+        copy.lastBanner = ""
         RayonStore.shared.save(copy)
+    }
+
+    /// "web copy", and "web copy 2" and so on while that is taken.
+    static func nameOfCopy(_ name: String, among taken: [String]) -> String {
+        let first = String(localized: "\(name) copy")
+        guard taken.contains(first) else { return first }
+        return (2...).lazy.map { "\(first) \($0)" }.first { !taken.contains($0) } ?? first
     }
 
     /// Asks, then deletes the servers and ends their monitors.
@@ -24,12 +33,16 @@ enum ServerActions {
         let store = RayonStore.shared
         guard !machines.isEmpty else { return }
         let message: LocalizedStringResource = machines.count == 1
-            ? (store.machine(machines[0]).map { "Delete \($0.name)?" } ?? "Delete this server?")
+            ? (store.machine(machines[0]).map { "Delete \($0.nameInSentences)?" } ?? "Delete this server?")
             : "Delete \(machines.count) servers?"
-        var informative: LocalizedStringResource = "Port forwards through it stop working."
+        var informative: LocalizedStringResource = machines.count == 1
+            ? "Port forwards through it stop working."
+            : "Port forwards through them stop working."
         #if os(macOS)
             if machines.contains(where: { store.machine($0)?.isUURemoteDevice == true }) {
-                informative = "Port forwards through it stop working. A UU Remote device stays on your UU Remote account, which Rayon cannot remove it from; Rayon stops listing it."
+                informative = machines.count == 1
+                    ? "Port forwards through it stop working. A UU Remote device stays on your UU Remote account, which Rayon cannot remove it from; Rayon stops listing it."
+                    : "Port forwards through them stop working. A UU Remote device stays on your UU Remote account, which Rayon cannot remove it from; Rayon stops listing it."
             }
         #endif
         Indicator.confirm(
@@ -57,7 +70,7 @@ enum ServerActions {
     static func forgetHostKey(_ machine: RDMachine.ID) {
         guard let read = RayonStore.shared.machine(machine) else { return }
         Indicator.confirm(
-            message: "Forget the host key of \(read.name)?",
+            message: "Forget the host key of \(read.nameInSentences)?",
             informative: "The key the server presents on the next connection is saved as its key. Do this only when you know its keys were replaced.",
             confirmTitle: "Forget"
         ) { confirmed in
@@ -105,6 +118,9 @@ struct ServerContextMenu: View {
                             AppRouter.shared.openDesktop(machine: machine, viewOnly: true)
                         }
                     }
+                    if let desktop = RemoteDesktopManager.shared.session(for: read) {
+                        Button("Close Desktop", systemImage: "xmark") { RemoteDesktopManager.shared.end(desktop.id) }
+                    }
                     Button("New Terminal", systemImage: "plus.rectangle") {
                         AppRouter.shared.openTerminal(machine: machine)
                     }
@@ -138,6 +154,7 @@ struct ServerContextMenu: View {
             }
             Section {
                 Button("Delete…", systemImage: "trash", role: .destructive) { ServerActions.delete([machine]) }
+                    .destructiveIcon()
             }
         }
     }
@@ -163,6 +180,7 @@ struct ServerSelectionContextMenu: View {
                 Button("Delete \(machines.count) Servers…", systemImage: "trash", role: .destructive) {
                     ServerActions.delete(machines)
                 }
+                .destructiveIcon()
             }
         }
     }
@@ -181,8 +199,8 @@ extension ServerTool {
     }
 }
 
-/// host, or host:port when the port is not 22.
 extension RDMachine {
+    /// host, or host:port when the port is not 22.
     var displayAddress: String {
         remotePort.isEmpty || remotePort == "22" ? remoteAddress : "\(remoteAddress):\(remotePort)"
     }

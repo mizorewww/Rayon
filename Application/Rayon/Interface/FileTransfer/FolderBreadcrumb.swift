@@ -25,27 +25,34 @@ struct FolderBreadcrumb: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.rxInkTertiary)
                 }
-                if let index {
-                    let isLast = index == components.count - 1
+                if let index, index == components.count - 1 {
+                    // No button: a disabled one is paler than its parents.
+                    segment(components[index])
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.rxInk)
+                } else if let index {
                     Button {
                         navigate(path(upTo: index))
                     } label: {
-                        Text(components[index])
-                            .font(.rxBody.weight(isLast ? .semibold : .regular))
-                            .foregroundStyle(isLast ? Color.rxInk : Color.rxInkSecondary)
-                            .lineLimit(1)
-                            .padding(.horizontal, 4)
-                            .frame(height: Self.segmentHeight)
+                        segment(components[index])
+                            .foregroundStyle(.rxInkSecondary)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(isLast)
                 } else {
-                    Text("…").foregroundStyle(.rxInkSecondary)
+                    segment("…").foregroundStyle(.rxInkSecondary)
                 }
             }
         }
         .layoutPriority(1)
+    }
+
+    private func segment(_ name: String) -> some View {
+        Text(name)
+            .font(.rxBody)
+            .lineLimit(1)
+            .padding(.horizontal, 4)
+            .frame(height: Self.segmentHeight)
     }
 
     #if os(macOS)

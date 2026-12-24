@@ -127,7 +127,7 @@
                     }
                 }
                 .modalSheet(
-                    "Terminal on \(machine.name)",
+                    "Terminal on \(machine.nameInSentences)",
                     subtitle: String(localized: "A session keeps running on the device after its tab closes, until you end it here. Resume one, or start a new one."),
                     width: 520,
                     height: 380
@@ -141,7 +141,7 @@
                     Button("End Session", role: .destructive) { Task { await end(session) } }
                     Button("Cancel", role: .cancel) {}
                 } message: { _ in
-                    Text("Its shell, and whatever runs in it, stops on \(machine.name).")
+                    Text("Its shell, and whatever runs in it, stops on \(machine.nameInSentences).")
                 }
         }
 
@@ -150,7 +150,7 @@
             case .loading:
                 VStack(spacing: RX.Space.s2) {
                     ProgressView().controlSize(.small)
-                    Text(list.status.isEmpty ? "Connecting to \(machine.name)…" : "\(list.status)")
+                    Text(list.status.isEmpty ? "Connecting to \(machine.nameInSentences)…" : "\(list.status)")
                         .font(.rxCaption)
                         .foregroundStyle(.rxInkSecondary)
                         .lineLimit(1)

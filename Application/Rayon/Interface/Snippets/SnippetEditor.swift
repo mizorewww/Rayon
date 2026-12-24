@@ -6,6 +6,7 @@
 //  and the full picker); the command, highlighted as shell.
 //
 
+import RayonDesign
 import RayonEditor
 import RayonModule
 import SwiftUI
@@ -21,7 +22,11 @@ struct SnippetEditor: View {
     @State private var code = "#!/bin/bash\n"
     @State private var comment = ""
     @State private var symbol = "terminal"
+    @ScaledMetric private var symbolWidth: CGFloat = 32
     @State private var showsAllSymbols = false
+    #if os(iOS)
+        @State private var isTypingCommand = false
+    #endif
 
     /// SF Symbols offered in the icon grid, with what VoiceOver calls them.
     private static let symbols: KeyValuePairs<String, LocalizedStringResource> = [
@@ -60,6 +65,43 @@ struct SnippetEditor: View {
     }
 
     var body: some View {
+        ScrollViewReader { reader in
+            form
+            #if os(iOS)
+                // A form keeps the system's own text fields above the
+                // keyboard; the editor is none.
+                .onChange(of: isTypingCommand) {
+                    if isTypingCommand { reader.scrollTo(Self.commandID, anchor: .top) }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    if isTypingCommand { withAnimation { reader.scrollTo(Self.commandID, anchor: .top) } }
+                }
+            #endif
+        }
+        .editorSheet(
+            isNew ? "New Snippet" : "Edit Snippet",
+            width: 520,
+            maxHeight: 460,
+            confirmTitle: isNew ? "Create" : "Save",
+            canConfirm: !name.trimmingCharacters(in: .whitespaces).isEmpty,
+            confirmShortcut: KeyboardShortcut("s", modifiers: .command),
+            onCancel: { dismiss() },
+            onConfirm: save
+        )
+    }
+
+    private static let commandID = "command"
+
+    private var commandEditor: some View {
+        let size = CGFloat(AppSettings.terminalFontSize.value)
+        #if os(iOS)
+            return CodeEditor(text: $code, language: .bash, wrapsLines: true, fontSize: size, onFocusChange: { isTypingCommand = $0 })
+        #else
+            return CodeEditor(text: $code, language: .bash, wrapsLines: true, fontSize: size)
+        #endif
+    }
+
+    private var form: some View {
         Form {
             Section {
                 FormField("Name", text: $name, prompt: Text("Restart nginx"))
@@ -67,7 +109,7 @@ struct SnippetEditor: View {
                 FormField("Comment", text: $comment, prompt: Text("Optional"))
             }
             Section("Icon") {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 32), spacing: 4)], spacing: 4) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: symbolWidth), spacing: 4)], spacing: 4) {
                     ForEach(symbolChoices, id: \.self) { item in
                         Button {
                             symbol = item
@@ -94,40 +136,29 @@ struct SnippetEditor: View {
                     }
             }
             Section("Command") {
-                CodeEditor(
-                    text: $code,
-                    language: .bash,
-                    wrapsLines: true,
-                    fontSize: CGFloat(AppSettings.terminalFontSize.value)
-                )
-                .frame(height: 200)
+                commandEditor
+                    .frame(height: 200)
+                    // The line numbers' background reaches past it.
+                    .clipped()
+                    .id(Self.commandID)
             }
             if let snippet {
                 Section {
                     Button("Delete Snippet", systemImage: "trash", role: .destructive) {
                         SnippetActions.delete(snippet) { dismiss() }
                     }
+                    .destructiveIcon()
                 }
             }
         }
         .formStyle(.grouped)
-        .editorSheet(
-            isNew ? "New Snippet" : "Edit Snippet",
-            width: 520,
-            maxHeight: 460,
-            confirmTitle: isNew ? "Create" : "Save",
-            canConfirm: !name.trimmingCharacters(in: .whitespaces).isEmpty,
-            confirmShortcut: KeyboardShortcut("s", modifiers: .command),
-            onCancel: { dismiss() },
-            onConfirm: save
-        )
     }
 
     private func save() {
         let store = RayonStore.shared
         var target = snippet.flatMap { store.snippet($0) } ?? RDSnippet(name: "", group: "", code: "", comment: "")
         target.name = name.trimmingCharacters(in: .whitespaces)
-        target.group = group
+        target.group = group.trimmingCharacters(in: .whitespaces)
         target.code = code
         target.comment = comment
         target.symbol = symbol

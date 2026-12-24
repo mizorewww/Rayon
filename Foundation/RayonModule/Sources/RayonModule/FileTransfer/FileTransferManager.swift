@@ -34,7 +34,7 @@ public class FileTransferManager: ObservableObject {
         if !force {
             for transfer in transfers where transfer.machine.id == machineId {
                 onConfirm(
-                    String(localized: "Another file transfer for this machine is already running", bundle: .module)
+                    String(localized: "Another file transfer for this server is already running", bundle: .module)
                 ) { confirmed in
                     guard confirmed else {
                         return

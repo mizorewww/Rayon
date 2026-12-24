@@ -35,6 +35,12 @@ import SwiftUI
                     }
                     .fixedSize()
                     .help("Filter by group")
+                    .toolbarOverflowMenu(String(localized: "Group")) {
+                        [NSMenuItem("All Groups", isSelected: model.groupFilter == nil) { model.groupFilter = nil }, .separator()]
+                            + groupNames.map { name in
+                                NSMenuItem(verbatim: name, isSelected: model.groupFilter == name) { model.groupFilter = name }
+                            }
+                    }
                 }
             }
             .onChange(of: groupNames) { _, names in
@@ -99,36 +105,31 @@ struct SnippetsView: View {
             GeometryReader { proxy in
                 if proxy.size.width > 0 {
                     let contentWidth = max(0, proxy.size.width - RX.Space.s6 * 2)
-                    let snapshot: Snapshot = {
-                        if isPageVisible || snapshotBox.value == nil {
-                            let all = store.snippets
-                            let filtered = all
-                                .filter { model.groupFilter == nil || $0.group == model.groupFilter }
-                                .filter { model.searchText.isEmpty || $0.isQualifiedForSearch(text: model.searchText) }
-                                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                            let fresh = Snapshot(isEmpty: all.isEmpty, filtered: filtered)
-                            snapshotBox.value = fresh
-                            return fresh
-                        }
-                        return snapshotBox.value!
-                    }()
+                    let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                        let all = store.snippets
+                        let filtered = all
+                            .filter { model.groupFilter == nil || $0.group == model.groupFilter }
+                            .filter { model.searchText.isEmpty || $0.isQualifiedForSearch(text: model.searchText) }
+                            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                        return Snapshot(isEmpty: all.isEmpty, filtered: filtered)
+                    }
 
-                    PageCanvas {
+                    PageCanvas(scrolls: !snapshot.filtered.isEmpty) {
                         PageTitle("Snippets")
                     } content: {
                         if snapshot.isEmpty {
                             ContentUnavailableView {
                                 Label("No snippets yet", systemImage: "chevron.left.forwardslash.chevron.right")
+                            } description: {
+                                Text("Commands to keep, and to run on your servers.")
                             } actions: {
                                 Button("New Snippet") { SnippetActions.edit(nil) }
                                     .buttonStyle(.borderedProminent)
                             }
-                            .frame(maxWidth: .infinity)
-                            .rxCard()
+                            .rxEmptyPage()
                         } else if snapshot.filtered.isEmpty {
                             ContentUnavailableView.search(text: model.searchText)
-                                .frame(maxWidth: .infinity)
-                                .rxCard()
+                                .rxEmptyPage()
                         } else {
                             LazyVGrid(
                                 columns: DeterministicGrid.columns(for: contentWidth, minimum: 280, spacing: RX.Space.s4),
@@ -149,6 +150,8 @@ struct SnippetsView: View {
             if store.snippets.isEmpty {
                 ContentUnavailableView {
                     Label("No snippets yet", systemImage: "chevron.left.forwardslash.chevron.right")
+                } description: {
+                    Text("Commands to keep, and to run on your servers.")
                 } actions: {
                     Button("New Snippet") { SnippetActions.edit(nil) }
                         .buttonStyle(.borderedProminent)
@@ -254,8 +257,13 @@ private struct SnippetTile: View {
                     #endif
                 }
             }
+            // With or without a line below the name, the commands of a row
+            // of cards start at one height.
+            .frame(minHeight: 34, alignment: .top)
             CodeBlock(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines), lineLimit: 4)
         }
+        // As high as the highest card of its row.
+        .frame(maxHeight: .infinity, alignment: .top)
         .rxCard()
         .rxCardHover(hovered)
         .contentShape(RoundedRectangle(cornerRadius: RX.Radius.card, style: .continuous))

@@ -48,7 +48,7 @@ enum SnippetActions {
     static func duplicate(_ id: RDSnippet.ID) {
         guard var copy = RayonStore.shared.snippet(id) else { return }
         copy.id = UUID()
-        copy.name = String(localized: "\(copy.name) copy")
+        copy.name = ServerActions.nameOfCopy(copy.name, among: RayonStore.shared.snippets.map(\.name))
         RayonStore.shared.save(copy)
     }
 
@@ -77,6 +77,7 @@ struct SnippetMenuItems: View {
         Button("Copy Command", systemImage: "doc.on.doc") { Pasteboard.copy(snippet.code) }
         Section {
             Button("Delete…", systemImage: "trash", role: .destructive) { SnippetActions.delete(snippet.id) }
+                .destructiveIcon()
         }
     }
 }

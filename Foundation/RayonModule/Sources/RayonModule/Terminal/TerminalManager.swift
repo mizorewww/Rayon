@@ -7,6 +7,7 @@
 
 import Combine
 import Foundation
+import RayonTerminal
 
 @MainActor
 public final class TerminalManager: ObservableObject {
@@ -60,9 +61,33 @@ public final class TerminalManager: ObservableObject {
         }
     }
 
-    @Published public var sessionContexts: [TerminalContext] = []
+    @Published public var sessionContexts: [TerminalContext] = [] {
+        didSet { updateConnectedMachines() }
+    }
+
+    /// The servers a terminal is connected to.
+    @Published public private(set) var connectedMachines: Set<RDMachine.ID> = []
+
+    func updateConnectedMachines() {
+        let connected = Set(sessionContexts.lazy.filter { $0.remoteType == .machine && $0.phase == .running }.map(\.machine.id))
+        if connectedMachines != connected { connectedMachines = connected }
+    }
+
     @Published public var splitGroups: [SplitGroup] = []
     public var onAutoOpen: ((TerminalContext) -> Void)?
+
+    /// Tells of an event, with the program's own words when it sent some.
+    public var onEvent: ((TerminalContext, TerminalEvent, _ message: String?) -> Void)?
+
+    /// Tells that a terminal has nothing unseen any more: it was looked at,
+    /// marked as read or muted.
+    public var onSeen: ((TerminalContext) -> Void)?
+
+    /// Opens a link the person clicked, or asks first.
+    public var onLink: ((TerminalContext, _ address: String) -> Void)?
+
+    /// Asks the person; a question dropped unanswered is refused.
+    public var onClipboardQuestion: ((TerminalContext, TerminalClipboardQuestion) -> Void)?
 
     public func createSession(
         withMachineObject machine: RDMachine,
@@ -70,8 +95,7 @@ public final class TerminalManager: ObservableObject {
         completion: @escaping (TerminalContext) -> Void = { _ in }
     ) {
         let context = TerminalContext(machine: machine, resuming: uuSession)
-        sessionContexts.append(context)
-        Telemetry.record(.feature(.terminalSessionsOpened))
+        add(context)
         RayonStore.shared.storeRecentIfNeeded(from: machine.id)
         completion(context)
     }
@@ -79,8 +103,7 @@ public final class TerminalManager: ObservableObject {
     @discardableResult
     public func createSession(withCommand command: SSHCommandReader) -> TerminalContext {
         let context = TerminalContext(command: command)
-        sessionContexts.append(context)
-        Telemetry.record(.feature(.terminalSessionsOpened))
+        add(context)
         RayonStore.shared.storeRecentIfNeeded(from: command)
         return context
     }
@@ -88,9 +111,14 @@ public final class TerminalManager: ObservableObject {
     @discardableResult
     public func createLocalSession() -> TerminalContext {
         let context = TerminalContext(localShell: true)
+        add(context)
+        return context
+    }
+
+    func add(_ context: TerminalContext) {
+        context.number = (context.tabSiblings.map(\.number).max() ?? 0) + 1
         sessionContexts.append(context)
         Telemetry.record(.feature(.terminalSessionsOpened))
-        return context
     }
 
     public func sessionAlive(forContext contextId: TerminalContext.ID) -> Bool {
@@ -113,7 +141,63 @@ public final class TerminalManager: ObservableObject {
         }
     }
 
+    // MARK: - Closing with a way back
+
+    /// The terminal closed last. Its session lives on until the chance to
+    /// take it back is over.
+    public struct ClosedTerminal: Equatable {
+        public let context: TerminalContext
+        fileprivate let index: Int
+        fileprivate let split: SplitGroup?
+
+        public static func == (lhs: Self, rhs: Self) -> Bool { lhs.context == rhs.context }
+    }
+
+    @Published public private(set) var closedLast: ClosedTerminal?
+    /// Waits until the chance to take it back is over.
+    private var undoEnd: Task<Void, Never>?
+    public nonisolated static let undoTime: Duration = .seconds(8)
+
+    public func closeWithUndo(_ id: TerminalContext.ID) {
+        guard let index = sessionContexts.firstIndex(where: { $0.id == id }) else { return }
+        forgetClosed()
+        closedLast = ClosedTerminal(context: sessionContexts[index], index: index, split: splitGroup(containing: id))
+        sessionContexts.remove(at: index).setShown(false, focus: false)
+        removeFromSplitGroups(id)
+        undoEnd = Task {
+            try? await Task.sleep(for: Self.undoTime)
+            if !Task.isCancelled { forgetClosed() }
+        }
+    }
+
+    /// Puts the terminal closed last back where it was.
+    @discardableResult
+    public func reopenClosed() -> TerminalContext? {
+        guard let closed = closedLast else { return nil }
+        undoEnd?.cancel()
+        closedLast = nil
+        sessionContexts.insert(closed.context, at: min(closed.index, sessionContexts.count))
+        if let split = closed.split, let position = split.memberIDs.firstIndex(of: closed.context.id) {
+            let open = Set(sessionContexts.map(\.id))
+            let before = split.memberIDs[..<position].last { open.contains($0) }
+            let after = split.memberIDs[(position + 1)...].first { open.contains($0) }
+            // Unless that pane has joined another split since.
+            if let anchor = before ?? after, splitGroup(containing: anchor)?.memberIDs.allSatisfy(split.memberIDs.contains) ?? true {
+                groupSessions(anchorID: anchor, newID: closed.context.id, orientation: split.orientation, insertBeforeAnchor: before == nil)
+            }
+        }
+        return closed.context
+    }
+
+    /// Ends the session of the terminal closed last.
+    public func forgetClosed() {
+        undoEnd?.cancel()
+        closedLast?.context.shutdown()
+        closedLast = nil
+    }
+
     public func closeAll() {
+        forgetClosed()
         for context in sessionContexts {
             context.shutdown()
         }

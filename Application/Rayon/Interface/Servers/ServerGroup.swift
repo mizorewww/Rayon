@@ -15,13 +15,16 @@ struct ServerGroup: Identifiable {
 }
 
 extension RayonStore {
-    /// The servers matching `search` in their folders, in folder order with
-    /// Default last; empty folders only while not searching.
+    /// The servers matching `search`, or in a folder whose name does, in
+    /// their folders, in folder order with Default last; while searching,
+    /// an empty folder only when it is what matches.
     func serverGroups(
         matching search: String,
         sortedBy order: [KeyPathComparator<RDMachine>] = [KeyPathComparator(\.name, comparator: .localizedStandard)]
     ) -> [ServerGroup] {
-        let matching = search.isEmpty ? machines : machines.filter { $0.isQualifiedForSearch(text: search) }
+        let matching = search.isEmpty ? machines : machines.filter {
+            $0.isQualifiedForSearch(text: search) || folderName(of: $0).localizedStandardContains(search)
+        }
         // One pass over the servers, not one per folder.
         var inside: [String: [RDMachine]] = [:]
         for machine in matching {
@@ -40,7 +43,7 @@ extension RayonStore {
         }
         return entries.compactMap { entry in
             let machines = inside[entry.name]?.sorted(using: order) ?? []
-            if machines.isEmpty, !search.isEmpty { return nil }
+            if machines.isEmpty, !search.isEmpty, !entry.name.localizedStandardContains(search) { return nil }
             return ServerGroup(name: entry.name, folder: entry.folder, machines: machines)
         }
     }

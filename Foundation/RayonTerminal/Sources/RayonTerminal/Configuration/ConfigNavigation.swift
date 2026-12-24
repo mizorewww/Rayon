@@ -7,6 +7,8 @@ import Observation
 public final class ConfigNavigation {
     @ObservationIgnored public var onSelect: ((String) -> Void)?
     public private(set) var selection: String
+    /// What the page in front lists, for a page with a search of its own.
+    public var pageSearch = ""
     private var history: [String]
     private var index = 0
 

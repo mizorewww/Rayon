@@ -17,7 +17,7 @@ struct SettingsRecordSyncTests {
         var appliedCount = 0
         let sync = SettingsRecordSync<RDAppSettings>(
             storage: test.storage,
-            syncs: { $0 != "deviceOnly" },
+            syncs: { $0 != "unknown" },
             read: { local },
             apply: {
                 appliedCount += 1
@@ -36,13 +36,14 @@ struct SettingsRecordSyncTests {
         #expect(sync.record?.modified == Date(timeIntervalSince1970: 0))
 
         // Unapplied remote merge + crossing local change to another key keeps both.
-        var remote = RDAppSettings(entries: ["a": .int(2), "b": .bool(true), "deviceOnly": .int(99)])
+        var remote = RDAppSettings(entries: ["a": .int(2), "b": .bool(true), "unknown": .int(99)])
         remote.modified = Date().addingTimeInterval(60).wholeMilliseconds
         #expect(try test.storage.mergeRemote(remote) == .tookRemote)
         local["b"] = .bool(false)
         sync.push()
         #expect(local == ["a": .int(2), "b": .bool(false)])
-        #expect(sync.record?.values == ["a": .int(2), "b": .bool(false)])
+        // A key this device does not take is not applied, and stays in the record.
+        #expect(sync.record?.values == ["a": .int(2), "b": .bool(false), "unknown": .int(99)])
         #expect(appliedCount == 1)
 
         // Subsequent pull with no diff neither re-applies nor bumps timestamp.
@@ -50,6 +51,17 @@ struct SettingsRecordSyncTests {
         sync.pull()
         #expect(appliedCount == 1)
         #expect(sync.record?.modified == stamp)
+    }
+}
+
+/// Whatever the value's type.
+private protocol EncodableDefault {
+    func encodedDefault() throws -> Data
+}
+
+extension SettingKey: EncodableDefault {
+    fileprivate func encodedDefault() throws -> Data {
+        try JSONEncoder().encode(defaultValue)
     }
 }
 
@@ -84,5 +96,53 @@ struct AppSettingsSyncTests {
         ConfigurableKit.set(value: 30, forKey: timeout, storage: secondSettings)
         AppSettingsSync(storage: second.storage, settings: secondSettings).start()
         #expect(ConfigurableKit.value(forKey: timeout, storage: secondSettings) as Int? == 9)
+    }
+
+    /// A type the record cannot hold would not sync, and would be reset by
+    /// the next change from another device.
+    @Test
+    func everySyncedDefaultFitsTheRecord() throws {
+        for setting in AppSettings.all where setting.scope == .synced {
+            let stored = try #require(setting as? EncodableDefault).encodedDefault()
+            let value = try #require(RDAppSettings.Value(stored: stored), "\(setting.key)")
+            #expect(value.stored == stored)
+            #expect(RDAppSettings(entries: [setting.key: value]).values == [setting.key: value])
+        }
+    }
+
+    @Test
+    func listsSyncAndOutliveARecordWithoutThem() throws {
+        let removed = AppSettings.uuRemoteRemovedDevices.key
+        let timeout = AppSettings.connectionTimeout.key
+        func settings() -> KeyValueStorage {
+            UserDefaultKeyValueStorage(suite: UserDefaults(suiteName: "rayon-tests-\(UUID().uuidString)")!)
+        }
+
+        let here = try TestStorage()
+        let hereSettings = settings()
+        ConfigurableKit.set(value: ["a", "b"], forKey: removed, storage: hereSettings)
+        let sync = AppSettingsSync(storage: here.storage, settings: hereSettings)
+        sync.push()
+
+        // Rayon 3.1 leaves the list out of the record it writes.
+        var older = RDAppSettings(entries: [timeout: .int(9)])
+        older.modified = Date().addingTimeInterval(60).wholeMilliseconds
+        #expect(try here.storage.mergeRemote(older) == .tookRemote)
+        sync.pull()
+        #expect(ConfigurableKit.value(forKey: timeout, storage: hereSettings) as Int? == 9)
+        #expect(ConfigurableKit.value(forKey: removed, storage: hereSettings) as [String]? == ["a", "b"])
+
+        let record = try #require(here.storage.record(RDAppSettings.self, id: RDAppSettings.recordID))
+        let there = try TestStorage()
+        let thereSettings = settings()
+        #expect(try there.storage.mergeRemote(record) == .tookRemote)
+        let other = AppSettingsSync(storage: there.storage, settings: thereSettings)
+        other.pull()
+        #expect(ConfigurableKit.value(forKey: removed, storage: thereSettings) as [String]? == ["a", "b"])
+
+        // Listing the removed devices again empties the list everywhere.
+        ConfigurableKit.set(value: [String](), forKey: removed, storage: thereSettings)
+        other.push()
+        #expect(there.storage.record(RDAppSettings.self, id: RDAppSettings.recordID)?.values[removed] == .strings([]))
     }
 }

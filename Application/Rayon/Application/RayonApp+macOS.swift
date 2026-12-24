@@ -82,6 +82,7 @@
 
         func applicationDidFinishLaunching(_: Notification) {
             SettingsEffects.start()
+            TerminalAlertCenter.shared.start()
             installShortcutMonitor()
             installWindowPolicyObservers()
             MenubarTool.shared.restore()
@@ -157,55 +158,69 @@
         private func installShortcutMonitor() {
             guard shortcutMonitor == nil else { return }
             shortcutMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                self?.refreshMenus(for: event)
                 guard let self, self.handleShortcut(event) else { return event }
                 return nil
             }
         }
 
+        /// SwiftUI brings a menu up to date when it opens, and no sooner:
+        /// keys would still reach the items it had then, and ⌘1 go Home
+        /// instead of to the terminal just opened.
+        private func refreshMenus(for event: NSEvent) {
+            guard !event.modifierFlags.isDisjoint(with: [.command, .control, .function]) else { return }
+            for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
+                menu.delegate?.menuNeedsUpdate?(menu)
+            }
+        }
+
+        /// Keys pressed in a main window or its sheet, before any view has them.
         private func handleShortcut(_ event: NSEvent) -> Bool {
+            guard NSApp.modalWindow == nil, let menu = NSApp.mainMenu,
+                  let window = event.window ?? NSApp.keyWindow,
+                  // A sheet can have one of its own.
+                  sequence(first: window, next: \.sheetParent).contains(where: MainWindow.ordinaryWindows.contains),
+                  var keys = KeyCombination(event)
+            else { return false }
+            let shortcuts = AppSettings.shortcuts.value
+            var event = event
+            // + shares its key with =, and ⌘+ is pressed without Shift; a menu
+            // item with + does not take that press.
+            if keys == "super+=", shortcuts.commands(using: keys, on: .every, includingDefaults: true).isEmpty, let plus = event.typing("+") {
+                event = plus
+                keys = "super++"
+            }
+            // ⌘⌫ in a text field is for its text, not for what is chosen on
+            // the page.
+            if keys == shortcuts[.deleteSelection], let text = window.firstResponder as? NSTextView, text.isEditable {
+                text.keyDown(with: event)
+                return true
+            }
+            if keys == shortcuts[.newTerminal] || keys == shortcuts[.closeTab] {
+                // A sheet keeps them from the page behind it, and holding
+                // the keys down is still one press.
+                if MainWindow.isShowingSheetOrModal || event.isARepeat { return true }
+                if keys == shortcuts[.newTerminal] {
+                    AppRouter.shared.newTerminal()
+                } else if AppRouter.shared.launcher != nil {
+                    AppRouter.shared.closeLauncher()
+                } else {
+                    AppRouter.shared.closeTabInFront()
+                }
+                return true
+            }
+            guard window.sheetParent == nil else { return false }
             // The terminal view sees key equivalents before the menu bar and
             // claims Ghostty's own bindings for them (⌘D splits, ⌘1 goes to a
             // tab, ⌘+ resizes one surface, ⌘, opens its config), which Rayon
             // does itself. The app menu's and the Terminal menu's shortcuts
-            // get the first chance instead; Edit's stay with the terminal.
-            if event.modifierFlags.contains(.command), NSApp.modalWindow == nil,
-               let window = event.window, MainWindow.ordinaryWindows.contains(window),
-               let menu = NSApp.mainMenu
-            {
-                let first = [menu.items.first, menu.item(withTitle: String(localized: "Terminal"))].compactMap(\.?.submenu)
-                if first.contains(where: { $0.performKeyEquivalent(with: event) }) { return true }
-            }
-            guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
-                  NSApp.modalWindow == nil
-            else { return false }
-            let key: String
-            switch (event.keyCode, event.charactersIgnoringModifiers?.lowercased()) {
-            case (12, _), (_, "q"): key = "q"
-            case (13, _), (_, "w"): key = "w"
-            case (17, _), (_, "t"): key = "t"
-            default: return false
-            }
-            switch key {
-            case "q":
-                NSApp.terminate(nil)
-                return true
-            case "t":
-                if MainWindow.isShowingSheetOrModal { return true }
-                let window = event.window ?? NSApp.keyWindow
-                guard let window, MainWindow.ordinaryWindows.contains(window) else { return false }
-                if event.isARepeat { return true }
-                AppRouter.shared.newTerminal()
-                return true
-            case "w":
-                if MainWindow.isShowingSheetOrModal { return true }
-                let window = event.window ?? NSApp.keyWindow
-                guard let window, MainWindow.ordinaryWindows.contains(window) else { return false }
-                if event.isARepeat { return true }
-                AppRouter.shared.closeTabInFront()
-                return true
-            default:
-                return false
-            }
+            // get the first chance instead, and so do every command's keys,
+            // which may have been changed to Ghostty's; Edit's stay with the
+            // terminal.
+            let isCommand = AppRouter.shared.terminalInFront != nil
+                && !shortcuts.commands(using: keys, on: .terminal, includingDefaults: true).isEmpty
+            let first = isCommand ? [menu] : [menu.items.first, menu.item(withTitle: String(localized: "Terminal"))].compactMap(\.?.submenu)
+            return first.contains { $0.performKeyEquivalent(with: event) }
         }
 
         private var quitConfirmed = false
@@ -268,6 +283,17 @@
                 }
             }
             return .terminateCancel
+        }
+    }
+
+    private extension NSEvent {
+        /// The same press, were `character` on its key.
+        func typing(_ character: String) -> NSEvent? {
+            NSEvent.keyEvent(
+                with: type, location: locationInWindow, modifierFlags: modifierFlags, timestamp: timestamp,
+                windowNumber: windowNumber, context: nil, characters: character, charactersIgnoringModifiers: character,
+                isARepeat: isARepeat, keyCode: keyCode
+            )
         }
     }
 

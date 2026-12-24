@@ -3,7 +3,7 @@
 //  Rayon
 //
 //  Shared Terminal UI components across macOS and iOS: snap preview & drop
-//  delegates, dark-harmonized scrollback find bar, disconnected banner, inline
+//  delegates, dark-harmonized scrollback find bar, inline
 //  snippet drawer/sheet, and live endpoint/monitor status bar.
 //
 
@@ -13,6 +13,28 @@ import RayonModule
 import RayonTerminal
 import SwiftUI
 import UniformTypeIdentifiers
+
+extension TerminalContext {
+    /// What the terminal is called: the name the person gave it, the title
+    /// its shell set, else its number, unless it is its host's only one.
+    var tabTitle: String {
+        if let customTitle { return customTitle }
+        if !navigationSubtitle.isEmpty { return navigationSubtitle }
+        if number > 1 || tabSiblings.contains(where: { $0 != self }) { return String(localized: "Terminal \(number)") }
+        return remoteType == .local ? displayName : String(localized: "Terminal")
+    }
+
+    /// Its host's name as far as `redaction` lets it be shown: that of a
+    /// Quick Connect is an address.
+    func hostName(shownBy redaction: RDMachine.RedactedLevel) -> String? {
+        let isHidden = switch remoteType {
+        case .local: false
+        case .machine: redaction == .all
+        case .command: redaction != .none
+        }
+        return isHidden ? nil : displayName
+    }
+}
 
 // MARK: - Snap Preview & Drop Delegates
 
@@ -93,6 +115,11 @@ struct TerminalTabDropDelegate: DropDelegate {
 
     func dropEntered(info _: DropInfo) {
         guard let draggedID, draggedID != targetID else { return }
+        // A tab keeps to its own host's list.
+        let sessions = TerminalManager.shared.sessionContexts
+        guard let dragged = sessions.first(where: { $0.id == draggedID }),
+              dragged.tabSiblings.contains(where: { $0.id == targetID })
+        else { return }
         withAnimation(.rxMove) {
             TerminalManager.shared.moveSession(fromID: draggedID, toID: targetID)
         }
@@ -108,34 +135,8 @@ struct TerminalTabDropDelegate: DropDelegate {
     }
 }
 
-// MARK: - Disconnected Banner & Find Bar
+// MARK: - Find Bar
 
-struct TerminalDisconnectedBanner: View {
-    @ObservedObject var target: TerminalContext
-
-    var body: some View {
-        HStack(spacing: RX.Space.s2) {
-            Image(systemName: "bolt.slash")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.rxWarning)
-            Text("Connection closed")
-                .foregroundStyle(.rxInk)
-            Spacer()
-            Button("Reconnect") {
-                target.reconnect()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-        }
-        .font(.subheadline)
-        .padding(.horizontal, RX.Space.s3)
-        .frame(height: 36)
-        .background(Color.rxSurface)
-        .overlay(alignment: .bottom) { Hairline() }
-    }
-}
-
-/// Dark-harmonized scrollback find bar sitting directly above the terminal surface.
 struct TerminalFindBar: View {
     @ObservedObject var context: TerminalContext
     @Binding var query: String
@@ -149,40 +150,45 @@ struct TerminalFindBar: View {
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.65))
             field
-            if !query.isEmpty {
-                Button {
-                    context.termInterface.showNextMatch(backwards: true)
-                } label: {
-                    Image(systemName: "chevron.up")
-                        .font(.caption.weight(.semibold))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.white.opacity(0.85))
-                .keyboardShortcut("g", modifiers: [.command, .shift])
-                .help("Previous Match")
-                .accessibilityLabel("Previous Match")
+            // Apart enough that the space around one is not another's.
+            HStack(spacing: 14) {
+                if !query.isEmpty {
+                    Button {
+                        context.termInterface.showNextMatch(backwards: true)
+                    } label: {
+                        Image(systemName: "chevron.up")
+                            .font(.caption.weight(.semibold))
+                            .frame(height: 14)
+                    }
+                    .buttonStyle(.smallSymbol)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .help("Previous Match")
+                    .accessibilityLabel("Previous Match")
 
-                Button {
-                    context.termInterface.showNextMatch()
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.semibold))
+                    Button {
+                        context.termInterface.showNextMatch()
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .frame(height: 14)
+                    }
+                    .buttonStyle(.smallSymbol)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .keyboardShortcut("g", modifiers: .command)
+                    .help("Next Match")
+                    .accessibilityLabel("Next Match")
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.white.opacity(0.85))
-                .keyboardShortcut("g", modifiers: .command)
-                .help("Next Match")
-                .accessibilityLabel("Next Match")
+                Button {
+                    withAnimation(.rxQuick) { isPresented = false }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.65))
+                }
+                .buttonStyle(.smallSymbol)
+                .accessibilityLabel("Close Find")
             }
-            Button {
-                withAnimation(.rxQuick) { isPresented = false }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.65))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close Find")
         }
         .padding(.horizontal, RX.Space.s3)
         .frame(height: 36)
@@ -247,6 +253,7 @@ struct TerminalSnippetPanel: View {
 
     private var store: RayonStore { .shared }
     @State private var filter = ""
+    @FocusState private var isFiltering: Bool
 
     private var snippets: [RDSnippet] {
         store.snippets(matching: filter)
@@ -277,7 +284,7 @@ struct TerminalSnippetPanel: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.rxInkSecondary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.smallSymbol)
                     .accessibilityLabel("Close Snippets")
                 }
                 .padding(.horizontal, RX.Space.s3)
@@ -288,6 +295,7 @@ struct TerminalSnippetPanel: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     TextField("Filter snippets", text: $filter)
+                        .focused($isFiltering)
                         .textFieldStyle(.plain)
                         .font(.callout)
                         .autocorrectionDisabled()
@@ -302,7 +310,7 @@ struct TerminalSnippetPanel: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.smallSymbol)
                         .accessibilityLabel("Clear")
                     }
                 }
@@ -314,6 +322,15 @@ struct TerminalSnippetPanel: View {
             }
             .rxCardChrome()
         }
+    }
+
+    /// To the terminal: what comes next is typed there, not into the filter.
+    private func goBack() {
+        #if os(macOS)
+            context.setShown(true, focus: true)
+        #else
+            if inSheet { onClose() } else if isFiltering { context.termInterface.takeKeyboard() }
+        #endif
     }
 
     @ViewBuilder private var list: some View {
@@ -342,20 +359,18 @@ struct TerminalSnippetPanel: View {
                                     .lineLimit(1)
                                 Spacer()
                                 Button("Insert") {
-                                    context.insertBuffer(snippet.code)
-                                    if inSheet { onClose() }
+                                    context.termInterface.insert(snippet.commands, inserted: goBack)
                                 }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
-                                .disabled(context.closed)
+                                .disabled(context.closed || context.isReconnecting)
                                 Button("Run") {
-                                    let code = snippet.code.hasSuffix("\n") ? snippet.code : snippet.code + "\n"
-                                    context.insertBuffer(code)
-                                    if inSheet { onClose() }
+                                    context.run(snippet.code)
+                                    goBack()
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .controlSize(.small)
-                                .disabled(context.closed)
+                                .disabled(context.closed || context.isReconnecting)
                             }
                             Text(snippet.code.trimmingCharacters(in: .whitespacesAndNewlines))
                                 .font(.rxCode)
@@ -377,6 +392,7 @@ struct TerminalSnippetPanel: View {
 
 // MARK: - Status Bar
 
+#if os(iOS)
 struct TerminalStatusBar: View {
     @ObservedObject var context: TerminalContext
     @ObservedObject private var monitors = MonitorCenter.shared
@@ -388,18 +404,15 @@ struct TerminalStatusBar: View {
                 .font(.rxCode)
                 .lineLimit(1)
                 .truncationMode(.middle)
-            Spacer(minLength: RX.Space.s2)
-            if let session = monitors.session(for: context.machine.id) {
+                .frame(minWidth: 100, alignment: .leading)
+            Spacer(minLength: 0)
+            if !context.closed, let session = monitors.session(for: context.machine.id) {
                 LiveFigures(session: session)
+                    .layoutPriority(1)
             }
         }
-        #if os(macOS)
-        .font(.subheadline.monospacedDigit())
-        .frame(height: 32)
-        #else
         .font(.caption2.monospacedDigit())
-        .frame(height: 28)
-        #endif
+        .frame(minHeight: 28)
         .foregroundStyle(.rxInkSecondary)
         .padding(.horizontal, RX.Space.s1)
     }
@@ -407,12 +420,25 @@ struct TerminalStatusBar: View {
     private struct LiveFigures: View {
         @ObservedObject var session: MonitorSession
 
+        /// What does not fit beside the address is left out.
         var body: some View {
-            if session.status.hasData {
-                Text("CPU \(RXFormat.percent(Double(session.status.processor.summary.sumUsed)))%")
-                Text("Mem \(RXFormat.percent(session.status.memoryUsedPercent))%")
-                Text("↓ \(RXFormat.rateString(Double(session.status.totalReceivePerSecond))) ↑ \(RXFormat.rateString(Double(session.status.totalTransmitPerSecond)))")
+            if session.hasFigures {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: RX.Space.s3) {
+                        load
+                        Text("↓ \(RXFormat.rateString(Double(session.status.totalReceivePerSecond))) ↑ \(RXFormat.rateString(Double(session.status.totalTransmitPerSecond)))")
+                    }
+                    HStack(spacing: RX.Space.s3) { load }
+                    EmptyView()
+                }
+                .lineLimit(1)
             }
+        }
+
+        @ViewBuilder private var load: some View {
+            Text("CPU \(RXFormat.percent(Double(session.status.processor.summary.sumUsed)))%")
+            Text("Mem \(RXFormat.percent(session.status.memoryUsedPercent))%")
         }
     }
 }
+#endif

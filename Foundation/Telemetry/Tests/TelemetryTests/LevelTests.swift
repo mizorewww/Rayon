@@ -35,6 +35,7 @@ final class LevelTests: XCTestCase {
     func testVersionsAreCutToNumbers() {
         XCTAssertEqual(TelemetryReport.Version(parsing: "5.2", keepPatch: true)?.description, "5.2.0")
         XCTAssertEqual(TelemetryReport.Version(parsing: "15.4.1", keepPatch: false)?.description, "15.4")
+        XCTAssertEqual(TelemetryReport.Version(parsing: "4.0-alpha.01", keepPatch: true)?.description, "4.0.0")
         XCTAssertNil(TelemetryReport.Version(parsing: "beta", keepPatch: true))
         XCTAssertEqual(DiagnosticScrubber.osVersion("iPhone OS 18.1 (22B83)")?.description, "18.1")
     }

@@ -35,7 +35,6 @@ public enum RX {
 
     /// Every button, field, segmented control and pill.
     public static let controlHeight: CGFloat = 28
-    public static let smallControlHeight: CGFloat = 22
     public static let sidebarWidth: CGFloat = 216
     public static let tableRowHeight: CGFloat = 40
 }
@@ -113,7 +112,6 @@ public extension ShapeStyle where Self == Color {
     static var rxSeries2: Color { RXPalette.series2 }
     static var rxSeries2Fill: Color { RXPalette.series2Fill }
     static var rxAccentFill: Color { RXPalette.accentFill }
-    /// Selected segment of a segmented control.
     static var rxSuccess: Color { RXPalette.success }
     static var rxSuccessHalo: Color { RXPalette.successHalo }
     static var rxWarning: Color { RXPalette.warning }

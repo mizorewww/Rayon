@@ -29,7 +29,9 @@ final class AppSettingsSync {
     ) {
         self.storage = settings
         self.keys = keys
-        record = SettingsRecordSync(storage: storage, syncs: keys.contains, read: {
+        // A list is emptied, never removed: a record without it was written
+        // by a Rayon that could not put lists in one.
+        record = SettingsRecordSync(storage: storage, syncs: keys.contains, keepsWhenMissing: \.isList, read: {
             Self.entries(in: settings, keys: keys)
         }) { values in
             Self.set(values, in: settings, keys: keys)
@@ -64,10 +66,7 @@ final class AppSettingsSync {
     static func entries(in storage: KeyValueStorage, keys: Set<String>) -> [String: RDAppSettings.Value] {
         var entries: [String: RDAppSettings.Value] = [:]
         for key in keys {
-            guard let data = storage.value(forKey: key),
-                  let value = try? JSONDecoder().decode(RDAppSettings.Value.self, from: data)
-            else { continue }
-            entries[key] = value
+            entries[key] = storage.value(forKey: key).flatMap(RDAppSettings.Value.init(stored:))
         }
         return entries
     }
@@ -85,7 +84,7 @@ final class AppSettingsSync {
     /// Sets `values` here; a setting they do not have is reset.
     private static func set(_ values: [String: RDAppSettings.Value], in storage: KeyValueStorage, keys: Set<String>) {
         for key in keys {
-            let data = values[key].flatMap { try? JSONEncoder().encode($0) }
+            let data = values[key]?.stored
             guard data != storage.value(forKey: key) else { continue }
             storage.setValue(data, forKey: key)
         }

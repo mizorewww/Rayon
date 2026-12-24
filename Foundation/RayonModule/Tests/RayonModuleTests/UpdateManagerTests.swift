@@ -37,6 +37,12 @@ final class UpdateManagerTests: XCTestCase {
         XCTAssertNil(UpdateManager.update(from: release("v2.8"), over: "2.8.1"))
     }
 
+    func testAPrereleaseIsOfferedTheReleaseItPrecedes() {
+        XCTAssertNotNil(UpdateManager.update(from: release("v4.0"), over: "4.0-alpha.01"))
+        XCTAssertNotNil(UpdateManager.update(from: release("v4.0.1"), over: "4.0-alpha.01"))
+        XCTAssertNil(UpdateManager.update(from: release("v3.2"), over: "4.0-alpha.01"))
+    }
+
     func testDraftsAndPrereleasesAreNoUpdate() {
         XCTAssertNil(UpdateManager.update(from: release("v9.0", draft: true), over: "2.8"))
         XCTAssertNil(UpdateManager.update(from: release("v9.0", prerelease: true), over: "2.8"))

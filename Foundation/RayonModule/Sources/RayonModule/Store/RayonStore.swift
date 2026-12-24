@@ -222,10 +222,6 @@ public extension RayonStore {
         index.identities[id].map { identities[$0] }
     }
 
-    func identityUsername(for id: RDIdentity.ID) -> String? {
-        identityUsernames[id]
-    }
-
     func snippet(_ id: RDSnippet.ID) -> RDSnippet? {
         index.snippets[id].map { snippets[$0] }
     }
@@ -423,6 +419,16 @@ public extension RayonStore {
         }
     }
 
+    /// Records that a session of any kind reached the server, with what it
+    /// greeted with, if it did. Call it once per connection: each write
+    /// tells everything that lists servers.
+    func noteConnected(_ id: RDMachine.ID, banner: String = "") {
+        updateMachine(id) { machine in
+            machine.lastConnection = Date()
+            if !banner.isEmpty { machine.lastBanner = banner }
+        }
+    }
+
     /// Changes some fields of the server as it is saved now: the copy here
     /// may be older than a change another device made, which saving it
     /// would undo. The change must not touch its jumps, which `save`
@@ -470,6 +476,8 @@ extension RayonStore {
     }
 
     private func applyMachine(_ saved: RDMachine) {
+        // A record of another platform's, restored from a backup, is not listed.
+        guard !Self.listed([saved]).isEmpty else { return }
         let previous: RDMachine?
         if let position = index.machines[saved.id] {
             let current = machines[position]
@@ -553,6 +561,8 @@ extension RayonStore {
     }
 
     private func applyFolder(_ saved: RDFolder) {
+        // A record of another platform's, restored from a backup, is not listed.
+        guard !Self.listed([saved]).isEmpty else { return }
         var updated = folders
         if let position = index.folders[saved.id] {
             guard updated[position] != saved else { return }

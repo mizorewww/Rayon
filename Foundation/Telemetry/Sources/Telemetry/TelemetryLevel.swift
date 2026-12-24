@@ -17,9 +17,9 @@ public enum TelemetryLevel: Int, Codable, CaseIterable, Comparable, Sendable {
     public var title: String {
         switch self {
         case .off: String(localized: "Off", bundle: .module)
-        case .crashReports: String(localized: "Crash Reports", bundle: .module)
-        case .usage: String(localized: "Crash Reports and Usage", bundle: .module)
-        case .detailed: String(localized: "Detailed Diagnostics", bundle: .module)
+        case .crashReports: String(localized: "Crash reports", bundle: .module)
+        case .usage: String(localized: "Crash reports and usage", bundle: .module)
+        case .detailed: String(localized: "Detailed diagnostics", bundle: .module)
         }
     }
 

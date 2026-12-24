@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# Build the Mac app (native macOS, universal arm64/x86_64).
+# Build the Mac app (native macOS): Release for arm64 and x86_64, Debug for
+# this Mac's architecture alone.
 #
 # Signed with the first Apple Development certificate in the keychain, so the
 # signature, and the keychain's trust in it, survive rebuilds; ad hoc when
@@ -49,6 +50,9 @@ for key in com.apple.developer.icloud-container-identifiers com.apple.developer.
     /usr/libexec/PlistBuddy -c "Delete :$key" "$ENTITLEMENTS" 2>/dev/null || true
 done
 
+ARCHS='arm64 x86_64'
+[[ "$CONFIGURATION" == Release ]] || ARCHS="$(uname -m)"
+
 # The code editor's CodeEditSourceEditor runs a SwiftLint build plug-in, which
 # xcodebuild would otherwise refuse to run until it is trusted in Xcode.
 xcodebuild \
@@ -58,7 +62,8 @@ xcodebuild \
     -destination 'generic/platform=macOS' \
     -derivedDataPath "$DERIVED_DATA_PATH" \
     -skipPackagePluginValidation \
-    ARCHS='arm64 x86_64' \
+    -onlyUsePackageVersionsFromResolvedFile \
+    ARCHS="$ARCHS" \
     ONLY_ACTIVE_ARCH=NO \
     COMPILER_INDEX_STORE_ENABLE=NO \
     LS_REGISTER_PRODUCT=NO \

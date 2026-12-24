@@ -91,12 +91,18 @@ public extension ServerStatus {
     }
 }
 
-/// Whether a command of one round ran out of time; the round's probes run concurrently.
-private actor RoundTimeout {
-    private(set) var happened = false
+/// What went wrong with a command of one round; the round's probes run concurrently.
+private actor RoundTrouble {
+    private(set) var timedOut = false
+    /// Why the server would not run it.
+    private(set) var refusal: String?
 
-    func record() {
-        happened = true
+    func record(_ error: Error) {
+        switch error {
+        case SSHError.timedOut, SSHError.channelTimedOut: timedOut = true
+        case let SSHError.channelRejected(reason): refusal = reason
+        default: break
+        }
     }
 }
 
@@ -105,11 +111,23 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     public enum Phase: Equatable {
         case connecting
         case connected
+        /// The server left a round without an answer, and the connection
+        /// asks whether it is still there; the last reading was at `since`.
+        case checking(since: Date)
         /// Connected, but the server does not run the status script (no
         /// POSIX shell, as on Windows OpenSSH). Not retried on its own.
         case unavailable
         case failed(String)
         case closed
+
+        /// Whether the figures count: those of now, or the last ones while
+        /// the connection is checked.
+        public var hasFigures: Bool {
+            switch self {
+            case .connected, .checking: true
+            case .connecting, .unavailable, .failed, .closed: false
+            }
+        }
     }
 
     public nonisolated let id = UUID()
@@ -123,6 +141,13 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
 
     public var status: ServerStatus { snapshot.status }
     public var history: MonitorHistory { snapshot.history }
+
+    public var isChecking: Bool {
+        if case .checking = phase { true } else { false }
+    }
+
+    /// Whether there are figures to show.
+    public var hasFigures: Bool { phase.hasFigures && status.hasData }
 
     private var updateTask: Task<Void, Never>?
 
@@ -227,8 +252,9 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     private func updateLoop(background startsInBackground: Bool) async {
         let sampler = ServerStatusSampler()
         var failures = 0
-        /// Whether this connection produced a reading yet.
-        var hasReading = false
+        /// When this connection last produced a reading.
+        var lastReading: Date?
+        var hasReading: Bool { lastReading != nil }
         var countedRemoteOS = false
         var lease: SSHLease?
         defer { lease?.release() }
@@ -239,18 +265,20 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
             if lease.map({ !$0.connection.isActive }) ?? true {
                 lease?.release()
                 lease = nil
-                if phase != .connected { setPhase(.connecting) }
+                // While it tries again by itself, the page goes on saying
+                // what is wrong.
+                if phase != .connected, failures == 0 { setPhase(.connecting) }
                 // Statics and counters belong to the connection; a reconnect may land
                 // on a reimaged or different host.
                 sampler.resetConnection()
-                hasReading = false
+                lastReading = nil
                 let background = reconnecting
                 reconnecting = true
                 do {
                     let leased = try await SSHConnectionPool.shared.lease(for: machine, background: background)
                     lease = leased
                     if Task.isCancelled { break }
-                    recordConnection(banner: leased.connection.serverVersion)
+                    RayonStore.shared.noteConnected(machine.id, banner: leased.connection.serverVersion)
                 } catch {
                     if Task.isCancelled { break }
                     failures += 1
@@ -259,19 +287,17 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
             }
             if Task.isCancelled { break }
             if let connection = lease?.connection {
-                if failures == 0 { setPhase(.connected) }
+                if failures == 0, !isChecking { setPhase(.connected) }
                 let timeout = Duration.seconds(max(10, refreshInterval * 2))
                 // Output counts whatever the exit status: a missing tool fails
                 // the script's last command, not its other sections.
-                let ranOutOfTime = RoundTimeout()
+                let trouble = RoundTrouble()
                 let round = await sampler.sample { command in
                     do {
                         let result = try await connection.execute(command, timeout: timeout)
                         return String(decoding: result.output, as: UTF8.self)
-                    } catch SSHError.timedOut {
-                        await ranOutOfTime.record()
-                        return ""
                     } catch {
+                        await trouble.record(error)
                         return ""
                     }
                 }
@@ -285,35 +311,44 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                 switch round {
                 case let .status(status):
                     failures = 0
-                    hasReading = true
+                    lastReading = Date()
                     setPhase(.connected)
                     snapshot = snapshot.recording(status)
                 case .baseline:
                     failures = 0
-                    hasReading = true
+                    lastReading = Date()
                     setPhase(.connected)
                     // Rates need a second reading; take it after a second
                     // instead of a whole interval.
                     try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
                     continue
                 case .empty:
+                    let timedOut = await trouble.timedOut
+                    // One round without an answer is not a dead link: the
+                    // terminals on it are only checking it as well. It ends
+                    // by itself if the server is gone; if the server is
+                    // there, the next round has the word.
+                    if let lastReading, timedOut, connection.isActive, !isChecking {
+                        setPhase(.checking(since: lastReading))
+                        if await connection.answers(within: .seconds(60)) { continue }
+                    }
                     // The lease goes either way; the next round, if any,
                     // takes the pool's connection again, a new one if this
                     // one has dropped.
                     var linkAnswers = connection.isActive
-                    let timedOut = await ranOutOfTime.happened
+                    let refusal = await trouble.refusal
                     // A server that does not answer at all (paused, or a
                     // link that has not noticed it dropped) is out of
                     // reach, not one without a POSIX shell. Asked without
                     // running anything: an account that may not run
                     // commands (internal-sftp, git-shell) answers too.
-                    if !hasReading, linkAnswers, !timedOut {
+                    if !hasReading, linkAnswers, !timedOut, refusal == nil {
                         linkAnswers = await connection.answers(within: .seconds(10))
                     }
                     lease?.release()
                     lease = nil
                     if Task.isCancelled { return }
-                    guard Self.emptyRoundIsDeadLink(hasReading: hasReading, linkAnswers: linkAnswers, timedOut: timedOut) else {
+                    guard refusal != nil || Self.emptyRoundIsDeadLink(hasReading: hasReading, linkAnswers: linkAnswers, timedOut: timedOut) else {
                         // Reconnecting would only sign in again (and stamp
                         // the store) every half minute for nothing.
                         setPhase(.unavailable)
@@ -323,11 +358,11 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                     // as live forever. It fails, and the next round
                     // reconnects.
                     failures += 1
-                    setPhase(.failed(timedOut
+                    setPhase(.failed(refusal ?? (timedOut
                         ? String(localized: "The server took too long to answer the status script.", bundle: .module)
                         : hasReading
                         ? String(localized: "The server stopped answering.", bundle: .module)
-                        : String(localized: "The server isn't answering.", bundle: .module)))
+                        : String(localized: "The server isn't answering.", bundle: .module))))
                 }
             }
             let wait = failures > 0 ? min(30, 5 * failures) : refreshInterval
@@ -345,15 +380,6 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     /// it fails and is retried rather than written off.
     nonisolated static func emptyRoundIsDeadLink(hasReading: Bool, linkAnswers: Bool, timedOut: Bool = false) -> Bool {
         hasReading || !linkAnswers || timedOut
-    }
-
-    /// Stamps the server's banner and last connection once per connection,
-    /// not every round: each write republishes the whole store.
-    private func recordConnection(banner: String) {
-        RayonStore.shared.updateMachine(machine.id) { read in
-            if !banner.isEmpty { read.lastBanner = banner }
-            read.lastConnection = Date()
-        }
     }
 
     /// Starts over on a new connection, which the person asked for.

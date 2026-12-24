@@ -72,7 +72,7 @@ public extension TerminalManager {
     struct TabCluster: Identifiable {
         public let id: String
         public let group: SplitGroup?
-        public let items: [(index: Int, context: TerminalContext)]
+        public let items: [TerminalContext]
     }
 
     /// The tab strip of `context`: tabs that belong to the same `SplitGroup`
@@ -85,10 +85,10 @@ public extension TerminalManager {
         while i < list.count {
             let ctx = list[i]
             if let group = splitGroup(containing: ctx.id) {
-                var groupedItems: [(index: Int, context: TerminalContext)] = [(i, ctx)]
+                var groupedItems = [ctx]
                 var j = i + 1
                 while j < list.count, splitGroup(containing: list[j].id)?.id == group.id {
-                    groupedItems.append((j, list[j]))
+                    groupedItems.append(list[j])
                     j += 1
                 }
                 if groupedItems.count >= 2 {
@@ -97,7 +97,7 @@ public extension TerminalManager {
                     continue
                 }
             }
-            result.append(TabCluster(id: "single-\(ctx.id.uuidString)", group: nil, items: [(i, ctx)]))
+            result.append(TabCluster(id: "single-\(ctx.id.uuidString)", group: nil, items: [ctx]))
             i += 1
         }
         return result
@@ -135,11 +135,11 @@ public extension TerminalManager {
         return count >= 3 ? .grid : (group?.orientation ?? .horizontal)
     }
 
-    /// Drops the tab `droppedID` on the terminal showing `anchor`, in
-    /// `zone`. Returns the tab to show in front, nil when nothing changed.
+    /// Drops the tab `droppedID`, of any server, on the terminal showing
+    /// `anchor`, in `zone`. Returns the tab to show in front, nil when nothing changed.
     @discardableResult
     func applySnap(droppedID: TerminalContext.ID, onto anchor: TerminalContext, zone: TerminalSnapZone) -> TerminalContext.ID? {
-        guard let dropped = anchor.tabSiblings.first(where: { $0.id == droppedID }) else { return nil }
+        guard let dropped = sessionContexts.first(where: { $0.id == droppedID }) else { return nil }
         switch zone {
         case .center:
             ungroupSession(dropped.id)
@@ -201,8 +201,7 @@ public extension TerminalContext {
         switch remoteType {
         case .machine: return machine.name
         case .command:
-            if let command { return "\(command.username)@\(command.remoteAddress)" }
-            return navigationTitle
+            return command?.title ?? navigationTitle
         case .local: return String(localized: "Local Terminal", bundle: .module)
         }
     }
@@ -210,9 +209,9 @@ public extension TerminalContext {
     /// What the status line names this terminal by: the SSH target, the
     /// command, or the UU Remote device.
     var endpointDescription: String {
-        if remoteType == .local { return String(localized: "Local Shell · \(ProcessInfo.processInfo.hostName)", bundle: .module) }
-        if let command { return command.command }
-        if machine.isUURemoteDevice { return "UU Remote · " + machine.name }
+        if remoteType == .local { return String(localized: "Local Shell · \(ProcessInfo.processInfo.localHostName)", bundle: .module) }
+        if let command { return command.title }
+        if machine.isUURemoteDevice { return String(localized: "UU Remote", bundle: .module) + " · " + machine.name }
         return machine.getCommand(insertLeadingSSH: false)
     }
 
@@ -226,14 +225,15 @@ public extension TerminalContext {
 }
 
 public extension RayonStore {
-    /// The snippets whose name, code or group contain `filter`, any case.
+    /// The snippets whose name, code or group contain `filter`, any case, by
+    /// name as on the Snippets page.
     func snippets(matching filter: String) -> [RDSnippet] {
-        guard !filter.isEmpty else { return snippets }
-        let key = filter.lowercased()
-        return snippets.filter {
-            $0.name.lowercased().contains(key)
-                || $0.code.lowercased().contains(key)
-                || $0.group.lowercased().contains(key)
+        snippets.filter {
+            filter.isEmpty
+                || $0.name.localizedStandardContains(filter)
+                || $0.code.localizedStandardContains(filter)
+                || $0.group.localizedStandardContains(filter)
         }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }

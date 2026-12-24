@@ -1,8 +1,9 @@
 name: CI
 
-# Builds both apps and runs the Swift package tests. pr-merge.yml merges a
-# pull request the automated review approved only once this has passed on its
-# head (CI_WORKFLOWS there and in pr-review.yml names this workflow).
+# Builds both apps and runs the tests: the Swift packages', the iOS app's UI
+# tests and the telemetry Worker's. pr-merge.yml merges a pull request the
+# automated review approved only once this has passed on its head (CI_WORKFLOWS
+# there and in pr-review.yml names this workflow).
 
 on:
   pull_request:
@@ -32,27 +33,62 @@ jobs:
       matrix:
         platform: [macos, ios]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Select the newest Xcode
         run: |
           sudo xcode-select -s "$(printf '%s\n' /Applications/Xcode_*.app | grep -viE 'beta|release_candidate' | sort -V | tail -1)"
           xcodebuild -version
-      # No certificate on the runner: the Mac app is signed ad hoc, the iOS
-      # app built for the simulator unsigned.
+      # No certificate on the runner: both apps are signed ad hoc.
       - run: make build-${{ matrix.platform }}
       # Keys missing from a catalog, untranslated keys and format mismatches;
       # stale keys need both platforms' builds, so they are left to sync.
       - run: make check-localization
+      - name: Run the UI tests
+        if: matrix.platform == 'ios'
+        run: |
+          brew install --quiet xcodegen
+          make test-ui
+      - name: Keep the UI tests' screenshots
+        if: failure() && matrix.platform == 'ios'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: UITests
+          path: .build/DerivedData/UITests.xcresult
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
 
+  # Every package builds its dependencies again, so the two that take longest
+  # have a runner of their own.
   test:
-    name: Test
+    name: Test (${{ matrix.name }})
     runs-on: xcode-27
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: RayonModule, RayonSSH
+            packages: Foundation/RayonModule Foundation/RayonSSH
+          # Read by make: a new package is tested without being named here.
+          - name: other packages
+            packages: $(filter-out Foundation/RayonModule Foundation/RayonSSH,$(patsubst %/Tests,%,$(wildcard Foundation/*/Tests)))
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Select the newest Xcode
         run: |
           sudo xcode-select -s "$(printf '%s\n' /Applications/Xcode_*.app | grep -viE 'beta|release_candidate' | sort -V | tail -1)"
           xcodebuild -version
-      - run: make test
+      - run: make test 'TEST_PACKAGES=${{ matrix.packages }}'
+
+  # What needs no Mac.
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: make scan-license
+      - run: make check-invariants
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: make test-telemetry-server

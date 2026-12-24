@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: |
           if [ -z "$MAINTAINER_TOKEN" ]; then
             echo "::notice::Merge skipped: set the MAINTAINER_TOKEN secret to turn it on."

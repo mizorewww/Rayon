@@ -77,9 +77,10 @@ final class ConfigurationRuntimeTests: XCTestCase {
         try RayonTerminalConfiguration.apply(settings.applied)
         settings.set("background", "#222222")
         XCTAssertTrue(settings.applyNow(), settings.issue ?? "")
-        settings.set("font-feature", ["!!=bad value", "ligatures"])
+        settings.set("font-feature", ["!!=bad value", "ligatures", "zero"])
         XCTAssertFalse(settings.applyNow())
         XCTAssertTrue(settings.issue?.contains("ligatures") == true, settings.issue ?? "")
+        XCTAssertEqual(settings.applied["font-feature"], ["!!=bad value", "zero"])
         settings.set("font-feature", ["!!=bad value", "-liga"])
         XCTAssertTrue(settings.applyNow(), settings.issue ?? "")
     }
@@ -166,11 +167,31 @@ final class ConfigurationRuntimeTests: XCTestCase {
         XCTAssertNil(settings.applied["font-size"])
         let saved2 = saved()
         XCTAssertNil(saved2["font-size"])
+        // What is changed beside it is.
+        settings.set("cursor-style", "underline")
+        XCTAssertFalse(settings.applyNow())
+        XCTAssertTrue(settings.issue?.contains("not a number") == true, settings.issue ?? "")
+        XCTAssertEqual(saved(), ["background": ["#123456"], "cursor-style": ["underline"]])
         settings.resetAll()
         XCTAssertTrue(settings.applyNow())
         XCTAssertNil(settings.issue)
         let saved3 = saved()
         XCTAssertEqual(saved3, [:])
+    }
+
+    /// The app keeps the size new terminals open with: it hears of one that
+    /// is taken back, too.
+    @MainActor func testTheDefaultFontSizeIsAnnouncedWhenTheOneSetGoes() throws {
+        let settings = try scratchSettings()
+        var sizes: [Double] = []
+        settings.onFontSizeChange = { sizes.append($0) }
+        settings.set("font-size", "28")
+        XCTAssertTrue(settings.applyNow())
+        settings.undoManager.undo()
+        XCTAssertTrue(settings.applyNow())
+        settings.set("background", "#123456")
+        XCTAssertTrue(settings.applyNow())
+        XCTAssertEqual(sizes, [28, try XCTUnwrap(TerminalSettings.defaultValues("font-size").last.flatMap(Double.init))])
     }
 
     /// A change still waiting out its pause is saved when the app quits,

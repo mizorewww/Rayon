@@ -90,7 +90,7 @@ public struct SSHPrivateKey: Sendable {
 
         if cipher != "none" {
             guard let passphrase else {
-                throw SSHError.unsupportedKey(String(localized: "The private key is protected by a passphrase. Enter it as the identity's password.", bundle: .module))
+                throw SSHError.unsupportedKey(String(localized: "The private key is protected by a passphrase. Enter it in the identity's Passphrase field.", bundle: .module))
             }
             guard kdf == "bcrypt",
                   let salt = kdfOptions.readLengthPrefixedSlice(as: UInt32.self),
@@ -114,7 +114,7 @@ public struct SSHPrivateKey: Sendable {
               let check2 = section.readInteger(as: UInt32.self)
         else { throw malformed }
         guard check1 == check2 else {
-            throw SSHError.unsupportedKey(String(localized: "The private key could not be decrypted. Check the identity's password, which is the key's passphrase.", bundle: .module))
+            throw SSHError.unsupportedKey(String(localized: "The private key could not be decrypted. Check the identity's passphrase.", bundle: .module))
         }
         guard section.readSSHText() == type else { throw malformed }
         switch type {
@@ -171,7 +171,7 @@ public struct SSHPrivateKey: Sendable {
             guard var raw = Data(base64Encoded: body) else { throw malformed }
             if headers["Proc-Type"]?.hasSuffix("ENCRYPTED") == true {
                 guard let passphrase else {
-                    throw SSHError.unsupportedKey(String(localized: "The private key is protected by a passphrase. Enter it as the identity's password.", bundle: .module))
+                    throw SSHError.unsupportedKey(String(localized: "The private key is protected by a passphrase. Enter it in the identity's Passphrase field.", bundle: .module))
                 }
                 raw = try decryptLegacyPEM(raw, info: headers["DEK-Info"] ?? "", passphrase: passphrase)
             }
@@ -249,7 +249,7 @@ public struct SSHPrivateKey: Sendable {
             }
         }
         guard status == kCCSuccess else {
-            throw SSHError.unsupportedKey(String(localized: "The private key could not be decrypted. Check the identity's password, which is the key's passphrase.", bundle: .module))
+            throw SSHError.unsupportedKey(String(localized: "The private key could not be decrypted. Check the identity's passphrase.", bundle: .module))
         }
         return output.prefix(written)
     }

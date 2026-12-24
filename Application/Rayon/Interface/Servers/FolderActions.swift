@@ -185,9 +185,14 @@ struct FolderHeader: View {
     let machines: [RDMachine.ID]
     var isExpanded: Binding<Bool>? = nil
     @State private var isDropTargeted = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var acceptsDrop: Bool {
         FolderActions.canAcceptDrop(folder: folder)
+    }
+
+    private var iconColor: Color {
+        folder?.isLinked == true ? .rxInkSecondary : .rxAccent
     }
 
     var body: some View {
@@ -209,38 +214,54 @@ struct FolderHeader: View {
                 }
             #endif
             Image(systemName: folder?.isLinked == true ? "link" : "folder.fill")
-                .foregroundStyle(folder?.isLinked == true ? Color.rxInkSecondary : Color.rxAccent)
+                .foregroundStyle(iconColor)
                 .accessibilityHidden(true)
-            Group {
-                if name.isEmpty {
-                    Text("Default")
-                } else {
-                    Text(verbatim: name)
-                }
-            }
-            .foregroundStyle(.rxInk)
-            .lineLimit(1)
-            .textCase(nil)
-
-            Text("\(machines.count)")
-                .font(.caption.weight(.medium).monospacedDigit())
-                .foregroundStyle(.rxInkSecondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(Capsule().fill(Color.rxSurfaceSunken))
-
-            #if os(macOS)
-                if let folder, case .uuRemote = folder.source {
-                    UUFolderAccountBadge(folder: folder)
-                }
-            #endif
-            if machines.isEmpty {
-                Text(folder?.isLinked == true ? "No desktop devices on the account" : "Empty — move servers here from their menu")
-                    .foregroundStyle(.rxInkSecondary)
+            // Beside the name, the rest would leave the largest text sizes a
+            // few letters of either.
+            let isLarge = dynamicTypeSize.isAccessibilitySize
+            let layout = isLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(spacing: RX.Space.s2))
+            layout {
+                HStack(spacing: RX.Space.s2) {
+                    Group {
+                        if name.isEmpty {
+                            Text("Default")
+                        } else {
+                            Text(verbatim: name)
+                        }
+                    }
+                    .foregroundStyle(.rxInk)
                     .lineLimit(1)
                     .textCase(nil)
+
+                    Text("\(machines.count)")
+                        .font(.caption.weight(.medium).monospacedDigit())
+                        .foregroundStyle(.rxInkSecondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.rxSurfaceSunken))
+                }
+
+                #if os(macOS)
+                    if let folder, case .uuRemote = folder.source {
+                        UUFolderAccountBadge(folder: folder)
+                    }
+                #endif
+                if machines.isEmpty {
+                    Text(folder?.isLinked == true ? "No desktop devices on the account" : "Empty — move servers here from their menu")
+                        .foregroundStyle(.rxInkSecondary)
+                        .lineLimit(isLarge ? nil : 1)
+                        .textCase(nil)
+                    #if os(macOS)
+                        .fontWeight(.regular)
+                    #endif
+                }
             }
             Spacer(minLength: RX.Space.s1)
+            #if os(macOS)
+                if folder?.isLinked == true { UUAccountButton() }
+            #endif
             if !name.isEmpty || !machines.isEmpty {
                 Menu {
                     FolderMenuItems(
@@ -298,10 +319,17 @@ struct FolderHeader: View {
 
         var body: some View {
             let signedIn = account.isLoggedIn && folder == account.folder(store: store)
+            if signedIn, let failure = account.refreshError {
+                Text(failure)
+                    .foregroundStyle(.rxDanger)
+                    .lineLimit(1)
+                    .help(failure)
+            }
             Text(signedIn ? (account.nickname.isEmpty ? String(localized: "Signed in") : account.nickname) : String(localized: "Signed out"))
                 .foregroundStyle(signedIn ? Color.rxInkSecondary : Color.rxWarning)
                 .lineLimit(1)
                 .textCase(nil)
+                .fontWeight(.regular)
         }
     }
 #endif
@@ -362,12 +390,13 @@ struct FolderMenuItems: View {
             }
             // A linked folder goes with its account: deleting it signs out.
             Button(
-                resolvedFolder?.isLinked == true ? "Remove Folder and Sign Out…" : "Delete Folder…",
+                resolvedFolder?.isLinked == true ? "Delete Folder and Sign Out…" : "Delete Folder…",
                 systemImage: "trash",
                 role: .destructive
             ) {
                 FolderActions.delete(name)
             }
+            .destructiveIcon()
         }
     }
 }

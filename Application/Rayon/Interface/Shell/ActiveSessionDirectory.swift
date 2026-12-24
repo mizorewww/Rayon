@@ -63,6 +63,20 @@ enum ActiveSessionDirectory {
         }
     }
 
+    /// Asks before everything open on a server closes: always when that loses
+    /// what was typed in the editor.
+    static func confirmClosing(everythingOn name: String, losingChanges: Bool, then close: @escaping @MainActor () -> Void) {
+        Indicator.confirm(
+            message: "Close everything open on \(name)?",
+            informative: losingChanges ? "Unsaved changes in the editor will be lost." : nil,
+            confirmTitle: losingChanges ? "Discard Changes and Close" : "Close All",
+            destructive: true,
+            skippable: !losingChanges
+        ) { confirmed in
+            if confirmed { MainActor.assumeIsolated { close() } }
+        }
+    }
+
     static func closeServerSessions(_ machine: RDMachine.ID) {
         for terminal in TerminalManager.shared.sessionContexts where terminal.remoteType == .machine && terminal.machine.id == machine {
             TerminalManager.shared.closeSession(withContextID: terminal.id)

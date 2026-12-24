@@ -2,9 +2,9 @@
 //  HomeView+macOS.swift
 //  Rayon
 //
-//  Start page, laid out as the first Rayon had it: the app icon, Quick Connect
-//  (the typed command read back as user, host and port) and the version, over
-//  a soft glow with drifting dots. The server tiles are on Dashboard.
+//  The start page: the app icon and Quick Connect (the typed command read back
+//  as user, host and port) over a soft glow with drifting dots, the terminals
+//  that need attention, the saved servers, and the version.
 //
 
 #if os(macOS)
@@ -13,31 +13,31 @@
     import SwiftUI
 
     struct HomeView: View {
-        @State private var viewportHeight: CGFloat = 0
-
         var body: some View {
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer(minLength: RX.Space.s3)
-                    QuickConnectHero()
-                    TelemetryNoticeCard()
-                        .padding(.top, RX.Space.s4)
-                    Spacer(minLength: RX.Space.s3)
-                    Text(RXAppVersion.text)
-                        .font(.system(.callout, design: .rounded, weight: .semibold))
-                        .foregroundStyle(.rxInkTertiary)
-                        .textSelection(.enabled)
+            GeometryReader { proxy in
+                if proxy.size.width > 0 {
+                    ScrollView {
+                        VStack(spacing: RX.Space.s6) {
+                            VStack(spacing: RX.Space.s3) {
+                                QuickConnectHero()
+                                TelemetryNoticeCard()
+                            }
+                            AttentionSection()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HomeServers(width: proxy.size.width - RX.Space.s6 * 2)
+                            Spacer(minLength: 0)
+                            Text(RXAppVersion.text)
+                                .font(.rxHelp)
+                                .foregroundStyle(.rxInkTertiary)
+                                .textSelection(.enabled)
+                        }
+                        .padding(.horizontal, RX.Space.s6)
+                        .padding(.vertical, RX.Space.s4)
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                    }
+                    .scrollContentBackground(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .padding(.horizontal, RX.Space.s6)
-                .padding(.vertical, RX.Space.s4)
-                .frame(maxWidth: .infinity, minHeight: viewportHeight)
-            }
-            .scrollContentBackground(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                max(0, geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom)
-            } action: { _, height in
-                viewportHeight = height
             }
         }
     }
@@ -54,15 +54,17 @@
         @Environment(\.isPageVisible) private var isPageVisible
         @AppSetting(AppSettings.remembersRecentCommands) private var remembersCommands
         @AppSetting(AppSettings.remembersRecent) private var remembersRecent
+        @AppSetting(AppSettings.shortcuts) private var shortcuts
         @State private var command = ""
         @State private var suggestion: String?
+        @AppSetting(AppSettings.serverRedaction) private var redaction
         @State private var snapshotBox = PageSnapshotBox<Snapshot>()
         @FocusState private var focused: Bool
 
         private struct Snapshot {
             let savedServer: RDMachine?
             let hasAutoAuthIdentity: Bool
-            let recentCommands: [RayonStore.RecentConnection]
+            let recentCommands: [SSHCommandReader]
         }
 
         var parsed: SSHCommandReader? {
@@ -77,197 +79,190 @@
 
         var body: some View {
             let parsed = parsed
-            let snapshot: Snapshot = {
-                if isPageVisible || snapshotBox.value == nil {
-                    let fresh = Snapshot(
-                        savedServer: resolveSavedServer(for: parsed),
-                        hasAutoAuthIdentity: !store.identitiesForAutoAuth.isEmpty,
-                        recentCommands: store.recentRecord.filter(\.isCommand)
-                    )
-                    snapshotBox.value = fresh
-                    return fresh
-                }
-                return snapshotBox.value!
-            }()
+            let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
+                Snapshot(
+                    savedServer: resolveSavedServer(for: parsed),
+                    hasAutoAuthIdentity: !store.identitiesForAutoAuth.isEmpty,
+                    recentCommands: store.recentRecord.compactMap { record in
+                        if case let .command(command) = record { command } else { nil }
+                    }
+                )
+            }
             let savedServer = snapshot.savedServer
             let canConnect = parsed != nil || savedServer != nil
             VStack(spacing: RX.Space.s2) {
-                RXAppIcon(size: 108)
-                    .padding(.bottom, 2)
+                RXAppIcon(size: 72)
+                    .padding(.bottom, RX.Space.s1)
 
-                Text("Quick Connect")
-                    .font(.system(.headline, design: .rounded))
-                    .foregroundStyle(.rxInk)
+                field(canConnect: canConnect)
+                    .frame(maxWidth: 560)
 
-                VStack(spacing: RX.Space.s2) {
-                    HStack(spacing: RX.Space.s3) {
-                        Image(systemName: "terminal")
-                            .font(.title2)
-                            .foregroundStyle(.rxInkSecondary)
-                            .accessibilityHidden(true)
-                        TextField("user@host:22", text: $command)
-                            .textFieldStyle(.plain)
-                            .font(.title2.monospaced())
-                            .disableAutocorrection(true)
-                            .focused($focused)
-                            .onSubmit(connect)
-                            .onChange(of: command) { newValue in
-                                if newValue.hasPrefix("ssh ssh ") { command.removeFirst("ssh ".count) }
-                                refreshSuggestion()
-                            }
-                            .accessibilityLabel("Quick Connect")
-                        Button(action: connect) {
-                            Image(systemName: "arrow.right")
-                                .font(.title3.weight(.semibold))
-                                .foregroundStyle(canConnect ? Color.white : Color.rxInkTertiary)
-                                .frame(width: 38, height: 38)
-                                .background(Circle().fill(canConnect ? Color.rxAccent : Color.primary.opacity(0.08)))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!canConnect)
-                        .scaleEffect(canConnect ? 1 : 0.94)
-                        .animation(.rxQuick, value: canConnect)
-                        .help("Connect (↩)")
-                        .accessibilityLabel("Connect")
-                    }
-                    .padding(.leading, RX.Space.s5)
-                    .padding(.trailing, RX.Space.s2)
-                    .frame(height: 56)
-                    .background {
-                        ZStack {
-                            Capsule()
-                                .fill(Color.rxSurface)
-                                .shadow(color: .black.opacity(focused ? 0.14 : 0.07), radius: focused ? 16 : 12, y: 4)
-                            if focused {
-                                Capsule()
-                                    .strokeBorder(Color.rxAccent.opacity(0.55), lineWidth: 1.5)
-                            } else {
-                                Capsule()
-                                    .strokeBorder(
-                                        LinearGradient(
-                                            colors: [Color.white.opacity(0.32), Color.rxHairline],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        ),
-                                        lineWidth: 0.75
-                                    )
-                            }
-                        }
-                        .animation(.rxQuick, value: focused)
-                    }
-
-                    ZStack {
-                        if let suggestion {
-                            Button {
-                                command = suggestion
-                                connect()
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Text("Did you mean “\(suggestion)”?")
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                    KeyHint("⌘↩")
-                                }
-                                .font(.system(.footnote, design: .rounded))
-                                .foregroundStyle(.rxInkSecondary)
-                                .padding(.leading, 8)
-                                .padding(.trailing, 4)
-                                .frame(height: 24)
-                                .background(RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous).fill(Color.primary.opacity(0.06)))
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .keyboardShortcut(.return, modifiers: .command)
-                            .help("Connect with this recent command")
-                            .transition(.opacity.combined(with: .scale(scale: 0.95)))
-                        }
-                    }
-                    .animation(.rxQuick, value: suggestion)
-                }
-                .frame(maxWidth: 640)
-
-                // Fixed-height readout slot so parsed SSH pills fade and scale in/out
-                // without shifting the centered hero stack vertically while typing.
+                // One row of a fixed height, so that nothing below moves while
+                // typing: the controls at rest, what was typed read back after.
                 ZStack {
                     if let parsed {
-                        ParsedCommand(command: parsed)
-                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                        HStack(spacing: RX.Space.s4) {
+                            ParsedCommand(command: parsed)
+                            recordToggle
+                        }
                     } else if let savedServer {
                         SavedServerTarget(machine: savedServer)
-                            .transition(.opacity.combined(with: .scale(scale: 0.94)))
                     } else if !"ssh ".hasPrefix(command.lowercased()) {
                         Text("Type user@host, user@host:port, a saved server's name or a full ssh command.")
                             .font(.rxHelp)
                             .foregroundStyle(.rxInkSecondary)
-                            .transition(.opacity)
+                    } else {
+                        HStack(spacing: RX.Space.s4) {
+                            recordToggle
+                            localTerminalButton
+                        }
                     }
                 }
-                .frame(minHeight: 28)
+                .transition(.opacity)
+                .frame(height: 28)
                 .animation(.rxQuick, value: parsed)
                 .animation(.rxQuick, value: savedServer?.id)
                 .animation(.rxQuick, value: "ssh ".hasPrefix(command.lowercased()))
 
-                Toggle("Record Command", isOn: $remembersCommands)
-                    .toggleStyle(.checkbox)
-                    .font(.system(.body, design: .rounded))
-                    .disabled(!remembersRecent)
-                    .help(remembersRecent
-                        ? "Keep the commands typed here under Recent"
-                        : "Turn on “Remember recent servers” in Settings to keep commands")
-
                 if !snapshot.hasAutoAuthIdentity {
                     HStack(spacing: RX.Space.s2) {
                         Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(.rxWarning)
                         Text("Quick Connect signs in with identities set to “Authenticate automatically”. You have none yet.")
+                            .foregroundStyle(.rxInkSecondary)
                         Button("Open Identities") { AppRouter.shared.route = .identities }
-                            .rxLinkButton()
+                            .controlSize(.small)
                     }
                     .font(.rxHelp)
-                    .foregroundStyle(.rxWarning)
-                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 560)
                 }
-
-                Button {
-                    AppRouter.shared.openLocalTerminal()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "laptopcomputer")
-                            .font(.callout)
-                        Text("Open Local Terminal")
-                            .font(.callout.weight(.medium))
-                        KeyHint("⌥⌘T")
-                    }
-                    .foregroundStyle(.rxInk)
-                    .padding(.horizontal, 12)
-                    .frame(height: 28)
-                    .background(Capsule().fill(Color.primary.opacity(0.08)))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .help("Open a local shell on this Mac (⌥⌘T)")
-                .padding(.top, RX.Space.s2)
 
                 if remembersRecent, !snapshot.recentCommands.isEmpty {
-                    VStack(spacing: RX.Space.s2) {
-                        CapsLabel("Recent")
-                        RXFlowLayout(spacing: RX.Space.s2, alignment: .center) {
-                            // Saved servers are on Dashboard; Recent keeps the
-                            // Quick Connect commands, which have nowhere else.
-                            ForEach(snapshot.recentCommands) { record in
-                                RecentChip(record: record)
-                            }
+                    RXFlowLayout(spacing: RX.Space.s2, alignment: .center) {
+                        ForEach(snapshot.recentCommands, id: \.command) { command in
+                            RecentChip(command: command)
                         }
                     }
-                    .frame(maxWidth: 560)
-                    .padding(.top, RX.Space.s2)
+                    .frame(maxWidth: 640)
+                    .padding(.top, RX.Space.s1)
                 }
             }
             .frame(maxWidth: .infinity)
-            .task { if isPageVisible { focused = true } }
-            .onChange(of: isPageVisible) { _, visible in
-                focused = visible
+            .task(id: isPageVisible) {
+                // The deck uncovers the page after the update this starts in;
+                // until then nothing in it can have the keyboard.
+                await Task.yield()
+                focused = isPageVisible
             }
+        }
+
+        private func field(canConnect: Bool) -> some View {
+            HStack(spacing: RX.Space.s3) {
+                Image(systemName: "terminal")
+                    .font(.title3)
+                    .foregroundStyle(.rxInkSecondary)
+                    .accessibilityHidden(true)
+                TextField("user@host:22", text: $command)
+                    .textFieldStyle(.plain)
+                    .font(.title3.monospaced())
+                    .disableAutocorrection(true)
+                    .focused($focused)
+                    .onSubmit(connect)
+                    .onChange(of: command) { newValue in
+                        if newValue.hasPrefix("ssh ssh ") { command.removeFirst("ssh ".count) }
+                        refreshSuggestion()
+                    }
+                    .accessibilityLabel("Quick Connect")
+                    // What is typed stays in sight beside the suggestion, a
+                    // whole command too: each letter is nine points wide.
+                    .frame(minWidth: min(270, CGFloat(command.count + 2) * 9))
+                if let suggestion {
+                    suggestionButton(suggestion)
+                        .layoutPriority(1)
+                        .transition(.opacity)
+                }
+                Button(action: connect) {
+                    Image(systemName: "arrow.right")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(canConnect ? Color.white : Color.rxInkTertiary)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(canConnect ? Color.rxAccent : Color.primary.opacity(0.08)))
+                }
+                .buttonStyle(.plain)
+                .disabled(!canConnect)
+                .animation(.rxQuick, value: canConnect)
+                .help("Connect (↩)")
+                .accessibilityLabel("Connect")
+            }
+            .animation(.rxQuick, value: suggestion)
+            .padding(.leading, RX.Space.s4)
+            .padding(.trailing, RX.Space.s2)
+            .frame(height: 48)
+            .background {
+                Capsule()
+                    .fill(Color.rxSurface)
+                    .shadow(color: .black.opacity(focused ? 0.14 : 0.07), radius: focused ? 16 : 12, y: 4)
+                    .overlay(Capsule().strokeBorder(focused ? Color.rxAccent.opacity(0.55) : Color.rxHairline, lineWidth: focused ? 1.5 : 0.75))
+                    .animation(.rxQuick, value: focused)
+            }
+        }
+
+        private func suggestionButton(_ suggestion: String) -> some View {
+            let shown = redaction == .none ? suggestion : command + RDMachine.hiddenName
+            return Button {
+                command = suggestion
+                connect()
+            } label: {
+                HStack(spacing: 6) {
+                    ViewThatFits(in: .horizontal) {
+                        Text("Did you mean “\(shown)”?")
+                        Text(shown)
+                            .truncationMode(.middle)
+                    }
+                    .lineLimit(1)
+                    KeyHint("⌘↩")
+                }
+                .font(.rxHelp)
+                .foregroundStyle(.rxInkSecondary)
+                .padding(.leading, 8)
+                .padding(.trailing, 4)
+                .frame(height: 24)
+                .background(RoundedRectangle(cornerRadius: RX.Radius.md, style: .continuous).fill(Color.primary.opacity(0.06)))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.return, modifiers: .command)
+            .help("Connect with this recent command")
+        }
+
+        private var recordToggle: some View {
+            Toggle("Record Command", isOn: $remembersCommands)
+                .toggleStyle(.checkbox)
+                .disabled(!remembersRecent)
+                .help(remembersRecent
+                    ? "Keep the commands typed here under Recent"
+                    : "Turn on “Remember recent servers” in Settings to keep commands")
+                .fixedSize()
+        }
+
+        private var localTerminalButton: some View {
+            Button {
+                AppRouter.shared.openLocalTerminal()
+            } label: {
+                HStack(spacing: 6) {
+                    Text("Open Local Terminal")
+                    if let keys = shortcuts[.newLocalTerminal] { KeyHint(keys.text) }
+                }
+                .foregroundStyle(.rxInk)
+                .padding(.leading, 12)
+                .padding(.trailing, 6)
+                .frame(height: 28)
+                .background(Capsule().fill(Color.primary.opacity(0.08)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(.newLocalTerminal)
         }
 
         func connect() {
@@ -307,15 +302,17 @@
     private struct SavedServerTarget: View {
         private var store: RayonStore { .shared }
         let machine: RDMachine
+        @AppSetting(AppSettings.serverRedaction) private var redaction
 
         var body: some View {
+            let hidesAddress = redaction != .none
             HStack(spacing: RX.Space.s2) {
-                QuickConnectToken(title: "Server", value: machine.name, systemImage: "server.rack", tint: .rxAccent)
+                QuickConnectToken(title: "Server", value: machine.name, isHidden: redaction == .all, systemImage: "server.rack", tint: .rxAccent)
                 let username = machine.sshLoginUsername(identity: store.associatedIdentity(for: machine))
                 if !username.isEmpty {
-                    QuickConnectToken(title: "User", value: username, systemImage: "person", tint: .rxAccent)
+                    QuickConnectToken(title: "User", value: username, isHidden: hidesAddress, systemImage: "person", tint: .rxAccent)
                 }
-                QuickConnectToken(title: "Host", value: machine.remoteAddress, systemImage: "network", tint: .rxSeries2)
+                QuickConnectToken(title: "Host", value: machine.remoteAddress, isHidden: hidesAddress, systemImage: "network", tint: .rxSeries2)
                 QuickConnectToken(title: "Port", value: machine.remotePort, systemImage: "number", tint: .rxInkSecondary)
             }
             .accessibilityElement(children: .combine)
@@ -326,6 +323,8 @@
     private struct QuickConnectToken: View {
         let title: LocalizedStringResource
         let value: String
+        /// Not while it is being typed, only for what Rayon knows of it.
+        var isHidden = false
         let systemImage: String
         let tint: Color
 
@@ -339,7 +338,7 @@
                     .font(.rxCaption)
                     .tracking(rxCapsTracking)
                     .foregroundStyle(.rxInkSecondary)
-                Text(value)
+                RedactableText(value, redacted: isHidden)
                     .font(.rxCode.weight(.medium))
                     .foregroundStyle(.rxInk)
                     .lineLimit(1)
@@ -352,77 +351,38 @@
         }
     }
 
-    /// A recent server or command; one click connects.
-    struct RecentChip: View {
-        let record: RayonStore.RecentConnection
-        private var store: RayonStore { .shared }
+    /// A command typed before; one click connects.
+    private struct RecentChip: View {
+        let command: SSHCommandReader
+        @State private var isHovered = false
         @AppSetting(AppSettings.serverRedaction) private var redaction
-        @State private var hovered = false
-
-        var title: String {
-            switch record {
-            case let .command(command):
-                // Only the leading "ssh " is decoration; one inside the
-                // arguments is part of the command.
-                var title = command.command
-                if title.hasPrefix("ssh ") { title.removeFirst("ssh ".count) }
-                return title
-            case let .machine(id):
-                return store.machineSummary(for: id)?.name ?? String(localized: "Deleted server")
-            }
-        }
 
         var body: some View {
-            Button(action: connect) {
-                HStack(spacing: 6) {
-                    Image(systemName: isCommand ? "terminal" : "server.rack")
-                        .font(.subheadline)
-                    RedactableText(title, redacted: !isCommand && redaction == .all)
-                        .font(isCommand ? .rxCode : .callout)
-                        .lineLimit(1)
-                }
-                .foregroundStyle(.rxInk)
-                .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background(
-                    Capsule()
-                        .fill(Color.primary.opacity(hovered ? 0.12 : 0.07))
-                        .animation(.rxQuick, value: hovered)
-                )
-                .contentShape(Capsule())
+            Button { AppRouter.shared.openTerminal(command: command) } label: {
+                RedactableText(command.title, redacted: redaction != .none)
+                    .font(.rxCode)
+                    .foregroundStyle(.rxInk)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .padding(.horizontal, 12)
+                    .frame(height: 24)
+                    .background(
+                        Capsule()
+                            .fill(Color.primary.opacity(isHovered ? 0.12 : 0.07))
+                            .animation(.rxQuick, value: isHovered)
+                    )
+                    .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .offset(y: hovered ? -1 : 0)
-            .animation(.rxQuick, value: hovered)
-            .onHover { hovered = $0 }
+            .onHover { isHovered = $0 }
+            .help("Connect again")
             .contextMenu {
-                Button("Copy Command") { Pasteboard.copy(record.equivalentSSHCommand) }
+                Button("Copy Command") { Pasteboard.copy(command.command) }
                 Divider()
                 Button("Remove from Recent", role: .destructive) {
-                    store.recentRecord.removeAll { $0.id == record.id }
+                    RayonStore.shared.recentRecord.removeAll { $0 == .command(command: command) }
                 }
             }
         }
-
-        var isCommand: Bool {
-            if case .command = record { return true }
-            return false
-        }
-
-        func connect() {
-            switch record {
-            case let .command(command): AppRouter.shared.openTerminal(command: command)
-            case let .machine(machine): AppRouter.shared.openTerminal(machine: machine)
-            }
-        }
     }
-
-    extension RayonStore.RecentConnection {
-        /// A Quick Connect command rather than a saved server.
-        var isCommand: Bool {
-            if case .command = self { return true }
-            return false
-        }
-    }
-
 #endif

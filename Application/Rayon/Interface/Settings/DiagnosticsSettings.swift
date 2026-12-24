@@ -14,6 +14,8 @@ import SwiftUI
 struct DiagnosticsSettings: View {
     @State private var showsReports = false
     @State private var showsPolicy = false
+    /// The names of its two ends take their part of it.
+    @ScaledMetric private var sliderWidth: CGFloat = 260
 
     private var telemetry: Telemetry {
         .shared
@@ -35,20 +37,20 @@ struct DiagnosticsSettings: View {
             ) {
                 Text("Diagnostics & Usage")
             } minimumValueLabel: {
-                Text("Off")
+                Text("Off").fixedSize()
             } maximumValueLabel: {
-                Text("Detailed")
+                Text("Detailed").fixedSize()
             }
             .labelsHidden()
             .accessibilityValue(level.title)
-            .frame(minWidth: 180, maxWidth: 260)
+            .frame(minWidth: 180, maxWidth: sliderWidth)
         } label: {
             Text(level.title)
             Text("\(level.summary) This setting applies to this device only.")
         }
         LabeledContent {
             HStack {
-                Button("Privacy Policy") { showsPolicy = true }
+                Button("Privacy Policy…") { showsPolicy = true }
                 Button("View What's Sent…") { showsReports = true }
             }
             #if os(iOS)
@@ -93,7 +95,7 @@ struct TelemetryReportsSheet: View {
             .padding(RX.Space.s4)
         #endif
         .toolbar {
-            ToolbarItemGroup(placement: .automatic) {
+            ToolbarItemGroup(placement: actionsPlacement) {
                 ShareLink(item: json, preview: SharePreview("Rayon telemetry reports"))
                 Button("Delete Pending Reports", role: .destructive) {
                     Task {
@@ -111,8 +113,17 @@ struct TelemetryReportsSheet: View {
                 Button("Done") { dismiss() }
             }
         }
-        .modalSheet("What's Sent", subtitle: lead, width: 640, height: 460)
+        .modalSheet("What's Sent", subtitle: lead, width: 720, height: 460)
         .task { await load() }
+    }
+
+    /// On iOS a menu: as buttons they push out the title and Done.
+    private var actionsPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+            .automatic
+        #else
+            .secondaryAction
+        #endif
     }
 
     private func load() async {
@@ -265,8 +276,9 @@ struct TelemetryNoticeCard: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
+                        .foregroundStyle(.rxInkSecondary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.smallSymbol)
                 .accessibilityLabel("Dismiss")
             }
             Text("Rayon sends anonymous crash reports and feature counts to help fix bugs. It never sends your servers, usernames or terminal content.")

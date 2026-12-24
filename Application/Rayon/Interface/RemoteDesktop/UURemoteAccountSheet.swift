@@ -18,20 +18,16 @@ import SwiftUI
         @Environment(\.dismiss) private var dismiss
 
         var body: some View {
-            ScrollView {
-                UURemoteAccountView(
-                    onConnectDesktop: onConnectDesktop ?? defaultConnectDesktop,
-                    onOpenTerminal: onOpenTerminal ?? defaultOpenTerminal
-                )
-                .padding(.vertical, RX.Space.s1)
-            }
+            UURemoteAccountView(
+                onConnectDesktop: onConnectDesktop ?? defaultConnectDesktop,
+                onOpenTerminal: onOpenTerminal ?? defaultOpenTerminal
+            )
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { finish() }
                 }
             }
-            .modalSheet("UU Remote", width: 540, height: 460)
-            .tint(.rxAccent)
+            .editorSheet("UU Remote", width: 520, maxHeight: 520)
         }
 
         private func finish() {
@@ -61,11 +57,10 @@ extension RayonStore {
             .filter(\.hasRemoteDesktop)
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         guard !search.isEmpty else { return sorted }
-        let key = search.lowercased()
         return sorted.filter {
-            $0.name.lowercased().contains(key)
-                || $0.remoteAddress.lowercased().contains(key)
-                || $0.uuDeviceAlias.lowercased().contains(key)
+            $0.name.localizedStandardContains(search)
+                || $0.remoteAddress.localizedStandardContains(search)
+                || $0.uuDeviceAlias.localizedStandardContains(search)
         }
     }
 }

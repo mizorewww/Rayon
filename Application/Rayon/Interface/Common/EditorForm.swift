@@ -2,59 +2,12 @@
 //  EditorForm.swift
 //  Rayon
 //
-//  Shared form fields and native modal sheet chrome for editors, pickers,
+//  Native modal sheet chrome for editors, pickers,
 //  prompts and document sheets across macOS and iOS.
 //
 
 import RayonDesign
 import SwiftUI
-
-/// A text field with its label leading the row and its text left-aligned.
-/// On macOS, `.roundedBorder` gives editable values inside grouped forms clear
-/// field affordance; on iOS, the grouped row itself frames the field.
-struct FormField: View {
-    let title: LocalizedStringResource
-    @Binding var text: String
-    var prompt: Text?
-    var secure = false
-    /// Commands, addresses and keys: monospaced, never corrected.
-    var code = false
-
-    init(_ title: LocalizedStringResource, text: Binding<String>, prompt: Text? = nil, secure: Bool = false, code: Bool = false) {
-        self.title = title
-        _text = text
-        self.prompt = prompt
-        self.secure = secure
-        self.code = code
-    }
-
-    var body: some View {
-        LabeledContent {
-            field
-                .labelsHidden()
-                .multilineTextAlignment(.leading)
-            #if os(macOS)
-                .textFieldStyle(.roundedBorder)
-            #else
-                .textInputAutocapitalization(code ? .never : nil)
-            #endif
-        } label: {
-            Text(title)
-        }
-    }
-
-    @ViewBuilder private var field: some View {
-        Group {
-            if secure {
-                SecureField(text: $text, prompt: prompt) { Text(title) }
-            } else {
-                TextField(text: $text, prompt: prompt) { Text(title) }
-            }
-        }
-        .font(code ? .rxCode : nil)
-        .autocorrectionDisabled(code)
-    }
-}
 
 extension View {
     /// Unified chrome for `.formStyle(.grouped)` modal sheets.
@@ -209,6 +162,9 @@ private struct EditorSheetModifier<ExtraActions: View>: ViewModifier {
                                 Button(actions.confirmTitle, action: actions.onConfirm)
                                     .buttonStyle(.borderedProminent)
                                     .keyboardShortcut(actions.confirmShortcut)
+                                    // As a default button has it: one with
+                                    // another shortcut stays colored.
+                                    .tint(actions.canConfirm ? nil : .gray.opacity(0.35))
                                     .disabled(!actions.canConfirm)
                             }
                             .padding(.horizontal, 20)
@@ -256,6 +212,9 @@ private struct EditorSheetModifier<ExtraActions: View>: ViewModifier {
                         }
                     }
             }
+            // A sheet does not take the page's: its switches were green,
+            // and its buttons black.
+            .tint(.rxAccent)
         #endif
     }
 }
@@ -288,11 +247,23 @@ private struct ModalSheetModifier: ViewModifier {
             .frame(width: width, height: height)
         #else
             NavigationStack {
-                content
-                    .background(RXBackdrop().ignoresSafeArea())
-                    .navigationTitle(Text(title))
-                    .navigationBarTitleDisplayMode(.inline)
+                VStack(spacing: 0) {
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, RX.Space.s4)
+                            .padding(.top, RX.Space.s2)
+                    }
+                    content
+                        .scrollContentBackground(.hidden)
+                }
+                .background(RXBackdrop().ignoresSafeArea())
+                .navigationTitle(Text(title))
+                .navigationBarTitleDisplayMode(.inline)
             }
+            .tint(.rxAccent)
         #endif
     }
 }

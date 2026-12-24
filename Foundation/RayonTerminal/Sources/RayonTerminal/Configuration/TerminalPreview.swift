@@ -27,6 +27,7 @@ struct TerminalPreview: View {
 
     /// Text, the 16 palette colors, bold and italic, a selection-like
     /// inverse run, ligatures and single-stroke box drawing, then a prompt.
+    /// No line has more than the 47 columns of the smallest Settings window.
     static let sample: String = {
         let esc = "\u{1B}["
         var lines: [String] = []
@@ -34,7 +35,7 @@ struct TerminalPreview: View {
         lines.append("\(esc)34mSources\(esc)0m  \(esc)32mbuild.sh\(esc)0m  README.md  \(esc)36mlink\(esc)0m -> \(esc)35mtarget\(esc)0m")
         lines.append((0 ..< 8).map { "\(esc)\(30 + $0)m██\(esc)0m" }.joined() + "  " + (0 ..< 8).map { "\(esc)\(90 + $0)m██\(esc)0m" }.joined())
         lines.append("\(esc)1mBold\(esc)0m \(esc)3mItalic\(esc)0m \(esc)1;3mBold italic\(esc)0m \(esc)4mUnderline\(esc)0m \(esc)2mFaint\(esc)0m \(esc)7mInverse\(esc)0m")
-        lines.append("-> => != === <= >= :: || && |> </> ++ ┌─┬─┐ ░▒▓ λ ✓ 中文")
+        lines.append("-> => != === <= >= && |> </> ┌─┬─┐ ░▒▓ λ ✓ 中文")
         lines.append("\(esc)1;32mrayon@server\(esc)0m:\(esc)1;34m~/project\(esc)0m$ ")
         return lines.joined(separator: "\r\n")
     }()
@@ -50,12 +51,18 @@ private struct TerminalPreviewSlot: ViewModifier {
     @Environment(\.appearsActive) private var appearsActive
     @State private var terminal: RayonTerminalView?
 
+    // The height is six lines in the default font, which UIKit's terminal
+    // draws larger, and the padding. In a compact width the lines wrap and
+    // six do not show them all, so the preview leaves the room to the page.
     #if os(macOS)
         private static let horizontalInset: CGFloat = 20
-        private static let previewHeight: CGFloat = 120
+        private let previewHeight: CGFloat = 134
     #else
+        @Environment(\.horizontalSizeClass) private var horizontalSizeClass
         private static let horizontalInset: CGFloat = 16
-        private static let previewHeight: CGFloat = 132
+        private var previewHeight: CGFloat {
+            horizontalSizeClass == .compact ? 132 : 152
+        }
     #endif
 
     private var shouldRender: Bool {
@@ -68,7 +75,7 @@ private struct TerminalPreviewSlot: ViewModifier {
                 DisclosureGroup(isExpanded: $isExpanded) {
                     if let terminal {
                         TerminalPreview(terminal: terminal)
-                            .frame(height: Self.previewHeight)
+                            .frame(height: previewHeight)
                             .padding(.top, 6)
                     }
                 } label: {

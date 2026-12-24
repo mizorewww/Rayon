@@ -11,10 +11,10 @@ import Foundation
 import RayonSSH
 
 public enum PublicKeyDeployment {
-    /// Which servers took the key and which did not, by name.
+    /// Which servers took the key and which did not.
     public struct Outcome: Sendable {
-        public var succeeded: [String] = []
-        public var failed: [String] = []
+        public var succeeded: [RDMachine] = []
+        public var failed: [RDMachine] = []
     }
 
     /// The remote command: makes ~/.ssh and authorized_keys with the
@@ -42,12 +42,12 @@ public enum PublicKeyDeployment {
                 defer { lease.release() }
                 let result = try await lease.connection.execute(installCmd, timeout: .seconds(15))
                 if result.status == 0 {
-                    outcome.succeeded.append(machine.name)
+                    outcome.succeeded.append(machine)
                 } else {
-                    outcome.failed.append(machine.name)
+                    outcome.failed.append(machine)
                 }
             } catch {
-                outcome.failed.append(machine.name)
+                outcome.failed.append(machine)
             }
         }
         return outcome

@@ -114,12 +114,10 @@ public struct SSHShell: Sendable {
                     return nil
                 }
                 var status: Int32?
-                var rejected = 0
                 for try await event in inbound {
                     switch event {
                     case let .output(chunk), let .errorOutput(chunk): await output(chunk)
                     case .requestRejected:
-                        rejected += 1
                         throw SSHError.channelRejected(String(localized: "The server refused a pseudo-terminal or a shell.", bundle: .module))
                     case .requestAccepted: break
                     case let .exitStatus(code): status = code
