@@ -2,7 +2,7 @@
 //  ServersView+macOS.swift
 //  Rayon
 //
-//  Everything that can be reached: all servers, those with SSH or those with
+//  Everything that can be reached: this Mac, all servers, those with SSH or those with
 //  a desktop, as a list or as folders. Collapsible folder sections and
 //  drag-and-drop between folders, double-click to open, multi-selection
 //  actions, search, redaction, Open Terminals… and New Server. The devices of
@@ -188,6 +188,7 @@
             let hasNone = !snapshot.machines.contains(where: filter.includes)
 
             VStack(spacing: RX.Space.s3) {
+                if filter != .desktops, LocalHost.matches(search: searchText) { LocalHostRow() }
                 if hasNone, searchText.isEmpty, filter != .all || snapshot.folders.isEmpty {
                     NoServersCard(filter: filter, isAlone: listing.isEmpty)
                         .contextMenu {

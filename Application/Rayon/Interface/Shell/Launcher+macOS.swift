@@ -243,7 +243,7 @@
 
     // MARK: - New session
 
-    /// + and ⌘N: a terminal to any server, or to one typed as user@host,
+    /// + and ⌘N: a terminal on this Mac, to any server or to one typed as user@host,
     /// without leaving the page in front.
     struct NewSessionPanel: View {
         let close: () -> Void
@@ -294,7 +294,12 @@
                     AppRouter.shared.openTerminal(command: command)
                 })
             }
+            let local = String(localized: "New Local Terminal")
+            let thisMac = LauncherItem(id: "local", group: "This Mac", title: local, detail: shortcuts[.newLocalTerminal]?.text ?? "", systemImage: "laptopcomputer") {
+                AppRouter.shared.openLocalTerminal(another: true)
+            }
             if typed.isEmpty {
+                items.append(thisMac)
                 let machines = store.machines.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                 let recents = store.recentRecord.prefix(4).compactMap(item(for:))
                 items += recents
@@ -302,12 +307,8 @@
                 items += machines.filter { !shown.contains($0.id) }.map(server)
             } else {
                 items += store.servers(launching: typed).map(server)
-            }
-            let local = String(localized: "New Local Terminal")
-            if typed.isEmpty || local.localizedStandardContains(typed) {
-                items.append(LauncherItem(id: "local", group: "This Mac", title: local, detail: shortcuts[.newLocalTerminal]?.text ?? "", systemImage: "laptopcomputer") {
-                    AppRouter.shared.openLocalTerminal(another: true)
-                })
+                let names = [local, String(localized: "This Mac"), ProcessInfo.processInfo.localHostName]
+                if names.contains(where: { $0.localizedStandardContains(typed) }) { items.append(thisMac) }
             }
             return items
         }

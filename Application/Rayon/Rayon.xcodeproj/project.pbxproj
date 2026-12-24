@@ -113,6 +113,7 @@
 		B1E696C502CDD9AB56C4F5A9 /* ServerPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2560E619B2D2B265657F251A /* ServerPicker.swift */; };
 		B46985049F950FE751B30BA8 /* GeneralSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDA227414A14A2A06F8B49E6 /* GeneralSettings.swift */; };
 		B678CCEF95EC53603CE84038 /* RayonCommands+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A192E7F4DED6FA660A616D9 /* RayonCommands+macOS.swift */; };
+		B73CE55B8F76DACAB3BD87C7 /* LocalHostCard+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23D01DDA459E9B4629B23E6C /* LocalHostCard+macOS.swift */; };
 		BB0CCF64B24775610335BBAA /* View+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = F303FA061D1A76E58FCA4BA2 /* View+iOS.swift */; };
 		BC0B5289C6A323B3AEF2A7C6 /* RemoteFile+Display.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3BBF7F3E3D41F326EAA0620 /* RemoteFile+Display.swift */; };
 		C01F025B98A54D44D4BCC3B7 /* TerminalConnectionBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B105AA71D854EA3FAFAB6E /* TerminalConnectionBanner.swift */; };
@@ -182,6 +183,7 @@
 		202DDEC94CD2F67C49DF6918 /* PreviewHooks+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PreviewHooks+iOS.swift"; sourceTree = "<group>"; };
 		2149ACAE9A3E09AAC44779A1 /* MachineStatusView */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MachineStatusView; path = ../../Foundation/MachineStatusView; sourceTree = SOURCE_ROOT; };
 		223A263F84AFBF12F7AC4E89 /* DataBackupSettings+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DataBackupSettings+iOS.swift"; sourceTree = "<group>"; };
+		23D01DDA459E9B4629B23E6C /* LocalHostCard+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalHostCard+macOS.swift"; sourceTree = "<group>"; };
 		24E51B5C5912BEA70CD568D6 /* EditorForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorForm.swift; sourceTree = "<group>"; };
 		2560E619B2D2B265657F251A /* ServerPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerPicker.swift; sourceTree = "<group>"; };
 		275E4585E05149AE9946572B /* SettingsWindow+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsWindow+macOS.swift"; sourceTree = "<group>"; };
@@ -476,6 +478,7 @@
 			isa = PBXGroup;
 			children = (
 				FA914B94B55F43DF6752AFB3 /* FolderActions.swift */,
+				23D01DDA459E9B4629B23E6C /* LocalHostCard+macOS.swift */,
 				5040999EA7140DCDE990E310 /* ServerActions.swift */,
 				A6013D8CE6F7618B3A396409 /* ServerActions+iOS.swift */,
 				92B3F2B0E48F627ECB88E470 /* ServerActions+macOS.swift */,
@@ -890,6 +893,7 @@
 				D19C136F22204DD710FA652E /* Launcher+macOS.swift in Sources */,
 				4F382D7D4FCBA6A7C54DE3BC /* LibrariesView.swift in Sources */,
 				07A6406ADF2E5B14C18F0361 /* LicenseSheet+macOS.swift in Sources */,
+				B73CE55B8F76DACAB3BD87C7 /* LocalHostCard+macOS.swift in Sources */,
 				55ACC9139C3F0FF4E6F46C28 /* LogView+iOS.swift in Sources */,
 				7C9989948AD70810D5DEAF79 /* MainView+macOS.swift in Sources */,
 				B0D416E1AE6D322B6B41DC24 /* MenubarTool.swift in Sources */,

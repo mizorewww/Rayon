@@ -2,10 +2,11 @@
 //  SidebarView+macOS.swift
 //  Rayon
 //
-//  What is open, host by host, with a row for every terminal and page. The
-//  Library (home, servers, identities, snippets…) stays at the bottom, where
-//  opening and closing sessions does not move it; its title folds it into a
-//  row of icons. Below it, iCloud's state and Settings.
+//  What is open, host by host, with a row for every terminal and page; this
+//  Mac is always there, above the servers. The Library (home, servers,
+//  identities, snippets…) stays at the bottom, where opening and closing
+//  sessions does not move it; its title folds it into a row of icons. Below
+//  it, iCloud's state and Settings.
 //
 
 #if os(macOS)
@@ -51,10 +52,17 @@
             }
         }
 
+        /// This Mac is there with nothing open on it too.
+        private var hosts: [OpenHost] {
+            let open = router.openHosts
+            return open.first?.owner == .local ? open : [OpenHost(owner: .local, routes: [])] + open
+        }
+
         private func list(_ open: [Route]) -> some View {
             List(selection: selection) {
-                ForEach(router.openHosts) { host in
+                ForEach(hosts) { host in
                     Section(isExpanded: isExpanded(host.owner)) {
+                        if host.routes.isEmpty { NewLocalTerminalRow() }
                         ForEach(host.routes, id: \.self) { route in
                             SessionRow(
                                 route: route,
@@ -316,10 +324,10 @@
                             Image(systemName: systemImage)
                                 .foregroundStyle(needsAttention ? .orange : .rxAccent)
                         }
-                            .font(.subheadline)
-                            .lineLimit(1)
-                            .padding(.horizontal, 8)
-                            .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+                        .font(.subheadline)
+                        .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
                     }
                     .buttonStyle(SidebarButtonStyle(isSelected: false))
                     .help(sync.statusText)

@@ -42,8 +42,8 @@
         /// The last page that is not a session; closing the last session
         /// returns here.
         private(set) var lastPlace: Route = .home
-        /// What is open, as the sidebar lists it: a host keeps its place
-        /// while anything is open on it.
+        /// What is open, as the sidebar lists it: this Mac first, then the
+        /// others, each in its place while anything is open on it.
         @Published private(set) var openHosts: [OpenHost] = []
         /// Every open session, from the top of the sidebar to its bottom.
         var openRoutes: [Route] { openHosts.flatMap(\.routes) }
@@ -102,6 +102,7 @@
             let open = Dictionary(grouping: sessions, by: \.owner)
             var owners = openHosts.map(\.owner).filter { open[$0] != nil }
             for session in sessions where !owners.contains(session.owner) { owners.append(session.owner) }
+            owners = owners.filter { $0 == .local } + owners.filter { $0 != .local }
             let hosts = owners.map { OpenHost(owner: $0, routes: open[$0, default: []].map(\.route)) }
             guard hosts != openHosts else { return }
             // The session in front has closed.

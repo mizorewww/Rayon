@@ -2,7 +2,7 @@
 //  HomeServers+macOS.swift
 //  Rayon
 //
-//  The saved servers on Home, those used last first.
+//  This Mac and the saved servers on Home, those used last first.
 //
 
 #if os(macOS)
@@ -30,41 +30,47 @@
             let snapshot = snapshotBox.snapshot(isVisible: isPageVisible) {
                 Snapshot(machines: store.machinesByRecentUse, identityUsernames: store.identityUsernames)
             }
-            if snapshot.machines.isEmpty {
-                ContentUnavailableView {
-                    Label("Save a server to reach it in one click", systemImage: "server.rack")
-                } description: {
-                    Text("Saved servers keep their address, port and identity, and open a terminal, files or a monitor.")
-                } actions: {
-                    Button("New Server") { ServerActions.create() }
-                        .buttonStyle(.borderedProminent)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, RX.Space.s6)
-                .frame(maxWidth: .infinity)
-                .rxCardChrome(radius: RX.Radius.lg)
-            } else {
-                let connected = terminals.connectedMachines
-                let monitored = monitors.sessionsByMachine
-                VStack(alignment: .leading, spacing: RX.Space.s2) {
-                    SectionTitle("Servers")
-                    LazyVGrid(
-                        columns: DeterministicGrid.columns(for: width, minimum: ServerCard.minimumWidth, spacing: RX.Space.s3),
-                        spacing: RX.Space.s3
-                    ) {
-                        ForEach(snapshot.machines) { machine in
-                            HomeServerCard(card: ServerCard(
-                                machine: machine,
-                                identity: ServerIdentityDisplay(machine, usernames: snapshot.identityUsernames),
-                                redaction: redaction,
-                                isConnected: connected.contains(machine.id),
-                                monitorSession: monitored[machine.id]
-                            ))
-                        }
-                        NewServerCard()
-                    }
-                }
+            VStack(alignment: .leading, spacing: RX.Space.s2) {
+                SectionTitle("This Mac and Servers")
+                cards(snapshot)
+                if snapshot.machines.isEmpty { advice }
             }
+        }
+
+        private func cards(_ snapshot: Snapshot) -> some View {
+            let connected = terminals.connectedMachines
+            let monitored = monitors.sessionsByMachine
+            return LazyVGrid(
+                columns: DeterministicGrid.columns(for: width, minimum: ServerCard.minimumWidth, spacing: RX.Space.s3),
+                spacing: RX.Space.s3
+            ) {
+                LocalHostCard()
+                ForEach(snapshot.machines) { machine in
+                    HomeServerCard(card: ServerCard(
+                        machine: machine,
+                        identity: ServerIdentityDisplay(machine, usernames: snapshot.identityUsernames),
+                        redaction: redaction,
+                        isConnected: connected.contains(machine.id),
+                        monitorSession: monitored[machine.id]
+                    ))
+                }
+                if !snapshot.machines.isEmpty { NewServerCard() }
+            }
+        }
+
+        private var advice: some View {
+            ContentUnavailableView {
+                Label("Save a server to reach it in one click", systemImage: "server.rack")
+            } description: {
+                Text("Saved servers keep their address, port and identity, and open a terminal, files or a monitor.")
+            } actions: {
+                Button("New Server") { ServerActions.create() }
+                    .buttonStyle(.borderedProminent)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, RX.Space.s6)
+            .frame(maxWidth: .infinity)
+            .rxCardChrome(radius: RX.Radius.lg)
         }
     }
 

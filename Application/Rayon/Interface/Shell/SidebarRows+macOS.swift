@@ -132,8 +132,10 @@
                     Button("Edit Server…", systemImage: "pencil") { ServerActions.edit(id) }
                 }
             }
-            Divider()
-            Button("Close All…", systemImage: "xmark") { closeAll() }
+            if !host.routes.isEmpty {
+                Divider()
+                Button("Close All…", systemImage: "xmark") { closeAll() }
+            }
         }
 
         private func closeAll() {
@@ -144,6 +146,26 @@
             ActiveSessionDirectory.confirmClosing(everythingOn: shownTitle, losingChanges: unsaved) {
                 AppRouter.shared.closeAll(host.owner)
             }
+        }
+    }
+
+    /// Stands under this Mac while nothing is open on it.
+    struct NewLocalTerminalRow: View {
+        var body: some View {
+            Button { AppRouter.shared.openLocalTerminal(another: true) } label: {
+                Label {
+                    Text("New Terminal")
+                        .foregroundStyle(.secondary)
+                } icon: {
+                    Image(systemName: ServerTool.terminal.systemImage)
+                        .foregroundStyle(.rxAccent)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .selectionDisabled()
+            .help(.newLocalTerminal)
         }
     }
 

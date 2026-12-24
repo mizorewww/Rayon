@@ -71,9 +71,6 @@
                     }
                     if !machines.isEmpty || showsLocal {
                         Section("New Terminal") {
-                            ForEach(machines) { machine in
-                                serverRow(machine)
-                            }
                             if showsLocal {
                                 rowLabel(
                                     title: String(localized: "Local Terminal"),
@@ -81,6 +78,9 @@
                                     systemImage: "laptopcomputer"
                                 )
                                 .tag(Choice.local)
+                            }
+                            ForEach(machines) { machine in
+                                serverRow(machine)
                             }
                         }
                     }
