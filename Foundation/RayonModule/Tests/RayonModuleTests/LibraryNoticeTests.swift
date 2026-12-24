@@ -18,8 +18,8 @@ final class LibraryNoticeTests: XCTestCase {
         let mac = try LibraryNotice.shipped(in: data, on: "macOS")
         let iOS = try LibraryNotice.shipped(in: data, on: "iOS")
         let macNames = mac.map(\.name), iOSNames = iOS.map(\.name)
-        let both = ["Rayon", "Citadel", "SwiftNIO SSH", "SwiftNIO", "GhosttyKit / GhosttyTerminal / GhosttyTheme", "BlossomColorPicker", "WCDB", "UURemoteKit", "WebRTC", "SwiftProtobuf", "BigInt", "DpkgVersion", "Swift Collections", "tree-sitter"]
-        for shipped in both + ["CodeEditSourceEditor", "CodeEditTextView", "SwiftTreeSitter"] {
+        let both = ["Rayon", "Citadel", "SwiftNIO SSH", "SwiftNIO", "GhosttyKit / GhosttyTerminal / GhosttyTheme", "BlossomColorPicker", "WCDB", "SwiftProtobuf", "BigInt", "DpkgVersion", "Swift Collections", "tree-sitter"]
+        for shipped in both + ["CodeEditSourceEditor", "CodeEditTextView", "SwiftTreeSitter", "UURemoteKit", "WebRTC"] {
             XCTAssertTrue(macNames.contains(shipped), "\(shipped) in \(macNames)")
         }
         for shipped in both + ["Runestone.xcframework", "Runestone", "TreeSitterLanguages", "tree-sitter-bash"] {
@@ -27,6 +27,8 @@ final class LibraryNoticeTests: XCTestCase {
         }
         XCTAssertFalse(macNames.contains { $0.hasPrefix("Runestone") || $0 == "TreeSitterLanguages" }, "\(macNames)")
         XCTAssertFalse(iOSNames.contains { $0.hasPrefix("CodeEdit") }, "\(iOSNames)")
+        // UU Remote is the Mac's only.
+        XCTAssertFalse(iOSNames.contains { $0 == "UURemoteKit" || $0 == "WebRTC" }, "\(iOSNames)")
         // SwiftLint never ships; the footnote is no library.
         XCTAssertFalse((macNames + iOSNames).contains { $0 == "SwiftLintPlugin" || $0.hasPrefix("*") })
         XCTAssertEqual(macNames, macNames.sorted { $0.localizedStandardCompare($1) == .orderedAscending })
