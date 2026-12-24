@@ -230,6 +230,7 @@ struct SettingsView: View {
         private func destination(_ page: SettingsPage) -> some View {
             SettingsPageView(page: page) { _ in }
                 .terminalPreview(isShown: page.previews)
+                .terminalSettingsIssue()
                 .navigationTitle(page.title)
                 // A large title has no scroll view to collapse into above the preview.
                 .navigationBarTitleDisplayMode(page.previews ? .inline : .automatic)

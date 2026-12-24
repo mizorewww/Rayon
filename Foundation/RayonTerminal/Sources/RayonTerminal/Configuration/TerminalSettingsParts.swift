@@ -151,6 +151,13 @@ public extension View {
             .modifier(GhosttyImportAlert())
     }
 
+    #if os(iOS)
+        /// The same for a pushed page, which covers what is around the list.
+        func terminalSettingsIssue() -> some View {
+            overlay(alignment: .bottom) { IssueBar() }
+        }
+    #endif
+
     /// A Settings form: grouped, its sections drawn straight on the window's
     /// material (on the iPhone and iPad, the app's backdrop) rather than on
     /// an opaque sheet of their own.

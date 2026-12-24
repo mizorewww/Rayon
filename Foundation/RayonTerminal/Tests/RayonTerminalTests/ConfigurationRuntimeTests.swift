@@ -166,6 +166,11 @@ final class ConfigurationRuntimeTests: XCTestCase {
         XCTAssertNil(settings.applied["font-size"])
         let saved2 = saved()
         XCTAssertNil(saved2["font-size"])
+        // What is changed beside it is.
+        settings.set("cursor-style", "underline")
+        XCTAssertFalse(settings.applyNow())
+        XCTAssertTrue(settings.issue?.contains("not a number") == true, settings.issue ?? "")
+        XCTAssertEqual(saved(), ["background": ["#123456"], "cursor-style": ["underline"]])
         settings.resetAll()
         XCTAssertTrue(settings.applyNow())
         XCTAssertNil(settings.issue)

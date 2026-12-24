@@ -282,13 +282,44 @@ public final class TerminalSettings {
         pendingApply?.cancel()
         pendingApply = nil
         do {
-            try checkNewFontFeatures(configStorage)
-            try commit(configStorage)
-            return true
+            do {
+                try checkNewFontFeatures(configStorage)
+                try commit(configStorage)
+                return true
+            } catch is ConfigError {
+                issue = try commitWhatIsAccepted()
+            }
         } catch {
             issue = error.localizedDescription
-            return false
         }
+        return false
+    }
+
+    /// Commits the changes but those Ghostty refuses, so one bad value does
+    /// not keep the others from being saved; what to say about it.
+    private func commitWhatIsAccepted() throws -> String {
+        var accepted = applied
+        var refusals: [String] = []
+        for key in Set(configStorage.keys).union(applied.keys).sorted() where configStorage[key] != applied[key] {
+            var next = accepted
+            next[key] = configStorage[key]
+            do {
+                try checkNewFontFeatures(next)
+            } catch {
+                refusals.append(error.localizedDescription)
+                continue
+            }
+            do {
+                try RayonTerminalConfiguration.apply(next)
+                accepted = next
+            } catch {
+                let title = SettingCatalog.shared.setting(key).map(SettingsLayout.title) ?? key
+                let value = (configStorage[key] ?? []).filter { !applied[key, default: []].contains($0) }.formatted(.list(type: .and))
+                refusals.append(String(localized: "“\(title)” does not take \(value) and stays as it was.", bundle: .module))
+            }
+        }
+        if accepted != applied { try commit(accepted) }
+        return refusals.joined(separator: "\n")
     }
 
     /// Ghostty takes any font feature and passes over one it cannot read
@@ -410,7 +441,9 @@ public final class TerminalSettings {
     /// Changes that came from elsewhere (another device): applied at once,
     /// over what is being edited here, and not undone by Undo.
     func adopt(_ changes: [String: [String]?]) {
-        var next = config
+        // Without a value Ghostty refused, which Settings still shows.
+        if pendingApply != nil { applyNow() }
+        var next = applied
         for (key, values) in changes { next[key] = values.flatMap { $0.isEmpty ? nil : $0 } }
         guard next != applied else { return }
         do {

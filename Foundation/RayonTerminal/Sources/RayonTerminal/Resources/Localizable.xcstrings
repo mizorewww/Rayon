@@ -17312,6 +17312,40 @@
         }
       }
     },
+    "“%@” does not take %@ and stays as it was.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%1$@» no admite %2$@ y se queda como estaba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %1$@ » n’accepte pas %2$@ et reste comme avant."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」に%2$@は使えないため、元のままです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”不接受 %2$@，保持原样。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」不接受 %2$@，維持原樣。"
+          }
+        }
+      }
+    },
     "“%@” is not a theme Rayon has, so it is not applied.": {
       "localizations": {
         "es": {
