@@ -72,6 +72,11 @@ enum SettingControlKind {
     var isWide: Bool {
         switch self {
         case .list, .flags, .palette, .shortcuts, .fontFeatures, .fontVariations, .codepointMap: true
+        #if os(iOS)
+            // Its rows come and go, and the system's row does not grow when
+            // they no longer fit beside the title.
+            case .fontFamily: true
+        #endif
         default: false
         }
     }
