@@ -16723,6 +16723,40 @@
         }
       }
     },
+    "Menu Bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra de menús"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre des menus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選單列"
+          }
+        }
+      }
+    },
     "Merge this device's servers, identities and settings with the account signed in now, and send them to it. Or turn sync off to keep them here only." : {
       "localizations" : {
         "es" : {
@@ -26829,6 +26863,40 @@
         }
       }
     },
+    "Show network traffic" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el tráfico de red"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le trafic réseau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネットワークトラフィックを表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示网络流量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示網路流量"
+          }
+        }
+      }
+    },
     "Show servers in a list" : {
       "localizations" : {
         "es" : {
@@ -29475,6 +29543,40 @@
         }
       }
     },
+    "The busier the server's CPU, the faster the cat runs and the fuller the bar." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuanto más ocupada está la CPU del servidor, más rápido corre el gato y más se llena la barra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus le CPU du serveur est sollicité, plus le chat court vite et plus la barre se remplit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバの CPU 使用率が高いほど、猫は速く走り、バーは満ちていきます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器的 CPU 越忙，猫跑得越快，竖条越满。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器的 CPU 越忙，貓跑得越快，直條越滿。"
+          }
+        }
+      }
+    },
     "The device is offline in UU Remote" : {
       "localizations" : {
         "es" : {
@@ -30049,6 +30151,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法儲存伺服器。"
+          }
+        }
+      }
+    },
+    "The server's upload and download rates, beside the icon." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las velocidades de subida y bajada del servidor, junto al icono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les débits d’envoi et de réception du serveur, à côté de l’icône."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバのアップロードとダウンロードの速度を、アイコンの横に表示します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器的上传和下载速率，显示在图标旁。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器的上傳和下載速率，顯示在圖示旁。"
           }
         }
       }

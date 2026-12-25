@@ -24,6 +24,8 @@
 
         private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         private let cat = MenubarCatView()
+        /// Only the cat's place: the cat itself is above it.
+        private let catPlace = NSImage(size: MenubarCatView.size)
         private var popover: NSPopover?
         /// What the popover shows. A closed popover would go on drawing the
         /// session's rounds, so they reach it only while it is open.
@@ -41,8 +43,8 @@
                 button.action = #selector(statusButtonClicked)
                 button.sendAction(on: [.leftMouseUp, .rightMouseUp])
                 button.imagePosition = .imageLeading
-                // Only the cat's place: the cat itself is above it.
-                button.image = NSImage(size: MenubarCatView.size)
+                // Until the first update says which icon the item has.
+                cat.isHidden = true
                 cat.frame = button.bounds
                 cat.autoresizingMask = [.width, .height]
                 button.addSubview(cat)
@@ -83,9 +85,12 @@
         }
 
         /// Called once per monitor round. `cpu` is nil while the server does
-        /// not answer: the cat lies down.
-        func updateDisplay(title: String, cpu: Double?) {
+        /// not answer: the cat lies down, the bar is struck out.
+        func updateDisplay(icon: MenuBarIcon, title: String, cpu: Double?) {
             guard let button = statusItem.button else { return }
+            button.image = icon == .cat ? catPlace : MenubarCPUBar.image(cpu: cpu)
+            cat.isHidden = icon != .cat
+            cat.stepInterval = icon == .cat ? cpu.map(MenubarCatView.stepInterval) : nil
             if title.isEmpty {
                 button.attributedTitle = NSAttributedString(string: "")
             } else {
@@ -102,7 +107,6 @@
                     ]
                 )
             }
-            cat.stepInterval = cpu.map(MenubarCatView.stepInterval)
         }
 
         func updatePopover() {

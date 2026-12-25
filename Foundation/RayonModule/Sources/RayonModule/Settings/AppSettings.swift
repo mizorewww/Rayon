@@ -111,6 +111,9 @@ public enum AppSettings {
 
     /// The servers shown in the Mac's menu bar.
     public static let menuBarServers = SettingKey("menuBar.servers", default: [RDMachine.ID](), scope: .deviceLocal)
+    public static let menuBarIcon = SettingKey("menuBar.icon", default: MenuBarIcon.cat, scope: .deviceLocal)
+    /// The server's upload and download rates beside its icon.
+    public static let menuBarShowsTraffic = SettingKey("menuBar.showsTraffic", default: true, scope: .deviceLocal)
 
     // MARK: iCloud sync
 
@@ -144,7 +147,7 @@ public enum AppSettings {
         editorWrapsLines,
         remoteDesktopTouchMode, remoteDesktopGestureHintsShown,
         uuRemoteSignIns, uuRemoteRemovedDevices,
-        menuBarServers,
+        menuBarServers, menuBarIcon, menuBarShowsTraffic,
         syncEnabled, syncsServers, syncsIdentities, syncsSnippets, syncsPortForwards, syncsTerminalSettings, syncsAppSettings,
         telemetryLevel, telemetryNoticeShown,
     ] + TerminalEvent.allCases.map(alerts(for:))
@@ -174,6 +177,21 @@ public enum TerminalTabPlacement: String, Codable, CaseIterable, Sendable {
         switch self {
         case .sidebar: String(localized: "Sidebar", bundle: .module)
         case .aboveTerminal: String(localized: "Above Terminal", bundle: .module)
+        }
+    }
+}
+
+/// What shows a server's CPU use in the Mac's menu bar.
+public enum MenuBarIcon: String, Codable, CaseIterable, Sendable {
+    /// Runs faster the busier the server is.
+    case cat
+    /// Stands still, and fills up.
+    case cpuBar
+
+    public var title: String {
+        switch self {
+        case .cat: String(localized: "Running Cat", bundle: .module)
+        case .cpuBar: String(localized: "CPU Bar", bundle: .module)
         }
     }
 }
