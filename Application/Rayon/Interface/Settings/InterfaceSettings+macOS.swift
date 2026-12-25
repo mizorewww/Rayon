@@ -3,8 +3,8 @@
 //  Rayon
 //
 //  Settings › Interface and Notifications on the Mac: how the window looks,
-//  where terminals are listed, and what a terminal in the background does to
-//  be noticed.
+//  where terminals are listed, what a server shows in the menu bar, and what
+//  a terminal in the background does to be noticed.
 //
 
 #if os(macOS)
@@ -125,6 +125,25 @@
             } label: {
                 Text("Dim inactive panes")
                 Text("In a split, the panes you are not typing in.")
+            }
+        }
+    }
+
+    struct MenuBarSettings: View {
+        @AppSetting(AppSettings.menuBarIcon, title: "Icon") private var icon
+        @AppSetting(AppSettings.menuBarShowsTraffic, title: "Show network traffic") private var showsTraffic
+
+        var body: some View {
+            Picker(selection: $icon) {
+                ForEach(MenuBarIcon.allCases, id: \.self) { Text($0.title).tag($0) }
+            } label: {
+                Text("Icon")
+                Text("The busier the server's CPU, the faster the cat runs and the fuller the bar.")
+            }
+            .rxSegmentedPicker()
+            Toggle(isOn: $showsTraffic) {
+                Text("Show network traffic")
+                Text("The server's upload and download rates, beside the icon.")
             }
         }
     }

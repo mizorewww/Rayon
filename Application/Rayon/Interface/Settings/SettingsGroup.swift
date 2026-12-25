@@ -155,6 +155,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     case appearance
     case sidebar
     case panes
+    case menuBar
     case alerts
     case alertDelivery
     case language
@@ -182,7 +183,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         #else
             case .appearance: .general
         #endif
-        case .sidebar, .panes: .interface
+        case .sidebar, .panes, .menuBar: .interface
         case .language, .sessions, .recent: .general
         case .sync, .data: .sync
         case .alerts, .alertDelivery: .notifications
@@ -197,6 +198,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .appearance: String(localized: "Appearance")
         case .sidebar: String(localized: "Sidebar")
         case .panes: String(localized: "Panes")
+        case .menuBar: String(localized: "Menu Bar")
         case .alerts: String(localized: "Terminals You Are Not Looking At")
         case .alertDelivery: String(localized: "Delivery")
         case .language: String(localized: "Language")
@@ -221,6 +223,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .appearance: "appearance dark light mode theme system effects animation background home glow gradient reduce motion"
         case .sidebar: "terminal tabs sidebar strip above library list icons servers identities snippets port forwards layout"
         case .panes: "split panes inactive dim opacity focus"
+        case .menuBar: "menu bar icon status running cat cpu usage network traffic speed upload download"
         case .alerts: "notifications bell alert dock badge sound ended finished failed command message connection lost background terminal"
         case .alertDelivery: "notifications alert sound permission allow macos system settings"
         case .language: "language localization translation locale region restart english chinese japanese french spanish 简体中文 繁體中文 日本語 français español"
@@ -246,6 +249,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .appearance: ["Light or dark", "Animate Home"]
         case .sidebar: ["Terminal tabs", "Library"]
         case .panes: ["Dim inactive panes"]
+        case .menuBar: ["Icon", "Show network traffic"]
         case .alerts: ["Notification", "Dock badge", "Sound", "Bell", "Command finished", "Command failed", "Message from a program", "Connection lost"]
         case .alertDelivery: ["Sound", "Notifications from Rayon"]
         case .language: []
@@ -284,12 +288,12 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     }
 
     /// The iPhone and iPad keep the UU Remote account under More, and have no
-    /// sidebar of terminals nor Dock.
+    /// sidebar of terminals, menu bar nor Dock.
     var isAvailable: Bool {
         #if os(macOS)
             true
         #else
-            ![.uuRemote, .sidebar, .panes, .alerts, .alertDelivery].contains(self)
+            ![.uuRemote, .sidebar, .panes, .menuBar, .alerts, .alertDelivery].contains(self)
         #endif
     }
 
@@ -302,6 +306,12 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
     @MainActor @ViewBuilder private var panesRows: some View {
         #if os(macOS)
             PaneSettings()
+        #endif
+    }
+
+    @MainActor @ViewBuilder private var menuBarRows: some View {
+        #if os(macOS)
+            MenuBarSettings()
         #endif
     }
 
@@ -335,6 +345,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .appearance: AppearanceSettings()
         case .sidebar: sidebarRows
         case .panes: panesRows
+        case .menuBar: menuBarRows
         case .alerts: alertsRows
         case .alertDelivery: alertDeliveryRows
         case .language: LanguageSettings()

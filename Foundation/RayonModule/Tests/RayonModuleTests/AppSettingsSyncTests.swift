@@ -73,6 +73,8 @@ struct AppSettingsSyncTests {
         #expect(!AppSettings.syncedKeys.contains(AppSettings.terminalFontSize.key))
         #expect(!AppSettings.syncedKeys.contains(AppSettings.syncEnabled.key))
         #expect(!AppSettings.syncedKeys.contains(AppSettings.menuBarServers.key))
+        #expect(!AppSettings.syncedKeys.contains(AppSettings.menuBarIcon.key))
+        #expect(!AppSettings.syncedKeys.contains(AppSettings.menuBarShowsTraffic.key))
         #expect(Set(AppSettings.all.map(\.key)).count == AppSettings.all.count)
         #expect(CloudSyncPreferences(isOn: true).syncs(table: RDAppSettings.tableName))
         #expect(!CloudSyncPreferences(isOn: true, appSettings: false).syncs(table: RDAppSettings.tableName))
